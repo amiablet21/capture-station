@@ -1338,6 +1338,7 @@ async function openSettings(group) {
     openPinPrompt();
     return;
   }
+  syncThemePick();
   $('setCaptureOnly').checked = !!cfg.captureOnly;
   $('setCsvFolder').textContent = cfg.csvFolder || 'Documents\\Capture Station';
   const pg = cfg.pages || {};
@@ -4118,6 +4119,23 @@ function bExpandPane() {
 // (the marketplace pane keeps its own separate Ctrl+wheel zoom — this one
 // scales the app's UI; the pane bounds re-sync because browserLayout scales
 // by the live zoom factor in preload)
+// Settings › General › Appearance: Light / Dark / System. Per computer, and
+// it applies on the click, without Save (theme.js keeps and applies it)
+function syncThemePick() {
+  const cur = window.uiTheme ? window.uiTheme.get() : 'light';
+  for (const b of $('setTheme').querySelectorAll('button')) {
+    const on = b.dataset.v === cur;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+}
+$('setTheme').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || !window.uiTheme) return;
+  window.uiTheme.set(b.dataset.v);
+  syncThemePick();
+});
+
 let uiZoomToast = 0;
 function uiApplyZoom(z) {
   const applied = api.uiZoom(z);
@@ -9744,7 +9762,8 @@ const prCapBadge = (sku) => {
   const m = String(sku).toUpperCase().match(/\d+\s*[GT]B/);
   return m ? `<span class="pr-capbadge">${m[0]}</span>` : '';
 };
-const PR_COLORS = ['#1F6C9F', '#956400', '#6A2E9E', '#9F2F2D', '#346538'];
+// theme tokens, so the channel names stay readable in dark mode
+const PR_COLORS = ['var(--badge-blue-text)', 'var(--badge-yellow-text)', 'var(--badge-purple-text)', 'var(--neg-text)', 'var(--pos-text)'];
 // drag a channel header to rearrange the columns (owner 2026-09-21,
 // "allow me to drag around and arrange the viewing"); order sticks per
 // desktop. Colors follow the CHANNEL, not the column position.
