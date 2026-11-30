@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.150 highlights
+
+- **Dark mode** (owner: "a dark mode for the software, just like how Claude has a light and system mode... a switch in the settings"). Settings › General › **Appearance** has **Light / Dark / System**. It applies on the click, with no Save, and each computer keeps its own choice. System follows the computer's own light or dark setting. Every station stays on Light until someone picks otherwise.
+- **Checked in dark so far:** Overview, Orders, Stock, Walmart, Returns and Settings, on demo data. Pricing, Recovery, Ship, Wholesale, Cost and History use the same colour rules but have not been looked at yet, so a badge or highlight there may need a touch-up. The phone page has no dark mode, and the docked Walmart/eBay browser keeps those sites' own colours.
+- **For later changes:** colours in `styles.css` go through tokens, and `theme.css` gives each shade its light and dark value. Light mode's colours are unchanged.
+
 ## v1.32.149 highlights
 
 - **The Channel SKUs popup says when a listing isn't syncing** (owner: X135-64GB-GRAY-LTE on Walmart showed Listed 0 while the live listing held 100 — Linnworks had Ignore Sync ticked on that mapping and had never pushed to it once). The Listed column now carries an amber **sync off** pill on a row whose mapping has Ignore Sync ticked, so a bare 0 can't hide it again.
