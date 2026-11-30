@@ -49,6 +49,6 @@ Other files there: `stockimports-<STATION>.jsonl` (the app's bulk-import history
 ## The app
 
 - `src/main`: Electron main process (Linnworks client, SQLite db, shared-folder sync in `retsync.js`).
-- `src/renderer`: the UI.
+- `src/renderer`: the UI. Light / Dark / System is picked per computer under Settings › General › Appearance (`theme.js`, kept in localStorage). Colours in `styles.css` go through tokens, never a bare hex, except white text on a coloured fill; `theme.css` gives each one-off shade its light and dark value, so a new colour needs a line in both blocks. The phone page (`mobile.html`) has no dark mode.
 - `server`: DWS Server, one shared database on an office computer with a login per person and a history of every change (`server/README.md`). It runs inside DWS Stock on the computer where Settings › General › Office server is ticked (`src/main/officeserver.js`). Each desktop signs in to it under Settings › General › Shared server (`src/main/serverlink.js`), but no page reads or writes through it yet; they still share through the Drive folder. While it runs, the server tops itself up from that folder every two minutes, read-only (`keepCurrent` in `server/import-folder.js`). A payment period's statement is worked out by `src/main/recovery/statement.js` for both the Recovery page and the server; change it in that one place. `npm run server:test` runs its checks.
 - Releases build from `.github/workflows`, and the README's highlights list each release.

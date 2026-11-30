@@ -5,6 +5,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' https: data:" />
   <title>DWS Stock</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="theme.css" />
+  <script src="theme.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -1178,6 +1180,17 @@
         <label class="check"><input id="setPageWalmart" type="checkbox" /> Walmart</label>
       </div>
       <p class="dlg-note">Capture is always on. Recovery needs Returns; Walmart needs Stock.</p>
+
+      <!-- owner 2026-11-30: light, dark, or follow the computer. Per computer,
+           applied the moment it is picked (theme.js) -->
+      <h3 class="dlg-section">Appearance</h3>
+      <div class="settings-row">
+        <div class="set-theme" id="setTheme" role="radiogroup" aria-label="Appearance">
+          <button type="button" role="radio" data-v="light">Light</button>
+          <button type="button" role="radio" data-v="dark">Dark</button>
+          <button type="button" role="radio" data-v="system">System</button>
+        </div>
+      </div>
 
       <h3 class="dlg-section">Mode</h3>
       <div class="settings-row">
