@@ -320,6 +320,21 @@ class LinnworksClient {
     };
   }
 
+  // Cancel one open order (the Orders page's delete button, owner
+  // 2026-12-01). Orders/CancelOrder per apidocs.linnworks.net: top-level
+  // orderId, fulfilmentCenter (the location the order sits at), refund and
+  // note. refund stays 0: the marketplace refunds the buyer, and a figure
+  // here could be passed on to a channel as a second refund. The answer is
+  // a bare string, so the caller looks the order up again to confirm.
+  async cancelOrder(orderId, fulfilmentCenter, note) {
+    return this.call('Orders/CancelOrder', {
+      orderId,
+      fulfilmentCenter: fulfilmentCenter || '00000000-0000-0000-0000-000000000000',
+      refund: 0,
+      note: String(note || '').slice(0, 300),
+    });
+  }
+
   // All open orders at a location with the item info routing and the Stock
   // page's per-SKU order list need.
   // Rename an inventory item's SKU. The item id survives, so stock levels,

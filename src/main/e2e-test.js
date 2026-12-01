@@ -2918,6 +2918,169 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && res.after.join() === 'shipping' && res.on === 'shipping' && res.upsShown && res.reopened.join() === 'shipping', res);
     }
 
+    // Deleting an order line cancels the order in Linnworks too, after a
+    // warning that names it (owner 2026-12-01). Linnworks is faked at the
+    // client: a small order book that findOpenOrder reads and cancelOrder
+    // empties, so every path runs without a real order.
+    {
+      const lwMod = require('./linnworks');
+      const P = lwMod.LinnworksClient.prototype;
+      const keep = { find: P.findOpenOrder, cancel: P.cancelOrder, locs: P.getLocations, list: P.listOpenOrders, inv: P.listInventory };
+      const was = await exec('api.getConfig()');
+      const book = new Map(); // order id -> { reference, locationId, items }
+      const cancels = [];
+      let cancelMode = 'ok'; // 'ok' | 'locked' (Linnworks refuses) | 'ignored' (answers, cancels nothing)
+      const shape = (id, o) => ({ orderId: id, numOrderId: 100000 + cancels.length, reference: o.reference, source: 'TEMU', items: o.items, shippingInfo: {} });
+      P.getLocations = async () => [{ id: 'LOC-W', name: 'Digital World Shop' }, { id: 'LOC-D', name: 'DropShip' }, { id: 'LOC-F', name: 'WFS FULFILLED' }];
+      P.findOpenOrder = async (reference, fc, wantId) => {
+        // like the real one: the wanted part if it is there, else the first hit, which may be only a near match
+        const hits = [...book.entries()].filter(([, o]) => o.locationId === fc && String(o.reference).startsWith(String(reference)));
+        const hit = (wantId && hits.find(([id]) => id === wantId)) || hits[0];
+        return hit ? shape(hit[0], hit[1]) : null;
+      };
+      P.cancelOrder = async (orderId, fc, note) => {
+        cancels.push({ orderId, fc, note });
+        if (cancelMode === 'locked') throw new Error('Order is locked');
+        if (cancelMode === 'ok') book.delete(orderId);
+        return 'Order cancelled';
+      };
+      const line = (sku, quantity) => [{ rowId: 'r', stockItemId: 's', sku, title: sku, quantity, isService: false, unlinked: false }];
+      // origin '': the importer's sweep of untouched imported lines leaves these alone
+      const mk = (orderNumber, lwOrderId) => db.createRow({ channel: 'temu', orderNumber, origin: '', lwOrderId });
+      // the importer may run while Linnworks is faked: every imported line the
+      // suite still holds stays "open", so its sweep removes none of them
+      const held = db.untouchedImportedRows().map((x, i) => ({ orderId: x.lw_order_id || `HELD-${i}`, numOrderId: 0, reference: x.order_number, source: x.channel, items: [] }));
+      let stale = [];
+      P.listOpenOrders = async (fc) => (fc === 'LOC-W' ? [...held, ...stale] : []);
+      P.listInventory = async () => [];
+      try {
+        await exec(`showPage('capture')`);
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: false, dryRun: false, linnworks: { applicationId: 'APP-E2E', locationId: 'LOC-W', locationName: 'Digital World Shop' } })}).then(() => refresh())`);
+
+        // the warning names the open order; Keep order changes nothing
+        const a = mk('PO-211-9000000000001', 'OID-1');
+        book.set('OID-1', { reference: 'PO-211-9000000000001', locationId: 'LOC-W', items: line('X135-64GB-GRAY', 2) });
+        let chk = await exec(`api.deleteRowCheck(${a.id})`);
+        check('row delete: the check finds the line\'s open Linnworks order, its items and where it sits',
+          chk.ok && chk.mode === 'cancel' && chk.order.orderId === 'OID-1' && chk.order.locationId === 'LOC-W' && chk.order.locationName === 'Digital World Shop'
+            && JSON.stringify(chk.order.items) === JSON.stringify([{ sku: 'X135-64GB-GRAY', qty: 2 }]), chk);
+        await exec('refresh()');
+        const uiJs = `({ open: $('rowDelDialog').open, title: $('rdelTitle').textContent, line: $('rdelLine').textContent, facts: $('rdelFacts').textContent.replace(/\\s+/g, ' ').trim(),
+          go: $('rdelGo').textContent, goOff: $('rdelGo').disabled, keep: $('rdelKeep').textContent, focus: document.activeElement && document.activeElement.id, toast: $('toast').hidden ? '' : $('toast').textContent })`;
+        const ui = () => exec(uiJs);
+        // read in the same breath as the click: the check has not answered yet
+        const first = await exec(`document.querySelector('#rowsBody tr[data-id="${a.id}"] [data-act="del"]').click(); ${uiJs}`);
+        check('row delete: the trash opens the warning at once, still checking, with nothing to press but Keep order',
+          first.open && /Checking Linnworks/.test(first.facts) && first.goOff && first.focus === 'rdelKeep', first);
+        await sleep(400);
+        let d = await ui();
+        check('row delete: the warning says the order is cancelled in Linnworks, names the item and the marketplace, and Keep order holds the focus',
+          d.open && d.title === 'Cancel and delete this order?' && d.line === 'PO-211-9000000000001 · Temu' && /This cancels the order in Linnworks/.test(d.facts)
+            && /cannot be undone/.test(d.facts) && /X135-64GB-GRAY ×2/.test(d.facts) && /Digital World Shop/.test(d.facts) && /Cancel it on Temu too/.test(d.facts)
+            && d.go === 'Cancel order and delete' && !d.goOff && d.keep === 'Keep order' && d.focus === 'rdelKeep', d);
+        if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-row-delete.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`$('rdelKeep').click()`);
+        check('row delete: Keep order closes the warning and touches nothing', !(await ui()).open && !!db.getRow(a.id) && cancels.length === 0 && book.has('OID-1'), cancels);
+
+        // confirming cancels that order, reads it back, then drops the line
+        await exec(`document.querySelector('#rowsBody tr[data-id="${a.id}"] [data-act="del"]').click()`);
+        await sleep(400);
+        await exec(`$('rdelGo').click()`);
+        await sleep(500);
+        d = await ui();
+        check('row delete: confirming cancels that order at its location, labelled as from DWS Stock, and the line goes',
+          cancels.length === 1 && cancels[0].orderId === 'OID-1' && cancels[0].fc === 'LOC-W' && /^Cancelled from DWS Stock/.test(cancels[0].note)
+            && db.getRow(a.id) === null && !d.open && /PO-211-9000000000001 cancelled in Linnworks and deleted/.test(d.toast), { cancels, d });
+
+        // an order list fetched before the cancel must not bring the line back
+        stale = [
+          { orderId: 'OID-1', numOrderId: 1, reference: 'PO-211-9000000000001', source: 'TEMU', items: [] },
+          { orderId: 'OID-NEW', numOrderId: 2, reference: 'PO-211-9000000000002', source: 'TEMU', items: [] },
+        ];
+        await exec('api.refreshOrders()');
+        const fresh = db.findByOrderNumber('PO-211-9000000000002');
+        check('row delete: a stale order list still carrying the cancelled order does not put its line back (other orders still import)',
+          !!fresh && db.findByOrderNumber('PO-211-9000000000001') === null, { fresh: !!fresh });
+        stale = [];
+        if (fresh) db.deleteRow(fresh.id);
+
+        // Linnworks refuses, or answers without cancelling: the line stays
+        const b = mk('PO-211-9000000000003', 'OID-3');
+        book.set('OID-3', { reference: 'PO-211-9000000000003', locationId: 'LOC-W', items: line('X230-256GB-GRAY', 1) });
+        cancelMode = 'locked';
+        let r = await exec(`api.deleteRow(${b.id}, { cancelOrderId: 'OID-3', locationId: 'LOC-W' })`);
+        check('row delete: when Linnworks refuses the cancel the line is kept and the reason is shown', !r.ok && /Order is locked/.test(r.error) && !!db.getRow(b.id), r);
+        cancelMode = 'ignored';
+        r = await exec(`api.deleteRow(${b.id}, { cancelOrderId: 'OID-3', locationId: 'LOC-W' })`);
+        check('row delete: an order Linnworks still lists as open after the cancel keeps its line', !r.ok && /still lists the order as open/.test(r.error) && !!db.getRow(b.id), r);
+        cancelMode = 'ok';
+
+        // the order moved since the warning: nothing is cancelled, and the next check finds it again
+        book.get('OID-3').locationId = 'LOC-D';
+        const before = cancels.length;
+        r = await exec(`api.deleteRow(${b.id}, { cancelOrderId: 'OID-3', locationId: 'LOC-W' })`);
+        chk = await exec(`api.deleteRowCheck(${b.id})`);
+        check('row delete: an order that moved since the warning is not cancelled blind; the next check finds it where it is now',
+          !r.ok && /changed in Linnworks/.test(r.error) && cancels.length === before && !!db.getRow(b.id) && chk.mode === 'cancel' && chk.order.locationId === 'LOC-D' && chk.order.locationName === 'DropShip', { r, chk });
+
+        // dry run writes nothing to Linnworks, even if asked to
+        await exec(`api.setConfig({ dryRun: true })`);
+        chk = await exec(`api.deleteRowCheck(${b.id})`);
+        r = await exec(`api.deleteRow(${b.id}, { cancelOrderId: 'OID-3', locationId: 'LOC-D' })`);
+        check('row delete: with Dry run on only the line would go, and a cancel is refused', chk.mode === 'line' && chk.why === 'dryRun' && !r.ok && cancels.length === before && !!db.getRow(b.id), { chk, r });
+        await exec(`api.setConfig({ dryRun: false })`);
+
+        // not open in Linnworks: only the line goes, and nothing is cancelled
+        const c = mk('PO-211-9000000000004', 'OID-4');
+        chk = await exec(`api.deleteRowCheck(${c.id})`);
+        await exec('refresh()');
+        await exec(`document.querySelector('#rowsBody tr[data-id="${c.id}"] [data-act="del"]').click()`);
+        await sleep(400);
+        d = await ui();
+        check('row delete: an order Linnworks no longer lists gets the plain warning, and only its line goes',
+          chk.mode === 'line' && chk.why === 'notOpen' && d.title === 'Delete this line?' && /Not open in Linnworks/.test(d.facts) && d.go === 'Delete line' && d.keep === 'Keep line', { chk, d });
+        await exec(`$('rdelGo').click()`);
+        await sleep(300);
+        check('row delete: deleting that line cancels nothing', db.getRow(c.id) === null && cancels.length === before && !(await ui()).open, cancels);
+
+        // a near match on the PO# is not this order
+        const n = mk('PO-211-900000000000', '');
+        book.set('OID-NEAR', { reference: 'PO-211-9000000000005', locationId: 'LOC-W', items: line('X135-64GB-GRAY', 1) });
+        chk = await exec(`api.deleteRowCheck(${n.id})`);
+        check('row delete: an open order whose PO# only starts the same is never offered for cancelling', chk.mode === 'line' && chk.why === 'notOpen', chk);
+        book.delete('OID-NEAR');
+        db.deleteRow(n.id);
+
+        // split orders: a line never cancels its sibling's part
+        const s1 = mk('PO-211-9000000000006', 'P-1');
+        const s2 = mk('PO-211-9000000000006', 'P-2');
+        book.set('P-2', { reference: 'PO-211-9000000000006', locationId: 'LOC-D', items: line('X135-64GB-GRAY', 1) });
+        const c1 = await exec(`api.deleteRowCheck(${s1.id})`);
+        const c2 = await exec(`api.deleteRowCheck(${s2.id})`);
+        check('row delete: a split order\'s line whose own part is gone does not offer the other line\'s part',
+          c1.mode === 'line' && c1.why === 'notOpen' && c2.mode === 'cancel' && c2.order.orderId === 'P-2', { c1, c2 });
+        db.deleteRow(s1.id); db.deleteRow(s2.id); book.delete('P-2');
+
+        // an order at WFS FULFILLED is Walmart's to ship and cancel: never offered
+        const w = mk('PO-211-9000000000008', '');
+        book.set('OID-W', { reference: 'PO-211-9000000000008', locationId: 'LOC-F', items: line('X135-64GB-GRAY', 1) });
+        chk = await exec(`api.deleteRowCheck(${w.id})`);
+        check('row delete: an order at a location the order list leaves out (WFS FULFILLED) is not offered for cancelling',
+          chk.mode === 'line' && chk.why === 'excluded' && chk.locationName === 'WFS FULFILLED', chk);
+        db.deleteRow(w.id); book.delete('OID-W');
+
+        // the order's id changed in Linnworks (no other line owns the new one): still found
+        const o = mk('PO-211-9000000000007', 'OLD-ID');
+        book.set('NEW-ID', { reference: 'PO-211-9000000000007', locationId: 'LOC-W', items: line('X135-64GB-GRAY', 1) });
+        chk = await exec(`api.deleteRowCheck(${o.id})`);
+        check('row delete: the one open order under the PO# is found even when the line holds an old order id', chk.mode === 'cancel' && chk.order.orderId === 'NEW-ID', chk);
+        db.deleteRow(o.id); db.deleteRow(b.id); book.clear();
+      } finally {
+        Object.assign(P, { findOpenOrder: keep.find, cancelOrder: keep.cancel, getLocations: keep.locs, listOpenOrders: keep.list, listInventory: keep.inv });
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!was.captureOnly, dryRun: !!was.dryRun, linnworks: { applicationId: was.linnworks.applicationId || '', locationId: was.linnworks.locationId || '', locationName: was.linnworks.locationName || '' } })}).then(() => refresh())`);
+      }
+    }
+
     // Browser access (owner 2026-10-20): the whole app at localhost, locked to
     // this computer, a private key and the page's own origin
     {

@@ -54,6 +54,7 @@ if (!window.api) {
     reopenRow: async () => ({ ok: true }),
     undo: async () => ({ ok: true, message: 'Preview mode' }),
     updateRow: async () => ({ ok: true }),
+    deleteRowCheck: async () => ({ ok: true, mode: 'line', why: 'captureOnly' }),
     deleteRow: async () => ({ ok: true }),
     runSync: async () => ({}),
     getConfig: async () => ({ linnworks: { applicationId: '', applicationSecret: '', token: '', locationId: '', locationName: '' }, dryRun: true, stockRouting: { enabled: false, fallbackLocationId: '', fallbackLocationName: '' }, settingsPinHash: '', pages: { stock: true, history: true, receiving: false, wholesale: false, cost: false }, receiving: { folder: '', webhookUrl: '' }, stockViews: [{ label: 'Open Box', pattern: 'OPEN[\\s-]?BOX', tint: 'blue' }, { label: 'Used', pattern: '(^|[^A-Za-z])USED($|[^A-Za-z])', tint: 'yellow' }, { label: 'Scrap', pattern: '(^|[^A-Za-z])SCRAP($|[^A-Za-z])', tint: 'red' }], orderPatterns: [], trackingPatterns: [], serialPatterns: [] }),
@@ -1173,12 +1174,108 @@ $('rowsBody').addEventListener('click', async (e) => {
   } else if (btn.dataset.act === 'note') {
     openNotes(row);
   } else if (btn.dataset.act === 'del') {
-    if (confirm(`Delete capture for order ${row.order_number}?`)) {
-      await api.deleteRow(id);
-      await refresh();
-    }
-    focusScan();
+    openRowDelete(row);
   }
+});
+
+/* ---------- delete an order line: it cancels the order in Linnworks too
+   (owner 2026-12-01: "make the delete button cancel it on linnworks too.
+   Before deleting, give a warning as well") ---------- */
+
+let rdelCtx = null; // { id, orderNumber, order } — order: the open Linnworks order the warning named
+
+// why only the line goes, in the owner's words: [heading, the sentence under it]
+const RDEL_LINE_ONLY = {
+  notOpen: ['Not open in Linnworks', 'It was already cancelled or processed there, so only this line is removed.'],
+  captureOnly: ['Only this line is removed', 'This computer is capture-only, so nothing changes in Linnworks.'],
+  notConnected: ['Only this line is removed', 'Linnworks is not set up on this computer, so nothing changes there.'],
+  dryRun: ['Only this line is removed', 'Dry run is on, so nothing changes in Linnworks. If the order is still open there, the line comes back within a few minutes.'],
+  processed: ['Only this line is removed', 'This order is already processed, so there is nothing to cancel.'],
+  excluded: ['Linnworks is not changed', 'This order sits at a location the app leaves alone, so only this line is removed.'],
+  parts: ['Linnworks is not changed', 'This PO# has several open parts in Linnworks and this line does not say which one it is. Cancel the right part in Linnworks. Deleting here removes only the line, and it comes back while a part is open.'],
+  unreachable: ['Could not check Linnworks', 'Deleting now removes only this line. If the order is still open in Linnworks, the line comes back within a few minutes.'],
+};
+
+async function openRowDelete(row) {
+  rdelCtx = { id: row.id, orderNumber: row.order_number, order: null };
+  const chan = channelLabel(row.channel);
+  $('rdelTitle').textContent = 'Delete order';
+  $('rdelLine').textContent = `${row.order_number} · ${chan}`;
+  $('rdelFacts').innerHTML = '<div class="sdel-links">Checking Linnworks…</div>';
+  $('rdelKeep').textContent = 'Keep order';
+  $('rdelKeep').disabled = false;
+  $('rdelGo').textContent = 'Delete';
+  $('rdelGo').disabled = true;
+  $('rowDelDialog').showModal();
+  const res = await api.deleteRowCheck(row.id).catch(e => ({ ok: false, error: e.message }));
+  if (!rdelCtx || rdelCtx.id !== row.id) return; // closed, or another line's dialog by now
+  if (!res || !res.ok) {
+    $('rdelFacts').innerHTML = `<p class="dlg-note is-fail">${esc((res && res.error) || 'Could not check this line.')}</p>`;
+    $('rdelKeep').textContent = 'Close';
+    return;
+  }
+  // a label made here that is still live: deleting the line does not void it
+  const made = state && state.rowLabels && state.rowLabels[row.id];
+  const trk = row.tracking ? `${row.carrier ? `${row.carrier} ` : ''}${row.tracking}` : '';
+  const labelNote = made && made.tracking === row.tracking
+    ? `<p class="dlg-note is-fail">A label was made for this order (${esc(trk)}). Void it first, or it is still charged.</p>`
+    : trk ? `<p class="dlg-note">This line has tracking ${esc(trk)}. Check the order has not already shipped.</p>` : '';
+  if (res.mode === 'cancel' && res.order) {
+    const o = res.order;
+    rdelCtx.order = o;
+    const where = o.locationName ? esc(o.locationName) : '';
+    const lines = (o.items || []).map((it, i) =>
+      `<div class="sdel-link-row"><span class="mono">${esc(it.sku)}${it.qty > 1 ? ` ×${it.qty}` : ''}</span><span class="sdel-link-ch">${i === 0 ? where : ''}</span></div>`).join('');
+    $('rdelTitle').textContent = 'Cancel and delete this order?';
+    $('rdelFacts').innerHTML = `<div class="sdel-links">
+        <div class="sdel-links-h">This cancels the order in Linnworks</div>
+        <div class="sdel-links-sub">It cannot be undone. The units go back into available stock.${o.split ? ` This is part ${o.split.part} of ${o.split.of}; the other part has its own line and stays open.` : ''}</div>
+        ${lines}
+      </div>
+      <p class="dlg-note">Cancel it on ${esc(chan)} too, if you have not already. The app does not refund the customer.</p>
+      ${labelNote}`;
+    $('rdelGo').textContent = 'Cancel order and delete';
+  } else {
+    let [head, sub] = RDEL_LINE_ONLY[res.why] || RDEL_LINE_ONLY.captureOnly;
+    if (res.why === 'excluded' && res.locationName) sub = `This order sits at ${res.locationName}, which the app leaves alone, so only this line is removed.`;
+    $('rdelTitle').textContent = 'Delete this line?';
+    $('rdelFacts').innerHTML = `<div class="sdel-links">
+        <div class="sdel-links-h">${esc(head)}</div>
+        <div class="sdel-links-sub">${esc(sub)}</div>
+        ${res.why === 'unreachable' && res.error ? `<div class="sdel-links-sub">${esc(res.error)}</div>` : ''}
+      </div>
+      ${labelNote}`;
+    $('rdelKeep').textContent = 'Keep line';
+    $('rdelGo').textContent = res.why === 'unreachable' ? 'Delete line only' : 'Delete line';
+  }
+  $('rdelGo').disabled = false;
+}
+
+$('rdelKeep').addEventListener('click', () => $('rowDelDialog').close());
+$('rowDelDialog').addEventListener('close', () => { rdelCtx = null; focusScan(); });
+$('rdelGo').addEventListener('click', async () => {
+  if (!rdelCtx) return;
+  const ctx = rdelCtx;
+  $('rdelGo').disabled = true;
+  $('rdelKeep').disabled = true;
+  $('rdelGo').textContent = ctx.order ? 'Cancelling…' : 'Deleting…';
+  const res = await api.deleteRow(ctx.id, ctx.order ? { cancelOrderId: ctx.order.orderId, locationId: ctx.order.locationId } : undefined)
+    .catch(e => ({ ok: false, error: e.message }));
+  if (rdelCtx !== ctx) return; // the dialog was closed while Linnworks answered
+  $('rdelKeep').disabled = false;
+  if (!res || !res.ok) {
+    // nothing was deleted: say why, and leave only the way out. Delete again re-checks.
+    $('rdelFacts').innerHTML = `<p class="dlg-note is-fail">${esc((res && res.error) || 'Could not delete this line.')}</p>`;
+    $('rdelGo').textContent = ctx.order ? 'Cancel order and delete' : 'Delete line';
+    $('rdelKeep').textContent = 'Close';
+    await refresh();
+    return;
+  }
+  $('rowDelDialog').close();
+  toast(res.cancelled ? `Order ${ctx.orderNumber} cancelled in Linnworks and deleted` : `Order ${ctx.orderNumber} deleted`, res.cancelled ? 4000 : 2200);
+  await refresh();
+  if (capHist.on) loadCapHist();
+  focusScan();
 });
 
 // right-click a linked PO# to copy it (left-click opens the marketplace)
