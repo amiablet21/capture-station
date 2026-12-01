@@ -1137,13 +1137,14 @@
   </dialog>
 
   <!-- Delete an order line (owner 2026-12-01: "make the delete button cancel
-       it on linnworks too. Before deleting, give a warning as well"). The
-       order is looked up in Linnworks while the dialog opens, so the warning
-       names exactly what is cancelled; Keep order comes first and holds the
-       focus, so Enter never cancels anything -->
+       it on linnworks too. Before deleting, give a warning as well"; then
+       "make this simpler looking please"): a title, the PO# with its items,
+       one sentence, two buttons. The order is looked up in Linnworks while
+       the dialog opens, so the warning names exactly what is cancelled; Keep
+       order comes first and holds the focus, so Enter never cancels anything -->
   <dialog id="rowDelDialog" class="dlg">
     <div class="dlg-body">
-      <h2 class="dlg-title" id="rdelTitle">Delete order</h2>
+      <h2 class="dlg-title" id="rdelTitle">Delete this order?</h2>
       <p class="dlg-note mono" id="rdelLine"></p>
       <div id="rdelFacts"></div>
       <div class="dlg-actions">

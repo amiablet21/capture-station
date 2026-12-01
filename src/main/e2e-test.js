@@ -2974,10 +2974,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
           first.open && /Checking Linnworks/.test(first.facts) && first.goOff && first.focus === 'rdelKeep', first);
         await sleep(400);
         let d = await ui();
-        check('row delete: the warning says the order is cancelled in Linnworks, names the item and the marketplace, and Keep order holds the focus',
-          d.open && d.title === 'Cancel and delete this order?' && d.line === 'PO-211-9000000000001 · Temu' && /This cancels the order in Linnworks/.test(d.facts)
-            && /cannot be undone/.test(d.facts) && /X135-64GB-GRAY ×2/.test(d.facts) && /Digital World Shop/.test(d.facts) && /Cancel it on Temu too/.test(d.facts)
-            && d.go === 'Cancel order and delete' && !d.goOff && d.keep === 'Keep order' && d.focus === 'rdelKeep', d);
+        check('row delete: the warning is the PO# with its items and one sentence (cancelled in Linnworks, can\'t be undone, cancel on the marketplace too), and Keep order holds the focus',
+          d.open && d.title === 'Cancel this order?' && d.line === 'PO-211-9000000000001 · X135-64GB-GRAY ×2'
+            && d.facts === "This cancels it in Linnworks and can't be undone. Cancel it on Temu too."
+            && d.go === 'Cancel order' && !d.goOff && d.keep === 'Keep order' && d.focus === 'rdelKeep', d);
         if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-row-delete.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`$('rdelKeep').click()`);
         check('row delete: Keep order closes the warning and touches nothing', !(await ui()).open && !!db.getRow(a.id) && cancels.length === 0 && book.has('OID-1'), cancels);
@@ -3038,7 +3038,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await sleep(400);
         d = await ui();
         check('row delete: an order Linnworks no longer lists gets the plain warning, and only its line goes',
-          chk.mode === 'line' && chk.why === 'notOpen' && d.title === 'Delete this line?' && /Not open in Linnworks/.test(d.facts) && d.go === 'Delete line' && d.keep === 'Keep line', { chk, d });
+          chk.mode === 'line' && chk.why === 'notOpen' && d.title === 'Delete this line?' && d.line === 'PO-211-9000000000004'
+            && d.facts === 'It is no longer open in Linnworks, so only this line is removed.' && d.go === 'Delete line' && d.keep === 'Keep line', { chk, d });
         await exec(`$('rdelGo').click()`);
         await sleep(300);
         check('row delete: deleting that line cancels nothing', db.getRow(c.id) === null && cancels.length === before && !(await ui()).open, cancels);

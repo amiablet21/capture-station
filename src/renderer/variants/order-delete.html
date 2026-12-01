@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Order delete warning: four ways</title>
+<!-- Owner 2026-12-01, of the first cancel-and-delete popup: "make this
+     simpler looking please", then "Give me some mock ideas". The app's own
+     styles, so each mock is what the real popup would look like. A is the
+     one built in renderer.js (openRowDelete). -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--canvas); color: var(--text); font-family: var(--font); padding: 28px 32px 36px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 26px; max-width: 1080px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .opt-h b { font-size: 14px; }
+  .opt-h span { font-size: 12px; color: var(--muted); }
+  .stage { background: var(--bg-a-2f3437-280); border-radius: 12px; padding: 26px 20px; display: flex; align-items: center; justify-content: center; min-height: 250px; }
+  .stage.is-page { background: var(--surface); border: 1px solid var(--border); padding: 0; align-items: stretch; }
+  .dlg { position: static; display: block; margin: 0; animation: none; }
+  .mock-msg { font-size: 12.5px; line-height: 1.5; margin: 10px 0 14px; }
+
+  /* B: the PO# in the title, nothing else to read */
+  .dlg.is-slim { width: 400px; }
+  .dlg.is-slim .dlg-title { margin-bottom: 6px; line-height: 1.4; }
+  .dlg.is-slim .dlg-title .mono { font-size: 14px; }
+  .dlg.is-slim .dlg-note { margin: 0; }
+
+  /* C: what happens and what does not, as two marked lines */
+  .ticks { margin: 12px 0 2px; display: grid; gap: 7px; font-size: 12.5px; }
+  .ticks div { display: flex; align-items: center; gap: 9px; }
+  .ticks i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; }
+  .ticks .yes i { background: var(--pos-bg); color: var(--pos-text); }
+  .ticks .no i { background: var(--neg-bg); color: var(--neg-text); }
+
+  /* D: no popup, the line itself asks */
+  .sheet { width: 100%; border-collapse: collapse; font-size: 12.5px; align-self: center; }
+  .sheet td { padding: 11px 14px; border-top: 1px solid var(--border-soft); white-space: nowrap; }
+  .sheet tr:first-child td { border-top: none; }
+  .sheet .n { width: 34px; color: var(--muted); font-family: var(--mono); font-size: 11.5px; text-align: center; border-right: 1px solid var(--border-soft); }
+  .sheet .po { font-family: var(--mono); font-weight: 600; }
+  .sheet .trk { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .sheet tr.is-armed td { background: var(--neg-bg); }
+  .sheet .ask { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .sheet .ask span { color: var(--neg-text); font-weight: 500; margin-right: 4px; }
+  .sheet .btn { padding: 4px 11px; font-size: 12.5px; }
+  .sheet .btn-ghost { background: var(--surface); }
+</style>
+</head>
+<body>
+  <h1>Order delete warning: four ways</h1>
+  <p class="lede">The same Temu order in each. All four cancel it in Linnworks when you confirm.</p>
+
+  <div class="grid">
+    <div>
+      <div class="opt-h"><b>A · One sentence</b><span>built now</span></div>
+      <div class="stage">
+        <div class="dlg"><div class="dlg-body">
+          <h2 class="dlg-title">Cancel this order?</h2>
+          <p class="dlg-note mono">PO-211-9000000000001 · X135-64GB-GRAY ×2</p>
+          <p class="mock-msg">This cancels it in Linnworks and can't be undone. Cancel it on Temu too.</p>
+          <div class="dlg-actions">
+            <button class="btn btn-ghost" type="button">Keep order</button>
+            <button class="btn btn-danger" type="button">Cancel order</button>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="opt-h"><b>B · Bare minimum</b><span>the PO# in the question, one small line</span></div>
+      <div class="stage">
+        <div class="dlg is-slim"><div class="dlg-body">
+          <h2 class="dlg-title">Cancel order <span class="mono">PO-211-9000000000001</span>?</h2>
+          <p class="dlg-note">Cancels it in Linnworks too. Can't be undone.</p>
+          <div class="dlg-actions">
+            <button class="btn btn-ghost" type="button">Keep</button>
+            <button class="btn btn-danger" type="button">Cancel order</button>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="opt-h"><b>C · Does / does not</b><span>two marked lines in place of the sentence</span></div>
+      <div class="stage">
+        <div class="dlg"><div class="dlg-body">
+          <h2 class="dlg-title">Cancel this order?</h2>
+          <p class="dlg-note mono">PO-211-9000000000001 · X135-64GB-GRAY ×2</p>
+          <div class="ticks">
+            <div class="yes"><i>✓</i>Cancelled in Linnworks. Can't be undone.</div>
+            <div class="no"><i>✕</i>Not cancelled on Temu. Do that there.</div>
+          </div>
+          <div class="dlg-actions">
+            <button class="btn btn-ghost" type="button">Keep order</button>
+            <button class="btn btn-danger" type="button">Cancel order</button>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="opt-h"><b>D · No popup</b><span>the line itself asks</span></div>
+      <div class="stage is-page">
+        <table class="sheet">
+          <tr><td class="n">6</td><td class="po">21-13542-88761</td><td class="trk">UPS 1ZE2E0000000000001</td></tr>
+          <tr class="is-armed"><td class="n">5</td><td class="po">PO-211-9000000000001</td>
+            <td><div class="ask"><span>Cancel in Linnworks too?</span>
+              <button class="btn btn-ghost" type="button">Keep</button>
+              <button class="btn btn-danger" type="button">Cancel order</button></div></td></tr>
+          <tr><td class="n">4</td><td class="po">108829451230774</td><td class="trk">UPS 1Z9WM0000000000077</td></tr>
+          <tr><td class="n">3</td><td class="po">02-12345-67890</td><td class="trk">USPS 9234567890123456789012</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

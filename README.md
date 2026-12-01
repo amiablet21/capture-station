@@ -5,11 +5,11 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.151 highlights
 
 - **The delete button on an order line cancels the order in Linnworks too** (owner: "make the delete button cancel it on linnworks too. Before deleting, give a warning as well"). Until now the trash icon only removed the line on that computer, and the importer put it back within five minutes while Linnworks still held the order as open. Now the order is cancelled in Linnworks first, and the line goes once Linnworks no longer lists it. The other computers drop their line for it at their next order refresh (within five minutes), unless someone there already put tracking or a note on it.
-- **A warning comes first.** The trash opens *Cancel and delete this order?* with the PO#, the items and where the order sits. It says the cancel cannot be undone, that the units go back into available stock, and that the order still has to be cancelled on the marketplace. **Keep order** holds the focus, so Enter cancels nothing. A line with a live label says to void the label first.
+- **A warning comes first**, kept to a title, the PO# with its items, one sentence and two buttons (owner, of the first version: "make this simpler looking please"). The trash opens *Cancel this order?*, and the sentence says it is cancelled in Linnworks, can't be undone, and still has to be cancelled on the marketplace. **Keep order** holds the focus, so Enter cancels nothing. A line with a live label also says to void the label first.
 - **It does not cancel on Walmart, eBay or Temu, and it does not refund the customer.** Cancel there as before. Linnworks is told to cancel with no refund amount.
 - **When there is nothing to cancel, the warning says so** and only the line goes: the order is no longer open in Linnworks, it sits at WFS FULFILLED (Walmart ships and cancels those itself), Linnworks could not be reached, Dry run is on, or the computer is capture-only.
 - **If Linnworks refuses** (a locked order, for one) or still lists the order afterwards, the line stays and the popup says why. A split order's line cancels only its own part.
-- **Not yet tried on a real order.** The checks ran against a stand-in for Linnworks. Watch the first real one: after *Cancel order and delete*, the order should be gone from Linnworks' Open Orders.
+- **Not yet tried on a real order.** The checks ran against a stand-in for Linnworks. Watch the first real one: after *Cancel order*, the order should be gone from Linnworks' Open Orders.
 
 ## v1.32.150 highlights
 
