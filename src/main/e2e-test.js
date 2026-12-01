@@ -2965,22 +2965,21 @@ module.exports = async function run({ app, win, db, clipboard }) {
           chk.ok && chk.mode === 'cancel' && chk.order.orderId === 'OID-1' && chk.order.locationId === 'LOC-W' && chk.order.locationName === 'Digital World Shop'
             && JSON.stringify(chk.order.items) === JSON.stringify([{ sku: 'X135-64GB-GRAY', qty: 2 }]), chk);
         await exec('refresh()');
-        const uiJs = `({ open: $('rowDelDialog').open, title: $('rdelTitle').textContent, line: $('rdelLine').textContent, facts: $('rdelFacts').textContent.replace(/\\s+/g, ' ').trim(),
+        const uiJs = `({ open: $('rowDelDialog').open, title: $('rdelTitle').textContent, facts: $('rdelFacts').textContent.replace(/\\s+/g, ' ').trim(),
           go: $('rdelGo').textContent, goOff: $('rdelGo').disabled, keep: $('rdelKeep').textContent, focus: document.activeElement && document.activeElement.id, toast: $('toast').hidden ? '' : $('toast').textContent })`;
         const ui = () => exec(uiJs);
         // read in the same breath as the click: the check has not answered yet
         const first = await exec(`document.querySelector('#rowsBody tr[data-id="${a.id}"] [data-act="del"]').click(); ${uiJs}`);
-        check('row delete: the trash opens the warning at once, still checking, with nothing to press but Keep order',
+        check('row delete: the trash opens the warning at once, still checking, with nothing to press but Keep',
           first.open && /Checking Linnworks/.test(first.facts) && first.goOff && first.focus === 'rdelKeep', first);
         await sleep(400);
         let d = await ui();
-        check('row delete: the warning is the PO# with its items and one sentence (cancelled in Linnworks, can\'t be undone, cancel on the marketplace too), and Keep order holds the focus',
-          d.open && d.title === 'Cancel this order?' && d.line === 'PO-211-9000000000001 · X135-64GB-GRAY ×2'
-            && d.facts === "This cancels it in Linnworks and can't be undone. Cancel it on Temu too."
-            && d.go === 'Cancel order' && !d.goOff && d.keep === 'Keep order' && d.focus === 'rdelKeep', d);
+        check('row delete: the warning is the question with the PO# in it and one line (cancelled in Linnworks too, can\'t be undone), and Keep holds the focus',
+          d.open && d.title === 'Cancel order PO-211-9000000000001?' && d.facts === "Cancels it in Linnworks too. Can't be undone."
+            && d.go === 'Cancel order' && !d.goOff && d.keep === 'Keep' && d.focus === 'rdelKeep', d);
         if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-row-delete.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`$('rdelKeep').click()`);
-        check('row delete: Keep order closes the warning and touches nothing', !(await ui()).open && !!db.getRow(a.id) && cancels.length === 0 && book.has('OID-1'), cancels);
+        check('row delete: Keep closes the warning and touches nothing', !(await ui()).open && !!db.getRow(a.id) && cancels.length === 0 && book.has('OID-1'), cancels);
 
         // confirming cancels that order, reads it back, then drops the line
         await exec(`document.querySelector('#rowsBody tr[data-id="${a.id}"] [data-act="del"]').click()`);
@@ -3038,8 +3037,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await sleep(400);
         d = await ui();
         check('row delete: an order Linnworks no longer lists gets the plain warning, and only its line goes',
-          chk.mode === 'line' && chk.why === 'notOpen' && d.title === 'Delete this line?' && d.line === 'PO-211-9000000000004'
-            && d.facts === 'It is no longer open in Linnworks, so only this line is removed.' && d.go === 'Delete line' && d.keep === 'Keep line', { chk, d });
+          chk.mode === 'line' && chk.why === 'notOpen' && d.title === 'Delete line PO-211-9000000000004?'
+            && d.facts === 'It is no longer open in Linnworks, so only this line is removed.' && d.go === 'Delete line' && d.keep === 'Keep', { chk, d });
         await exec(`$('rdelGo').click()`);
         await sleep(300);
         check('row delete: deleting that line cancels nothing', db.getRow(c.id) === null && cancels.length === before && !(await ui()).open, cancels);

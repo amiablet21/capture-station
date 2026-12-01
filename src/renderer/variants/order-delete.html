@@ -5,8 +5,9 @@
 <title>Order delete warning: four ways</title>
 <!-- Owner 2026-12-01, of the first cancel-and-delete popup: "make this
      simpler looking please", then "Give me some mock ideas". The app's own
-     styles, so each mock is what the real popup would look like. A is the
-     one built in renderer.js (openRowDelete). -->
+     styles, so each mock is what the real popup would look like. The owner
+     picked B ("B is good"); it is the one built in renderer.js
+     (openRowDelete). -->
 <link rel="stylesheet" href="../styles.css" />
 <link rel="stylesheet" href="../theme.css" />
 <style>
@@ -56,7 +57,7 @@
 
   <div class="grid">
     <div>
-      <div class="opt-h"><b>A · One sentence</b><span>built now</span></div>
+      <div class="opt-h"><b>A · One sentence</b><span>the PO# with its items, then one sentence</span></div>
       <div class="stage">
         <div class="dlg"><div class="dlg-body">
           <h2 class="dlg-title">Cancel this order?</h2>
@@ -71,7 +72,7 @@
     </div>
 
     <div>
-      <div class="opt-h"><b>B · Bare minimum</b><span>the PO# in the question, one small line</span></div>
+      <div class="opt-h"><b>B · Bare minimum</b><span>picked and built: the PO# in the question, one small line</span></div>
       <div class="stage">
         <div class="dlg is-slim"><div class="dlg-body">
           <h2 class="dlg-title">Cancel order <span class="mono">PO-211-9000000000001</span>?</h2>

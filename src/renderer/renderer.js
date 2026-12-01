@@ -1184,8 +1184,7 @@ $('rowsBody').addEventListener('click', async (e) => {
 
 let rdelCtx = null; // { id, orderNumber, order } — order: the open Linnworks order the warning named
 
-// why only the line goes: one plain sentence each (owner 2026-12-01, of the
-// first popup: "make this simpler looking please")
+// why only the line goes: one plain sentence each
 const RDEL_LINE_ONLY = {
   notOpen: 'It is no longer open in Linnworks, so only this line is removed.',
   captureOnly: 'Only this line is removed. This computer is capture-only.',
@@ -1197,13 +1196,15 @@ const RDEL_LINE_ONLY = {
   unreachable: 'Linnworks could not be checked, so only this line is removed. It comes back if the order is still open.',
 };
 
-// the popup is a title, the PO# with its items, one sentence and two buttons
+// The popup is the question with the PO# in it, one small line and two
+// buttons (owner 2026-12-01: "make this simpler looking please", then picked
+// B of variants/order-delete.html).
 async function openRowDelete(row) {
   rdelCtx = { id: row.id, orderNumber: row.order_number, order: null };
-  $('rdelTitle').textContent = 'Delete this order?';
-  $('rdelLine').textContent = row.order_number;
-  $('rdelFacts').innerHTML = '<p class="rdel-msg">Checking Linnworks…</p>';
-  $('rdelKeep').textContent = 'Keep order';
+  const ask = (verb) => { $('rdelTitle').innerHTML = `${verb} <span class="mono">${esc(row.order_number)}</span>?`; };
+  ask('Delete order');
+  $('rdelFacts').innerHTML = '<p class="dlg-note">Checking Linnworks…</p>';
+  $('rdelKeep').textContent = 'Keep';
   $('rdelKeep').disabled = false;
   $('rdelGo').textContent = 'Delete';
   $('rdelGo').disabled = true;
@@ -1225,17 +1226,14 @@ async function openRowDelete(row) {
   if (res.mode === 'cancel' && res.order) {
     const o = res.order;
     rdelCtx.order = o;
-    const items = (o.items || []).map(it => `${it.sku}${it.qty > 1 ? ` ×${it.qty}` : ''}`);
-    if (items.length) $('rdelLine').textContent = `${row.order_number} · ${items.slice(0, 3).join(', ')}${items.length > 3 ? ` +${items.length - 3} more` : ''}`;
-    $('rdelTitle').textContent = 'Cancel this order?';
-    $('rdelFacts').innerHTML = `<p class="rdel-msg">This cancels it in Linnworks and can't be undone.${o.split ? ` Only part ${o.split.part} of ${o.split.of} is cancelled.` : ''} Cancel it on ${esc(channelLabel(row.channel))} too.</p>${extra}`;
+    ask('Cancel order');
+    $('rdelFacts').innerHTML = `<p class="dlg-note">Cancels it in Linnworks too. Can't be undone.${o.split ? ` Only part ${o.split.part} of ${o.split.of}.` : ''}</p>${extra}`;
     $('rdelGo').textContent = 'Cancel order';
   } else {
     let msg = RDEL_LINE_ONLY[res.why] || RDEL_LINE_ONLY.captureOnly;
     if (res.why === 'excluded' && res.locationName) msg = `Only this line is removed. The order sits at ${res.locationName}, which the app leaves alone.`;
-    $('rdelTitle').textContent = 'Delete this line?';
-    $('rdelFacts').innerHTML = `<p class="rdel-msg"${res.why === 'unreachable' && res.error ? ` title="${esc(res.error)}"` : ''}>${esc(msg)}</p>${extra}`;
-    $('rdelKeep').textContent = 'Keep line';
+    ask('Delete line');
+    $('rdelFacts').innerHTML = `<p class="dlg-note"${res.why === 'unreachable' && res.error ? ` title="${esc(res.error)}"` : ''}>${esc(msg)}</p>${extra}`;
     $('rdelGo').textContent = 'Delete line';
   }
   $('rdelGo').disabled = false;
