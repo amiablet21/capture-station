@@ -369,8 +369,13 @@ function bucketTotals(refundTxs, items) {
     const amt = it.amount || 0;
     if (it.status === 'received' || it.status === 'never_shipped') continue; // nothing to come back
     t.notReceived += amt;
-    if (it.status === 'loss') { t.loss += amt; t.lossCount++; }
-    else if (it.status === 'reimbursed') {
+    if (it.status === 'loss') {
+      // a loss keeps whatever Walmart already paid on the PO, the same rule
+      // as lostAmount (owner 2026-12-01: "I lost the full value, but they
+      // paid me $100"): the payout is paid back, only the gap is lost
+      const paid = Math.min(it.settlementSeen || 0, amt);
+      t.reimbursed += paid; t.loss += amt - paid; t.lossCount++;
+    } else if (it.status === 'reimbursed') {
       const paid = Math.min(it.settlementSeen || 0, amt);
       t.reimbursed += paid;
       if (amt - paid > 0.01) t.loss += amt - paid; // the partial-reimbursement gap is a loss

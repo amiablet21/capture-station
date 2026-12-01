@@ -420,7 +420,9 @@ Bucket math (`bucketTotals(refundTxs, items)`), rounded to cents:
 
 - `returns` = Σ |amount| of refund ledger rows in scope; `returnsCount` = rows.
 - For each RNR item in scope (skip `received`): `notReceived += amount`; then
-  `loss` += amount if status `loss`; `reimbursed` += min(settlementSeen, amount)
+  if status `loss`, `reimbursed` += min(settlementSeen, amount) and `loss` +=
+  the rest (a marked loss keeps what Walmart already paid; owner 2026-12-01);
+  `reimbursed` += min(settlementSeen, amount)
   if `reimbursed`, and the gap (`amount − paid > 0.01`) adds to `loss`;
   `adjustments` += amount if `adjustment`; `loss` += amount if `lost` and reason
   matches `/after delivery/i`; else `pendingWfs` / `pendingSeller` += amount.
