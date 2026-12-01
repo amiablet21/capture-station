@@ -1136,6 +1136,24 @@
     </form>
   </dialog>
 
+  <!-- Delete an order line (owner 2026-12-01: "make the delete button cancel
+       it on linnworks too. Before deleting, give a warning as well"; then
+       "make this simpler looking please", and picked B of
+       variants/order-delete.html): the question with the PO# in it, one
+       small line, two buttons. The order is looked up in Linnworks while the
+       dialog opens, so confirming cancels exactly that one; Keep comes first
+       and holds the focus, so Enter never cancels anything -->
+  <dialog id="rowDelDialog" class="dlg rdel-dlg">
+    <div class="dlg-body">
+      <h2 class="dlg-title" id="rdelTitle">Delete order?</h2>
+      <div id="rdelFacts"></div>
+      <div class="dlg-actions">
+        <button id="rdelKeep" class="btn btn-ghost" type="button">Keep</button>
+        <button id="rdelGo" class="btn btn-danger" type="button" disabled>Delete</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Settings dialog -->
   <!-- phone dashboard QR (owner request 2026-08-17): scan to open the
        Overview twin served over LAN by the main process -->

@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.151 highlights
+
+- **The delete button on an order line cancels the order in Linnworks too** (owner: "make the delete button cancel it on linnworks too. Before deleting, give a warning as well"). Until now the trash icon only removed the line on that computer, and the importer put it back within five minutes while Linnworks still held the order as open. Now the order is cancelled in Linnworks first, and the line goes once Linnworks no longer lists it. The other computers drop their line for it at their next order refresh (within five minutes), unless someone there already put tracking or a note on it.
+- **A warning comes first**, kept to the question with the PO# in it, one small line and two buttons (owner, of the first version: "make this simpler looking please", then picked B of `src/renderer/variants/order-delete.html`). The trash opens *Cancel order PO-…?*, and the line under it says the order is cancelled in Linnworks too and can't be undone. **Keep** holds the focus, so Enter cancels nothing. A line with a live label also says to void the label first.
+- **It does not cancel on Walmart, eBay or Temu, and it does not refund the customer.** Cancel there as before. Linnworks is told to cancel with no refund amount.
+- **When there is nothing to cancel, the warning says so** and only the line goes: the order is no longer open in Linnworks, it sits at WFS FULFILLED (Walmart ships and cancels those itself), Linnworks could not be reached, Dry run is on, or the computer is capture-only.
+- **If Linnworks refuses** (a locked order, for one) or still lists the order afterwards, the line stays and the popup says why. A split order's line cancels only its own part.
+- **Not yet tried on a real order.** The checks ran against a stand-in for Linnworks. Watch the first real one: after *Cancel order*, the order should be gone from Linnworks' Open Orders.
+
 ## v1.32.150 highlights
 
 - **Dark mode** (owner: "a dark mode for the software, just like how Claude has a light and system mode... a switch in the settings"). Settings › General › **Appearance** has **Light / Dark / System**. It applies on the click, with no Save, and each computer keeps its own choice. System follows the computer's own light or dark setting. Every station stays on Light until someone picks otherwise.

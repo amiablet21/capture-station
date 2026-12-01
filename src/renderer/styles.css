@@ -1508,6 +1508,14 @@ td.chmap-act, td.chmap-act2 { text-overflow: clip; text-align: center; }
 }
 .sdel-link-ch { color: var(--muted); font-size: 11.5px; }
 
+/* the order-delete popup: the question with the PO# in it and one small
+   line (owner 2026-12-01 picked B of variants/order-delete.html) */
+.rdel-dlg { width: min(400px, 92vw); }
+.rdel-dlg .dlg-title { margin-bottom: 6px; line-height: 1.4; }
+.rdel-dlg .dlg-title .mono { font-size: 14px; }
+.rdel-dlg .dlg-note { margin: 0; }
+.rdel-dlg .dlg-note + .dlg-note { margin-top: 6px; }
+
 /* the rename dialog's delete escape hatch: quiet, red, far from Rename */
 .rn-del { margin-right: auto; color: var(--neg-text); }
 .rn-del:hover { border-color: var(--neg-text); }

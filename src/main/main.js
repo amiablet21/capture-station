@@ -1381,6 +1381,84 @@ async function triggerSync(trigger, ids) {
 // leaves open orders (cancelled / processed elsewhere).
 let orderMeta = {}; // reference -> { source, locationId, locationName, items: [{sku, qty}] }
 
+/* ---------- delete an order line = cancel it in Linnworks (owner
+   2026-12-01: "make the delete button cancel it on linnworks too. Before
+   deleting, give a warning as well") ----------
+   The line's order is looked up fresh for the warning (rows:deleteCheck),
+   and rows:delete cancels only the order that warning named. */
+
+// Orders cancelled from here in the last few minutes. An order list fetched
+// just before the cancel can still carry them, and importing from it would
+// put the deleted line straight back.
+const cancelledHere = new Map(); // Linnworks order id -> when
+const CANCELLED_HOLD_MS = 10 * 60 * 1000;
+function justCancelled(orderId) {
+  const at = cancelledHere.get(String(orderId));
+  if (!at) return false;
+  if (Date.now() - at < CANCELLED_HOLD_MS) return true;
+  cancelledHere.delete(String(orderId));
+  return false;
+}
+
+// The open Linnworks order behind an order line: { orderId, numOrderId,
+// locationId, locationName, items }, null when it is open nowhere,
+// { ambiguous: true } when the PO# has several open parts and the line
+// names none of them, or { excluded: true, locationName } when it sits at
+// a location the order list leaves out (WFS FULFILLED: Walmart ships and
+// cancels those itself). A part that belongs to another line is never
+// returned: a split order's parts each have their own line and are
+// cancelled one at a time.
+async function openOrderForRow(client, cfg, row) {
+  const ref = String(row.order_number || '').trim();
+  if (!ref) return null;
+  const want = String(row.lw_order_id || '');
+  const m = (want && orderMeta[`${ref}#${want}`]) || orderMeta[ref] || {};
+  const at = async (id, name) => {
+    const o = await client.findOpenOrder(ref, id, want);
+    // findOpenOrder falls back to a near match; only the exact PO# counts
+    if (!o || String(o.reference || '').trim() !== ref) return null;
+    return { orderId: String(o.orderId), numOrderId: o.numOrderId, locationId: id, locationName: name || '', items: o.items || [] };
+  };
+  // the usual case in one call: the line's own part, where the order list last saw it
+  if (want && m.locationId) {
+    const o = await at(m.locationId, m.locationName);
+    if (o && o.orderId === want) return o;
+  }
+  let locations = [];
+  try { locations = await client.getLocations(); } catch { /* the locations already known are still searched */ }
+  const sr = cfg.stockRouting || {};
+  const names = new Map(locations.map(l => [l.id, l.name]));
+  if (cfg.linnworks.locationId) names.set(cfg.linnworks.locationId, names.get(cfg.linnworks.locationId) || cfg.linnworks.locationName || '');
+  if (sr.fallbackLocationId) names.set(sr.fallbackLocationId, names.get(sr.fallbackLocationId) || sr.fallbackLocationName || '');
+  // real locations first; the zero id ("Default") repeats orders held elsewhere
+  const ids = [...new Set([cfg.linnworks.locationId, sr.fallbackLocationId, ...locations.map(l => l.id)].filter(id => id && id !== ZERO_GUID)), ZERO_GUID];
+  const leftOut = new Set(((cfg.orderImport || {}).excludeLocationNames || []).map(n => String(n).trim().toLowerCase()).filter(Boolean));
+  const found = new Map();
+  let excluded = null;
+  for (const id of ids) {
+    const o = await at(id, id === ZERO_GUID ? 'Default' : names.get(id));
+    if (!o || found.has(o.orderId) || (excluded && excluded.orderId === o.orderId)) continue;
+    if (leftOut.has(String(o.locationName || '').trim().toLowerCase())) { excluded = o; continue; }
+    if (want && o.orderId === want) return o;
+    found.set(o.orderId, o);
+  }
+  const mine = [...found.values()].filter(o => {
+    const owner = db.findByOrderAndPart(ref, o.orderId);
+    return !owner || owner.id === row.id;
+  });
+  if (mine.length > 1) return { ambiguous: true };
+  return mine[0] || (excluded ? { excluded: true, locationName: excluded.locationName } : null);
+}
+
+// why a delete leaves Linnworks alone on this computer, or '' when it may cancel there
+function deleteStaysLocal(cfg, row) {
+  if (cfg.captureOnly) return 'captureOnly';
+  if (!cfg.linnworks.applicationId) return 'notConnected';
+  if (cfg.dryRun) return 'dryRun';
+  if (row.status === 'synced') return 'processed';
+  return '';
+}
+
 // Orders the router WANTED to move but Linnworks refused (locked/parked):
 // refreshed after every routing pass from its error strings, surfaced as a
 // PARKED chip on the row. Self-clears once the order unparks or moves.
@@ -1742,6 +1820,7 @@ async function runOrderImport() {
       const ref = String(o.reference || '').trim();
       if (!ref) continue;
       if (excluded.has(String(o.locationName || '').trim().toLowerCase())) continue;
+      if (justCancelled(o.orderId)) continue; // cancelled from here a moment ago: this list predates it
       if (!byRef.has(ref)) byRef.set(ref, []);
       byRef.get(ref).push(o);
     }
@@ -3717,7 +3796,78 @@ exit 1
     pushState();
     return { ok: true, removed };
   });
-  ipcMain.handle('rows:delete', (_e, id) => {
+  // what deleting this line will do, for the warning: mode 'cancel' names
+  // the open Linnworks order that goes with it; mode 'line' says why only
+  // the line goes (why: captureOnly | notConnected | dryRun | processed |
+  // notOpen | parts | excluded | unreachable)
+  ipcMain.handle('rows:deleteCheck', async (_e, id) => {
+    const row = db.getRow(Number(id));
+    if (!row) return { ok: false, error: 'That line is already gone.' };
+    const cfg = config.load();
+    const local = deleteStaysLocal(cfg, row);
+    if (local) return { ok: true, mode: 'line', why: local };
+    try {
+      const order = await openOrderForRow(new LinnworksClient(cfg.linnworks), cfg, row);
+      if (!order) return { ok: true, mode: 'line', why: 'notOpen' };
+      if (order.ambiguous) return { ok: true, mode: 'line', why: 'parts' };
+      if (order.excluded) return { ok: true, mode: 'line', why: 'excluded', locationName: order.locationName };
+      const m = orderMeta[`${String(row.order_number).trim()}#${order.orderId}`];
+      return {
+        ok: true, mode: 'cancel',
+        order: {
+          orderId: order.orderId, numOrderId: order.numOrderId,
+          locationId: order.locationId, locationName: order.locationName,
+          split: (m && m.split) || null,
+          items: order.items.filter(it => !it.isService).map(it => ({ sku: it.sku || it.title || 'unknown item', qty: Number(it.quantity) || 1 })),
+        },
+      };
+    } catch (e) {
+      return { ok: true, mode: 'line', why: 'unreachable', error: e.message };
+    }
+  });
+  // opts.cancelOrderId: the open Linnworks order the warning named. It is
+  // cancelled first, and the line goes only once Linnworks no longer lists
+  // it. Without it, only the line is removed (as before).
+  ipcMain.handle('rows:delete', async (_e, id, opts) => {
+    const cancelId = String((opts && opts.cancelOrderId) || '');
+    let cancelled = false;
+    if (cancelId) {
+      const row = db.getRow(Number(id));
+      if (!row) return { ok: false, error: 'That line is already gone.' };
+      const cfg = config.load();
+      if (deleteStaysLocal(cfg, row)) return { ok: false, error: 'This computer does not write to Linnworks. Nothing was changed.' };
+      const ref = String(row.order_number || '').trim();
+      const locId = String((opts && opts.locationId) || '');
+      const isIt = (o) => !!o && String(o.orderId) === cancelId && String(o.reference || '').trim() === ref;
+      const client = new LinnworksClient(cfg.linnworks);
+      try {
+        // still the open order the warning showed, at the same location
+        if (!isIt(await client.findOpenOrder(ref, locId, cancelId))) {
+          return { ok: false, error: 'The order changed in Linnworks since the warning. Nothing was cancelled. Press delete again to see where it stands.' };
+        }
+      } catch (e) {
+        return { ok: false, error: `Could not reach Linnworks, so nothing was cancelled: ${e.message}` };
+      }
+      try {
+        const who = retsync.enabled() ? retsync.stationName() : stockLogComputer();
+        await client.cancelOrder(cancelId, locId, `Cancelled from DWS Stock${who ? ` (${who})` : ''}`);
+        // read back: the cancel only counts once the open orders no longer list it
+        let open = isIt(await client.findOpenOrder(ref, locId, cancelId));
+        if (open) {
+          await new Promise(r => setTimeout(r, 1500));
+          open = isIt(await client.findOpenOrder(ref, locId, cancelId));
+        }
+        if (open) return { ok: false, error: 'Linnworks still lists the order as open, so it was not cancelled. The line is kept.' };
+      } catch (e) {
+        // a refusal, or an answer that never arrived: either way unconfirmed
+        return { ok: false, error: `Linnworks did not confirm the cancel: ${e.message}. The line is kept. Press delete again to see where the order stands.` };
+      }
+      cancelled = true;
+      cancelledHere.set(cancelId, Date.now());
+      openOrdersCache = { at: 0, data: null, promise: null }; // the order list changed
+      delete orderMeta[`${ref}#${cancelId}`];
+      if (!db.rowsByOrderNumber(ref).some(r => r.id !== row.id)) delete orderMeta[ref];
+    }
     if (currentRowId === id) currentRowId = null;
     db.deleteRow(id);
     // drop undo entries pointing at the deleted row
@@ -3725,7 +3875,7 @@ exit 1
       if (undoStack[i].rowId === id) undoStack.splice(i, 1);
     }
     pushState();
-    return { ok: true };
+    return { ok: true, cancelled };
   });
   ipcMain.handle('sync:run', (_e, payload) => {
     if (config.load().captureOnly) return { error: 'Capture-only mode: syncing is turned off.' };
