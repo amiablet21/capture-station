@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.152 highlights
+
+- **A start-up animation in place of the black box** (owner: "whenever I load the software, why does it have this black box? Can we replace it with an animation instead"). The black box was never a screen of its own. The window was put up before anything was drawn, small and blank, then maximized at once, and it sat there while the database and the shared folder loaded. Now a small window opens first with the DWS logo and a sliding line, and the main window appears only once it is drawn.
+- **It follows Light / Dark.** The start-up window draws in the theme that computer uses, and the main window's blank background matches it, so a dark screen does not open on a light flash.
+- **The logo stays still** (owner: "Don't make the orange dot pulse like that, unnecessary"). Only the line moves.
+- **Recovery: an old "Lost" total now subtracts what Walmart already paid** (owner: "Loss means I lost the full value, but they paid me $100"). On a $905.76 refund with $100.00 paid, that total reads $805.76 lost and $100.00 paid back, the same as the row on Reconcile. No screen shows this total today, so nothing on Reconcile or Profit changes.
+- **Not yet tried on Windows.** The checks ran on a Linux test machine: a normal start, a slow start, and a dark, maximized start. Watch the first launch on a PC: the logo window should show, then the app, with no black box. Try it on one computer before updating the rest.
+
 ## v1.32.151 highlights
 
 - **The delete button on an order line cancels the order in Linnworks too** (owner: "make the delete button cancel it on linnworks too. Before deleting, give a warning as well"). Until now the trash icon only removed the line on that computer, and the importer put it back within five minutes while Linnworks still held the order as open. Now the order is cancelled in Linnworks first, and the line goes once Linnworks no longer lists it. The other computers drop their line for it at their next order refresh (within five minutes), unless someone there already put tracking or a note on it.
