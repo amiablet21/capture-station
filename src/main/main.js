@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, nativeTheme } = require('electron');
 // every IPC handler is also kept here, so the browser version of the app
 // (webserve.js, owner 2026-10-20) runs the very same code as this window
 const ipcHandlers = new Map();
@@ -9360,21 +9360,39 @@ async function startOfficeServer() {
 
 // The colour a window shows before its page has drawn, matched to the theme
 // this computer last used, so a dark screen never opens on a light flash.
-// The page reports its theme as it applies it (theme.js -> 'ui:theme').
+// The page reports its theme as it applies it (theme.js -> 'ui:theme'):
+// what it drew (light or dark) and the Appearance choice behind it (light,
+// dark or system). Both are kept in ui-theme.json for the next launch.
 const WINDOW_BG = { light: '#f7f7f6', dark: '#181817' };
+const UI_CHOICES = ['light', 'dark', 'system'];
 const uiThemePath = () => path.join(app.getPath('userData'), 'ui-theme.json');
-let uiThemeLast = null;
-function lastUiTheme() {
-  if (uiThemeLast) return uiThemeLast;
-  try { uiThemeLast = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')).theme === 'dark' ? 'dark' : 'light'; } catch { uiThemeLast = 'light'; }
-  return uiThemeLast;
+let uiThemeState = null;
+function uiThemeLoad() {
+  if (uiThemeState) return uiThemeState;
+  let saved = {};
+  try { saved = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')) || {}; } catch { /* first run */ }
+  const theme = saved.theme === 'dark' ? 'dark' : 'light';
+  uiThemeState = { theme, choice: UI_CHOICES.includes(saved.choice) ? saved.choice : theme };
+  return uiThemeState;
 }
-ipcMain.on('ui:theme', (_e, t) => {
+const lastUiTheme = () => uiThemeLoad().theme;
+// The title bar, the File / Edit / View bar and the right-click menus are
+// drawn by Windows and Electron, not by the page, and they took Windows' own
+// light or dark setting: a white bar on top of a dark app (owner 2026-12-02:
+// "can we fix this top part?"). They follow the Appearance choice instead.
+// "System" hands them back to Windows, which the page follows too.
+function applyNativeTheme(choice) {
+  try { if (nativeTheme.themeSource !== choice) nativeTheme.themeSource = choice; } catch { /* cosmetic */ }
+}
+ipcMain.on('ui:theme', (_e, t, c) => {
   const theme = t === 'dark' ? 'dark' : 'light';
+  const choice = UI_CHOICES.includes(c) ? c : theme;
   if (win && !win.isDestroyed()) { try { win.setBackgroundColor(WINDOW_BG[theme]); } catch { /* cosmetic */ } }
-  if (theme === lastUiTheme()) return;
-  uiThemeLast = theme;
-  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme })); } catch { /* cosmetic */ }
+  applyNativeTheme(choice);
+  const cur = uiThemeLoad();
+  if (cur.theme === theme && cur.choice === choice) return;
+  uiThemeState = { theme, choice };
+  try { fs.writeFileSync(uiThemePath(), JSON.stringify(uiThemeState)); } catch { /* cosmetic */ }
 });
 
 // Start-up splash (owner 2026-12-02: "whenever I load the software, why does
@@ -9748,6 +9766,8 @@ app.whenReady().then(async () => {
     app.setPath('userData', path.join(app.getPath('temp'), `capture-station-e2e-${Date.now()}`));
     config.save({ csvFolder: path.join(app.getPath('userData'), 'csv') });
   }
+  // the title bar and menus in this computer's theme from the first window on
+  applyNativeTheme(uiThemeLoad().choice);
   // the logo and its animation first: everything below can take a while
   await openSplash();
   config.save({}); // re-persist so plaintext credentials migrate to encrypted storage

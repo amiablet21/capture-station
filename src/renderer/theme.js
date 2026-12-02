@@ -15,8 +15,9 @@
     const v = get();
     const theme = v === 'dark' || (v === 'system' && sys.matches) ? 'dark' : 'light';
     document.documentElement.dataset.theme = theme;
-    // the desktop window keeps its blank background in step, so the next launch opens in this theme
-    try { if (window.api && typeof window.api.themeApplied === 'function') window.api.themeApplied(theme); } catch { /* a browser tab, or the splash: no window to tell */ }
+    // the desktop window keeps its blank background, its title bar and its menus in step,
+    // and the next launch opens in this theme
+    try { if (window.api && typeof window.api.themeApplied === 'function') window.api.themeApplied(theme, v); } catch { /* a browser tab, or the splash: no window to tell */ }
   };
   window.uiTheme = {
     get,
