@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'" />
+  <title>DWS Stock</title>
+  <!-- The start-up window (owner 2026-12-02): shown while the database and
+       the shared folder load, in place of the blank black-framed box the main
+       window used to be. No script but theme.js, so it draws in the chosen
+       theme. Its styles are the "start-up splash" block in styles.css. -->
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="theme.css" />
+  <script src="theme.js"></script>
+</head>
+<body class="splash-body">
+  <main class="splash">
+    <div class="splash-mark">
+      <img src="phone-icon.png" alt="" width="112" height="112" />
+      <span class="splash-ping" aria-hidden="true"></span>
+    </div>
+    <div class="splash-name">DWS Stock</div>
+    <div class="splash-bar" role="progressbar" aria-label="DWS Stock is starting"><span></span></div>
+  </main>
+</body>
+</html>

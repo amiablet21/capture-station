@@ -9358,6 +9358,72 @@ async function startOfficeServer() {
 
 /* ---------- window & menu ---------- */
 
+// The colour a window shows before its page has drawn, matched to the theme
+// this computer last used, so a dark screen never opens on a light flash.
+// The page reports its theme as it applies it (theme.js -> 'ui:theme').
+const WINDOW_BG = { light: '#f7f7f6', dark: '#181817' };
+const uiThemePath = () => path.join(app.getPath('userData'), 'ui-theme.json');
+let uiThemeLast = null;
+function lastUiTheme() {
+  if (uiThemeLast) return uiThemeLast;
+  try { uiThemeLast = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')).theme === 'dark' ? 'dark' : 'light'; } catch { uiThemeLast = 'light'; }
+  return uiThemeLast;
+}
+ipcMain.on('ui:theme', (_e, t) => {
+  const theme = t === 'dark' ? 'dark' : 'light';
+  if (win && !win.isDestroyed()) { try { win.setBackgroundColor(WINDOW_BG[theme]); } catch { /* cosmetic */ } }
+  if (theme === lastUiTheme()) return;
+  uiThemeLast = theme;
+  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme })); } catch { /* cosmetic */ }
+});
+
+// Start-up splash (owner 2026-12-02: "whenever I load the software, why does
+// it have this black box? Can we replace it with an animation"). The main
+// window used to be put on screen before anything was drawn: a small blank
+// window, maximized at once, which sat there as a black-framed white box
+// while the database and the shared folder loaded. Now a small logo window
+// with an animation opens first (splash.html), the main window stays hidden
+// until its first frame is drawn, and the two swap in revealWindow.
+let splash = null;
+function openSplash() {
+  // the automated suites start exactly as before
+  if (process.env.CAPTURE_E2E === '1' || process.env.CAPTURE_SMOKE === '1') return Promise.resolve();
+  return new Promise((resolve) => {
+    let going = false;
+    const go = () => { if (!going) { going = true; resolve(); } };
+    try {
+      splash = new BrowserWindow({
+        width: 300, height: 260, center: true, frame: false, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
+        show: false, backgroundColor: WINDOW_BG[lastUiTheme()], title: 'DWS Stock',
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+      });
+      splash.on('closed', () => { splash = null; });
+      // a beat after it shows, so its first frame is on screen before start-up takes the main thread
+      splash.once('ready-to-show', () => { if (splash && !splash.isDestroyed()) splash.show(); setTimeout(go, 120); });
+      splash.loadFile(path.join(__dirname, '..', 'renderer', 'splash.html')).catch(go);
+      setTimeout(go, 1500); // start-up never waits on the splash
+    } catch { go(); }
+  });
+}
+function closeSplash() {
+  const s = splash;
+  splash = null;
+  if (s && !s.isDestroyed()) s.destroy();
+}
+// The main window comes on screen here, once: maximized in the same step when
+// it was closed maximized, so it is never seen small first. The splash goes
+// as it appears.
+let winRevealed = false;
+let winStartMaximized = false;
+function revealWindow() {
+  if (!winRevealed && win && !win.isDestroyed()) {
+    winRevealed = true;
+    if (winStartMaximized) win.maximize();
+    win.show();
+  }
+  closeSplash();
+}
+
 function createWindow() {
   // the window reopens at the size it was closed at (owner request 2026-08-17);
   // position is left to the OS so a moved monitor never strands it off-screen
@@ -9369,7 +9435,8 @@ function createWindow() {
     height: Math.max(640, Number(winState && winState.height) || 1000),
     minWidth: 430,
     minHeight: 640,
-    backgroundColor: '#f7f7f6',
+    show: false, // revealWindow puts it on screen once its first frame is drawn
+    backgroundColor: WINDOW_BG[lastUiTheme()],
     title: 'DWS Stock',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -9378,7 +9445,10 @@ function createWindow() {
       spellcheck: false,
     },
   });
-  if (winState && winState.maximized) win.maximize();
+  winRevealed = false;
+  winStartMaximized = !!(winState && winState.maximized);
+  win.once('ready-to-show', revealWindow);
+  win.webContents.once('did-fail-load', revealWindow); // a page that cannot load still gets its window
   win.on('close', (e) => {
     // this computer is the server: closing the window would cut every other
     // computer off, so the window steps aside instead unless Quit was meant
@@ -9392,7 +9462,7 @@ function createWindow() {
     }
     try {
       const b = win.getNormalBounds();
-      fs.writeFileSync(winStatePath, JSON.stringify({ width: b.width, height: b.height, maximized: win.isMaximized() }));
+      fs.writeFileSync(winStatePath, JSON.stringify({ width: b.width, height: b.height, maximized: winRevealed ? win.isMaximized() : winStartMaximized }));
     } catch { /* best effort */ }
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -9671,13 +9741,15 @@ function checkDbHealth() {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (SECOND_INSTANCE) return; // exit(0) already fired; never open the db
   if (IS_TEST_RUN) {
     // isolated throwaway data dir for automated tests
     app.setPath('userData', path.join(app.getPath('temp'), `capture-station-e2e-${Date.now()}`));
     config.save({ csvFolder: path.join(app.getPath('userData'), 'csv') });
   }
+  // the logo and its animation first: everything below can take a while
+  await openSplash();
   config.save({}); // re-persist so plaintext credentials migrate to encrypted storage
   checkDbHealth(); // corrupt db -> offer the newest healthy backup BEFORE anything reads it
   db.open();
@@ -9710,6 +9782,8 @@ app.whenReady().then(() => {
   startOrderImporter();
   startLowStockWatcher();
   startClaims();
+  // a page that never draws still gets its window (counted from here, once start-up has let go)
+  setTimeout(revealWindow, 8000);
 
   if (process.env.CAPTURE_SMOKE === '1') {
     setTimeout(() => {
