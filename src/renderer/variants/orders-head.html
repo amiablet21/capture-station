@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<title>Orders header: four ways</title>
+<!-- Owner 2026-12-02, with a screenshot of the bar above the Orders table:
+     "I want to improve how this looks on the orders tab". In that screenshot
+     the whole bar is a lighter band: the head reuses the class of the Returns
+     cards' clickable row (.rc-head), so it lights up and shows a hand cursor
+     whenever the mouse is over it. All four mocks drop that. They use the
+     app's own styles; add ?theme=light to the address for the light theme. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<script>if (/theme=light/.test(location.search)) document.documentElement.dataset.theme = 'light';</script>
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { display: block; background: var(--canvas); color: var(--text); font-family: var(--font); padding: 26px 32px 34px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 24px; }
+  .opt { margin-bottom: 30px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .opt-h b { font-size: 14px; }
+  .opt-h span { font-size: 12.5px; color: var(--muted); }
+  .stage { border: 1px dashed var(--border); border-radius: 12px; padding: 16px 18px 0; overflow: hidden; }
+
+  /* the pieces every option shares */
+  .oh-title { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+  .oh-seg { display: inline-flex; gap: 2px; background: var(--bg-efeeea); border-radius: 10px; padding: 3px; }
+  .oh-seg button { font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); background: none; border: none; border-radius: 8px; padding: 5px 14px; display: flex; align-items: center; gap: 8px; line-height: 1.55; white-space: nowrap; }
+  .oh-seg button.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+  .oh-n { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .oh-search { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 300px; box-sizing: border-box; }
+  .oh-search svg { width: 14px; height: 14px; color: var(--faint); flex: none; }
+  .oh-search span { font-family: var(--mono); font-size: 13px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oh-search kbd { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; line-height: 16px; }
+  .oh-icons { display: flex; align-items: center; gap: 2px; }
+  .oh-ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); }
+  .oh-ico svg { width: 15px; height: 15px; }
+  .oh-sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+  .oh-grow { flex: 1; }
+
+  /* a stub of the table under the head */
+  .oh-card { background: var(--surface); border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; overflow: hidden; }
+  .oh-cols, .oh-row { display: grid; grid-template-columns: 44px 1.35fr 1fr 0.8fr; align-items: center; }
+  .oh-cols { background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .oh-cols > div, .oh-row > div { padding: 11px 14px; border-right: 1px solid var(--border-soft); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .oh-cols > div:last-child, .oh-row > div:last-child { border-right: none; }
+  .oh-row { border-bottom: 1px solid var(--border-soft); font-size: 12.5px; }
+  .oh-row > div:first-child, .oh-cols > div:first-child { text-align: center; color: var(--muted); font-family: var(--mono); font-size: 11.5px; padding-left: 0; padding-right: 0; }
+  .oh-po { font-family: var(--mono); font-weight: 600; }
+  .oh-due { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; background: var(--badge-red-bg); color: var(--badge-red-text); border-radius: 999px; padding: 2px 9px; margin-right: 10px; }
+  .oh-sku { color: var(--muted); }
+  .oh-add { font-size: 12px; color: var(--accent); border: 1px dashed var(--border); border-radius: 6px; padding: 2px 9px; }
+
+  /* A: the same bar, tidied */
+  .a-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+
+  /* B: the bar is the top of the table's own card */
+  .b-bar { display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--border); }
+  .b-bar .oh-search { background: var(--surface-2); }
+
+  /* C: tabs on a line, as on Recovery */
+  .c-head { display: flex; align-items: flex-end; gap: 22px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+  .c-tabs { display: flex; gap: 22px; margin-left: 6px; align-items: flex-end; }
+  .c-tab { font-size: 12.5px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 8px; line-height: 1.55; }
+  .c-tab.is-on { font-weight: 600; color: var(--text); padding-bottom: 10px; margin-bottom: -11px; border-bottom: 2px solid var(--accent); }
+  .c-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; margin-bottom: -3px; }
+
+  /* D: search leads */
+  .d-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .d-head .oh-search { width: auto; flex: 0 1 440px; height: 34px; }
+</style>
+</head>
+<body>
+  <h1>Orders header: four ways</h1>
+  <p class="lede">The same 50 orders in each. None of them lights up as a band or shows a hand when the mouse is over it.</p>
+
+  <div class="opt">
+    <div class="opt-h"><b>A · Same bar, tidied</b><span>nothing moves; the search box takes the same corners and height as the channel switch, and both ends line up with the table</span></div>
+    <div class="stage">
+      <div class="a-head">
+        <h2 class="oh-title">Orders</h2>
+        <div class="oh-seg"><button class="is-on">All <span class="oh-n">50</span></button><button>Walmart <span class="oh-n">49</span></button><button>eBay <span class="oh-n">1</span></button></div>
+        <div class="oh-grow"></div>
+        <div class="oh-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>Search PO#, SKU or tracking</span></div>
+        <div class="oh-icons">
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9.3h16.8M3.6 14.7h16.8"/></svg></span>
+        </div>
+      </div>
+      <div class="oh-card">
+        <div class="oh-cols"><div>#</div><div>Order #</div><div>Items</div><div>Tracking</div></div>
+        <div class="oh-row"><div>50</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797351216</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+        <div class="oh-row"><div>49</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797368382</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-h"><b>B · On the table</b><span>the bar becomes the top row of the table's own box, so the two read as one thing; the word "Orders" goes, since the tab above already says it</span></div>
+    <div class="stage">
+      <div class="oh-card">
+        <div class="b-bar">
+          <div class="oh-seg"><button class="is-on">All <span class="oh-n">50</span></button><button>Walmart <span class="oh-n">49</span></button><button>eBay <span class="oh-n">1</span></button></div>
+          <div class="oh-grow"></div>
+          <div class="oh-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>Search PO#, SKU or tracking</span></div>
+          <span class="oh-sep"></span>
+          <div class="oh-icons">
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9.3h16.8M3.6 14.7h16.8"/></svg></span>
+          </div>
+        </div>
+        <div class="oh-cols"><div>#</div><div>Order #</div><div>Items</div><div>Tracking</div></div>
+        <div class="oh-row"><div>50</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797351216</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+        <div class="oh-row"><div>49</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797368382</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-h"><b>C · Tabs on a line</b><span>the channels as underlined tabs on a thin rule, the way Recovery's Import / Reconcile / Profit sit</span></div>
+    <div class="stage">
+      <div class="c-head">
+        <h2 class="oh-title">Orders</h2>
+        <div class="c-tabs"><span class="c-tab is-on">All <span class="oh-n">50</span></span><span class="c-tab">Walmart <span class="oh-n">49</span></span><span class="c-tab">eBay <span class="oh-n">1</span></span></div>
+        <div class="c-tools">
+          <div class="oh-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>Search PO#, SKU or tracking</span></div>
+          <div class="oh-icons">
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9.3h16.8M3.6 14.7h16.8"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="oh-card">
+        <div class="oh-cols"><div>#</div><div>Order #</div><div>Items</div><div>Tracking</div></div>
+        <div class="oh-row"><div>50</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797351216</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+        <div class="oh-row"><div>49</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797368382</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-h"><b>D · Search first</b><span>the search box leads on the left and is wider, the channels follow it, the four buttons stay on the right; no "Orders" word</span></div>
+    <div class="stage">
+      <div class="d-head">
+        <div class="oh-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>Search PO#, SKU or tracking</span><kbd>Ctrl F</kbd></div>
+        <div class="oh-seg"><button class="is-on">All <span class="oh-n">50</span></button><button>Walmart <span class="oh-n">49</span></button><button>eBay <span class="oh-n">1</span></button></div>
+        <div class="oh-grow"></div>
+        <div class="oh-icons">
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+          <span class="oh-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9.3h16.8M3.6 14.7h16.8"/></svg></span>
+        </div>
+      </div>
+      <div class="oh-card">
+        <div class="oh-cols"><div>#</div><div>Order #</div><div>Items</div><div>Tracking</div></div>
+        <div class="oh-row"><div>50</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797351216</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+        <div class="oh-row"><div>49</div><div><span class="oh-due">DUE TODAY</span><span class="oh-po">129133797368382</span></div><div class="oh-sku">X230-128GB-GRAY</div><div><span class="oh-add">+ Add tracking</span></div></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
