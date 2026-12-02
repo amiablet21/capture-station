@@ -66,6 +66,8 @@ contextBridge.exposeInMainWorld('api', {
   deleteRow: (id, opts) => ipcRenderer.invoke('rows:delete', id, opts),
   runSync: (ids) => ipcRenderer.invoke('sync:run', { ids }),
   getConfig: () => ipcRenderer.invoke('config:get'),
+  // the theme the page just drew in: the window's blank background follows it (theme.js)
+  themeApplied: (theme) => ipcRenderer.send('ui:theme', theme),
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
   exportCsv: () => ipcRenderer.invoke('csv:export'),
   exportChannelSkus: (channel, condition) => ipcRenderer.invoke('channelSkus:export', { channel, condition: condition || '' }),

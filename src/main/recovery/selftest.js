@@ -240,6 +240,11 @@ module.exports = function run(check) {
     const all = recovery.summary('all');
     check('recovery: all-time refunds = 12 new-format rows + 1 old-format', all.returnsCount === 13 && all.reimbursed === 205.6 && all.loss === 96.8, all);
     check('recovery: dispute win on a received PO counted separately', all.disputeWinsCount === 1 && all.disputeWins === 30, all);
+    // Loss on a partly paid PO (owner 2026-12-01): Walmart's $100 on 011 stays paid back, only the $24.80 gap is lost
+    recovery.mark('011', 'writeOff', {});
+    const lossPaid = recovery.summary('all'); const l11 = recovery.state().items.find((i) => i.po === '011');
+    check('recovery: Loss on a partly paid PO keeps the payout as paid back; only the gap is lost', l11.status === 'loss' && l11.lostAmount === 24.8 && lossPaid.reimbursed === all.reimbursed && lossPaid.loss === all.loss && lossPaid.lossCount === all.lossCount + 1, { status: l11.status, lost: l11.lostAmount, reimbursed: lossPaid.reimbursed, loss: lossPaid.loss, lossCount: lossPaid.lossCount });
+    recovery.mark('011', 'undoWriteOff', {});
     const cyc = recovery.summary('cycle', res.id);
     check('recovery: this-period scope reads that run\'s own ledger', cyc.returnsCount === 12 && cyc.label === 'May 16 - May 30, 2026', cyc);
     check('recovery: month keys listed newest first', st.months.length >= 1 && /^\d{4}-\d{2}$/.test(st.months[0]));
