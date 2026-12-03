@@ -1451,6 +1451,7 @@ tr.ret-past-tr.is-fresh td { animation: retfreshin 1.8s ease; }
 .chmap-bar { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex: 0 0 auto; }
 .chmap-sf { flex: 1 1 auto; min-width: 0; height: 32px; }
 .chmap-n { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.chmap-refresh.is-spinning svg { animation: ovSpin 700ms linear infinite; }
 .chmap-scroll { overflow-y: auto; min-height: 200px; max-height: 56vh; }
 
 /* excel-sheet look: gridlines both ways, like the returns sheets */

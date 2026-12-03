@@ -1550,6 +1550,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
     await exec(`$('chmapWmQ').value = 'twin-a'; renderChmap()`);
     const cmFilt = await exec(`document.querySelectorAll('#chmapWmBody tr').length`);
     check('left search filters the catalog locally', cmFilt === 1, cmFilt);
+    // a never-linked listing has no quantity on the channel: With qty hides
+    // it, and the empty sheet says so instead of "no listing matches"
+    // (owner 2026-12-03: a live Walmart SKU that the search could not find)
+    await exec(`chmap.items.push({ sku: 'DEAD-1', title: 'New listing', wfs: false, linked: false, linkedItemId: '', rowId: '', qty: 0 }); chmap.hasQty = true; $('chmapWmQ').value = 'dead-1'; renderChmap()`);
+    const cmHid = await exec(`[document.querySelector('#chmapWmBody .chmap-none').textContent, $('chmapRefresh').hidden]`);
+    await exec(`chmap.hasQty = false; renderChmap()`);
+    const cmShown = await exec(`document.querySelectorAll('#chmapWmBody tr[data-wm]').length`);
+    check('a search hit hidden by With qty is named, and shows once With qty is off (no Refresh on the demo seed)',
+      cmHid[0] === '1 Walmart listing matches with no quantity listed — turn off With qty to see it.' && cmHid[1] === true && cmShown === 1, { cmHid, cmShown });
+    await exec(`chmap.hasQty = true`);
     await exec(`$('chmapWmQ').value = ''; $('chmapDialog').close();
       chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null;
       recvItems = null; recvBySku = null; recvByBarcode = null; recvLookup = ${JSON.stringify(prevLookup2)};`);
