@@ -9690,7 +9690,13 @@ function syncStockLog() {
     }
     if (bulk.length) imported += recordStockRows(bulk, { share: false }).length;
     const remote = retsync.readAuxNew('stocklog', auxState('stocklog')).filter(r => r && r.gid && r.sku);
-    if (remote.length) imported += recordStockRows(remote, { share: false }).length;
+    if (remote.length) {
+      imported += recordStockRows(remote, { share: false }).length;
+      // rows an older version dated by when this computer first read them
+      // take the time the folder holds; the first pass after a start reads
+      // every file whole, so one start puts the whole log right
+      try { db.stockLogFixTimes(remote); } catch { /* the next start tries again */ }
+    }
     if (retsync.enabled()) {
       retsync.auxBackfill('stocklog', () => db.stockLogOwnRows([retsync.stationName(), os.hostname(), stockLogComputer()]));
     }

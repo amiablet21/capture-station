@@ -752,7 +752,10 @@ function logStockChanges(rows) {
   const inserted = [];
   for (const r of rows) {
     if (!r || !r.sku) continue;
-    const at = r.createdAt && !Number.isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt) : new Date();
+    // callers in this app pass createdAt; a row read back from the shared
+    // folder carries created_at (the shape this function returns)
+    const stamp = r.createdAt || r.created_at;
+    const at = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : new Date();
     const row = {
       gid: String(r.gid || '').trim() || `${String(os.hostname() || 'local').toUpperCase()}:${crypto.randomUUID()}`,
       created_at: at.toISOString(), day: localDay(at), sku: String(r.sku).toUpperCase(),
@@ -770,6 +773,38 @@ function logStockChanges(rows) {
     if (res.changes > 0) inserted.push(row);
   }
   return inserted;
+}
+
+// The shared folder holds when a change happened: the station that made it
+// wrote its own clock there. Through v1.32.152 the insert above only looked
+// for createdAt, so a row read from another station's file was dated by the
+// moment THIS computer first read it — a newly set-up computer showed the
+// whole history as "today" (owner 2026-12-03: 208 units to WFS from October
+// listed under the day the computer was installed). Rows already stored
+// that way take the file's time and day. Returns how many moved.
+function stockLogFixTimes(rows) {
+  const d = open();
+  const get = d.prepare('SELECT created_at FROM stock_log WHERE gid = ?');
+  const moves = [];
+  for (const r of rows || []) {
+    const gid = String((r && r.gid) || '').trim();
+    const stamp = r && (r.created_at || r.createdAt);
+    if (!gid || !stamp || Number.isNaN(Date.parse(stamp))) continue;
+    const at = new Date(stamp);
+    const have = get.get(gid);
+    if (have && have.created_at !== at.toISOString()) moves.push([at.toISOString(), localDay(at), gid]);
+  }
+  if (!moves.length) return 0;
+  const upd = d.prepare('UPDATE stock_log SET created_at = ?, day = ? WHERE gid = ?');
+  d.exec('BEGIN');
+  try {
+    for (const m of moves) upd.run(...m);
+    d.exec('COMMIT');
+  } catch (e) {
+    try { d.exec('ROLLBACK'); } catch { /* nothing was open */ }
+    throw e;
+  }
+  return moves.length;
 }
 
 // The bulk-import dialog's history entries (add / set / edit / revert /
@@ -815,7 +850,9 @@ function stockLogOwnRows(computers) {
 }
 
 function stockHistory(sku, limit = 500) {
-  return open().prepare(`SELECT * FROM stock_log WHERE sku = ? ORDER BY id DESC LIMIT ?`)
+  // by the change's own time: a computer set up later stores the rows in
+  // the order it read the files, so the row id is not the order of events
+  return open().prepare(`SELECT * FROM stock_log WHERE sku = ? ORDER BY created_at DESC, id DESC LIMIT ?`)
     .all(String(sku || '').toUpperCase(), limit);
 }
 
@@ -829,7 +866,7 @@ function stockLogGet(gid) {
 // whole set is small, and it is what turns "corrected" / "deleted" marks on
 function stockLogLinkMap() {
   const map = new Map();
-  for (const r of open().prepare(`SELECT * FROM stock_log WHERE link_gid != '' ORDER BY id ASC`).all()) {
+  for (const r of open().prepare(`SELECT * FROM stock_log WHERE link_gid != '' ORDER BY created_at ASC, id ASC`).all()) {
     if (!map.has(r.link_gid)) map.set(r.link_gid, []);
     map.get(r.link_gid).push(r);
   }
@@ -882,7 +919,7 @@ function annotateStockRows(rows) {
 // only, never the stock
 function stockLogLaterSet(sku, afterIso) {
   const linkMap = stockLogLinkMap();
-  const rows = open().prepare(`SELECT * FROM stock_log WHERE sku = ? AND delta IS NULL AND link_kind = '' AND created_at > ? ORDER BY id ASC`)
+  const rows = open().prepare(`SELECT * FROM stock_log WHERE sku = ? AND delta IS NULL AND link_kind = '' AND created_at > ? ORDER BY created_at ASC, id ASC`)
     .all(String(sku || '').toUpperCase(), String(afterIso || ''));
   return rows.find(r => !stockLogEffective(r, linkMap).deleted) || null;
 }
@@ -974,14 +1011,14 @@ function planStockCorrection({ original, linkMap, change, levelOf, laterSet }) {
 // every SKU's changes between two local days (inclusive), newest first —
 // the History dialog's Stock tab
 function stockHistoryRange(from, to, limit = 3000) {
-  return open().prepare(`SELECT * FROM stock_log WHERE day >= ? AND day <= ? ORDER BY id DESC LIMIT ?`)
+  return open().prepare(`SELECT * FROM stock_log WHERE day >= ? AND day <= ? ORDER BY created_at DESC, id DESC LIMIT ?`)
     .all(String(from || '0000-00-00'), String(to || '9999-99-99'), limit);
 }
 
 // today's activity per SKU, for the grid's tray dot and count tooltip:
 // { SKU: { count, lastAt, lastDelta, lastReason, lastComputer, lastBy } }
 function stockHistoryToday(day = localDay()) {
-  const rows = open().prepare(`SELECT sku, created_at, delta, level_after, reason, computer, by FROM stock_log WHERE day = ? ORDER BY id ASC`).all(day);
+  const rows = open().prepare(`SELECT sku, created_at, delta, level_after, reason, computer, by FROM stock_log WHERE day = ? ORDER BY created_at ASC, id ASC`).all(day);
   const out = {};
   for (const r of rows) {
     const m = out[r.sku] || (out[r.sku] = { count: 0 });
@@ -1169,7 +1206,7 @@ function costOwnRows(stations) {
 // every COST history line, oldest first — the one-time move off Linnworks
 // reads the pre-app value (first line's from) and the latest value per SKU
 function costLogRows() {
-  return open().prepare(`SELECT * FROM stock_log WHERE reason = 'cost' ORDER BY id ASC`).all();
+  return open().prepare(`SELECT * FROM stock_log WHERE reason = 'cost' ORDER BY created_at ASC, id ASC`).all();
 }
 
 function wsOwnRows(table, stations) {
@@ -1364,7 +1401,7 @@ module.exports = {
   rowsToSync, createWfsShipment, listWfsShipments, markWfsReceived, setWfsReceivedAt, updateWfsShipment, deleteWfsShipment, setWfsIgnore, clearWfsIgnore, clearIgnoresByPrefix, listWfsIgnores, untouchedImportedRows,
   createReturn, listReturns, getReturn, saveReturn, deleteReturn, getConditionMap, saveConditionMapping,
   deleteConditionMapping, resolveConditionTargets, conditionOfSku, CONDITION_SUFFIX,
-  lowStockCrossings, logStockChanges, stockHistory, stockHistoryToday, stockHistoryRange, historyRowsRange, rowsInDays, stockRowsFromBulkEntry, stockLogOwnRows,
+  lowStockCrossings, logStockChanges, stockHistory, stockHistoryToday, stockHistoryRange, historyRowsRange, rowsInDays, stockRowsFromBulkEntry, stockLogOwnRows, stockLogFixTimes,
   stockLogGet, stockLogLinkMap, stockLogEffective, annotateStockRows, stockLogLaterSet, planStockCorrection, STOCK_LOG_EDITABLE,
   overviewToday, overviewSeriesDay, overviewSeriesMonth, overviewSeriesYear, overviewRecent,
   wsGid, wsUpsertCustomer, wsListCustomers, wsGetCustomer, wsUpsertInvoice, wsListInvoices, wsGetInvoice, wsNextNumber, wsCleanLines,

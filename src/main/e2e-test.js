@@ -1209,6 +1209,21 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('stock_log: rows logged without a gid got one (unique, non-empty)',
       db.stockHistory('sh-test-sku').every(r => r.gid && r.gid.length > 8) && new Set(db.stockHistory('sh-test-sku').map(r => r.gid)).size === db.stockHistory('sh-test-sku').length,
       db.stockHistory('sh-test-sku').map(r => r.gid));
+    // a row read from another station's file carries created_at (the shape
+    // the folder holds): it keeps that time, and a row an older version
+    // dated by its import takes the folder's time back (owner 2026-12-03: a
+    // newly set-up computer listed October's WFS shipment under today)
+    const shRemote = { gid: 'e2e:remote-1', created_at: '2026-10-28T21:45:00.000Z', day: '2026-10-28', sku: 'SH-TIME-E2E', delta: -208, level_after: 666, reason: 'wfs', computer: 'STOCK-ROOM', station: 'STOCK-ROOM' };
+    db.logStockChanges([shRemote]);
+    db.logStockChanges([{ ...shRemote, gid: 'e2e:remote-2', created_at: undefined }]); // as v1.32.152 stored it: dated now
+    const shStale = db.stockLogGet('e2e:remote-2').created_at;
+    const shMoved = db.stockLogFixTimes([shRemote, { ...shRemote, gid: 'e2e:remote-2' }]);
+    check('stock_log: a shared-folder row keeps the time in its file, and one dated by its import is put back',
+      db.stockLogGet('e2e:remote-1').created_at === shRemote.created_at && shStale !== shRemote.created_at && shMoved === 1
+        && db.stockLogGet('e2e:remote-2').created_at === shRemote.created_at && db.stockLogGet('e2e:remote-2').day === db.stockLogGet('e2e:remote-1').day
+        && db.stockLogFixTimes([shRemote]) === 0,
+      { shStale, shMoved });
+    db.open().prepare(`DELETE FROM stock_log WHERE gid IN ('e2e:remote-1', 'e2e:remote-2')`).run();
     // the bulk-import history folds in as SET / ADDED / REMOVED rows, idempotently
     const bulkEntry = { id: 'bulk-e2e-1', ts: '2026-09-22T18:32:03.000Z', station: 'IMRAN-MACBOOK-PRO', mode: 'edit', note: '', rows: [{ sku: 'OPEN-BOX-E2E-BLACK', before: 22, qty: 19, after: 19 }] };
     const bulkAdd = { id: 'bulk-e2e-2', ts: '2026-09-22T19:00:00.000Z', station: 'IMRAN-MACBOOK-PRO', mode: 'add', note: 'Tuesday shipment', rows: [{ sku: 'X610-E2E-BLACK', before: 42, qty: 3, after: 45 }, { sku: 'X611-E2E-BLACK', before: 0, qty: 2, after: 2 }] };
