@@ -9320,7 +9320,7 @@ function renderStockHistory() {
         return `<div class="sales-stat"><div class="l">Cost now</div><div class="v is-cost">${fmtCost(item ? item.cost : 0)}</div><div class="s">${lastCost ? `was ${from > 0 ? fmtCost(from) : 'no cost'} · ${retDateUS(lastCost.day)}` : 'no changes logged'}</div></div>`;
       })() : `<div class="sales-stat"><div class="l">In · 7 days</div><div class="v is-pos">+${inWeek}</div><div class="s">units added</div></div>`}
       <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v is-neg">−${outWeek}</div><div class="s">units removed</div></div>
-      <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
+      <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name" title="${last ? esc(String(last.computer || '').toUpperCase() + (last.by ? ` · ${last.by}` : '')) : ''}">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
     </div>`;
   const shown = rows.filter(e => (!shDlg.pcs.size || shDlg.pcs.has(shPcOf(e)))
     && (!shDlg.acts.size || shDlg.acts.has(shActionOf(e))));
