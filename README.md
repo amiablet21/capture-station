@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.153 highlights
+
+- **Stock history keeps the real date of a change made on another computer** (owner, of a newly set-up computer: "the history does not look correct... we did not ship anything to WFS today"). A change made on another computer was dated by the moment this computer first read it from the shared folder, not by when it happened. A computer set up that day read the whole history at once, so October's 208 units to WFS on X210-128GB-GRAY showed as shipped today, and **Out · 7 days**, **Last touched** and the Stock grid's changed-today dots followed. Now a row keeps the time written by the computer that made the change.
+- **Dates already stored wrong put themselves right** on the first start after the update, from the shared folder. Every computer has some: one that is open all day was off by minutes or hours, a new one by weeks. Nothing needs doing.
+- **No stock moved.** Only the dates in each computer's own copy of the history were wrong. Linnworks and the shared folder were right all along, and the repair writes to neither.
+- **History reads in the order things happened**, not the order a computer read them in. On a computer set up later those differ, and two corrections to one line could have applied the wrong way round.
+- **Not yet tried in the app.** The check ran outside it, on a copy of the shared folder's six stock history files (1,290 rows): stored the old way, every row was dated today, and one sync on this version put all 1,290 back. Watch the first start on the new computer: X210-128GB-GRAY should list the 208 to WFS under 10/28/2026.
+
 ## v1.32.152 highlights
 
 - **A start-up animation in place of the black box** (owner: "whenever I load the software, why does it have this black box? Can we replace it with an animation instead"). The black box was never a screen of its own. The window was put up before anything was drawn, small and blank, then maximized at once, and it sat there while the database and the shared folder loaded. Now a small window opens first with the DWS logo and a sliding line, and the main window appears only once it is drawn.

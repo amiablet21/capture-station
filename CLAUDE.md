@@ -30,7 +30,7 @@ Writes reach Walmart, eBay and Temu listings within minutes, so:
 
 ## Stock history in the app
 
-DWS Stock's history panel does not read Linnworks. It reads `stocklog-<STATION>.jsonl` files in the shared Google Drive folder **returns-sync** (`G:\My Drive\returns-sync` on the PCs). A change made from this tool shows there only once its rows are in that folder:
+DWS Stock's history panel does not read Linnworks. It reads `stocklog-<STATION>.jsonl` files in the shared Google Drive folder **returns-sync** (`G:\My Drive\returns-sync` on the PCs). A change made from this tool shows there only once its rows are in that folder. A row is dated by the `created_at` in its file, whichever computer reads it and whenever (`logStockChanges` and `stockLogFixTimes` in `src/main/db.js`):
 
 - **On a PC synced to the Drive folder:** pass `--stocklog "G:\My Drive\returns-sync\stocklog-<NAME>.jsonl"` to append directly.
 - **In a cloud session:** `receive` writes `stocklog-<NAME>.jsonl` locally (git-ignored). Upload its lines to that folder through the Google Drive connector. Append to an existing file rather than replacing it.
