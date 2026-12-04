@@ -1925,6 +1925,32 @@ module.exports = async function run({ app, win, db, clipboard }) {
     const rcCfg = await exec('api.getConfig()');
     check('recovery: config defaults — page off, email and webhook empty',
       rcCfg && rcCfg.pages && rcCfg.pages.recovery === false && rcCfg.recovery && rcCfg.recovery.email === '' && rcCfg.recovery.webhookUrl === '', rcCfg && rcCfg.recovery);
+    // Profit's own tick (owner 2026-12-04: "a tick in the settings where I can
+    // turn off profit within the recovery tab"): on unless unticked; unticked,
+    // the sub-tab is gone, an open Profit screen falls back to Import, and the
+    // main process refuses the numbers and the workbook
+    const pfSel = `document.querySelector('.rc-subtab[data-rcsub="profit"]')`;
+    const pfUi = await exec(`[!!$('setPageProfit'), !!${pfSel} && ${pfSel}.hidden]`);
+    check('recovery: Profit has its own Settings tick, on by default',
+      pfUi[0] === true && pfUi[1] === false && rcCfg.pages.profit === true, { pfUi, profit: rcCfg.pages.profit });
+    await exec(`(async () => { await api.setConfig({ captureOnly: false, pages: { returns: true, recovery: true } }); await refresh(); })()`);
+    res = await exec(`api.recoveryProfit('all', null)`);
+    check('recovery: Profit ticked — recovery:profit is not refused for the tick', !(res && /Profit is off/.test(res.error || '')), res && res.error);
+    await exec(`(async () => { rc.sub = 'profit'; await api.setConfig({ pages: { profit: false } }); await refresh(); })()`);
+    const pfOff = await exec(`[${pfSel}.hidden, rc.sub, $('rcProfit').hidden, $('rcProfitTable').innerHTML]`);
+    check('recovery: Profit unticked — sub-tab hidden, the open screen falls back to Import and is emptied',
+      pfOff[0] === true && pfOff[1] === 'import' && pfOff[2] === true && pfOff[3] === '', pfOff);
+    res = await exec(`api.recoveryProfit('all', null)`);
+    check('recovery: Profit unticked — recovery:profit refused', res && res.ok === false && /Profit is off/.test(res.error || ''), res);
+    res = await exec(`api.recoveryExportProfit('all', null)`);
+    check('recovery: Profit unticked — the workbook is refused too', res && res.ok === false && /Profit is off/.test(res.error || ''), res);
+    res = await exec('api.recoveryState()');
+    check('recovery: Profit unticked — the rest of Recovery is not refused', !(res && /Profit is off/.test(res.error || '')), res && res.error);
+    await exec(`(async () => { await api.setConfig({ pages: { profit: true } }); await refresh(); })()`);
+    const pfOn = await exec(`[${pfSel}.hidden, $('setPageProfit').checked]`);
+    check('recovery: Profit ticked again — the sub-tab is back', pfOn[0] === false, pfOn);
+    const pfBack = { captureOnly: !!rcCfg.captureOnly, pages: { returns: !!rcCfg.pages.returns, recovery: false } };
+    await exec(`(async () => { await api.setConfig(${JSON.stringify(pfBack)}); await refresh(); })()`);
     check('recovery: PO# menu — Walmart transaction link template carries {po}',
       rcCfg && rcCfg.txnUrlTemplates && /^https:\/\/seller\.walmart\.com\/.*\{po\}/.test(rcCfg.txnUrlTemplates.walmart), rcCfg && rcCfg.txnUrlTemplates);
     const rcTables = db.open().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'wm_%' ORDER BY name").all().map(r => r.name);

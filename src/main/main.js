@@ -9897,6 +9897,12 @@ function recoveryChannelMap() {
   return m;
 }
 const recoveryGate = () => (config.load().captureOnly ? { ok: false, error: 'Capture-only mode.' } : null);
+// Profit has its own tick (Settings › General, owner 2026-12-04): unticked,
+// this computer is not handed the profit numbers or the workbook at all
+const profitGate = () => {
+  const c = config.load();
+  return c.pages && c.pages.profit === false ? { ok: false, error: 'Profit is off on this computer (Settings › General).' } : null;
+};
 const recoveryTry = (fn) => { try { return fn(); } catch (e) { return { ok: false, error: e.message }; } };
 const recoveryFile = (label) => String(label || '').replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, '_');
 async function recoverySaveBuffer(title, defaultName, filters, buffer) {
@@ -9975,11 +9981,12 @@ function registerRecoveryIpc() {
     if (typeof csv !== 'string') return csv;
     return recoverySaveBuffer('Save this list', `Returns_Not_Received_${recoveryFile(label || 'list')}.csv`, [{ name: 'CSV', extensions: ['csv'] }], Buffer.from(csv, 'utf8'));
   });
-  ipcMain.handle('recovery:profit', (_e, { scope, key } = {}) => recoveryGate() || recoveryTry(() => recovery.profit(scope, key)));
+  ipcMain.handle('recovery:profit', (_e, { scope, key } = {}) => recoveryGate() || profitGate() || recoveryTry(() => recovery.profit(scope, key)));
   ipcMain.handle('recovery:statement', (_e, { scope, key } = {}) => recoveryGate() || recoveryTry(() => recovery.statement(scope, key)));
   ipcMain.handle('recovery:statements', () => recoveryGate() || recoveryTry(() => recovery.statements()));
   ipcMain.handle('recovery:exportProfit', async (_e, { scope, key } = {}) => {
     if (recoveryGate()) return recoveryGate();
+    if (profitGate()) return profitGate();
     const wb = recoveryTry(() => recovery.profitWorkbook(scope, key));
     if (!wb || wb.ok === false) return wb;
     return recoverySaveBuffer('Save the profit workbook', `Profit_${recoveryFile(wb.label)}.xlsx`, XLSX_FILTER, wb.buffer);

@@ -392,6 +392,7 @@ function render() {
   $('tabPricing').hidden = !pages.stock || !pages.pricing; // opt-in (owner 2026-09-18): off until ticked in Settings
   $('tabReturns').hidden = !pages.returns;
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
+  rcSyncProfitTick(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
   $('tabShip').hidden = !pages.ship; // UPS labels, per-station opt-in (owner 2026-10-19)
   // List on Walmart: its own tick, on by default wherever Stock is (it reads the Linnworks inventory)
   $('tabWalmart').hidden = !pages.stock || pages.walmart === false;
@@ -1433,6 +1434,7 @@ async function openSettings(group) {
   $('setPageHistory').checked = pg.history !== false;
   $('setPageReturns').checked = !!pg.returns;
   $('setPageRecovery').checked = !!pg.recovery; // opt-in: default off, needs Returns
+  $('setPageProfit').checked = pg.profit !== false; // Recovery's Profit screen: on unless unticked (owner 2026-12-04)
   $('setPageWholesale').checked = !!pg.wholesale; // opt-in: default off
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
@@ -1609,6 +1611,7 @@ $('settingsSave').addEventListener('click', async () => {
       history: $('setPageHistory').checked,
       returns: $('setPageReturns').checked,
       recovery: $('setPageRecovery').checked,
+      profit: $('setPageProfit').checked,
       wholesale: $('setPageWholesale').checked,
       cost: $('setPageCost').checked,
       ship: $('setPageShip').checked,
@@ -2010,6 +2013,22 @@ const rcSentence = (t, strong) => t ? `<span class="rc-dot ${esc('is-' + (t.tone
 // unpaid-cycles issue, a green approval (the design's calm rows stay plain)
 const rcStrong = (t) => t && (t.tone === 'red' || (t.tone === 'amber' && /^Unpaid/.test(t.lead)) || (t.tone === 'green' && /^Approved/.test(t.lead)));
 
+// Profit has its own tick under Settings › General (owner 2026-12-04: "a tick
+// in the settings where I can turn off profit within the recovery tab").
+// Unticked, the Profit sub-tab is gone on this computer and the main process
+// refuses the numbers; the other Recovery screens are untouched.
+function rcProfitOn() { return !(state && state.pages && state.pages.profit === false); }
+function rcSyncProfitTick() {
+  const on = rcProfitOn();
+  const tab = document.querySelector('.rc-subtab[data-rcsub="profit"]');
+  if (tab) tab.hidden = !on;
+  if (on || rc.sub !== 'profit') return;
+  // it was open when the tick came off: drop what was loaded, back to Import
+  rc.sub = 'import'; rc.profit = null; rc.statements = null;
+  for (const id of ['rcProfitStrip', 'rcProfitTabs', 'rcProfitTable', 'rcStatement', 'rcProfitFoot']) $(id).innerHTML = '';
+  if (rc.data) rcRender(); else rcShowSub();
+}
+
 async function enterRecovery() { await rcLoad(); }
 
 async function rcLoad() {
@@ -2026,6 +2045,7 @@ async function rcLoad() {
     if (seq !== rc.seq) return;
     rc.run = d && d.ok ? d.run : null;
   }
+  if (rc.sub === 'profit' && !rcProfitOn()) rc.sub = 'import';
   if (rc.sub === 'profit') await rcLoadProfit(seq);
   if (rc.sub === 'wfs') await rcLoadWfs(seq);
   if (seq !== rc.seq) return;
