@@ -1157,6 +1157,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && res.who[0] === 'OFFICE' && res.who[1] === 'FRONT DESK RS'
         && res.pcs.join(',') === 'Office,Front desk',
       res);
+    // only the list scrolls: the filters and the four numbers stay where they are
+    res = await exec(`(() => { const d = $('stockHistDialog'), l = d.querySelector('.sh-list'), top = (q) => Math.round(d.querySelector(q).getBoundingClientRect().top);
+      const before = [top('.sh-filters'), top('.sh-strip')]; l.scrollTop = 99999; d.querySelector('.dlg-body').scrollTop = 99999;
+      return { before, after: [top('.sh-filters'), top('.sh-strip')], body: d.querySelector('.dlg-body').scrollTop, list: getComputedStyle(l).overflowY, bodyFlow: getComputedStyle(d.querySelector('.dlg-body')).overflowY }; })()`);
+    check('stock history dialog: the filters and the four numbers stay put, only the list scrolls',
+      res && res.before.join() === res.after.join() && res.body === 0 && res.list === 'auto' && res.bodyFlow === 'hidden', res);
     // the action filter: tick RETURNED, only that row stays
     res = await exec(`(() => { shDlg.acts.add('returned'); renderStockHistory(); return [...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent); })()`);
     check('stock history dialog: action filter narrows to RETURNED', res && res.length === 1 && res[0] === 'RETURNED', res);
@@ -1169,6 +1175,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       range: $('hsRangeDd').querySelector('.sh-dd-label').textContent })`);
     check('History dialog: opens straight on the stock history, every SKU with the SKU on the row, last 7 days by default, no captures tab',
       res && res.open === true && res.stockShown === true && res.capHidden === true && res.rows === 2 && res.skus[0] === 'SH-TEST-SKU' && res.range === 'Last 7 days', res);
+    res = await exec(`(() => { const d = $('historyDialog'), b = d.querySelector('.dlg-body'); const t = Math.round(d.querySelector('.sh-filters').getBoundingClientRect().top); b.scrollTop = 99999; $('hsList').scrollTop = 99999;
+      return { same: Math.round(d.querySelector('.sh-filters').getBoundingClientRect().top) === t, body: b.scrollTop, bodyFlow: getComputedStyle(b).overflowY, list: getComputedStyle($('hsList')).overflowY }; })()`);
+    check('every-SKU stock history: the search box and filters stay put, only the list scrolls', res && res.same && res.body === 0 && res.bodyFlow === 'hidden' && res.list === 'auto', res);
     res = await exec(`(() => { $('hsSearch').value = 'PO-77'; hs.text = 'PO-77'; renderHistoryStock(); return document.querySelectorAll('#hsList .sh-line').length; })()`);
     check('History dialog: Stock tab search narrows by PO#', res === 1, res);
     await exec(`$('historyDialog').close()`);
@@ -1209,6 +1218,21 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('stock_log: rows logged without a gid got one (unique, non-empty)',
       db.stockHistory('sh-test-sku').every(r => r.gid && r.gid.length > 8) && new Set(db.stockHistory('sh-test-sku').map(r => r.gid)).size === db.stockHistory('sh-test-sku').length,
       db.stockHistory('sh-test-sku').map(r => r.gid));
+    // a row read from another station's file carries created_at (the shape
+    // the folder holds): it keeps that time, and a row an older version
+    // dated by its import takes the folder's time back (owner 2026-12-03: a
+    // newly set-up computer listed October's WFS shipment under today)
+    const shRemote = { gid: 'e2e:remote-1', created_at: '2026-10-28T21:45:00.000Z', day: '2026-10-28', sku: 'SH-TIME-E2E', delta: -208, level_after: 666, reason: 'wfs', computer: 'STOCK-ROOM', station: 'STOCK-ROOM' };
+    db.logStockChanges([shRemote]);
+    db.logStockChanges([{ ...shRemote, gid: 'e2e:remote-2', created_at: undefined }]); // as v1.32.152 stored it: dated now
+    const shStale = db.stockLogGet('e2e:remote-2').created_at;
+    const shMoved = db.stockLogFixTimes([shRemote, { ...shRemote, gid: 'e2e:remote-2' }]);
+    check('stock_log: a shared-folder row keeps the time in its file, and one dated by its import is put back',
+      db.stockLogGet('e2e:remote-1').created_at === shRemote.created_at && shStale !== shRemote.created_at && shMoved === 1
+        && db.stockLogGet('e2e:remote-2').created_at === shRemote.created_at && db.stockLogGet('e2e:remote-2').day === db.stockLogGet('e2e:remote-1').day
+        && db.stockLogFixTimes([shRemote]) === 0,
+      { shStale, shMoved });
+    db.open().prepare(`DELETE FROM stock_log WHERE gid IN ('e2e:remote-1', 'e2e:remote-2')`).run();
     // the bulk-import history folds in as SET / ADDED / REMOVED rows, idempotently
     const bulkEntry = { id: 'bulk-e2e-1', ts: '2026-09-22T18:32:03.000Z', station: 'IMRAN-MACBOOK-PRO', mode: 'edit', note: '', rows: [{ sku: 'OPEN-BOX-E2E-BLACK', before: 22, qty: 19, after: 19 }] };
     const bulkAdd = { id: 'bulk-e2e-2', ts: '2026-09-22T19:00:00.000Z', station: 'IMRAN-MACBOOK-PRO', mode: 'add', note: 'Tuesday shipment', rows: [{ sku: 'X610-E2E-BLACK', before: 42, qty: 3, after: 45 }, { sku: 'X611-E2E-BLACK', before: 0, qty: 2, after: 2 }] };
@@ -1535,6 +1559,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
     await exec(`$('chmapWmQ').value = 'twin-a'; renderChmap()`);
     const cmFilt = await exec(`document.querySelectorAll('#chmapWmBody tr').length`);
     check('left search filters the catalog locally', cmFilt === 1, cmFilt);
+    // a never-linked listing has no quantity on the channel: With qty hides
+    // it, and the empty sheet says so instead of "no listing matches"
+    // (owner 2026-12-03: a live Walmart SKU that the search could not find)
+    await exec(`chmap.items.push({ sku: 'DEAD-1', title: 'New listing', wfs: false, linked: false, linkedItemId: '', rowId: '', qty: 0 }); chmap.hasQty = true; $('chmapWmQ').value = 'dead-1'; renderChmap()`);
+    const cmHid = await exec(`[document.querySelector('#chmapWmBody .chmap-none').textContent, $('chmapRefresh').hidden]`);
+    await exec(`chmap.hasQty = false; renderChmap()`);
+    const cmShown = await exec(`document.querySelectorAll('#chmapWmBody tr[data-wm]').length`);
+    check('a search hit hidden by With qty is named, and shows once With qty is off (no Refresh on the demo seed)',
+      cmHid[0] === '1 Walmart listing matches with no quantity listed — turn off With qty to see it.' && cmHid[1] === true && cmShown === 1, { cmHid, cmShown });
+    await exec(`chmap.hasQty = true`);
     await exec(`$('chmapWmQ').value = ''; $('chmapDialog').close();
       chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null;
       recvItems = null; recvBySku = null; recvByBarcode = null; recvLookup = ${JSON.stringify(prevLookup2)};`);

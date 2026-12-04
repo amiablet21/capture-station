@@ -2723,18 +2723,19 @@ function registerIpc() {
     const key = `${channelId}|${source}|${subSource}`;
     const hit = mappingCache.get(key);
     if (!force && hit && Date.now() - hit.at < 10 * 60 * 1000) {
-      return { ok: true, items: hit.items, cached: true };
+      return { ok: true, items: hit.items, cached: true, at: hit.at };
     }
     try {
       const client = new LinnworksClient(cfg.linnworks);
       const items = await client.getChannelItems(channelId, source, subSource);
-      mappingCache.set(key, { at: Date.now(), items });
+      const at = Date.now(); // when Linnworks gave this list: the dialog shows it and reloads by it
+      mappingCache.set(key, { at, items });
       // The scan feed lags: a link made in Linnworks' Product Details (or
       // seconds ago in this dialog) stays "not linked" until the channel's
       // next listing scan. Overlay the REAL link records in the background;
       // confirmed links stream to the dialog as they are found.
       overlayMappingLinks(cfg, key, items, channelId, source, subSource).catch(() => {});
-      return { ok: true, items };
+      return { ok: true, items, at };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -9690,7 +9691,13 @@ function syncStockLog() {
     }
     if (bulk.length) imported += recordStockRows(bulk, { share: false }).length;
     const remote = retsync.readAuxNew('stocklog', auxState('stocklog')).filter(r => r && r.gid && r.sku);
-    if (remote.length) imported += recordStockRows(remote, { share: false }).length;
+    if (remote.length) {
+      imported += recordStockRows(remote, { share: false }).length;
+      // rows an older version dated by when this computer first read them
+      // take the time the folder holds; the first pass after a start reads
+      // every file whole, so one start puts the whole log right
+      try { db.stockLogFixTimes(remote); } catch { /* the next start tries again */ }
+    }
     if (retsync.enabled()) {
       retsync.auxBackfill('stocklog', () => db.stockLogOwnRows([retsync.stationName(), os.hostname(), stockLogComputer()]));
     }

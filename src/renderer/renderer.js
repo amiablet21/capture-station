@@ -7403,6 +7403,8 @@ const chmap = {
   channels: [], chan: null, items: [], sel: null,
   onlyUn: false, busy: '', fresh: '', local: false, // local = demo seed
   hasQty: true, // hide unlinked listings with 0 qty (dead listings) by default
+  at: 0, // when Linnworks gave this list (ms)
+  reloading: false, // a quiet reload is running: the sheet stays up
 };
 
 function chmapChanLabel(c) {
@@ -7431,7 +7433,51 @@ async function chmapOpen() {
     chmap.chan = chmap.channels.find(c => /walmart/i.test(c.source)) || chmap.channels[0] || null;
   }
   if (chmap.chan && !chmap.items.length) await chmapLoadItems();
-  else renderChmap();
+  else { renderChmap(); chmapRefresh(false); } // the list on screen, then a newer one if there is one
+}
+
+// 15:19 today, 12/02 21:40 for an older day
+function chmapWhen(ms) {
+  const d = new Date(ms);
+  const two = (n) => String(n).padStart(2, '0');
+  const hm = `${two(d.getHours())}:${two(d.getMinutes())}`;
+  return d.toDateString() === new Date().toDateString() ? hm : `${two(d.getMonth() + 1)}/${two(d.getDate())} ${hm}`;
+}
+
+// Reload the listings with the sheet left up. Opening the dialog asks again
+// (main answers from its 10-minute copy, or reads Linnworks when that copy
+// is older), and the Refresh button always reads Linnworks. Until now the
+// list was read once and kept until the app closed, so a listing Linnworks
+// picked up overnight never showed (owner 2026-12-03: a Walmart SKU live
+// for days, "No Walmart listing matches").
+async function chmapRefresh(force) {
+  if (chmap.local || !chmap.chan || chmap.busy || chmap.reloading) return;
+  const chan = chmap.chan;
+  const label = chmapChanLabel(chan);
+  chmap.reloading = true;
+  renderChmap();
+  const res = await api.mappingItems(chan.id, chan.source, chan.subSource, !!force).catch(e => ({ ok: false, error: e.message }));
+  chmap.reloading = false;
+  // the channel was switched meanwhile: that load owns the sheet now
+  if (chmap.chan !== chan) { renderChmap(); return; }
+  if (!res.ok) {
+    renderChmap();
+    if (force) toast(res.error || 'Could not reload the listings.');
+    return;
+  }
+  const at = Number(res.at) || Date.now();
+  if (at > chmap.at) { // never swap in an older list than the one on screen
+    const had = new Set(chmap.items.map(w => String(w.sku).toUpperCase()));
+    const added = (res.items || []).filter(w => !had.has(String(w.sku).toUpperCase())).length;
+    chmap.items = res.items || [];
+    chmap.at = at;
+    if (chmap.sel && !chmap.items.some(w => w.sku === chmap.sel)) chmap.sel = null;
+    if (force) toast(`${chmap.items.length} ${label} listings reloaded · ${added ? `${added} new` : 'nothing new'}`, 4000);
+    else if (added) toast(`${added} new ${label} listing${added === 1 ? '' : 's'} since this list was loaded`, 5000);
+  } else if (force) {
+    toast(`${chmap.items.length} ${label} listings · nothing new`, 4000);
+  }
+  renderChmap();
 }
 
 async function chmapLoadItems(force) {
@@ -7448,6 +7494,7 @@ async function chmapLoadItems(force) {
     return;
   }
   chmap.items = res.items;
+  chmap.at = Number(res.at) || Date.now();
   renderChmap();
 }
 
@@ -7466,17 +7513,27 @@ function renderChmap() {
 
   $('chmapHasQty').classList.toggle('on', chmap.hasQty);
   const q1 = $('chmapWmQ').value.trim().toLowerCase();
+  let hiddenByQty = 0; // search hits that With qty is hiding
   const rows = chmap.items.filter(w => {
     if (chmap.onlyUn && w.linked) return false;
     // dead listings (0 qty on the channel) hide from the unlinked worklist;
     // linked rows stay visible either way
-    if (chmap.hasQty && !w.linked && !(w.qty > 0)) return false;
-    if (!q1) return true;
+    const dead = chmap.hasQty && !w.linked && !(w.qty > 0);
+    if (!q1) return !dead;
     const linkedSku = w.linkedSkuOverride || byId.get(w.linkedItemId) || '';
-    return skuMatch(w.sku, q1) || skuMatch(w.title, q1) || skuMatch(linkedSku, q1);
+    const hit = skuMatch(w.sku, q1) || skuMatch(w.title, q1) || skuMatch(linkedSku, q1);
+    if (hit && dead) hiddenByQty += 1;
+    return hit && !dead;
   });
   const unlinked = chmap.items.filter(w => !w.linked).length;
   $('chmapWmCount').textContent = chmap.busy ? '' : `${unlinked} unlinked / ${chmap.items.length}`;
+  // the head says how old the list is, beside the button that reloads it
+  $('chmapAsOf').textContent = chmap.local || chmap.busy ? '' : chmap.reloading ? 'updating…' : chmap.at ? `as of ${chmapWhen(chmap.at)}` : '';
+  const rf = $('chmapRefresh');
+  rf.hidden = chmap.local;
+  rf.disabled = !chmap.chan || !!chmap.busy || chmap.reloading;
+  rf.classList.toggle('is-spinning', chmap.reloading);
+  rf.title = `Reload the ${chmapChanLabel(chmap.chan)} listings from Linnworks${chmap.at ? ` · this list is from ${chmapWhen(chmap.at)}` : ''}`;
   $('chmapWmBody').innerHTML = chmap.busy
     ? `<tr><td colspan="3" class="chmap-none">${esc(chmap.busy)}</td></tr>`
     : rows.slice(0, 400).map(w => {
@@ -7490,7 +7547,11 @@ function renderChmap() {
         <td class="chmap-act">${w.linked && w.rowId ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>' : ''}</td>
       </tr>`;
     }).join('')
-      || `<tr><td colspan="3" class="chmap-none">No ${esc(chmapChanLabel(chmap.chan))} listing matches.</td></tr>`;
+      // a listing that was never linked has no quantity on the channel, so
+      // With qty hides the very one being searched for: say so
+      || `<tr><td colspan="3" class="chmap-none">${hiddenByQty
+        ? `${hiddenByQty} ${esc(chmapChanLabel(chmap.chan))} listing${hiddenByQty === 1 ? ' matches' : 's match'} with no quantity listed — turn off <b>With qty</b> to see ${hiddenByQty === 1 ? 'it' : 'them'}.`
+        : `No ${esc(chmapChanLabel(chmap.chan))} listing matches.`}</td></tr>`;
 
   const q2 = $('chmapLwQ').value.trim().toLowerCase();
   let inv = recvItems ? recvItems.filter(l => !q2
@@ -7515,6 +7576,7 @@ function renderChmap() {
 $('chmapClose').addEventListener('click', () => $('chmapDialog').close());
 $('chmapOnlyUn').addEventListener('click', () => { chmap.onlyUn = !chmap.onlyUn; renderChmap(); });
 $('chmapHasQty').addEventListener('click', () => { chmap.hasQty = !chmap.hasQty; renderChmap(); });
+$('chmapRefresh').addEventListener('click', () => chmapRefresh(true));
 
 // links confirmed against Inventory's records (ahead of the channel scan)
 // stream in and flip their rows to linked on the spot
@@ -9258,7 +9320,7 @@ function renderStockHistory() {
         return `<div class="sales-stat"><div class="l">Cost now</div><div class="v is-cost">${fmtCost(item ? item.cost : 0)}</div><div class="s">${lastCost ? `was ${from > 0 ? fmtCost(from) : 'no cost'} · ${retDateUS(lastCost.day)}` : 'no changes logged'}</div></div>`;
       })() : `<div class="sales-stat"><div class="l">In · 7 days</div><div class="v is-pos">+${inWeek}</div><div class="s">units added</div></div>`}
       <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v is-neg">−${outWeek}</div><div class="s">units removed</div></div>
-      <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
+      <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name" title="${last ? esc(String(last.computer || '').toUpperCase() + (last.by ? ` · ${last.by}` : '')) : ''}">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
     </div>`;
   const shown = rows.filter(e => (!shDlg.pcs.size || shDlg.pcs.has(shPcOf(e)))
     && (!shDlg.acts.size || shDlg.acts.has(shActionOf(e))));
