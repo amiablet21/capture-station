@@ -578,6 +578,80 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && inlineGot.items[0].received === 'S25-128GB-NAVY'
         && inlineGot.items[0].targetSku === 'S25-128GB-NAVY',
       inlineGot);
+    // 24c-scrap. Scrap needs the unit's serial number in Notes (owner
+    // 2026-12-04): the Notes cell becomes the "Serial #" box, a save with
+    // no serial in front is refused, and with one it goes through
+    await exec(`
+      window.__rvGot2 = null;
+      recvItems = [{ sku: 'S25-128GB-NAVY', title: 'Navy', barcode: '' }, { sku: 'SCRAP-S25-128GB-NAVY', title: 'Navy scrap', barcode: '' }];
+      recvBySku = new Map(recvItems.map(i => [i.sku.toLowerCase(), i]));
+      wsReset();
+      $('wsPo').value = 'PO-SCRAP-1'; ws.looked = 'PO-SCRAP-1';
+      $('ws_sku').value = 'S25-128GB-NAVY';
+      ws.targets = { scrap: 'SCRAP-S25-128GB-NAVY' };
+      0;`);
+    let snBits = await exec(`[$('wsNoteCell').className, getComputedStyle(document.querySelector('#wsNoteCell .ws-sn-tag')).display]`);
+    check('a New return keeps the plain Notes cell (no Serial # tag)',
+      !/is-sn/.test(snBits[0]) && snBits[1] === 'none', snBits);
+    await exec(`ws.condition = 'scrap'; wsRenderCond(); wsSave(); 0;`);
+    await sleep(300);
+    snBits = await exec(`[window.__rvGot2, $('wsNoteCell').className, $('ws_note').placeholder, $('wsNoteCell').colSpan,
+      getComputedStyle(document.querySelector('#wsNoteCell .ws-sn-tag')).display,
+      [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')]`);
+    check('Scrap with no serial in Notes is not saved: the Serial # box shows, red, and a toast says why',
+      snBits[0] === null && /is-sn/.test(snBits[1]) && /is-bad/.test(snBits[1]) && /serial/i.test(snBits[2])
+        && snBits[3] === 2 && snBits[4] !== 'none' && /Scrap needs a serial number in Notes/.test(snBits[5]),
+      snBits);
+    await exec(`$('ws_note').value = 'locked'; $('ws_note').dispatchEvent(new Event('input', { bubbles: true })); 0;`);
+    snBits = await exec(`[$('wsNoteCell').className]`);
+    await exec(`wsSave(); 0;`);
+    await sleep(300);
+    snBits.push(await exec(`window.__rvGot2`), await exec(`[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')`));
+    check('"locked" is not a serial: typing lifts the red, the save is still refused',
+      /is-need/.test(snBits[0]) && !/is-bad/.test(snBits[0]) && snBits[1] === null && /does not look like a serial/.test(snBits[2]),
+      snBits);
+    await exec(`$('ws_note').value = 'R58N30ABCDE account locked'; $('ws_note').dispatchEvent(new Event('input', { bubbles: true })); 0;`);
+    snBits = await exec(`[$('wsNoteCell').className]`);
+    await exec(`wsSave(); 0;`);
+    inlineGot = null;
+    for (let w = 0; w < 40 && !(inlineGot = await exec(`window.__rvGot2`)); w++) await sleep(150);
+    await sleep(200);
+    snBits.push(await exec(`[$('wsNoteCell').className, $('wsNoteCell').colSpan, $('ws_note').placeholder]`));
+    check('a serial at the front of Notes turns the box green and the Scrap line saves with it',
+      /is-ok/.test(snBits[0]) && inlineGot && inlineGot.items[0].condition === 'scrap'
+        && inlineGot.items[0].targetSku === 'SCRAP-S25-128GB-NAVY'
+        && inlineGot.items[0].note === 'R58N30ABCDE account locked'
+        && !/is-sn/.test(snBits[1][0]) && snBits[1][1] === 1 && snBits[1][2] === '',
+      { snBits, inlineGot });
+    // the log leads a Scrap note with the serial as an "SN" chip; other
+    // conditions and older Scrap notes with no serial render as before
+    const snChip = await exec(`[
+      retNoteHtml('R58N30ABCDE account locked', 'walmart', 'scrap'),
+      retNoteHtml('IMEI: 352099001761481', 'walmart', 'scrap'),
+      retNoteHtml('bricked', 'walmart', 'scrap'),
+      retNoteHtml('R58N30ABCDE account locked', 'walmart', 'new'),
+    ]`);
+    check('log: a Scrap note shows its serial as the SN chip; no serial or not Scrap, no chip',
+      /class="ret-note-sn mono" data-sn="R58N30ABCDE"/.test(snChip[0]) && /<\/span>account locked$/.test(snChip[0])
+        && /data-sn="352099001761481"/.test(snChip[1]) && snChip[2] === 'bricked'
+        && snChip[3] === 'R58N30ABCDE account locked',
+      snChip);
+    // the page and the main process must agree on what counts as a serial
+    {
+      const { scrapSerial } = require('./scrapserial');
+      const samples = ['', 'locked', 'password locked', 'R58N30ABCDE', 'R58N30ABCDE account locked',
+        '352099001761481 has a password', 'SN: R58N30ABCDE', 'S/N R58N30ABCDE, cracked', 'Serial # R58N30ABCDE',
+        'IMEI2: 352099001761481 dead', 'case: 12345', 'R58N30ABCDE case: 12345', '1234567', 'ABCDEFGH',
+        'bricked 352099001761481', 'SN12345678'];
+      const mine = samples.map(x => scrapSerial(x));
+      const theirs = await exec(`${JSON.stringify(samples)}.map(x => retScrapSerial(x))`);
+      check('serial check: the Returns page and the main process agree on every sample',
+        JSON.stringify(mine) === JSON.stringify(theirs) && mine[0] === null && mine[1] === null && mine[2] === null
+          && mine[3].serial === 'R58N30ABCDE' && mine[4].rest === 'account locked' && mine[6].serial === 'R58N30ABCDE'
+          && mine[9].serial === '352099001761481' && mine[10] === null && mine[12] === null && mine[13] === null
+          && mine[14] === null && mine[15].serial === 'SN12345678',
+        { mine, theirs });
+    }
     await exec(`
       const m = document.querySelector('.ws-emenu'); if (m) m.remove();
       wsReset();
@@ -672,6 +746,72 @@ module.exports = async function run({ app, win, db, clipboard }) {
       condMenu[0] === 5 && condMenu[1] === 'openbox', condMenu);
     await exec(`document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`);
     await sleep(150);
+    // 24e-scrap. turning a logged line Scrap asks for its serial first and
+    // saves the condition and the serial-led note together (owner 2026-12-04)
+    await exec(`
+      window.__reOrig = retEditApi;
+      window.__reGot = null;
+      retEditApi = async (p) => { window.__reGot = p; return { ok: true, stockNote: '' }; };
+      window.__snEntry = retLogAll.find(x => x.ii >= 0 && x.i.sku && x.i.condition !== 'scrap');
+      window.__snOldNote = String(window.__snEntry.i.note || '').trim();
+      retSaveCond(window.__snEntry, 'scrap'); 0;`);
+    await sleep(200);
+    let snAsk = await exec(`[!!document.querySelector('.ret-snbox'), window.__reGot,
+      (function () { const i = document.querySelector('.ret-snbox .ret-snin'); if (!i) return ''; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return document.querySelector('.ret-snbox') ? document.querySelector('.ret-snbox').className : 'gone'; })(),
+      window.__reGot]`);
+    check('a logged line turned Scrap asks for the serial; Enter with none stays open, red, nothing saved',
+      snAsk[0] === true && snAsk[1] === null && /is-bad/.test(snAsk[2]) && snAsk[3] === null, snAsk);
+    await exec(`(() => {
+      const i = document.querySelector('.ret-snbox .ret-snin');
+      i.value = '352099001761481';
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    })()`);
+    await sleep(250);
+    snAsk = await exec(`[window.__reGot, !!document.querySelector('.ret-snbox'), window.__snOldNote]`);
+    check('the serial + Enter saves Scrap with the serial in front of the old note',
+      snAsk[0] && snAsk[0].condition === 'scrap' && snAsk[1] === false
+        && snAsk[0].note === ['352099001761481', snAsk[2]].filter(Boolean).join(' '),
+      snAsk);
+    // a Scrap line keeps its serial: a note edit that drops it is refused,
+    // while an older Scrap line that never had one still edits freely
+    await exec(`
+      window.__reGot = null;
+      window.__snSaved = (async () => {
+        const base = { r: window.__snEntry.r, ii: window.__snEntry.ii };
+        await retSaveEdit({ ...base, i: { ...window.__snEntry.i, condition: 'scrap', note: 'R58N30ABCDE locked' } }, 'note', 'locked');
+        const refused = window.__reGot;
+        await retSaveEdit({ ...base, i: { ...window.__snEntry.i, condition: 'scrap', note: 'bricked' } }, 'note', 'bricked, parts only');
+        return [refused, window.__reGot && window.__reGot.note];
+      })(); 0;`);
+    await sleep(300);
+    const snKeep = await exec(`window.__snSaved`);
+    check('a Scrap note cannot lose its serial; an older Scrap line with none still edits',
+      snKeep[0] === null && snKeep[1] === 'bricked, parts only', snKeep);
+    await exec(`retEditApi = window.__reOrig; 0;`);
+    // the Receive popup (Recovery opens it) holds Scrap to the same rule
+    await exec(`
+      window.__rvOrig3 = rvCreate;
+      window.__rvGot3 = null;
+      rvCreate = async (p) => { window.__rvGot3 = p; return { ok: true, id: 996 }; };
+      retOpenRecv();
+      rv.sku = 'S25-128GB-NAVY'; $('rvSku').value = 'S25-128GB-NAVY';
+      rv.targets = { scrap: 'SCRAP-S25-128GB-NAVY' };
+      document.querySelector('#rvPills [data-cond="scrap"]').click();
+      $('rvSave').click(); 0;`);
+    await sleep(250);
+    let snPop = await exec(`[window.__rvGot3, $('rvNote').className, !!document.querySelector('#retRecvDialog[open]')]`);
+    check('popup: Scrap with no serial in Notes is refused and the Notes box is marked',
+      snPop[0] === null && /is-bad/.test(snPop[1]) && snPop[2] === true, snPop);
+    await exec(`$('rvNote').value = 'R58N30ABCDE'; $('rvNote').dispatchEvent(new Event('input', { bubbles: true })); $('rvSave').click(); 0;`);
+    for (let w = 0; w < 20 && !(await exec(`window.__rvGot3`)); w++) await sleep(150);
+    snPop = await exec(`window.__rvGot3`);
+    check('popup: with the serial in Notes the Scrap line saves',
+      snPop && snPop.items[0].condition === 'scrap' && snPop.items[0].note === 'R58N30ABCDE'
+        && snPop.items[0].targetSku === 'SCRAP-S25-128GB-NAVY',
+      snPop);
+    await exec(`rvCreate = window.__rvOrig3; if (document.querySelector('#retRecvDialog[open]')) $('retRecvDialog').close(); 0;`);
+    await sleep(100);
     // 24f. a condition with no listing opens the create-or-pick dialog —
     // and the suggested name strips the affix the SKU already carries
     await exec(`
@@ -3359,6 +3499,28 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const wasCaptureOnly = (await exec('api.getConfig()')).captureOnly;
       await exec(`api.setConfig({ captureOnly: false })`); // returns:create refuses capture-only
       const made = await exec(`api.returnsCreate({ orderNumber: 'CSV-NEWEST', unmatched: true, items: [] })`);
+      // Scrap needs a serial at the front of its note in the main process
+      // too (owner 2026-12-04) — whatever the page let through. targetSku
+      // is empty, so no stock is touched either way.
+      const before = db.listReturns(1e9).length;
+      const scrapLine = (note) => `api.returnsCreate({ orderNumber: 'SCRAP-SN-TEST', unmatched: true,
+        items: [{ sku: 'CSV-TEST', condition: 'scrap', targetSku: '', qty: 1, note: ${JSON.stringify(note)} }] })`;
+      const noSn = await exec(scrapLine('locked'));
+      const refusedCount = db.listReturns(1e9).length;
+      const withSn = await exec(scrapLine('R58N30ABCDE locked'));
+      check('returns:create refuses a Scrap line with no serial in its note and saves one that has it',
+        noSn && noSn.ok === false && /serial number/i.test(noSn.error) && refusedCount === before
+          && withSn && withSn.ok === true && db.listReturns(1e9).length === before + 1,
+        { noSn, withSn, before, refusedCount });
+      const snRow = db.getReturn(withSn.id);
+      const editArgs = (cond, note) => `api.returnsEditUnit(${JSON.stringify({
+        id: withSn.id, itemIndex: 0, po: 'SCRAP-SN-TEST', day: String(snRow.created_at).slice(0, 10),
+        customer: '', tracking: '', sku: 'CSV-TEST', condition: cond, note, units: '1', receivedBy: '' })})`;
+      const lostSn = await exec(editArgs('scrap', 'locked'));
+      check('returns:editUnit will not let a Scrap line lose its serial',
+        lostSn && lostSn.ok === false && /serial number/i.test(lostSn.error)
+          && db.getReturn(withSn.id).items[0].note === 'R58N30ABCDE locked',
+        lostSn);
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!wasCaptureOnly })})`);
       const folder = (await exec('api.getConfig()')).csvFolder || path.join(app.getPath('documents'), 'Capture Station');
       const csv = fs.readFileSync(path.join(folder, 'returns.csv'), 'utf8');

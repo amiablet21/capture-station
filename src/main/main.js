@@ -25,6 +25,7 @@ const officeserver = require('./officeserver');
 const serverlink = require('./serverlink');
 const returnsImport = require('./returns-import');
 const retsync = require('./retsync');
+const { scrapSerial, SCRAP_SERIAL_MSG } = require('./scrapserial');
 const labelshare = require('./labelshare');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
@@ -4440,6 +4441,12 @@ exit 1
       || String(payload.customer || '').trim() || String(payload.tracking || '').trim()
       || String(payload.note || '').trim();
     if (!hasDetail) return { ok: false, error: 'Nothing to log.' };
+    // Scrap is logged with the unit's serial at the front of its note
+    // (owner 2026-12-04) — the Returns page asks for it before it gets
+    // here; this holds for every other way in
+    if (items.some(i => i.condition === 'scrap' && !scrapSerial(i.note))) {
+      return { ok: false, error: `${SCRAP_SERIAL_MSG}.` };
+    }
     // a typed Date Received (owner 2026-09-10: every entry cell takes
     // typing) backdates the entry; empty or today = the real timestamp
     const day = String(payload.receivedDay || '').trim();
@@ -7097,6 +7104,13 @@ exit 1
         const it = items[ii];
         if (!it) return { ok: false, error: 'Return line not found.' };
         if (!newSku) return { ok: false, error: 'Pick the returned SKU.' };
+        // Scrap keeps its serial (owner 2026-12-04): a line that becomes
+        // Scrap needs one at the front of its note, and an edit may not
+        // take it away. Scrap lines saved without one before that day stay
+        // editable as they are — checked before any stock moves.
+        if (newCond === 'scrap' && !scrapSerial(newNote) && (it.condition !== 'scrap' || scrapSerial(it.note))) {
+          return { ok: false, error: `${SCRAP_SERIAL_MSG}.` };
+        }
         const oldQty = Number(it.qty) || 1;
         const changed = newSku !== it.sku || newCond !== it.condition;
         let newTarget = it.targetSku || '';
@@ -7166,6 +7180,9 @@ exit 1
         // receive (owner 2026-09-18: rows whose PO didn't match still
         // matter). No landing listing = log-only, never an error.
         recordNote = newNote;
+        if (newSku && newCond === 'scrap' && !scrapSerial(newNote)) {
+          return { ok: false, error: `${SCRAP_SERIAL_MSG}.` };
+        }
         if (newSku) {
           const skus = await getInventorySkus(cfg).catch(() => []);
           const isReal = skus.some(s => String(s).toUpperCase() === newSku.toUpperCase());

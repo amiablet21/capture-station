@@ -6160,6 +6160,27 @@ const RET_CONDS = [
 ];
 const RET_PREFIX = { openbox: 'OPEN-BOX-', used: 'USED-', scrap: 'SCRAP-' };
 
+// A Scrap return must carry the unit's serial number at the start of its
+// note (owner 2026-12-04: "when you filter to scrap, it will require you to
+// put a serial number in the notes"). { serial, rest } when the note starts
+// with a serial or IMEI — 8+ letters and digits in one piece, at least one a
+// digit, with "SN:" / "S/N" / "Serial #" / "IMEI:" allowed in front — or
+// null ("locked" is not a serial). The main process refuses the same notes
+// (src/main/scrapserial.js) — change both together.
+const RET_SN_LABEL_RE = /^(?:s\/?n|serial(?:\s*(?:number|no\.?|#))?|imei\d?)(?:\s*[:#.]+\s*|\s+)/i;
+function retScrapSerial(note) {
+  const body = String(note || '').trim().replace(RET_SN_LABEL_RE, '');
+  const first = body.split(/[\s,;|]+/)[0] || '';
+  if (!/^[A-Za-z0-9-]{8,}$/.test(first) || !/\d/.test(first)) return null;
+  return { serial: first, rest: body.slice(first.length).replace(/^[\s,;|—·:-]+/, '') };
+}
+// what to tell the receiver about a Scrap note with no serial in front
+function retScrapSerialMsg(note) {
+  return String(note || '').trim()
+    ? 'That does not look like a serial number — put the serial first in Notes'
+    : 'Scrap needs a serial number in Notes — scan it or type it';
+}
+
 let retReceivedBy = ''; // last-used initials, config-backed default
 
 function enterReturns() {
@@ -6394,6 +6415,7 @@ function rvRenderCond() {
     + (missing ? `<button type="button" id="rvWarnBtn" class="rv-warn" aria-label="No ${esc(retCondLabel(rv.condition).toLowerCase())} SKU yet"
         title="No ${esc(retCondLabel(rv.condition).toLowerCase())} SKU for ${esc(rv.sku)} yet — click to create it">⚠</button>` : '');
   rvFixClose(); // any re-render invalidates an open popover
+  rvRenderNote();
   if (!rv.sku) { t.textContent = ''; t.className = 'rv-target'; return; }
   if (resolved) {
     t.className = 'rv-target';
@@ -6403,6 +6425,20 @@ function rvRenderCond() {
   t.textContent = '';
   t.className = 'rv-target';
 }
+
+// Scrap asks for the serial in the popup's Notes box too (the same rule as
+// the sheet's entry row): amber until a serial is in front, then green
+function rvRenderNote() {
+  const n = $('rvNote');
+  if (!n.dataset.ph) n.dataset.ph = n.getAttribute('placeholder') || '';
+  const on = !!rv && rv.condition === 'scrap';
+  const ok = on && !!retScrapSerial(n.value);
+  n.placeholder = on ? 'Serial number first — scan it or type it…' : n.dataset.ph;
+  n.classList.toggle('is-sn', on && !ok);
+  n.classList.toggle('is-ok', ok);
+  if (!on || ok) n.classList.remove('is-bad');
+}
+$('rvNote').addEventListener('input', () => { $('rvNote').classList.remove('is-bad'); rvRenderNote(); });
 
 // the ⚠ popover: message + Create + a manual pick, anchored to the button
 function rvFixOpen() {
@@ -6548,6 +6584,13 @@ async function rvCommit() {
     }
     qty = Number($('rvQty').value);
     if (!Number.isInteger(qty) || qty < 1) { rvFeedback('Units must be a whole number of 1 or more.'); return false; }
+    // Scrap saves only with the unit's serial at the front of Notes
+    if (rv.condition === 'scrap' && !retScrapSerial($('rvNote').value)) {
+      rvFeedback(`${retScrapSerialMsg($('rvNote').value)}.`);
+      $('rvNote').classList.add('is-bad');
+      $('rvNote').focus();
+      return false;
+    }
   }
   const by = $('rvBy').value.trim();
   if (by) retReceivedBy = by;
@@ -6830,10 +6873,10 @@ function retEntryRow() {
     <td class="ws-cell">${wsInput('units')}</td>
     <td class="ws-cell">${wsInput('price')}</td>
     <td class="ws-cell">${wsInput('by')}</td>
-    <td class="ws-cell">${wsInput('note')}</td>
+    <td class="ws-cell ws-note-cell" id="wsNoteCell"><span class="ws-sn-tag" aria-hidden="true">${ICONS.barcode}Serial #</span>${wsInput('note')}</td>
     <td class="cell-actions"></td>`;
   retEntryTr = tr;
-  wsEls = { condCell: tr.querySelector('#wsCondCell') };
+  wsEls = { condCell: tr.querySelector('#wsCondCell'), noteCell: tr.querySelector('#wsNoteCell') };
   for (const [key] of WS_FIELDS) wsEls[key] = tr.querySelector(key === 'po' ? '#wsPo' : `#ws_${key}`);
   wsDateFill();
   wsEls.date.addEventListener('input', () => { wsDateAuto = false; });
@@ -6885,6 +6928,9 @@ function retEntryRow() {
     wsRenderCond();
   });
   wsEls.sku.addEventListener('change', () => wsResolveTargets());
+  // typing in Notes clears a refused save's red and turns the box green
+  // once a serial is in front
+  wsEls.note.addEventListener('input', () => { ws.snBad = false; wsRenderNote(); });
   tr.addEventListener('click', (e) => {
     if (e.target.closest('#wsCond')) { wsCondMenu(); return; }
     if (e.target.closest('#wsWarn')) { wsFixOpen(); return; }
@@ -6910,10 +6956,40 @@ function wsRenderCond() {
   const warnTitle = c === 'different'
     ? `${recv} isn't an inventory listing — it saves as log-only; click to create it or pick what came back`
     : `No ${retCondLabel(c).toLowerCase()} listing for ${sku} yet — click to create or pick one`;
-  wsEls.condCell.innerHTML = `
+  const html = `
     <button id="wsCond" type="button" class="ret-cond-ro is-${esc(c)}" title="Condition it came back in — click to change">
       <span class="ret-dd-dot is-${esc(c)}"></span>${esc(retCondLabel(c))}</button>
     ${missing ? `<button id="wsWarn" type="button" class="rv-warn" title="${esc(warnTitle)}">⚠</button>` : ''}`;
+  // rebuilt only when it changes: a hand-typed SKU re-resolves as the cell
+  // loses focus, and swapping the pill under the mouse ate the first click
+  if (wsEls.condHtml !== html) { wsEls.condCell.innerHTML = html; wsEls.condHtml = html; }
+  wsRenderNote();
+}
+
+// Scrap turns the Notes cell into the "Serial #" box (approved mockup
+// variants/ret-scrap-serial.html, owner 2026-12-04): amber while it waits
+// for the serial, green once one is in front, red after a save was refused.
+// Every other condition keeps the plain Notes cell.
+function wsRenderNote() {
+  if (!wsEls || !wsEls.noteCell) return;
+  const on = ws.condition === 'scrap';
+  const ok = on && !!retScrapSerial(wsEls.note.value);
+  if (!on) ws.snBad = false;
+  const bad = on && !ok && !!ws.snBad;
+  const cl = wsEls.noteCell.classList;
+  cl.toggle('is-sn', on);
+  cl.toggle('is-ok', ok);
+  cl.toggle('is-bad', bad);
+  cl.toggle('is-need', on && !ok && !bad);
+  // the entry row has no actions of its own: the box takes that cell's room
+  // too, or the tag leaves a narrow Notes column no space for the serial
+  const act = wsEls.noteCell.nextElementSibling;
+  wsEls.noteCell.colSpan = on ? 2 : 1;
+  if (act) act.hidden = on;
+  wsEls.note.placeholder = on ? 'Scan or type the serial…' : '';
+  wsEls.note.setAttribute('aria-label', on ? 'Notes — the serial number first' : 'Notes');
+  wsEls.note.setAttribute('aria-invalid', bad ? 'true' : 'false');
+  wsEls.noteCell.title = on ? 'Scrap needs the serial number (or IMEI) first — anything after it is the note' : '';
 }
 
 // non-new grades need a landing listing: resolve quietly whenever the SKU
@@ -6950,12 +7026,16 @@ function wsCondMenu() {
     document.removeEventListener('mousedown', away, true);
     menu.remove();
     ws.condition = b.dataset.cond;
+    ws.snBad = false;
     wsRenderCond();
     wsResolveTargets();
     if (ws.condition === 'different') {
       // the ordered SKU stays put; typing goes into the new → line
       const r = wsRecvEl();
       if (r) r.focus();
+    } else if (ws.condition === 'scrap' && wsEls.sku.value.trim() && !retScrapSerial(wsEls.note.value)) {
+      // the next scan is the serial: it lands in the box that asks for it
+      wsEls.note.focus();
     }
   });
   setTimeout(() => document.addEventListener('mousedown', away, true), 0);
@@ -7210,6 +7290,15 @@ async function wsSave() {
     }
     qty = v.units ? Number(v.units) : 1;
     if (!Number.isInteger(qty) || qty < 1) { toast('Units must be a whole number of 1 or more.'); return; }
+  }
+  // Scrap saves only with the unit's serial at the front of Notes
+  if (ws.condition === 'scrap' && !retScrapSerial(v.note)) {
+    ws.snBad = true;
+    wsRenderNote();
+    toast(retScrapSerialMsg(v.note), 4000);
+    wsEls.note.focus();
+    wsEls.note.select();
+    return;
   }
   const by = v.by || retReceivedBy;
   if (by) retReceivedBy = by;
@@ -7838,7 +7927,13 @@ function retMoneyText(v) {
 // a "case: 12345" note renders as a small blue chip + the rest of the text.
 // The chip is a button: click opens the marketplace's case screen directly
 // (owner 2026-09-15, from the Walmart disputes URL), right-click copies.
-function retNoteHtml(note, source) {
+// A Scrap line's serial (the front of its note) leads as a small "SN" chip,
+// so the search box finds the unit by serial; right-click copies it.
+function retNoteHtml(note, source, cond) {
+  const sn = cond === 'scrap' ? retScrapSerial(note) : null;
+  if (sn) {
+    return `<span class="ret-note-sn mono" data-sn="${esc(sn.serial)}" title="Serial number ${esc(sn.serial)} · right-click to copy"><i>SN</i>${esc(sn.serial)}</span>${retNoteHtml(sn.rest, source)}`;
+  }
   const m = String(note || '').match(DISPUTE_RE);
   if (!m) return esc(note || '');
   const rest = String(note).replace(m[0], '').replace(/^[\s—·,:-]+|[\s—·,:-]+$/g, '');
@@ -7891,7 +7986,7 @@ function retLogRowHtml(r, i, ii, un, num) {
         r._st ? (r._actor && r._actor !== r._st
           ? `<span class="ret-by-sub is-edit" title="Last edited at ${esc(r._actor)}">✎ ${esc(r._actor)}</span>`
           : `<span class="ret-by-sub" title="Graded at ${esc(r._st)}">${esc(retSyncInfo && r._st === retSyncInfo.station ? 'this station' : r._st)}</span>`) : ''}</td>
-      <td class="ret-cell-note ret-ro-note ret-ecell" data-edit="note" title="${esc(note)}">${retNoteHtml(note, r.source)}</td>
+      <td class="ret-cell-note ret-ro-note ret-ecell" data-edit="note" title="${esc(note)}">${retNoteHtml(note, r.source, i.condition)}</td>
       <td class="cell-actions"><span class="ret-log-act">
         <button class="btn-icon ret-log-cam" data-campo="${esc(r.order_number || '')}" title="${r.order_number ? 'Upload photos for this PO — they go in a folder named by the PO#' : 'Upload photos — type any folder name on the phone'}">${ICONS.camera}</button>
         <button class="btn-icon is-danger ret-log-del-btn" title="Delete this return">${ICONS.trash}</button>
@@ -8055,6 +8150,8 @@ $('retDisputes').addEventListener('click', async (e) => {
 // right-click a case chip (log note or disputes card) = copy the number
 for (const host of ['retPastBox', 'retDisputes']) {
   $(host).addEventListener('contextmenu', (e) => {
+    const sn = e.target.closest('.ret-note-sn');
+    if (sn) { e.preventDefault(); copyFromApp(sn.dataset.sn); return; }
     const cs = e.target.closest('.ret-case-open');
     if (!cs) return;
     e.preventDefault();
@@ -8377,8 +8474,11 @@ function retEditPayload({ r, i, ii }) {
   };
 }
 
-async function retSaveEdit(entry, field, value) {
+// `more` rides extra fields along with the edited one (a row turned Scrap
+// saves its condition and its serial-led note in one go)
+async function retSaveEdit(entry, field, value, more) {
   const payload = retEditPayload(entry);
+  if (more) Object.assign(payload, more);
   if (field === 'day') {
     // the cell shows MM/DD/YYYY; editUnit wants YYYY-MM-DD
     const m = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -8392,6 +8492,15 @@ async function retSaveEdit(entry, field, value) {
     payload.sku = String(value).trim().toUpperCase();
   } else {
     payload[field] = String(value).trim();
+  }
+  // Scrap keeps its serial: a line that becomes Scrap needs one, and a note
+  // edit may not take it away. Older Scrap lines saved without one (before
+  // 2026-12-04) stay editable as they are.
+  if (payload.condition === 'scrap' && !retScrapSerial(payload.note)
+    && (entry.i.condition !== 'scrap' || retScrapSerial(entry.i.note))) {
+    toast(retScrapSerialMsg(payload.note), 4000);
+    renderRetLog();
+    return;
   }
   const res = await retEditApi(payload).catch(e => ({ ok: false, error: e.message }));
   if (!res || !res.ok) {
@@ -8553,10 +8662,77 @@ async function retCondEdit(entry, cond) {
   if (cond === 'different') { retSaveEdit(entry, 'condition', cond); return; }
   const tr = await api.returnsTargets(entry.i.sku).catch(() => null);
   // lookup unavailable: let the save try anyway, the server re-resolves
-  if (!tr || !tr.ok) { retSaveEdit(entry, 'condition', cond); return; }
-  if ((tr.targets || {})[cond]) { retSaveEdit(entry, 'condition', cond); return; }
+  if (!tr || !tr.ok) { retSaveCond(entry, cond); return; }
+  if ((tr.targets || {})[cond]) { retSaveCond(entry, cond); return; }
   renderRetLog(); // the cell falls back to display while the dialog takes over
   openRetCondFix(entry, cond);
+}
+
+// the graded save itself. A line turning Scrap with no serial at the front
+// of its note asks for one first (owner 2026-12-04) and saves both together.
+function retSaveCond(entry, cond) {
+  if (cond === 'scrap' && !retScrapSerial(entry.i.note)) { retAskSerial(entry); return; }
+  retSaveEdit(entry, 'condition', cond);
+}
+
+// "Serial #" box floating over the row's Notes cell: scan or type, Enter
+// saves the row as Scrap with the serial in front of whatever the note
+// already said; Esc (or clicking away) leaves the row as it was.
+function retAskSerial(entry) {
+  for (const stray of document.querySelectorAll('.ret-notebox, .ret-emenu-pop')) stray.remove();
+  renderRetLog();
+  const tr = [...$('retPastBox').querySelectorAll('tr[data-rid]')]
+    .find(x => x.dataset.rid === String(entry.r.id) && Number(x.dataset.ii) === entry.ii);
+  const td = tr && tr.querySelector('td[data-edit="note"]');
+  const r = td ? td.getBoundingClientRect() : { left: window.innerWidth / 2 - 180, top: window.innerHeight / 3, width: 300 };
+  if (td) td.classList.add('is-econd'); // the cell wears the edit ring meanwhile
+  retMarkEditing(entry.r.id);
+  const box = document.createElement('div');
+  box.className = 'ret-notebox ret-snbox';
+  box.innerHTML = `
+    <div class="ret-snbox-head">Scrap needs the serial number</div>
+    <label class="ret-snbox-line"><span class="ws-sn-tag">${ICONS.barcode}Serial #</span><input class="ret-snin mono" type="text" autocomplete="off" spellcheck="false" placeholder="Scan or type the serial…" aria-label="Serial number" /></label>
+    <div class="ret-notehint">Enter saves as Scrap · Esc cancels</div>`;
+  document.body.appendChild(box);
+  const w = Math.max(340, Math.min(r.width + 60, 480));
+  box.style.width = `${w}px`;
+  box.style.left = `${Math.max(8, Math.min(r.left - 6, window.innerWidth - w - 8))}px`;
+  box.style.top = `${Math.max(8, Math.min(r.top - 8, window.innerHeight - 132))}px`;
+  const input = box.querySelector('input');
+  const hint = box.querySelector('.ret-notehint');
+  input.focus();
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    if (save) {
+      const typed = input.value.trim();
+      const note = [typed, String(entry.i.note || '').trim()].filter(Boolean).join(' ');
+      if (!retScrapSerial(note)) {
+        box.classList.add('is-bad');
+        hint.textContent = typed ? 'That does not look like a serial number' : 'Scan or type the serial first';
+        input.focus();
+        input.select();
+        return;
+      }
+      done = true;
+      box.remove();
+      retSaveEdit(entry, 'condition', 'scrap', { note });
+      return;
+    }
+    done = true;
+    box.remove();
+    renderRetLog();
+  };
+  input.addEventListener('input', () => {
+    box.classList.remove('is-bad');
+    box.classList.toggle('is-ok', !!retScrapSerial(input.value));
+    hint.textContent = 'Enter saves as Scrap · Esc cancels';
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(false));
 }
 
 /* ---------- "no listing for this condition" dialog (log edits) ---------- */
@@ -8582,7 +8758,7 @@ $('retCondCreate').addEventListener('click', () => {
   // the New SKU sheet opens prefilled; creating maps the condition and
   // the pending edit saves itself on top
   openCondSkuCreate(entry.i.sku, cond, $('retCondCreate').dataset.sku, () => {
-    retSaveEdit(entry, 'condition', cond);
+    retSaveCond(entry, cond);
   });
 });
 
@@ -8593,7 +8769,7 @@ makeCombo($('retCondPick'), document.querySelector('.retcond-combo .combo-list')
   const map = await api.returnsMapSet(entry.i.sku, cond, item.sku);
   if (!map.ok) { toast(map.error || 'Could not save the mapping.'); return; }
   toast(`${entry.i.sku} ${cond} → ${map.targetSku}`);
-  retSaveEdit(entry, 'condition', cond);
+  retSaveCond(entry, cond);
 });
 
 $('retCondCancel').addEventListener('click', () => $('retCondDialog').close());
