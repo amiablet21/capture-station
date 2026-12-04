@@ -578,7 +578,8 @@
             <button type="button" class="rc-subtab is-active" data-rcsub="import">Import</button>
             <button type="button" class="rc-subtab" data-rcsub="reconcile">Reconcile <span id="rcNeedCount" class="rc-subtab-count" hidden>0</span></button>
             <button type="button" class="rc-subtab" data-rcsub="wfs">WFS Inventory</button>
-            <button type="button" class="rc-subtab" data-rcsub="profit">Profit</button>
+            <!-- hidden on a computer where Settings › General › Profit in Recovery is unticked (owner 2026-12-04) -->
+            <button type="button" class="rc-subtab" id="rcSubProfit" data-rcsub="profit">Profit</button>
           </nav>
           <button id="rcExportBtn" class="rc-btn rc-btn-outline rc-head-action" type="button" hidden>Export</button>
         </div>
@@ -1192,12 +1193,15 @@
         <label class="check"><input id="setPageHistory" type="checkbox" /> History</label>
         <label class="check"><input id="setPageReturns" type="checkbox" /> Returns</label>
         <label class="check"><input id="setPageRecovery" type="checkbox" /> Recovery</label>
+        <!-- owner 2026-12-04: "a tick in the settings where I can turn off
+             profit within the recovery tab". On unless unticked -->
+        <label class="check"><input id="setPageProfit" type="checkbox" /> Profit in Recovery</label>
         <label class="check"><input id="setPageWholesale" type="checkbox" /> Wholesale</label>
         <label class="check"><input id="setPageCost" type="checkbox" /> Cost</label>
         <label class="check"><input id="setPageShip" type="checkbox" /> Ship</label>
         <label class="check"><input id="setPageWalmart" type="checkbox" /> Walmart</label>
       </div>
-      <p class="dlg-note">Capture is always on. Recovery needs Returns; Walmart needs Stock.</p>
+      <p class="dlg-note">Capture is always on. Recovery needs Returns; Walmart needs Stock. Untick Profit in Recovery to take the Profit screen out of Recovery on this computer.</p>
 
       <!-- owner 2026-11-30: light, dark, or follow the computer. Per computer,
            applied the moment it is picked (theme.js) -->
