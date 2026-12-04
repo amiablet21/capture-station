@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.154 highlights
+
+- **Profit can be turned off inside Recovery** (owner: "a tick in the settings where I can turn off profit within the recovery tab"). Settings › General › Pages on this station has a new tick, **Profit in Recovery**. It stays on until someone unticks it, so nothing changes on a computer nobody touches. Unticked, the Profit screen is gone from Recovery on that computer, with everything on it: the totals, By SKU, By period, Statement and Expenses. Import, Reconcile and WFS Inventory stay. Like the other page ticks, it is set per computer.
+- **A computer with the tick off is not handed the numbers.** The profit figures, the statement and the Excel workbook are refused there, not just drawn out of sight. Nothing is deleted: tick it again and Profit is back with everything in it.
+- **It is a tick, not a lock.** Anyone who can open Settings on that computer can tick it again, and the Settings PIN is the same PIN that opens Recovery.
+- **Tried in the app** on a throwaway profile with a made-up payment period: Profit showing, the tick in Settings, unticked and saved while sitting on Profit (the screen closed and Recovery went to Import), then ticked again (Profit back with its numbers). Not tried on the office computers or against the real periods.
+
 ## v1.32.153 highlights
 
 - **Stock history keeps the real date of a change made on another computer** (owner, of a newly set-up computer: "the history does not look correct... we did not ship anything to WFS today"). A change made on another computer was dated by the moment this computer first read it from the shared folder, not by when it happened. A computer set up that day read the whole history at once, so October's 208 units to WFS on X210-128GB-GRAY showed as shipped today, and **Out · 7 days**, **Last touched** and the Stock grid's changed-today dots followed. Now a row keeps the time written by the computer that made the change.

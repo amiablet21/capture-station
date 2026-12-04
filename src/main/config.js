@@ -112,7 +112,8 @@ const DEFAULTS = {
   // page; the third tab is Returns.)
   // (Pricing is opt-in — off until ticked in Settings, owner 2026-09-18.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
-  pages: { stock: true, history: true, returns: false, pricing: false, wholesale: false, cost: false, recovery: false, ship: false },
+  // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
+  pages: { stock: true, history: true, returns: false, pricing: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false },
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the

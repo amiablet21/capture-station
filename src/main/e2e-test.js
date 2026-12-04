@@ -2069,6 +2069,28 @@ module.exports = async function run({ app, win, db, clipboard }) {
       rcCfg && rcCfg.txnUrlTemplates && /^https:\/\/seller\.walmart\.com\/.*\{po\}/.test(rcCfg.txnUrlTemplates.walmart), rcCfg && rcCfg.txnUrlTemplates);
     const rcTables = db.open().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'wm_%' ORDER BY name").all().map(r => r.name);
     check('recovery: schema tables created', JSON.stringify(rcTables) === JSON.stringify(['wm_expenses', 'wm_items', 'wm_ledger', 'wm_lines', 'wm_marks', 'wm_orders', 'wm_payouts', 'wm_refunds', 'wm_runs', 'wm_tombstones']), rcTables);
+    // Profit in Recovery has its own tick (owner 2026-12-04): on unless
+    // unticked; unticked, the sub-tab goes, a station sitting on Profit is
+    // moved off it, and the main process refuses the numbers
+    {
+      check('recovery profit: on by default, the Settings tick is there',
+        rcCfg && rcCfg.pages && rcCfg.pages.profit === true && await exec(`!!$('setPageProfit')`), rcCfg && rcCfg.pages);
+      await exec(`api.setConfig(${JSON.stringify({ captureOnly: false, pages: { returns: true, recovery: true, profit: false } })}).then(() => refresh())`);
+      const off = await exec(`(async () => {
+        rc.sub = 'profit'; rc.profit = { ok: true }; render();
+        const [p, st, sts, x, state0] = await Promise.all([api.recoveryProfit('all', null), api.recoveryStatement('all', null), api.recoveryStatements(), api.recoveryExportProfit('all', null), api.recoveryState()]);
+        return { tab: $('tabRecovery').hidden, sub: $('rcSubProfit').hidden, screen: $('rcProfit').hidden, at: rc.sub, kept: rc.profit, errs: [p, st, sts, x].map(r => (r && r.ok === false && r.error) || ''), stateErr: (state0 && state0.error) || '' };
+      })()`);
+      check('recovery profit: unticked — sub-tab hidden, moved off the Profit screen, numbers dropped',
+        off.tab === false && off.sub === true && off.screen === true && off.at === 'import' && off.kept === null, off);
+      // (recovery:state itself answers "database is not open" here: the selftest above ran on its own throwaway db)
+      check('recovery profit: unticked — profit, statement and workbook refused, the rest of Recovery is not',
+        off.errs.every(e => /Profit is off/.test(e)) && !/Profit is off/.test(off.stateErr), off);
+      await exec(`api.setConfig({ pages: { profit: true } }).then(() => refresh())`);
+      const on = await exec(`api.recoveryProfit('all', null).then(p => ({ sub: $('rcSubProfit').hidden, err: (p && p.error) || '' }))`);
+      check('recovery profit: ticked again — sub-tab back, the numbers are served', on.sub === false && !/Profit is off/.test(on.err), on);
+      await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!rcCfg.captureOnly, pages: { returns: !!rcCfg.pages.returns, recovery: !!rcCfg.pages.recovery, profit: true } })}).then(() => refresh())`);
+    }
     // Ship tab (owner 2026-10-19): UPS labels against a fake UPS — both
     // accounts rated side by side, a return label bought, listed, voided
     {
