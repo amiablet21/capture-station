@@ -1157,6 +1157,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && res.who[0] === 'OFFICE' && res.who[1] === 'FRONT DESK RS'
         && res.pcs.join(',') === 'Office,Front desk',
       res);
+    // only the list scrolls: the filters and the four numbers stay where they are
+    res = await exec(`(() => { const d = $('stockHistDialog'), l = d.querySelector('.sh-list'), top = (q) => Math.round(d.querySelector(q).getBoundingClientRect().top);
+      const before = [top('.sh-filters'), top('.sh-strip')]; l.scrollTop = 99999; d.querySelector('.dlg-body').scrollTop = 99999;
+      return { before, after: [top('.sh-filters'), top('.sh-strip')], body: d.querySelector('.dlg-body').scrollTop, list: getComputedStyle(l).overflowY, bodyFlow: getComputedStyle(d.querySelector('.dlg-body')).overflowY }; })()`);
+    check('stock history dialog: the filters and the four numbers stay put, only the list scrolls',
+      res && res.before.join() === res.after.join() && res.body === 0 && res.list === 'auto' && res.bodyFlow === 'hidden', res);
     // the action filter: tick RETURNED, only that row stays
     res = await exec(`(() => { shDlg.acts.add('returned'); renderStockHistory(); return [...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent); })()`);
     check('stock history dialog: action filter narrows to RETURNED', res && res.length === 1 && res[0] === 'RETURNED', res);
@@ -1169,6 +1175,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       range: $('hsRangeDd').querySelector('.sh-dd-label').textContent })`);
     check('History dialog: opens straight on the stock history, every SKU with the SKU on the row, last 7 days by default, no captures tab',
       res && res.open === true && res.stockShown === true && res.capHidden === true && res.rows === 2 && res.skus[0] === 'SH-TEST-SKU' && res.range === 'Last 7 days', res);
+    res = await exec(`(() => { const d = $('historyDialog'), b = d.querySelector('.dlg-body'); const t = Math.round(d.querySelector('.sh-filters').getBoundingClientRect().top); b.scrollTop = 99999; $('hsList').scrollTop = 99999;
+      return { same: Math.round(d.querySelector('.sh-filters').getBoundingClientRect().top) === t, body: b.scrollTop, bodyFlow: getComputedStyle(b).overflowY, list: getComputedStyle($('hsList')).overflowY }; })()`);
+    check('every-SKU stock history: the search box and filters stay put, only the list scrolls', res && res.same && res.body === 0 && res.bodyFlow === 'hidden' && res.list === 'auto', res);
     res = await exec(`(() => { $('hsSearch').value = 'PO-77'; hs.text = 'PO-77'; renderHistoryStock(); return document.querySelectorAll('#hsList .sh-line').length; })()`);
     check('History dialog: Stock tab search narrows by PO#', res === 1, res);
     await exec(`$('historyDialog').close()`);

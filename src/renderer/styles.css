@@ -4837,6 +4837,13 @@ th:last-child > .col-grip { right: 0; }
 .sh-x:hover { background: var(--surface-2); }
 .sh-x:focus-visible { outline: none; } /* the dialog focuses it on open - no ring */
 .dlg-wide.is-stock { width: min(920px, 94vw); }
+/* one scroll here too, so the search box and filters stay put on a short
+   window (the body used to scroll a little under them) */
+.dlg-wide.is-stock .dlg-body { display: flex; flex-direction: column; overflow: hidden; }
+.dlg-wide.is-stock .dlg-body > * { flex: 0 0 auto; }
+.dlg-wide.is-stock #historyStockView { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dlg-wide.is-stock #historyStockView > * { flex: 0 0 auto; }
+.dlg-wide.is-stock #hsList { flex: 1 1 auto; min-height: 0; }
 .dlg-sh .sales-sub { margin-bottom: 10px; }
 .sh-strip { grid-template-columns: repeat(4, 1fr); border-radius: var(--r-ctl); background: var(--surface-2); margin-bottom: 10px; }
 .sh-strip .sales-stat { padding: 7px 12px 6px; }
