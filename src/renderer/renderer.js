@@ -392,6 +392,7 @@ function render() {
   $('tabPricing').hidden = !pages.stock || !pages.pricing; // opt-in (owner 2026-09-18): off until ticked in Settings
   $('tabReturns').hidden = !pages.returns;
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
+  rcProfitGate(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
   $('tabShip').hidden = !pages.ship; // UPS labels, per-station opt-in (owner 2026-10-19)
   // List on Walmart: its own tick, on by default wherever Stock is (it reads the Linnworks inventory)
   $('tabWalmart').hidden = !pages.stock || pages.walmart === false;
@@ -1433,6 +1434,7 @@ async function openSettings(group) {
   $('setPageHistory').checked = pg.history !== false;
   $('setPageReturns').checked = !!pg.returns;
   $('setPageRecovery').checked = !!pg.recovery; // opt-in: default off, needs Returns
+  $('setPageProfit').checked = pg.profit !== false; // Recovery's Profit screen: on unless unticked (owner 2026-12-04)
   $('setPageWholesale').checked = !!pg.wholesale; // opt-in: default off
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
@@ -1609,6 +1611,7 @@ $('settingsSave').addEventListener('click', async () => {
       history: $('setPageHistory').checked,
       returns: $('setPageReturns').checked,
       recovery: $('setPageRecovery').checked,
+      profit: $('setPageProfit').checked,
       wholesale: $('setPageWholesale').checked,
       cost: $('setPageCost').checked,
       ship: $('setPageShip').checked,
@@ -2032,8 +2035,22 @@ async function rcLoad() {
   rcRender();
 }
 
+// Profit has its own tick under Settings › General (owner 2026-12-04: "a tick
+// in the settings where I can turn off profit within the recovery tab").
+// Unticked, the Profit screen leaves Recovery on this computer and its
+// numbers leave the page with it; the main process refuses them too.
+const rcProfitOn = () => !state || !state.pages || state.pages.profit !== false;
+function rcProfitGate() {
+  const on = rcProfitOn();
+  $('rcSubProfit').hidden = !on;
+  if (on) return;
+  rc.profit = null; rc.statements = null;
+  for (const id of ['rcProfitStrip', 'rcProfitTabs', 'rcProfitTable', 'rcStatement', 'rcProfitFoot']) $(id).innerHTML = '';
+  if (rc.sub === 'profit') { rc.sub = 'import'; rcShowSub(); rcRender(); }
+}
+
 async function rcLoadProfit(seq = rc.seq) {
-  if (!rc.data) return;
+  if (!rc.data || !rcProfitOn()) return;
   const key = rcScopeKey(rc.profitScope, 'profit');
   if (rc.profitScope !== 'all' && !key) { rc.profit = null; return; }
   const p = await api.recoveryProfit(rc.profitScope, key).catch(() => null);
@@ -3120,7 +3137,7 @@ async function rcImport(name, text, force) {
   rc.runId = res.id;
   rc.sub = 'import';
   rc.bucket = 'notReceived';
-  rcProgress(`Done — ${rcPeriodName(res.label)} is in the list below and selected on Reconcile. Its not-received returns are on Reconcile.${res.orders && res.priced === false ? ' This file carries no goods price, so Profit shows its payout and cost but no avg price for it.' : ''}`, 'done');
+  rcProgress(`Done — ${rcPeriodName(res.label)} is in the list below and selected on Reconcile. Its not-received returns are on Reconcile.${res.orders && res.priced === false && rcProfitOn() ? ' This file carries no goods price, so Profit shows its payout and cost but no avg price for it.' : ''}`, 'done');
   await rcLoad();
 }
 async function rcImportFile(file) {
@@ -3223,6 +3240,7 @@ function rcShowSub() {
 for (const b of document.querySelectorAll('[data-rcsub]')) {
   b.addEventListener('click', async () => {
     if (rc.sub === b.dataset.rcsub) return;
+    if (b.dataset.rcsub === 'profit' && !rcProfitOn()) return;
     rc.sub = b.dataset.rcsub;
     rcShowSub();
     if (!rc.data) { await rcLoad(); return; }
