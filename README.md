@@ -2,6 +2,18 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.155 highlights
+
+- **Scrap needs the unit's serial number in Notes** (owner: "when you filter to scrap, it will require you to put a serial number in the notes"). On the Returns sheet, picking Scrap turns the Notes cell into a **Serial #** box. Enter does not save the return until a serial is in it: the box turns red and the message reads "Scrap needs a serial number in Notes — scan it or type it". New, Open box, Used and Different return keep the plain Notes cell.
+- **What counts as a serial.** The first thing in Notes: 8 or more letters and numbers in one piece, at least one of them a number. A serial or an IMEI passes; "locked" does not. "SN:", "S/N", "Serial #" or "IMEI:" in front is fine. Anything typed after it is the note, for example `R58N30ABCDE account locked`. A line of 2 or more units still asks for one serial only.
+- **The log shows the serial as an SN chip** in front of the note, and the search box finds the return by it. Right-click the chip to copy the serial.
+- **Changing an older row to Scrap asks for the serial first** and saves the two together; Esc leaves the row as it was. Once a Scrap row has a serial, editing its note cannot take the serial away.
+- **The Receive popup on Recovery follows the same rule.**
+- **Scrap returns already in the log are untouched.** Those saved without a serial stay as they are and still edit freely. Nothing is flagged.
+- **The condition pill takes the first click after a hand-typed SKU.** It needed two.
+- **Light and dark** both, through the theme colours.
+- **Not yet tried on Windows.** It ran in the app on a Linux test machine: 13 new checks in the end-to-end suite pass, and the screens were looked at in light and dark. A computer still on an older version does not ask, so update every computer that receives returns.
+
 ## v1.32.154 highlights
 
 - **Profit can be turned off inside Recovery** (owner: "a tick in the settings where I can turn off profit within the recovery tab"). Settings › General › Pages on this station has a new tick, **Profit in Recovery**. It stays on until someone unticks it, so nothing changes on a computer nobody touches. Unticked, the Profit screen is gone from Recovery on that computer, with everything on it: the totals, By SKU, By period, Statement and Expenses. Import, Reconcile and WFS Inventory stay. Like the other page ticks, it is set per computer.
