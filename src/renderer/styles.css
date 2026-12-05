@@ -396,6 +396,41 @@ body {
    fetching, the import tray dims while the file dialog / parse runs */
 .cap-ico.is-spinning svg { animation: ovSpin 700ms linear infinite; }
 .cap-ico.is-busy { opacity: 0.45; }
+/* Walmart orders Linnworks missed: the header button carries a small count
+   when an order needs a look (owner 2026-12-05) */
+.wmm-btn { position: relative; }
+.wmm-count {
+  margin-left: 4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--neg-fill);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.wmm-count[hidden] { display: none; }
+.wmm-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.wmm-item { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.wmm-item:last-child { border-bottom: none; }
+.wmm-item.is-attention { background: var(--neg-bg); }
+.wmm-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.wmm-po { font-weight: 600; }
+.wmm-what { color: var(--text); }
+.wmm-state { margin-left: auto; color: var(--pos-text); font-weight: 500; white-space: nowrap; }
+.wmm-item.is-attention .wmm-state { color: var(--neg-text); }
+.wmm-sub { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.wmm-why { color: var(--neg-text); margin-top: 5px; display: flex; align-items: center; gap: 10px; }
+.wmm-why span { flex: 1 1 auto; }
+.wmm-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
 .cap-band[hidden] + .rows { border-radius: var(--r-card); } /* band away: the sheet keeps its own corners */
 
 .rows {

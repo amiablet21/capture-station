@@ -27,6 +27,7 @@ const returnsImport = require('./returns-import');
 const retsync = require('./retsync');
 const { scrapSerial, SCRAP_SERIAL_MSG } = require('./scrapserial');
 const labelshare = require('./labelshare');
+const wmmissed = require('./wmmissed');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -151,6 +152,7 @@ function buildState() {
     shipCutoff: cfg.shipCutoff || '16:00',
     rowLabels: rowLabelsFor(cfg),
     tabLabels: tabLabelsFor(cfg, rows),
+    wmMissed: wmMissedBadge(cfg),
     locations: {
       primaryId: cfg.linnworks.locationId || '',
       primaryName: cfg.linnworks.locationName || '',
@@ -1822,6 +1824,9 @@ async function runOrderImport() {
       if (!ref) continue;
       if (excluded.has(String(o.locationName || '').trim().toLowerCase())) continue;
       if (justCancelled(o.orderId)) continue; // cancelled from here a moment ago: this list predates it
+      // an order the missed-Walmart-orders check is adding has shipped already:
+      // it is open for a few seconds and must never look like one to pack
+      if (String(o.source || '').trim().toUpperCase() === wmmissed.SOURCE) continue;
       if (!byRef.has(ref)) byRef.set(ref, []);
       byRef.get(ref).push(o);
     }
@@ -2018,6 +2023,100 @@ function startStockRouter() {
   };
   setTimeout(tick, 8000); // shortly after launch
   setInterval(tick, 5 * 60 * 1000);
+}
+
+/* ---------- Walmart orders Linnworks never imported ---------- */
+
+// A label bought on Seller Center can ship an order before Linnworks imports
+// it, and Linnworks then never takes the stock off (see wmmissed.js). On the
+// one computer where Settings › Linnworks › Sync has the tick, this checks
+// Walmart every 15 minutes and adds what Linnworks missed.
+const WM_MISSED_EVERY_MS = 15 * 60 * 1000;
+let wmMissedLast = null;  // the last pass: { at, ok, error, checked, waiting, added, attention, dry }
+let wmMissedTold = '';    // the last problem shown, so one problem is one notice
+let wmMissedStoreRef = null;
+
+function wmMissedStore() {
+  if (!wmMissedStoreRef) wmMissedStoreRef = wmmissed.fileStore(path.join(app.getPath('userData'), 'wm-missed.json'));
+  return wmMissedStoreRef;
+}
+
+// '' when the check can run on this computer, else why it cannot
+function wmMissedWhyOff(cfg) {
+  if (cfg.captureOnly) return 'This computer is in Capture only mode.';
+  if (!(cfg.wmMissed && cfg.wmMissed.enabled)) return 'It is not switched on on this computer.';
+  const w = cfg.walmart || {};
+  if (!(w.clientId && w.clientSecret)) return 'The Walmart keys are not set (Settings › Shipping).';
+  if (!cfg.linnworks.applicationId || !cfg.linnworks.locationId) return 'Linnworks is not connected.';
+  return '';
+}
+
+// this computer's records plus the other stations', read from the shared
+// folder at most every 30 seconds (the page state asks on every redraw)
+let wmMissedCache = { at: 0, records: [] };
+function wmMissedRecords(fresh) {
+  if (!fresh && Date.now() - wmMissedCache.at < 30000) return wmMissedCache.records;
+  let shared = [];
+  try { shared = retsync.readAux(wmmissed.PREFIX); } catch { /* this computer's own records still show */ }
+  wmMissedCache = { at: Date.now(), records: wmmissed.list(wmMissedStore(), shared, retsync.stationName()) };
+  return wmMissedCache.records;
+}
+
+// the Orders header button: shown where the check runs or has ever caught
+// something, with a count of the orders that need a look
+function wmMissedBadge(cfg) {
+  let records = [];
+  try { records = wmMissedRecords(); } catch { /* no button rather than a broken page */ }
+  return {
+    on: !!(cfg.wmMissed && cfg.wmMissed.enabled) && !cfg.captureOnly,
+    count: records.length,
+    attention: records.filter(r => r.state === 'attention').length,
+  };
+}
+
+async function runWmMissed(manual) {
+  const cfg = config.load();
+  const why = wmMissedWhyOff(cfg);
+  if (why) return { ok: false, off: true, error: why };
+  const res = await wmmissed.run({
+    wm: new walmart.WalmartClient(cfg.walmart || {}),
+    lw: new LinnworksClient(cfg.linnworks),
+    cfg: {
+      locationId: cfg.linnworks.locationId,
+      locationName: cfg.linnworks.locationName || '',
+      since: (cfg.wmMissed || {}).since || '',
+      dryRun: !!cfg.dryRun,
+      carrierServices: cfg.carrierServices || {},
+    },
+    store: wmMissedStore(),
+    publish: (rec) => { retsync.appendAux(wmmissed.PREFIX, { op: 'put', po: rec.po, ts: Date.now(), row: rec }); },
+  });
+  if (res.busy) return res;
+  wmMissedLast = {
+    at: new Date().toISOString(), ok: !!res.ok, error: res.error || '', checked: res.checked || 0, waiting: res.waiting || 0,
+    added: res.added.length, attention: res.attention.length, dry: res.dry.length,
+  };
+  const something = res.added.length || res.attention.length || res.dry.length;
+  // one problem is told once, not every 15 minutes
+  const newProblem = !res.ok && res.error && res.error !== wmMissedTold;
+  wmMissedTold = res.ok ? '' : (res.error || '');
+  if (res.added.length) openOrdersCache = { at: 0, data: null, promise: null };
+  if (something) { wmMissedRecords(true); pushState(); }
+  if ((something || newProblem || manual) && win && !win.isDestroyed()) {
+    win.webContents.send('wmmissed:done', {
+      manual: !!manual, ok: !!res.ok, error: res.error || '', dryRun: !!cfg.dryRun, waiting: res.waiting || 0,
+      added: res.added.map(r => ({ po: r.po, lines: r.lines })),
+      attention: res.attention.map(r => ({ po: r.po, reason: r.reason })),
+      dry: res.dry.map(r => ({ po: r.po, lines: r.lines })),
+    });
+  }
+  return res;
+}
+
+function startWmMissed() {
+  const tick = () => { runWmMissed(false).catch(() => { /* the next pass tries again */ }); };
+  setTimeout(tick, 60 * 1000); // once start-up has settled
+  setInterval(tick, WM_MISSED_EVERY_MS);
 }
 
 /* ---------- low-stock watcher ---------- */
@@ -3634,6 +3733,30 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
+  // Walmart orders Linnworks never imported (wmmissed.js): the list, a
+  // check on demand, and another try for an order that needed a look
+  ipcMain.handle('wmMissed:state', () => {
+    const cfg = config.load();
+    const m = cfg.wmMissed || {};
+    return {
+      enabled: !!m.enabled, since: m.since || '', dryRun: !!cfg.dryRun, off: wmMissedWhyOff(cfg),
+      last: wmMissedLast, everyMin: Math.round(WM_MISSED_EVERY_MS / 60000), waitMin: Math.round(wmmissed.WAIT_MS / 60000),
+      station: retsync.stationName() || '', records: wmMissedRecords(true).slice(0, 400),
+    };
+  });
+  ipcMain.handle('wmMissed:run', async () => {
+    try {
+      const res = await runWmMissed(true);
+      return { ok: !!res.ok, busy: !!res.busy, off: !!res.off, error: res.error || '', added: (res.added || []).length, attention: (res.attention || []).length, dry: (res.dry || []).length, checked: res.checked || 0, waiting: res.waiting || 0 };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ipcMain.handle('wmMissed:retry', async (_e, po) => {
+    if (!wmMissedStore().retry(String(po || '').trim())) return { ok: false, error: 'That order is not waiting for another try on this computer.' };
+    try {
+      const res = await runWmMissed(true);
+      return { ok: !!res.ok, error: res.error || '' };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
   // focus rescue: a click on an app input while the native pane holds the
   // keyboard hands it back (the input then focuses normally)
   ipcMain.handle('app:focus', () => {
@@ -3941,6 +4064,14 @@ exit 1
     if (patch.linnworks) {
       for (const f of ['applicationSecret', 'token']) if (!patch.linnworks[f]) delete patch.linnworks[f];
       delete patch.linnworks.hasApplicationSecret; delete patch.linnworks.hasToken;
+    }
+    // The missed-Walmart-orders check only handles orders placed after it was
+    // switched on: ticking it stamps that moment. `since` is never taken
+    // from the window.
+    if (patch.wmMissed) {
+      const was = config.load().wmMissed || {};
+      patch.wmMissed = { enabled: !!patch.wmMissed.enabled };
+      if (patch.wmMissed.enabled && (!was.enabled || !was.since)) patch.wmMissed.since = new Date().toISOString();
     }
     const wasWebOn = !!(config.load().web || {}).enabled; // load() is the live object save() changes
     const serverKey = (v) => [!!(v || {}).enabled, Number((v || {}).port) || 0, String((v || {}).backupDir || '')];
@@ -9805,6 +9936,7 @@ app.whenReady().then(async () => {
   startStockRouter();
   startOrderImporter();
   startLowStockWatcher();
+  startWmMissed();
   startClaims();
   // a page that never draws still gets its window (counted from here, once start-up has let go)
   setTimeout(revealWindow, 8000);

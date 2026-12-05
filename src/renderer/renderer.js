@@ -387,6 +387,7 @@ function render() {
       return;
     }
   }
+  wmMissedButton();
   $('tabOverview').hidden = !pages.stock || pages.overview === false;
   $('tabStock').hidden = !pages.stock;
   $('tabPricing').hidden = !pages.stock || !pages.pricing; // opt-in (owner 2026-09-18): off until ticked in Settings
@@ -951,6 +952,109 @@ $('shipImportBtn').addEventListener('click', async () => {
   }
 });
 
+/* ---------- Walmart orders Linnworks missed (owner 2026-12-05) ---------- */
+
+// A label bought on Seller Center can ship an order before Linnworks imports
+// it. The main process finds those orders, adds them to Linnworks and takes
+// the stock off (src/main/wmmissed.js); this is the list of what it did.
+function wmMissedButton() {
+  const m = (state && state.wmMissed) || {};
+  const btn = $('wmMissedBtn');
+  btn.hidden = !!(state && state.captureOnly) || !(m.on || m.count > 0);
+  const n = Number(m.attention) || 0;
+  $('wmMissedCount').hidden = !n;
+  $('wmMissedCount').textContent = n ? String(n) : '';
+}
+
+const wmmWhen = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+};
+
+function wmmItem(r, st) {
+  const what = (r.lines || []).map(l => `${esc(l.stock || l.sku)} × ${Number(l.qty) || 1}`).join(', ');
+  const levels = (r.lines || []).filter(l => l.before != null && l.after != null).map(l => `${l.before} → ${l.after}`).join(', ');
+  const bad = r.state === 'attention';
+  const where = r.station && r.station !== st.station ? ` on ${esc(r.station)}` : '';
+  const sub = [
+    r.placed ? `Ordered ${wmmWhen(r.placed)}` : '',
+    r.shipped ? `label made ${wmmWhen(r.shipped)}${Number.isFinite(r.mins) ? ` (${r.mins} min later)` : ''}` : '',
+    bad ? `last tried ${wmmWhen(r.at)}${where}` : `added ${wmmWhen(r.at)}${where}`,
+    !bad && r.lwOrder ? `Linnworks order ${esc(r.lwOrder)}` : '',
+  ].filter(Boolean).join(' · ');
+  // another try is asked on the computer that runs the check
+  const again = bad && r.mine ? `<button class="btn btn-ghost wmm-retry" type="button" data-po="${esc(r.po)}">Try again</button>` : '';
+  return `<div class="wmm-item ${bad ? 'is-attention' : 'is-added'}">
+    <div class="wmm-top"><span class="mono wmm-po">${esc(r.po)}</span><span class="wmm-what">${what}</span>
+      <span class="wmm-state">${bad ? 'Needs a look' : `Added${levels ? ` · in stock ${esc(levels)}` : ''}`}</span></div>
+    <div class="wmm-sub">${sub}</div>
+    ${bad ? `<div class="wmm-why"><span>${esc(r.reason || 'It could not be added.')}</span>${again}</div>` : ''}
+  </div>`;
+}
+
+async function wmMissedLoad() {
+  const st = await api.wmMissedState().catch(() => null);
+  if (!st) { $('wmmStatus').textContent = 'The list could not be read.'; return; }
+  const bits = [];
+  if (st.off) bits.push(st.enabled ? `Not running: ${st.off}` : 'Not switched on on this computer (Settings › Linnworks › Sync). This is the list from the computer that runs it.');
+  else {
+    bits.push(`On. Checks every ${st.everyMin} minutes for Walmart orders that shipped more than ${st.waitMin} minutes ago and are not in Linnworks.`);
+    if (st.dryRun) bits.push('Dry run is on, so nothing is added.');
+    if (st.last) bits.push(st.last.ok ? `Last check ${wmmWhen(st.last.at)}.${st.last.waiting ? ` ${st.last.waiting} more waiting for the next check.` : ''}` : `Last check ${wmmWhen(st.last.at)} stopped: ${st.last.error}`);
+  }
+  $('wmmStatus').textContent = bits.join(' ');
+  $('wmmStatus').classList.toggle('is-fail', !!(st.last && !st.last.ok && !st.off));
+  $('wmmRun').hidden = !!st.off;
+  const rows = st.records || [];
+  // what needs a look first, then newest first
+  rows.sort((a, b) => (a.state === 'attention' ? 0 : 1) - (b.state === 'attention' ? 0 : 1) || String(b.at).localeCompare(String(a.at)));
+  $('wmmList').innerHTML = rows.length ? rows.map(r => wmmItem(r, st)).join('') : '<div class="wmm-empty">Nothing caught yet.</div>';
+}
+
+async function openWmMissed() {
+  $('wmmStatus').textContent = '';
+  $('wmmList').innerHTML = '';
+  if (!$('wmMissedDialog').open) $('wmMissedDialog').showModal();
+  await wmMissedLoad();
+}
+
+$('wmMissedBtn').addEventListener('click', openWmMissed);
+$('setWmMissedList').addEventListener('click', openWmMissed);
+$('wmmClose').addEventListener('click', () => $('wmMissedDialog').close());
+$('wmmRun').addEventListener('click', async () => {
+  const btn = $('wmmRun');
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+  const res = await api.wmMissedRun().catch(e => ({ ok: false, error: e.message }));
+  btn.disabled = false;
+  btn.textContent = 'Check now';
+  if (res && res.busy) toast('A check is already running.');
+  await wmMissedLoad();
+  await refresh();
+});
+$('wmmList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('.wmm-retry');
+  if (!btn) return;
+  btn.disabled = true;
+  btn.textContent = 'Trying…';
+  const res = await api.wmMissedRetry(btn.dataset.po).catch(err => ({ ok: false, error: err.message }));
+  if (res && !res.ok && res.error) toast(res.error, 6000);
+  await wmMissedLoad();
+  await refresh();
+});
+
+api.on('wmmissed:done', (res) => {
+  const n = (list) => `${list.length} Walmart order${list.length === 1 ? '' : 's'}`;
+  const parts = [];
+  if (res.added && res.added.length) parts.push(`${n(res.added)} Linnworks missed ${res.added.length === 1 ? 'was' : 'were'} added and the stock taken off`);
+  if (res.dry && res.dry.length) parts.push(`Dry run: ${n(res.dry)} would be added to Linnworks`);
+  if (res.attention && res.attention.length) parts.push(`${n(res.attention)} could not be added and ${res.attention.length === 1 ? 'needs' : 'need'} a look`);
+  if (!res.ok && res.error) parts.push(`Missed Walmart orders check stopped: ${res.error}`);
+  if (!parts.length && res.manual) parts.push('No Walmart orders are missing from Linnworks');
+  if (parts.length) toast(parts.join(' · '), 9000);
+  if ($('wmMissedDialog').open) wmMissedLoad();
+});
+
 // tiny reusable message dialog (native alert() blocks the renderer loop)
 function alertDialog(title, body) {
   let dlg = $('appAlertDialog');
@@ -1479,6 +1583,7 @@ async function openSettings(group) {
   $('setPeakEnd').value = rc.peakEnd || '11-30';
   $('setPeakMult').value = String(rc.peakMultiplier ?? 10);
   $('setBuyExclude').value = rc.buyExclude ?? 'SILVER-?SHADOW|^A15-|T220';
+  $('setWmMissed').checked = !!(cfg.wmMissed && cfg.wmMissed.enabled);
   const sr = cfg.stockRouting || {};
   $('setRouting').checked = !!sr.enabled;
   const fsel = $('setFallbackLoc');
@@ -1636,6 +1741,7 @@ $('settingsSave').addEventListener('click', async () => {
       locationName: sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '',
     },
     dryRun: $('setDryRun').checked,
+    wmMissed: { enabled: $('setWmMissed').checked },
     carrierServices: carrierServicesPatch(),
     shipCutoff: /^\d{1,2}:\d{2}$/.test($('setShipCutoff').value.trim()) ? $('setShipCutoff').value.trim() : '16:00',
     stockRouting: {

@@ -299,6 +299,31 @@ class WalmartClient {
     return o;
   }
 
+  // one order exactly as Walmart answers it (wmmissed.js adds it to Linnworks
+  // from this, ship-to included)
+  async rawOrder(po) {
+    const body = await this.call('GET', `/v3/orders/${encodeURIComponent(String(po).trim())}`);
+    const o = body && (body.order || body);
+    if (!o || !o.purchaseOrderId) throw new WalmartError(`Walmart has no order ${po}.`);
+    return o;
+  }
+
+  // every seller-fulfilled order placed since `sinceIso`, as Walmart answers
+  // them (the orders Linnworks never imported are found among these)
+  async sellerOrdersSince(sinceIso) {
+    const out = [];
+    const since = new Date(sinceIso).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    let next = `?limit=200&createdStartDate=${encodeURIComponent(since)}&shipNodeType=SellerFulfilled`;
+    for (let i = 0; i < 200 && next; i++) {
+      const j = await this.call('GET', `/v3/orders${next}`);
+      const list = (j && j.list) || {};
+      out.push(...arr(list.elements && list.elements.order));
+      const cur = list.meta && list.meta.nextCursor;
+      next = cur && String(cur).startsWith('?') && cur !== next ? String(cur) : '';
+    }
+    return out;
+  }
+
   // WFS stock, one row per Walmart listing ({ sku, shipNodes: [{ onHandQty,
   // availToSellQty }] }) - the app's WFS counts come from here, not from
   // Linnworks' WFS location (owner 2026-11-05, see wfscount.js)

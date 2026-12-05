@@ -46,6 +46,7 @@ const EVENTS = [
   'pricing:refreshed',
   'export:progress',
   'recovery:progress',
+  'wmmissed:done',
 ];
 
 contextBridge.exposeInMainWorld('api', {
@@ -238,6 +239,9 @@ contextBridge.exposeInMainWorld('api', {
   openExternalUrl: (url) => ipcRenderer.invoke('app:openExternal', { url }),
   appFocus: () => ipcRenderer.invoke('app:focus'),
   shipImport: () => ipcRenderer.invoke('ship:importFile'),
+  wmMissedState: () => ipcRenderer.invoke('wmMissed:state'),
+  wmMissedRun: () => ipcRenderer.invoke('wmMissed:run'),
+  wmMissedRetry: (po) => ipcRenderer.invoke('wmMissed:retry', po),
   mappingChannels: () => ipcRenderer.invoke('mapping:channels'),
   mappingItems: (channelId, source, subSource, force) => ipcRenderer.invoke('mapping:items', { channelId, source, subSource, force }),
   mappingLink: (channelSku, source, subSource, targetSku, channelRefId) => ipcRenderer.invoke('mapping:link', { channelSku, source, subSource, targetSku, channelRefId }),

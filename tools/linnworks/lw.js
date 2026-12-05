@@ -350,7 +350,8 @@ async function cmdPrice({ pos, opt }) {
   const group = (key) => { const m = new Map(); for (const l of lines) { const k = key(l); m.set(k, [...(m.get(k) || []), l]); } return m; };
   const all = sum(lines);
   console.log(`${sku}, last ${days} days (from ${etDay(from)}): ${all.units} units, average ${all.avg} per unit before tax, fees and shipping${all.zero ? ` (${all.zero} order line(s) at $0 left out of the average)` : ''}\n`);
-  console.log(table([...group(l => l.source)].map(([k, ls]) => { const s = sum(ls); return [k, s.units, s.avg, s.zero || '']; }), ['Channel', 'Units', 'Avg price', '$0 lines']));
+  // "WALMART MISSED" is a Walmart order the app added because Linnworks never imported it (src/main/wmmissed.js)
+  console.log(table([...group(l => (/^walmart missed$/i.test(String(l.source).trim()) ? 'WALMART' : l.source))].map(([k, ls]) => { const s = sum(ls); return [k, s.units, s.avg, s.zero || '']; }), ['Channel', 'Units', 'Avg price', '$0 lines']));
   const monday = (l) => { const d = new Date(`${etDay(new Date(l.processedOn))}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
   console.log('');
   console.log(table([...group(monday)].sort().map(([k, ls]) => { const s = sum(ls); return [k, s.units, s.avg]; }), ['Week of', 'Units', 'Avg price']));
