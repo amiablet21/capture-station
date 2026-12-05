@@ -256,8 +256,17 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && targets.scrap === 'S25-128GB-NAVY-SCRAP' && targets.used === '',
       targets);
     db.saveConditionMapping('S25-128GB-NAVY', 'openbox', 'ALT-OPENBOX-BIN');
-    targets = db.resolveConditionTargets('S25-128GB-NAVY', inv);
+    targets = db.resolveConditionTargets('S25-128GB-NAVY', [...inv, 'ALT-OPENBOX-BIN']);
     check('manual mapping beats auto-derivation', targets.openbox === 'ALT-OPENBOX-BIN', targets);
+    // a saved mapping whose target is no longer in the inventory is dead
+    // (owner-hit 2026-09-21: trusting it failed every stock move), so the
+    // name-derived listing takes over; with no inventory list at hand
+    // (lookup offline) the saved mapping stands
+    targets = db.resolveConditionTargets('S25-128GB-NAVY', inv);
+    check('a manual mapping to a SKU that left the inventory falls back to auto-derivation',
+      targets.openbox === 'S25-128GB-NAVY-OPENBOX', targets);
+    targets = db.resolveConditionTargets('S25-128GB-NAVY', []);
+    check('with no inventory list the manual mapping stands', targets.openbox === 'ALT-OPENBOX-BIN', targets);
     db.deleteConditionMapping('S25-128GB-NAVY', 'openbox');
     targets = db.resolveConditionTargets('S25-128GB-NAVY', inv);
     check('deleting a manual pick falls back to auto', targets.openbox === 'S25-128GB-NAVY-OPENBOX', targets);
@@ -365,10 +374,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
       res);
     await exec('loadRetPast()');
     await sleep(250);
-    // history = the RETURNS-2 sheet (13-column header incl. Price, Dispute
-    // Settlement + actions), one row per ITEM LINE (the qty-2 return = 1
-    // row, Units column carries the 2), condition dot, edit/delete per
-    // row, and the excel-style entry row pinned on top
+    // history = the RETURNS-2 sheet (12-column header: #, PO #, Customer
+    // Name, Tracking #, Date Received, Returned SKU, Condition, Units,
+    // Price, Received By, Notes + actions; the Dispute Settlement column
+    // is gone), one row per ITEM LINE (the qty-2 return = 1 row, Units
+    // column carries the 2), condition dot, edit/delete per row, and the
+    // excel-style entry row pinned on top
     const ledgerBits = await exec(`[
       !!document.querySelector('#retPastBox table.ret-log-table'),
       document.querySelectorAll('#retPastBox thead th').length,
@@ -381,14 +392,17 @@ module.exports = async function run({ app, win, db, clipboard }) {
       (document.querySelector('#retPastBox .ret-cell-price') || {}).textContent || '',
     ]`);
     check('history renders the RETURNS-2 sheet, one row per line',
-      ledgerBits[0] === true && ledgerBits[1] === 13
+      ledgerBits[0] === true && ledgerBits[1] === 12
         && ledgerBits[2] === 1 && ledgerBits[3] === true && ledgerBits[7] === '2'
         && ledgerBits[8] === '189.99',
       ledgerBits);
+    // every column between the row number and the actions: 10 cells
     check('every column is in-place editable, delete stays, no idle inputs',
-      ledgerBits[4] === 11 && ledgerBits[5] === 1 && ledgerBits[6] === 0, ledgerBits);
+      ledgerBits[4] === 10 && ledgerBits[5] === 1 && ledgerBits[6] === 0, ledgerBits);
     // 24c-bis. the entry row: a singleton that SURVIVES a re-render, with
-    // an input in EVERY column (owner 2026-09-09, "type in any column")
+    // an input in every typed column (owner 2026-09-09, "type in any
+    // column"): PO, customer, tracking, date, SKU, units, price, received
+    // by, notes. Condition is picked from its pills, not typed.
     const entryBits = await exec(`[
       !!document.querySelector('#retPastBox tr.ws-row'),
       !!document.querySelector('#retPastBox tr.ws-row #wsPo'),
@@ -396,9 +410,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       document.querySelectorAll('#retPastBox tr.ws-row .ws-in').length,
       $('ws_date').value,
     ]`);
-    check('entry row: PO cell present, survives re-render, 10 typable columns, date prefills today',
+    check('entry row: PO cell present, survives re-render, 9 typable columns, date prefills today',
       entryBits[0] === true && entryBits[1] === true && entryBits[2] === 'KEEP-ME'
-        && entryBits[3] === 10 && /^\d{2}\/\d{2}\/\d{4}$/.test(entryBits[4]),
+        && entryBits[3] === 9 && /^\d{2}\/\d{2}\/\d{4}$/.test(entryBits[4]),
       entryBits);
     await exec(`$('wsPo').value = ''; 0;`);
     // 24c-ter. NO-POPUP receiving (owner 2026-09-10): Enter in the row
@@ -471,7 +485,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
     }
     check('the second Enter saves the matched receive with the orderId',
       inlineGot && inlineGot.orderId === 'oid-77' && inlineGot.unmatched === false
-        && inlineGot.items[0].price === 149.99 && inlineGot.items[0].settle === 149.99,
+        && inlineGot.items[0].price === 149.99 && !('settle' in inlineGot.items[0]),
       inlineGot);
     // 24c-unsaved (owner 2026-10-22, returns "disappearing"): a looked-up
     // draft that a new PO replaces, or that Esc clears, is KEPT on the
@@ -733,17 +747,20 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && reGot.price === 189.99 && reGot.receivedBy === 'IM',
       reGot);
     await exec(`retEditApi = window.__reOrig; 0;`);
-    // the condition cell edits through a compact 4-pill menu
+    // the condition cell edits through a compact 5-pill menu that floats
+    // over the table (owner-picked pop-over, 2026-09-21), so it hangs off
+    // the body, not the cell
     await exec(`loadRetPast()`);
     await sleep(250);
     await exec(`document.querySelector('#retPastBox tr.ret-past-tr td[data-edit="condition"]').click()`);
     await sleep(150);
     const condMenu = await exec(`[
-      document.querySelectorAll('#retPastBox .ret-emenu .ret-emi').length,
-      (document.querySelector('#retPastBox .ret-emi.is-sel') || { dataset: {} }).dataset.cond || '',
+      document.querySelectorAll('body > .ret-emenu-pop .ret-emi').length,
+      (document.querySelector('body > .ret-emenu-pop .ret-emi.is-sel') || { dataset: {} }).dataset.cond || '',
+      document.querySelectorAll('#retPastBox .ret-emenu').length,
     ]`);
     check('the condition cell edits through the 5-pill menu, current one marked',
-      condMenu[0] === 5 && condMenu[1] === 'openbox', condMenu);
+      condMenu[0] === 5 && condMenu[1] === 'openbox' && condMenu[2] === 0, condMenu);
     await exec(`document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`);
     await sleep(150);
     // 24e-scrap. turning a logged line Scrap asks for its serial first and
@@ -1181,6 +1198,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         headers: head ? head.textContent : '',
         summary: $('stockSummary').textContent,
         hiddenBtns: [$('newSkuBtn').hidden, $('recvBtn').hidden],
+        actionsBtn: !$('stockActionsBtn').hidden,
+        wfsInActions: (() => { const b = document.querySelector('#stockActionsDlg .tab-menu-item[data-act="wfs"]'); return !!b && !b.hidden && /WFS Shipments/.test(b.textContent); })(),
       };
       stockWfsActive = false; stockCache = null; renderStockChips();
       return out;
@@ -1191,10 +1210,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
       && /At WFS/.test(wfsView.headers) && /At warehouse/.test(wfsView.headers)
       && /WFS FULFILLED/.test(wfsView.summary), wfsView);
     // WFS Shipments came back 2026-09-09 (owner asked for exactly what it
-    // does); New SKU and Receiving stay tucked away
-    check('stock toolbar: New SKU / Receiving hidden, WFS Shipments visible',
+    // does) and moved into the Actions menu 2026-09-30; New SKU and
+    // Receiving stay tucked away
+    check('stock toolbar: New SKU / Receiving hidden, WFS Shipments in the Actions menu',
       wfsView.hiddenBtns[0] === true && wfsView.hiddenBtns[1] === true
-        && wfsView.hiddenBtns[2] === false, wfsView);
+        && wfsView.actionsBtn === true && wfsView.wfsInActions === true, wfsView);
 
     // 34. stock minimums: pure crossing engine, capture-only refusal, Low view
     const lows = db.lowStockCrossings([
@@ -1219,8 +1239,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       renderStockChips();
       renderStock();
       const out = {
-        // the Low stock CHIP was removed (owner request 2026-08-06); the red
-        // Available tint and Min editing stay
+        // the Low stock CHIP was removed (owner request 2026-08-06) and the
+        // Min column left the grid (owner 2026-10-10: "unnecessary"); the
+        // red Available tint stays, still driven by each SKU's minimum
         chipGone: !document.querySelector('#stockChips [data-view="low"]'),
         lowRed: !!document.querySelector('#stockList .stock-avail.is-low'),
         minBtn: !!document.querySelector('#stockList .stock-min-btn'),
@@ -1228,8 +1249,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       stockCache = null; renderStockChips();
       return out;
     })()`);
-    check('low stock: chip removed, red Available tint + Min editing stay',
-      lowView.chipGone === true && lowView.lowRed === true && lowView.minBtn === true,
+    check('low stock: chip and Min column removed, red Available tint stays',
+      lowView.chipGone === true && lowView.lowRed === true && lowView.minBtn === false,
       lowView);
 
     // 35. day-over-day sales deltas (the Sales tab itself was removed; its
@@ -1294,8 +1315,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
       res && res.open === true && res.sku === 'sh-test-sku' && res.items === 2
         && res.acts[0] === 'SET' && res.acts[1] === 'RETURNED'
         && /^to 4/.test(res.text[0]) && /^2 units \(PO#: PO-77\)/.test(res.text[1])
-        && res.who[0] === 'OFFICE' && res.who[1] === 'FRONT DESK RS'
-        && res.pcs.join(',') === 'Office,Front desk',
+        // one name per computer, in the station form (owner 2026-09-24:
+        // "why is there 2 imran macbook pro"): "Front desk" reads FRONT-DESK
+        && res.who[0] === 'OFFICE' && res.who[1] === 'FRONT-DESK RS'
+        && res.pcs.join(',') === 'OFFICE,FRONT-DESK',
       res);
     // only the list scrolls: the filters and the four numbers stay where they are
     res = await exec(`(() => { const d = $('stockHistDialog'), l = d.querySelector('.sh-list'), top = (q) => Math.round(d.querySelector(q).getBoundingClientRect().top);
@@ -1471,7 +1494,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
       retTools: (g('e2e:orig-ret').querySelector('.sh-tools') || {}).textContent || '', fixUndone: g('e2e:fix-1').classList.contains('is-deleted') }; })()`);
     check('stock history rows: DELETED pill, the original struck through with a clickable "deleted" mark and no tools, the DELETED line pointing back, the return line pointing to Returns',
       res && res.acts.includes('DELETED') && res.origDeleted === true && res.origMark === 'deleted' && res.origTools === false
-        && /deleted the entry from 9\/21 by STOCK ROOM/.test(res.delBack) && /edit in Returns/.test(res.retTools) && res.fixUndone === true,
+        && /deleted the entry from 9\/21 by STOCK-ROOM/.test(res.delBack) && /edit in Returns/.test(res.retTools) && res.fixUndone === true,
       res);
     // the jump: clicking the DELETED line's pointer flashes the original
     res = await exec(`(() => { document.querySelector('#stockHistBody .sh-line[data-gid="e2e:del-orig"] .sh-goto').click(); return document.querySelector('#stockHistBody .sh-line[data-gid="e2e:orig-add"]').classList.contains('is-flash'); })()`);
@@ -1494,8 +1517,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       !!$('retGrip'),
       document.querySelectorAll('#retPastBox thead .col-grip').length,
     ]`);
+    // one grip per column between the row number and the actions: 10
     check('returns log: shared width grip + column grips',
-      retGrips[0] === true && retGrips[1] === 11, retGrips);
+      retGrips[0] === true && retGrips[1] === 10, retGrips);
 
     // 37. shipped-orders file import: header detection ignores the "Update
     // Tracking Number" column, per-PO dedupe, bulk fill + conflict report
@@ -2419,7 +2443,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('recovery: PO# menu — Walmart transaction link template carries {po}',
       rcCfg && rcCfg.txnUrlTemplates && /^https:\/\/seller\.walmart\.com\/.*\{po\}/.test(rcCfg.txnUrlTemplates.walmart), rcCfg && rcCfg.txnUrlTemplates);
     const rcTables = db.open().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'wm_%' ORDER BY name").all().map(r => r.name);
-    check('recovery: schema tables created', JSON.stringify(rcTables) === JSON.stringify(['wm_expenses', 'wm_items', 'wm_ledger', 'wm_lines', 'wm_marks', 'wm_orders', 'wm_payouts', 'wm_refunds', 'wm_runs', 'wm_tombstones']), rcTables);
+    check('recovery: schema tables created', JSON.stringify(rcTables) === JSON.stringify(['wm_expenses', 'wm_items', 'wm_ledger', 'wm_lines', 'wm_marks', 'wm_orders', 'wm_payouts', 'wm_refunds', 'wm_runs', 'wm_tombstones', 'wm_wfs_reports', 'wm_wfs_rows']), rcTables);
     // Profit in Recovery has its own tick (owner 2026-12-04): on unless
     // unticked; unticked, the sub-tab goes, a station sitting on Profit is
     // moved off it, and the main process refuses the numbers
