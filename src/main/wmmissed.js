@@ -146,14 +146,15 @@ function buildOrder(o, f, subSource) {
     Currency: 'USD', ConversionRate: 1,
     ReceivedDate: placed,
     DispatchBy: f.shipBy ? new Date(f.shipBy).toISOString() : placed,
-    PostalServiceCost: cents(shipPrice), PostalServiceTaxRate: shipPrice > 0 ? Math.round((shipTax / shipPrice) * 1e6) / 1e4 : 0,
+    PostalServiceCost: cents(shipPrice), PostalServiceTaxRate: shipPrice > 0 ? (shipTax / shipPrice) * 100 : 0,
     PostalServiceDiscount: 0, Discount: 0,
     BillingAddress: address, DeliveryAddress: address,
     OrderItems: f.lines.map(l => ({
       ItemNumber: l.line, ChannelSKU: l.sku, ItemTitle: l.name, Qty: l.live,
       // Walmart's product charge covers the whole line
       PricePerUnit: cents(l.price / l.qty),
-      TaxRate: l.price > 0 ? Math.round((l.tax / l.price) * 1e6) / 1e4 : 0,
+      // the rate at full precision, as on the orders Linnworks imports itself: rounded to four places, a $37.80 tax read back as $37.79984
+      TaxRate: l.price > 0 ? (l.tax / l.price) * 100 : 0,
       TaxCostInclusive: false, UseChannelTax: true, LineDiscount: 0, PostalServiceCost: 0, IsService: false, Options: [],
     })),
     ExtendedProperties: [], Notes: [],
