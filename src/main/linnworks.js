@@ -1049,6 +1049,80 @@ class LinnworksClient {
     return this.call('Orders/MoveToLocation', { orderIds, pkStockLocationId: locationId });
   }
 
+  // Add orders the way a channel would (wmmissed.js: a Walmart order that
+  // shipped before Linnworks imported it). Verified 2026-12-04: POST
+  // Orders/CreateOrders { orders: [ChannelOrder], location: <location name> }
+  // answers the new orders' ids, in the order sent. The source WALMART is
+  // kept for Linnworks' own Walmart connection and is refused with a 400.
+  async createOrders(orders, locationName) {
+    const made = await this.call('Orders/CreateOrders', { orders, location: locationName });
+    return (Array.isArray(made) ? made : made ? [made] : []).map(String);
+  }
+
+  // every OPEN order at one location under a channel reference (a split
+  // order, or the same order added twice, answers more than one)
+  async openOrdersByReference(reference, fulfilmentCenter) {
+    const ref = String(reference || '').trim();
+    const data = await this.call('Orders/GetOpenOrders', {
+      entriesPerPage: 20,
+      pageNumber: 1,
+      fulfilmentCenter: fulfilmentCenter || '00000000-0000-0000-0000-000000000000',
+      filters: { TextFields: [{ FieldCode: 'GENERAL_INFO_REFERENCE_NUMBER', Type: 'Equal', Text: ref }] },
+    });
+    return ((data && data.Data) || [])
+      .filter(o => o.GeneralInfo && String(o.GeneralInfo.ReferenceNum).trim() === ref)
+      .map(o => ({ orderId: o.OrderId, numOrderId: Number(o.NumOrderId) || 0, source: String(o.GeneralInfo.Source || '') }));
+  }
+
+  // one order, open or processed, exactly as Linnworks holds it
+  async getOrderRaw(orderId) {
+    const full = await this.call('Orders/GetOrdersById', { pkOrderIds: [orderId] });
+    return (full || [])[0] || null;
+  }
+
+  // removes an OPEN order outright (no cancellation is recorded)
+  async deleteOrder(orderId) {
+    return this.call('Orders/DeleteOrder', { orderId });
+  }
+
+  // processed orders whose references hold `term`:
+  // [{ orderId, numOrderId, source, refs: [reference, secondary, external] }]
+  async searchProcessedRefs(term) {
+    const data = await this.call('ProcessedOrders/SearchProcessedOrders', {
+      request: {
+        SearchTerm: String(term), DateField: 'processed', FromDate: '2000-01-01T00:00:00Z',
+        ToDate: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), PageNumber: 1, ResultsPerPage: 20,
+      },
+    });
+    return ((data && data.ProcessedOrders && data.ProcessedOrders.Data) || []).map(o => ({
+      orderId: o.pkOrderID,
+      numOrderId: o.nOrderId,
+      source: o.Source || '',
+      refs: [o.ReferenceNum, o.SecondaryReference, o.ExternalReference].map(v => String(v || '').trim()).filter(Boolean),
+    }));
+  }
+
+  // every reference (channel, secondary, external) on the orders processed
+  // since `fromIso`, as a Set
+  async processedRefsSince(fromIso) {
+    const refs = new Set();
+    const toIso = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+    for (let page = 1; page <= 400; page++) {
+      const data = await this.call('ProcessedOrders/SearchProcessedOrders', {
+        request: { SearchTerm: '', DateField: 'processed', FromDate: fromIso, ToDate: toIso, PageNumber: page, ResultsPerPage: 200 },
+      });
+      const po = (data && data.ProcessedOrders) || {};
+      for (const o of po.Data || []) {
+        for (const v of [o.ReferenceNum, o.SecondaryReference, o.ExternalReference]) {
+          const k = String(v || '').trim();
+          if (k) refs.add(k);
+        }
+      }
+      if (!(po.Data || []).length || page >= (po.TotalPages || 1)) break;
+    }
+    return refs;
+  }
+
   // Create a bare stock item. Verified: POST Inventory/AddInventoryItem with
   // { inventoryItem: StockItem } returns 204 No Content, so the StockItemId
   // GUID is generated client-side and returned for follow-up calls.

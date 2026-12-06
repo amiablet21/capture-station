@@ -157,6 +157,11 @@ const DEFAULTS = {
   // folder = Documents\Capture Station\receiving.
   // webhookUrl: optional Make.com webhook POSTed on "Finish receiving".
   receiving: { folder: '', webhookUrl: '' },
+  // Walmart orders that shipped before Linnworks imported them are added to
+  // Linnworks and processed (wmmissed.js). Per computer, off unless ticked,
+  // and for ONE computer only. since: when it was switched on; orders placed
+  // before that are left alone.
+  wmMissed: { enabled: false, since: '' },
   // Daily carrier cutoff (24h HH:MM): "Due today" chips turn red as it nears.
   shipCutoff: '16:00',
   // Auto-drop Linnworks open orders onto the Capture page as pending rows.

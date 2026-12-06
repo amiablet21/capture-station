@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Returns: Scrap needs a serial number</title>
+<!-- Owner 2026-12-04, with a picture of the Returns log searched for
+     "scrap": "I want it so that when you filter to scrap, it will require
+     you to put a serial number in the notes. Can you show me what that
+     would look like". (An earlier mock of a separate Other condition was
+     not what the owner meant and was dropped.)
+     The app's own styles in dark mode, as on the owner's screen. Nothing
+     here is built yet; the returns are made up. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { display: block; background: var(--canvas); color: var(--text); font-family: var(--font); padding: 26px 30px 56px; }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 13px; color: var(--muted); margin-bottom: 26px; max-width: 800px; }
+  .sec-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+  .sec-h h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .sec-h span { font-size: 12.5px; color: var(--muted); }
+  .sec { margin-bottom: 40px; }
+
+  /* the app window */
+  .screen { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--canvas); }
+  .screen .ret-pad { padding: 10px 24px 22px; overflow-x: auto; }
+  .screen .recv-past { gap: 8px; }
+  .screen .recv-past-box { overflow: visible; }
+  .screen .tab[hidden] { display: none; }
+
+  /* column widths as the owner has them dragged, scaled to this page */
+  .screen .ret-sheet { min-width: 1400px; }
+  .screen .ret-sheet th.th-po { width: 170px; }
+  .screen .ret-sheet th.th-cust { width: 120px; }
+  .screen .ret-sheet th.th-trk { width: 122px; }
+  .screen .ret-sheet th.th-date { width: 104px; }
+  .screen .ret-sheet th.th-rsku { width: 172px; }
+  .screen .ret-sheet th.th-cond { width: 118px; }
+  .screen .ret-sheet th.th-price { width: 74px; }
+  .screen .ret-sheet th.th-by { width: 122px; }
+  .screen .recv-sheet-table.ret-sheet.ret-log-table th.th-actions { width: 70px; }
+  .ret-sheet td:not(.cell-actions):not(.ws-cell) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .is-hidden { display: none !important; }
+
+  /* ---- what the app would gain ---- */
+  /* the Notes cell of the entry row while the condition is Scrap */
+  .ws-note-cell.is-sn { white-space: nowrap; }
+  .ws-note-cell.is-sn .ws-in { width: calc(100% - 84px); vertical-align: middle; }
+  .ws-sn-tag { display: inline-flex; align-items: center; gap: 5px; height: 20px; margin-right: 8px; padding: 0 7px 0 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .ws-sn-tag svg { width: 12px; height: 12px; }
+  .ret-log-table tr.ws-row td.ws-note-cell.is-need { box-shadow: inset 0 0 0 2px var(--badge-yellow-text); border-radius: 2px; }
+  .ret-log-table tr.ws-row td.ws-note-cell.is-bad { box-shadow: inset 0 0 0 2px var(--neg-text); background: var(--neg-bg); border-radius: 2px; }
+  .ws-note-cell.is-bad .ws-sn-tag { background: var(--neg-text); color: var(--canvas); }
+  .ws-note-cell.is-bad .ws-in::placeholder { color: var(--neg-text); }
+  .ws-note-cell.is-ok .ws-sn-tag { background: var(--badge-green-bg); color: var(--badge-green-text); }
+  .ret-log-table tr.ws-row td.ws-note-cell.is-need:focus-within,
+  .ret-log-table tr.ws-row td.ws-note-cell.is-bad:focus-within { outline: none; }
+  /* the serial as it reads in the log, in front of the rest of the note */
+  .ret-note-sn { display: inline-block; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 0 6px; margin-right: 7px; }
+  .ret-note-sn i { font-style: normal; font-family: var(--font); font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); margin-right: 5px; }
+  .mock-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); animation: none; white-space: nowrap; }
+
+  /* close-ups: the right-hand half of the sheet, at reading size */
+  .steps { display: grid; gap: 22px; max-width: 900px; }
+  .step-h { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; margin-bottom: 8px; }
+  .step-h b { font-size: 14px; }
+  .step-h span { font-size: 12.5px; color: var(--muted); }
+  .step-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text) !important; font-size: 11px !important; font-weight: 700; align-self: center; }
+  .close { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .close.has-toast { padding-bottom: 54px; background: var(--canvas); }
+  .close.has-toast .close-table { background: var(--surface); }
+  .close-table.ret-sheet { min-width: 0; }
+  .close-table th.th-rsku { width: 176px; }
+  .close-table th.th-cond { width: 112px; }
+  .close-table th.th-units { width: 58px; }
+  .close-table th.th-price { width: 78px; }
+  .close-table th.th-by { width: 132px; }
+  .close-table tbody.ret-entry-body { border-bottom: none; }
+  .also { margin-top: 26px; max-width: 900px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 14px 18px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+  .also b { color: var(--text); font-weight: 600; }
+  .also ul { margin: 0; padding-left: 17px; display: grid; gap: 5px; }
+
+  @media (max-width: 900px) {
+    body { padding: 18px 12px 40px; }
+    .close { overflow-x: auto; }
+    .close-table.ret-sheet { min-width: 820px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Returns: Scrap needs a serial number</h1>
+  <p class="lede">When the condition is Scrap, the Notes box asks for the unit’s serial number, and the return will not save without it. Scrap itself stays as it is. The returns below are made up, and nothing is built yet. You can try it in the first picture: type in Notes and press Enter.</p>
+
+  <section class="sec" id="hero">
+    <div class="sec-h"><h2>On the Returns sheet</h2><span>Scrap is picked on the first row, so Notes shows the amber Serial # box. Row 1 was saved with a serial; the older rows are untouched.</span></div>
+    <div class="screen" data-live>
+      <header class="topbar">
+        <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="DWS Stock" width="30" height="30" /></div>
+        <nav class="tabs" aria-label="Pages">
+          <button class="tab" type="button">Orders</button>
+          <button class="tab" type="button">Stock</button>
+          <button class="tab is-active" type="button">Returns <span class="tab-caret">▾</span></button>
+          <button class="tab" type="button">Recovery</button>
+          <button class="tab" type="button">Ship</button>
+        </nav>
+        <div class="topbar-right"></div>
+      </header>
+      <div class="ret-pad">
+        <div class="recv-past ret-log-page">
+          <div class="ret-log-bar">
+            <span class="recv-past-head">Returns log<span class="ret-log-count"> — 47 of 983 entries</span></span>
+            <input class="input ret-log-search" type="text" value="scrap" aria-label="Search the returns log" />
+            <span class="ret-sync-line"><button type="button" class="ret-sync-pill"><span class="ret-avstack"><span class="ret-av is-you">IM</span><span class="ret-av c1">RF</span><span class="ret-av c3">OM</span><span class="ret-av c2 is-idle">SR</span></span><b>Users</b><span class="ret-sync-dot"></span></button></span>
+            <button class="btn btn-ghost stock-refresh-ico" type="button" aria-label="Download the returns log"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,136v64a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V136a16,16,0,0,1,16-16H84a4,4,0,0,1,4,4v16a4,4,0,0,1-4,4H40v48H216V144H172a4,4,0,0,1-4-4V124a4,4,0,0,1,4-4h52A16,16,0,0,1,240,136ZM119.51,157.49a12,12,0,0,0,17,0l48-48a12,12,0,0,0-17-17L140,120V32a12,12,0,0,0-24,0v88L88.49,92.49a12,12,0,0,0-17,17Z"></path></svg></button>
+            <button class="btn btn-ghost stock-refresh-ico" type="button" aria-label="Refresh"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,56v48a12,12,0,0,1-12,12H172a12,12,0,0,1,0-24h19.1l-10.11-9.25a76,76,0,1,0,2.3,109.84,12,12,0,0,1,17.42,16.5,100,100,0,1,1-3.18-141.11L208,77V56a12,12,0,0,1,24,0Z"></path></svg></button>
+          </div>
+          <div class="recv-past-box">
+            <div class="ret-sheet-scroll">
+            <table class="recv-sheet-table ret-sheet ret-log-table">
+              <thead>
+          <tr>
+            <th class="th-gutter">#</th>
+            <th class="th-po">PO #</th>
+            <th class="th-cust">Customer Name</th>
+            <th class="th-trk">Tracking #</th>
+            <th class="th-date">Date Received</th>
+            <th class="th-rsku">Returned SKU</th>
+            <th class="th-cond">Condition</th>
+            <th class="th-units">Units</th>
+            <th class="th-price">Price</th>
+            <th class="th-by">Received By</th>
+            <th class="th-note">Notes</th>
+            <th class="th-actions"></th>
+          </tr>
+              </thead>
+              <tbody class="ret-entry-body">
+                <tr class="ws-row is-ready" data-entry>
+                  <td class="cell-gutter ws-gutter" role="button" data-save title="Order loaded, NOT saved yet — Enter (or click here) saves this return">Save</td>
+                  <td class="ws-cell"><input class="ws-in mono" type="text" value="129131730400625" aria-label="PO number" /></td>
+                  <td class="ws-cell"><input class="ws-in" type="text" value="Joel Hampton" aria-label="Customer name" /></td>
+                  <td class="ws-cell"><input class="ws-in mono" type="text" value="1Z271G870317904452" aria-label="Tracking number" /></td>
+                  <td class="ws-cell"><input class="ws-in mono ws-date" type="text" value="12/04/2026" aria-label="Date received" /></td>
+                  <td class="ws-cell"><input class="ws-in mono" type="text" value="X210-64GB-GRAY" aria-label="Returned SKU" /></td>
+                  <td class="ws-cell ws-cond-cell"><button type="button" class="ret-cond-ro is-scrap" data-cond title="Condition it came back in — click to change"><span class="ret-dd-dot is-scrap"></span>Scrap</button></td>
+                  <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="1" aria-label="Units" /></td>
+                  <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="199.99" aria-label="Price" /></td>
+                  <td class="ws-cell"><input class="ws-in" type="text" value="OM" aria-label="Received by" /></td>
+                  <td class="ws-cell ws-note-cell is-sn is-need is-focus"><span class="ws-sn-tag"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M32 56v40a8 8 0 0 0 16 0V64h32a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8Zm184-8h-40a8 8 0 0 0 0 16h32v32a8 8 0 0 0 16 0V56a8 8 0 0 0-8-8ZM80 200H48v-32a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16Zm136-40a8 8 0 0 0-8 8v32h-32a8 8 0 0 0 0 16h40a8 8 0 0 0 8-8v-40a8 8 0 0 0-8-8ZM80 88v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Z"/></svg>Serial #</span><input class="ws-in" type="text" value="" placeholder="Scan or type the serial…" aria-label="Notes: serial number first" /></td>
+                  <td class="cell-actions"></td>
+                </tr>
+              </tbody>
+              <tbody data-rows>
+          <tr class="ret-past-tr">
+            <td class="cell-gutter st-captured">1</td>
+            <td class="mono ret-cell-po ret-ecell">129131952400812<button class="btn-icon ret-po-open" type="button" aria-label="Open the return on Walmart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M228,104a12,12,0,0,1-24,0V69l-59.51,59.52a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z"/></svg></button></td>
+            <td class="ret-cell-cust ret-ecell">Dana Whitfield</td>
+            <td class="mono ret-cell-trk ret-ecell">1Z271G870334118822</td>
+            <td class="mono ret-cell-date ret-ecell">12/04/2026</td>
+            <td class="ret-cell-sku ret-ecell"><span class="mono">X210-64GB-GRAY</span><div class="ret-cell-target">→ SCRAP-X210-64GB-GRAY</div></td>
+            <td class="ret-cell-cond ret-ecell"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+            <td class="ret-cell-units mono ret-ecell">1</td>
+            <td class="ret-cell-price mono ret-ecell">199.99</td>
+            <td class="ret-cell-by ret-ro-by ret-ecell">MA<span class="ret-by-sub">RETURNS-ROOM-PC</span></td>
+            <td class="ret-cell-note ret-ro-note ret-ecell"><span class="ret-note-sn mono" title="Serial number"><i>SN</i>R58N30ABCDE</span>account locked</td>
+            <td class="cell-actions"><span class="ret-log-act">
+              <button class="btn-icon ret-log-cam" type="button" aria-label="Upload photos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg></button>
+              <button class="btn-icon is-danger" type="button" aria-label="Delete this return"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"></path></svg></button>
+            </span></td>
+          </tr>
+          <tr class="ret-past-tr">
+            <td class="cell-gutter st-captured">2</td>
+            <td class="mono ret-cell-po ret-ecell">129132057600486<button class="btn-icon ret-po-open" type="button" aria-label="Open the return on Walmart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M228,104a12,12,0,0,1-24,0V69l-59.51,59.52a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z"/></svg></button></td>
+            <td class="ret-cell-cust ret-ecell">Carol Mercer</td>
+            <td class="mono ret-cell-trk ret-ecell">1Z271G870332004117</td>
+            <td class="mono ret-cell-date ret-ecell">12/04/2026</td>
+            <td class="ret-cell-sku ret-ecell"><span class="mono">OPEN-BOX-X133-64GB-GRAY</span><div class="ret-cell-target">→ SCRAP-X133-64GB-GRAY</div></td>
+            <td class="ret-cell-cond ret-ecell"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+            <td class="ret-cell-units mono ret-ecell">1</td>
+            <td class="ret-cell-price mono ret-ecell">114.99</td>
+            <td class="ret-cell-by ret-ro-by ret-ecell">MA<span class="ret-by-sub">RETURNS-ROOM-PC</span></td>
+            <td class="ret-cell-note ret-ro-note ret-ecell">account locked, can’t reset</td>
+            <td class="cell-actions"><span class="ret-log-act">
+              <button class="btn-icon ret-log-cam" type="button" aria-label="Upload photos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg></button>
+              <button class="btn-icon is-danger" type="button" aria-label="Delete this return"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"></path></svg></button>
+            </span></td>
+          </tr>
+          <tr class="ret-past-tr">
+            <td class="cell-gutter st-captured">3</td>
+            <td class="mono ret-cell-po ret-ecell">129128111400339<button class="btn-icon ret-po-open" type="button" aria-label="Open the return on Walmart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M228,104a12,12,0,0,1-24,0V69l-59.51,59.52a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z"/></svg></button></td>
+            <td class="ret-cell-cust ret-ecell">Kara Hamlin</td>
+            <td class="mono ret-cell-trk ret-ecell">1Z3V85X30243460915</td>
+            <td class="mono ret-cell-date ret-ecell">12/03/2026</td>
+            <td class="ret-cell-sku ret-ecell"><span class="mono">X400-128GB-GRAY</span><div class="ret-cell-target">→ SCRAP-X400-128GB-GRAY</div></td>
+            <td class="ret-cell-cond ret-ecell"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+            <td class="ret-cell-units mono ret-ecell">1</td>
+            <td class="ret-cell-price mono ret-ecell">267.68</td>
+            <td class="ret-cell-by ret-ro-by ret-ecell">MA<span class="ret-by-sub">RETURNS-ROOM-PC</span></td>
+            <td class="ret-cell-note ret-ro-note ret-ecell">has a password and scratches</td>
+            <td class="cell-actions"><span class="ret-log-act">
+              <button class="btn-icon ret-log-cam" type="button" aria-label="Upload photos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg></button>
+              <button class="btn-icon is-danger" type="button" aria-label="Delete this return"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"></path></svg></button>
+            </span></td>
+          </tr>
+          <tr class="ret-past-tr">
+            <td class="cell-gutter st-captured">4</td>
+            <td class="mono ret-cell-po ret-ecell">129131952460074<button class="btn-icon ret-po-open" type="button" aria-label="Open the return on Walmart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M228,104a12,12,0,0,1-24,0V69l-59.51,59.52a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z"/></svg></button></td>
+            <td class="ret-cell-cust ret-ecell">Chan Hong</td>
+            <td class="mono ret-cell-trk ret-ecell">1Z271G870334190263</td>
+            <td class="mono ret-cell-date ret-ecell">12/03/2026</td>
+            <td class="ret-cell-sku ret-ecell"><span class="mono">S25-FE-256GB-BLACK</span><div class="ret-cell-target">→ SCRAP-S25-FE-256GB-BLACK</div></td>
+            <td class="ret-cell-cond ret-ecell"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+            <td class="ret-cell-units mono ret-ecell">1</td>
+            <td class="ret-cell-price mono ret-ecell">560.00</td>
+            <td class="ret-cell-by ret-ro-by ret-ecell">MA<span class="ret-by-sub">RETURNS-ROOM-PC</span></td>
+            <td class="ret-cell-note ret-ro-note ret-ecell">has a password</td>
+            <td class="cell-actions"><span class="ret-log-act">
+              <button class="btn-icon ret-log-cam" type="button" aria-label="Upload photos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg></button>
+              <button class="btn-icon is-danger" type="button" aria-label="Delete this return"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"></path></svg></button>
+            </span></td>
+          </tr>
+          <tr class="ret-past-tr">
+            <td class="cell-gutter st-captured">5</td>
+            <td class="mono ret-cell-po ret-ecell">129131419750593<button class="btn-icon ret-po-open" type="button" aria-label="Open the return on Walmart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M228,104a12,12,0,0,1-24,0V69l-59.51,59.52a12,12,0,0,1-17-17L187,52H152a12,12,0,0,1,0-24h64a12,12,0,0,1,12,12Zm-44,24a12,12,0,0,0-12,12v64H52V84h64a12,12,0,0,0,0-24H48A20,20,0,0,0,28,80V208a20,20,0,0,0,20,20H176a20,20,0,0,0,20-20V140A12,12,0,0,0,184,128Z"/></svg></button></td>
+            <td class="ret-cell-cust ret-ecell">Dov Webb</td>
+            <td class="mono ret-cell-trk ret-ecell">1Z271G870302957740</td>
+            <td class="mono ret-cell-date ret-ecell">11/19/2026</td>
+            <td class="ret-cell-sku ret-ecell"><span class="mono">X236-128GB-GRAY</span><div class="ret-cell-target">→ SCRAP-X236-128GB-GRAY</div></td>
+            <td class="ret-cell-cond ret-ecell"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+            <td class="ret-cell-units mono ret-ecell">1</td>
+            <td class="ret-cell-price mono ret-ecell">299.99</td>
+            <td class="ret-cell-by ret-ro-by ret-ecell">OM<span class="ret-by-sub">OFFICE-MACBOOK</span></td>
+            <td class="ret-cell-note ret-ro-note ret-ecell">no eligible quantity found, can’t dispute</td>
+            <td class="cell-actions"><span class="ret-log-act">
+              <button class="btn-icon ret-log-cam" type="button" aria-label="Upload photos"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg></button>
+              <button class="btn-icon is-danger" type="button" aria-label="Delete this return"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z"></path></svg></button>
+            </span></td>
+          </tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="toast mock-toast is-hidden" data-toast role="status"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="closeups">
+    <div class="sec-h"><h2>Close up</h2><span>the right-hand side of the same row, step by step</span></div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-h"><span class="step-n">1</span><b>Pick Scrap</b><span>Notes turns into an amber Serial # box. Scan the barcode or type it.</span></div>
+        <div class="close">
+          <table class="recv-sheet-table ret-sheet ret-log-table close-table">
+            <thead>
+            <tr>
+              <th class="th-rsku">Returned SKU</th>
+              <th class="th-cond">Condition</th>
+              <th class="th-units">Units</th>
+              <th class="th-price">Price</th>
+              <th class="th-by">Received By</th>
+              <th class="th-note">Notes</th>
+            </tr>
+            </thead>
+            <tbody class="ret-entry-body">
+            <tr class="ws-row is-ready">
+              <td class="ws-cell"><input class="ws-in mono" type="text" value="X210-64GB-GRAY" aria-label="Returned SKU" /></td>
+              <td class="ws-cell ws-cond-cell"><button type="button" class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</button></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="1" aria-label="Units" /></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="199.99" aria-label="Price" /></td>
+              <td class="ws-cell"><input class="ws-in" type="text" value="MA" aria-label="Received by" /></td>
+              <td class="ws-cell ws-note-cell is-sn is-need is-focus"><span class="ws-sn-tag"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M32 56v40a8 8 0 0 0 16 0V64h32a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8Zm184-8h-40a8 8 0 0 0 0 16h32v32a8 8 0 0 0 16 0V56a8 8 0 0 0-8-8ZM80 200H48v-32a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16Zm136-40a8 8 0 0 0-8 8v32h-32a8 8 0 0 0 0 16h40a8 8 0 0 0 8-8v-40a8 8 0 0 0-8-8ZM80 88v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Z"/></svg>Serial #</span><input class="ws-in" type="text" value="" placeholder="Scan or type the serial…" aria-label="Notes: serial number first" /></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">2</span><b>Press Enter without one</b><span>it does not save; the box turns red and says why</span></div>
+        <div class="close has-toast">
+          <table class="recv-sheet-table ret-sheet ret-log-table close-table">
+            <thead>
+            <tr>
+              <th class="th-rsku">Returned SKU</th>
+              <th class="th-cond">Condition</th>
+              <th class="th-units">Units</th>
+              <th class="th-price">Price</th>
+              <th class="th-by">Received By</th>
+              <th class="th-note">Notes</th>
+            </tr>
+            </thead>
+            <tbody class="ret-entry-body">
+            <tr class="ws-row is-ready">
+              <td class="ws-cell"><input class="ws-in mono" type="text" value="X210-64GB-GRAY" aria-label="Returned SKU" /></td>
+              <td class="ws-cell ws-cond-cell"><button type="button" class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</button></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="1" aria-label="Units" /></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="199.99" aria-label="Price" /></td>
+              <td class="ws-cell"><input class="ws-in" type="text" value="MA" aria-label="Received by" /></td>
+              <td class="ws-cell ws-note-cell is-sn is-bad"><span class="ws-sn-tag"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M32 56v40a8 8 0 0 0 16 0V64h32a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8Zm184-8h-40a8 8 0 0 0 0 16h32v32a8 8 0 0 0 16 0V56a8 8 0 0 0-8-8ZM80 200H48v-32a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16Zm136-40a8 8 0 0 0-8 8v32h-32a8 8 0 0 0 0 16h40a8 8 0 0 0 8-8v-40a8 8 0 0 0-8-8ZM80 88v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Z"/></svg>Serial #</span><input class="ws-in" type="text" value="" placeholder="Scan or type the serial…" aria-label="Notes: serial number first" /></td>
+            </tr>
+            </tbody>
+          </table>
+          <div class="toast mock-toast" role="status">Scrap needs a serial number in Notes — scan it or type it</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">3</span><b>Scan it, then add any note after it</b><span>the box turns green and Enter saves</span></div>
+        <div class="close">
+          <table class="recv-sheet-table ret-sheet ret-log-table close-table">
+            <thead>
+            <tr>
+              <th class="th-rsku">Returned SKU</th>
+              <th class="th-cond">Condition</th>
+              <th class="th-units">Units</th>
+              <th class="th-price">Price</th>
+              <th class="th-by">Received By</th>
+              <th class="th-note">Notes</th>
+            </tr>
+            </thead>
+            <tbody class="ret-entry-body">
+            <tr class="ws-row is-ready">
+              <td class="ws-cell"><input class="ws-in mono" type="text" value="X210-64GB-GRAY" aria-label="Returned SKU" /></td>
+              <td class="ws-cell ws-cond-cell"><button type="button" class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</button></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="1" aria-label="Units" /></td>
+              <td class="ws-cell"><input class="ws-in mono ws-num" type="text" value="199.99" aria-label="Price" /></td>
+              <td class="ws-cell"><input class="ws-in" type="text" value="MA" aria-label="Received by" /></td>
+              <td class="ws-cell ws-note-cell is-sn is-ok"><span class="ws-sn-tag"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M32 56v40a8 8 0 0 0 16 0V64h32a8 8 0 0 0 0-16H40a8 8 0 0 0-8 8Zm184-8h-40a8 8 0 0 0 0 16h32v32a8 8 0 0 0 16 0V56a8 8 0 0 0-8-8ZM80 200H48v-32a8 8 0 0 0-16 0v40a8 8 0 0 0 8 8h40a8 8 0 0 0 0-16Zm136-40a8 8 0 0 0-8 8v32h-32a8 8 0 0 0 0 16h40a8 8 0 0 0 8-8v-40a8 8 0 0 0-8-8ZM80 88v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Zm32 0v80a8 8 0 0 0 16 0V88a8 8 0 0 0-16 0Z"/></svg>Serial #</span><input class="ws-in" type="text" value="R58N30ABCDE account locked" placeholder="Scan or type the serial…" aria-label="Notes: serial number first" /></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-h"><span class="step-n">4</span><b>Saved</b><span>in the log the serial leads the note, so a search for the serial finds the return</span></div>
+        <div class="close">
+          <table class="recv-sheet-table ret-sheet ret-log-table close-table">
+            <thead>
+            <tr>
+              <th class="th-rsku">Returned SKU</th>
+              <th class="th-cond">Condition</th>
+              <th class="th-units">Units</th>
+              <th class="th-price">Price</th>
+              <th class="th-by">Received By</th>
+              <th class="th-note">Notes</th>
+            </tr>
+            </thead>
+            <tbody class="ret-entry-body">
+            <tr class="ret-past-tr">
+              <td class="ret-cell-sku"><span class="mono">X210-64GB-GRAY</span><div class="ret-cell-target">→ SCRAP-X210-64GB-GRAY</div></td>
+              <td class="ret-cell-cond"><span class="ret-cond-ro is-scrap"><span class="ret-dd-dot is-scrap"></span>Scrap</span></td>
+              <td class="ret-cell-units mono">1</td>
+              <td class="ret-cell-price mono">199.99</td>
+              <td class="ret-cell-by ret-ro-by">MA<span class="ret-by-sub">RETURNS-ROOM-PC</span></td>
+              <td class="ret-cell-note ret-ro-note"><span class="ret-note-sn mono" title="Serial number"><i>SN</i>R58N30ABCDE</span>account locked</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="also">
+      <ul>
+        <li><b>Only Scrap asks.</b> New, Open box, Used and Different return keep the plain Notes box.</li>
+        <li><b>What counts as a serial:</b> the first thing in Notes, 8 or more letters and numbers with no spaces (a serial or an IMEI). Words like “locked” do not pass.</li>
+        <li><b>Changing an older row to Scrap</b> asks the same way before it saves.</li>
+        <li><b>The 47 Scrap returns already in the log</b> stay as they are.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var live = document.querySelector('[data-live]');
+  if (!live) return;
+  var entry = live.querySelector('[data-entry]');
+  var cell = entry.querySelector('.ws-note-cell');
+  var input = cell.querySelector('.ws-in');
+  var condBtn = entry.querySelector('[data-cond]');
+  var toastEl = live.querySelector('[data-toast]');
+  var rows = live.querySelector('[data-rows]');
+  var cond = 'scrap';
+  var LABEL = { new: 'New', openbox: 'Open box', used: 'Used', scrap: 'Scrap' };
+  var ORDER = ['scrap', 'new', 'openbox', 'used'];
+  var timer = null;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('is-hidden');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toastEl.classList.add('is-hidden'); }, 3200);
+  }
+  // the first thing in Notes: 8+ letters and numbers, at least one number
+  function serialOf(v) {
+    var first = String(v).trim().split(/[\s,;]+/)[0] || '';
+    return /^[A-Za-z0-9-]{8,}$/.test(first) && /[0-9]/.test(first) ? first : '';
+  }
+  function paint(state) {
+    var sn = cond === 'scrap';
+    cell.classList.toggle('is-sn', sn);
+    cell.querySelector('.ws-sn-tag').classList.toggle('is-hidden', !sn);
+    cell.classList.remove('is-need', 'is-bad', 'is-ok');
+    if (sn) cell.classList.add(state || (serialOf(input.value) ? 'is-ok' : 'is-need'));
+    input.placeholder = sn ? 'Scan or type the serial…' : '';
+  }
+  condBtn.addEventListener('click', function () {
+    cond = ORDER[(ORDER.indexOf(cond) + 1) % ORDER.length];
+    condBtn.className = 'ret-cond-ro is-' + cond;
+    condBtn.innerHTML = '<span class="ret-dd-dot is-' + cond + '"></span>' + LABEL[cond];
+    paint();
+  });
+  input.addEventListener('input', function () { paint(); });
+  function save() {
+    var v = input.value.trim();
+    var sn = cond === 'scrap' ? serialOf(v) : '';
+    if (cond === 'scrap' && !sn) {
+      paint('is-bad');
+      toast(v ? 'That does not look like a serial number — put the serial first in Notes' : 'Scrap needs a serial number in Notes — scan it or type it');
+      input.focus();
+      return;
+    }
+    var get = function (i) { return entry.children[i].querySelector('input').value; };
+    var rest = sn ? v.slice(v.indexOf(sn) + sn.length).replace(/^[\s,;:—-]+/, '') : v;
+    var tr = document.createElement('tr');
+    tr.className = 'ret-past-tr is-fresh';
+    var src = rows.children[0];
+    tr.innerHTML = src.innerHTML;
+    var td = tr.children;
+    td[1].firstChild.textContent = get(1);
+    td[2].textContent = get(2);
+    td[3].textContent = get(3);
+    td[4].textContent = get(4);
+    var sku = get(5).toUpperCase();
+    td[5].innerHTML = '<span class="mono">' + esc(sku) + '</span>' + (cond === 'new' ? '' : '<div class="ret-cell-target">→ ' + esc(({ scrap: 'SCRAP-', openbox: 'OPEN-BOX-', used: 'USED-' })[cond] + sku) + '</div>');
+    td[6].innerHTML = '<span class="ret-cond-ro is-' + cond + '"><span class="ret-dd-dot is-' + cond + '"></span>' + LABEL[cond] + '</span>';
+    td[7].textContent = get(7);
+    td[8].textContent = get(8);
+    td[9].firstChild.textContent = get(9).toUpperCase();
+    td[10].innerHTML = (sn ? '<span class="ret-note-sn mono" title="Serial number"><i>SN</i>' + esc(sn) + '</span>' : '') + esc(rest);
+    rows.insertBefore(tr, rows.firstChild);
+    Array.prototype.forEach.call(rows.children, function (r, i) { r.children[0].textContent = i + 1; });
+    input.value = '';
+    paint();
+    toast('Return saved' + (sn ? ' with serial ' + sn : ''));
+  }
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  entry.querySelector('[data-save]').addEventListener('click', save);
+})();
+</script>
+</body>
+</html>

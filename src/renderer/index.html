@@ -123,6 +123,13 @@
         <button id="shipImportBtn" class="cap-ico" title="Import shipped — upload Walmart's shipped-orders download (Manage Orders → Download); tracking numbers fill onto matching rows automatically" aria-label="Import shipped">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M40 148v52a12 12 0 0 0 12 12h152a12 12 0 0 0 12-12v-52"/><path d="M128 36v96m0 0-36-36m36 36 36-36"/></svg>
         </button>
+        <!-- owner 2026-12-05: orders that shipped on Walmart before Linnworks
+             imported them, and what the check did about each (wmmissed.js).
+             Shown where the check is switched on or has caught something -->
+        <button id="wmMissedBtn" class="cap-ico wmm-btn" hidden title="Walmart orders Linnworks missed — orders that shipped before Linnworks imported them, and what was done about each" aria-label="Walmart orders Linnworks missed">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M40 64h176M40 128h176M40 192h92"/><path d="M196 164v56m-28-28h56"/></svg>
+          <span id="wmMissedCount" class="wmm-count" hidden></span>
+        </button>
         <button id="ordersRefreshBtn" class="cap-ico" title="Refresh — fetch open orders from Linnworks now (otherwise every 5 minutes)" aria-label="Refresh">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,56v48a12,12,0,0,1-12,12H172a12,12,0,0,1,0-24h19.1l-10.11-9.25a76,76,0,1,0,2.3,109.84,12,12,0,0,1,17.42,16.5,100,100,0,1,1-3.18-141.11L208,77V56a12,12,0,0,1,24,0Z"/></svg>
         </button>
@@ -1339,6 +1346,14 @@
           <option value="">Not selected, test connection first</option>
         </select>
       </div>
+      <!-- owner 2026-12-05: a label bought on Seller Center can ship an order
+           before Linnworks imports it; this adds those orders (wmmissed.js).
+           Per computer, and for one computer only -->
+      <div class="settings-row">
+        <label class="check"><input id="setWmMissed" type="checkbox" /> Add Walmart orders Linnworks missed</label>
+        <button id="setWmMissedList" class="btn btn-ghost" type="button">Show the list</button>
+      </div>
+      <p class="dlg-note" id="setWmMissedNote">Tick this on one computer only, one that stays on. Every 15 minutes it looks for Walmart orders that shipped (a label bought on Seller Center) but never reached Linnworks, adds them there and takes the stock off. It covers orders placed from the moment it is ticked. With Dry run on, it only lists what it would add.</p>
       <div class="settings-row">
         <span class="field-label">Carrier cutoff (24h)</span>
         <input id="setShipCutoff" type="text" class="input input-time mono" placeholder="16:00" autocomplete="off" spellcheck="false" />
@@ -1516,6 +1531,20 @@
   </dialog>
 
   <!-- Sync results dialog -->
+  <!-- Walmart orders Linnworks never imported: what the check added, and
+       what it could not (owner 2026-12-05) -->
+  <dialog id="wmMissedDialog" class="dlg dlg-wide wmm-dlg">
+    <div class="dlg-body">
+      <h2 class="dlg-title">Walmart orders Linnworks missed</h2>
+      <p class="dlg-note" id="wmmStatus"></p>
+      <div id="wmmList" class="wmm-list"></div>
+      <div class="dlg-actions">
+        <button id="wmmRun" class="btn btn-ghost" type="button">Check now</button>
+        <button id="wmmClose" class="btn btn-primary" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="syncDialog" class="dlg dlg-wide">
     <div class="dlg-body">
       <h2 class="dlg-title" id="syncDialogTitle">Sync results</h2>
