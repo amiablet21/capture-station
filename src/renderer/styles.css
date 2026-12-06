@@ -412,24 +412,34 @@ body {
   text-align: center;
 }
 .wmm-count[hidden] { display: none; }
-.wmm-list {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  max-height: 52vh;
-  overflow-y: auto;
-  margin-top: 10px;
-}
-.wmm-item { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-.wmm-item:last-child { border-bottom: none; }
-.wmm-item.is-attention { background: var(--neg-bg); }
-.wmm-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.wmm-po { font-weight: 600; }
-.wmm-what { color: var(--text); }
-.wmm-state { margin-left: auto; color: var(--pos-text); font-weight: 500; white-space: nowrap; }
-.wmm-item.is-attention .wmm-state { color: var(--neg-text); }
-.wmm-sub { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
-.wmm-why { color: var(--neg-text); margin-top: 5px; display: flex; align-items: center; gap: 10px; }
-.wmm-why span { flex: 1 1 auto; }
+.wmm-list { max-height: 56vh; overflow-y: auto; margin-top: 10px; }
+/* what needs a look: one card per order, with what went wrong, what to do
+   and the buttons (owner 2026-12-06: "too complicated for my employee") */
+.wmm-h { margin: 2px 0 8px; }
+.wmm-n { font-weight: 600; margin-left: 4px; }
+.wmm-card { border-radius: 8px; background: var(--neg-bg); padding: 12px 14px; margin-bottom: 8px; }
+.wmm-card .wmm-what { font-size: 14px; font-weight: 600; color: var(--text); }
+.wmm-why { color: var(--neg-text); font-size: 13px; margin-top: 4px; }
+.wmm-do { color: var(--text); font-size: 13px; margin-top: 2px; }
+.wmm-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.wmm-po { color: var(--muted); font-size: 11.5px; }
+.wmm-acts { margin-left: auto; display: flex; gap: 8px; }
+.wmm-where { color: var(--muted); font-size: 11.5px; }
+.wmm-ok { padding: 6px 2px 4px; color: var(--pos-text); font-size: 13.5px; font-weight: 500; }
+/* everything the check handled on its own folds under one line; a row
+   opens for the order's details */
+.wmm-more { border: 1px solid var(--border); border-radius: 8px; margin-top: 10px; }
+.wmm-more > summary { padding: 9px 12px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.wmm-row { border-top: 1px solid var(--border); font-size: 12.5px; }
+.wmm-row > summary { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.wmm-row > summary::-webkit-details-marker { display: none; }
+.wmm-row .wmm-what { color: var(--text); }
+.wmm-state { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.wmm-row.is-added .wmm-state { color: var(--pos-text); font-weight: 500; }
+.wmm-when { color: var(--muted); font-size: 11.5px; min-width: 104px; text-align: right; white-space: nowrap; }
+.wmm-sub { color: var(--muted); font-size: 11.5px; padding: 0 12px 9px; }
+.wmm-more-why { color: var(--text); margin-bottom: 3px; }
+.wmm-more-why .btn { margin-left: 8px; }
 .wmm-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
 .cap-band[hidden] + .rows { border-radius: var(--r-card); } /* band away: the sheet keeps its own corners */
 

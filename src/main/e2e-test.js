@@ -1594,7 +1594,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
       });
       const mkLw = () => {
         const L = {
-          created: [], deleted: [], cancelled: [], moved: [], tracking: [], notes: [], searches: [],
+          created: [], deleted: [], cancelled: [], moved: [], tracking: [], notes: [], searches: [], adjust: [], noTakeBack: false,
           open: new Map(), done: new Map(), doneRaw: new Map(),
           levels: { [SID]: 5, [SID2]: 0, [SID3]: 0, [SID4]: 4, [SID5]: 9 },
           links: { 'X230-128GB-GRAY-GLOBAL': { sid: SID, sku: 'X230-128GB-GRAY' }, 'S26-FE-256GB-PISTACHIO-WM': { sid: SID2, sku: 'S26-FE-256GB-PISTACHIO' },
@@ -1628,6 +1628,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
           async cancelOrder(id) { L.cancelled.push(id); L.open.delete(id); return 'Order cancelled'; },
           async moveOrdersToLocation(ids, loc) { for (const id of ids) { L.moved.push({ id, loc }); L.open.get(id).raw.FulfilmentLocationId = loc; } },
           async getLevelAt(sid) { return L.levels[sid] || 0; },
+          sidOf(sku) { for (const k of Object.values(L.links)) { if (k.sku === sku) return k.sid; for (const c of k.parts || []) if (c.sku === sku) return c.sid; } return ''; },
+          async changeStockLevels(entries, loc, source, meta) {
+            for (const e of entries) {
+              if (e.delta < 0 && L.noTakeBack) throw new Error('Linnworks is busy');
+              const sid = L.sidOf(e.sku);
+              if (!sid) throw new Error(`no stock item ${e.sku}`);
+              L.levels[sid] = (L.levels[sid] || 0) + e.delta;
+              L.adjust.push({ sku: e.sku, delta: e.delta, loc, source, ref: (meta || {}).ref || '' });
+            }
+          },
           async setTracking(id, info, trk, svc) { L.tracking.push({ id, trk, svc }); },
           async addOrderNote(id, note) { L.notes.push({ id, note }); },
           async unparkOrders() {},
@@ -1724,23 +1734,103 @@ module.exports = async function run({ app, win, db, clipboard }) {
       store = wmmissed.memoryStore();
       r1 = await pass(wm, lw, store);
       const un = store.get('129130000000008') || {};
-      const zero = store.get('129130000000009') || {};
-      check('missed walmart orders: an order whose listing is not linked is taken out of Linnworks again and filed as needing a look',
-        r1.ok && r1.added.length === 0 && r1.attention.length === 2 && un.state === 'attention' && /NOT-LINKED-1 is not linked/.test(un.reason)
-          && lw.created.length === 2 && lw.deleted.length === 2 && lw.open.size === 0 && lw.done.size === 1, { r1, un });
-      check('missed walmart orders: a SKU Linnworks already shows at none is not pushed below zero; the order is filed with "count the shelf"',
-        zero.state === 'attention' && /Linnworks shows 0 of S26-FE-256GB-PISTACHIO in stock/.test(zero.reason) && /Count the shelf/.test(zero.reason) && lw.levels[SID2] === 0
-          && zero.lines[0].stock === 'S26-FE-256GB-PISTACHIO' && zero.lines[0].before === 0, zero);
+      const zero = store.get('129130000000009') || { lines: [{}] };
+      check('missed walmart orders: an order whose listing is not linked is taken out of Linnworks again and waits for a person, with what to do in plain words',
+        r1.ok && r1.attention.length === 1 && un.state === 'attention' && wmmissed.needsLook(un) && /NOT-LINKED-1 is not linked to a SKU in Linnworks\.$/.test(un.reason)
+          && /Stock › Actions › Mappings\. Then press Try again\.$/.test(un.todo) && lw.created.length === 2 && lw.deleted.length === 1 && lw.open.size === 0, { r1, un });
+      // Linnworks shows none and one shipped: the order still goes on record.
+      // The unit Linnworks never counted is put in and the order takes it
+      // straight out, so the count stays at zero and never goes below.
+      check('missed walmart orders: a SKU Linnworks shows at none: the order is added all the same and the count stays at zero, never below',
+        r1.added.length === 1 && zero.state === 'added' && lw.done.has('129130000000009') && lw.levels[SID2] === 0
+          && zero.lines[0].stock === 'S26-FE-256GB-PISTACHIO' && zero.lines[0].before === 0 && zero.lines[0].after === 0 && zero.lines[0].short === 1
+          && lw.adjust.length === 1 && lw.adjust[0].sku === 'S26-FE-256GB-PISTACHIO' && lw.adjust[0].delta === 1 && lw.adjust[0].loc === 'LOC-W'
+          && /^WALMART MISSED PO 129130000000009: shipped but not in the count$/.test(lw.adjust[0].source) && lw.adjust[0].ref === '129130000000009', { zero, adjust: lw.adjust });
       clock = NOW + 2 * H;
       const r2b = await pass(wm, lw, store);
-      check('missed walmart orders: those two are not tried again on their own', r2b.ok && lw.created.length === 2 && r2b.attention.length === 0, r2b);
-      // the shelf was counted (3 in Linnworks now): Try again adds it
-      lw.levels[SID2] = 3;
-      const asked = store.retry('129130000000009');
+      check('missed walmart orders: the one that waits for a person is not tried again on its own', r2b.ok && lw.created.length === 2 && r2b.attention.length === 0 && r2b.added.length === 0, r2b);
+      // the listing gets its link (to a SKU with 3 in stock): Try again adds it
+      lw.links['NOT-LINKED-1'] = { sid: SID, sku: 'X230-128GB-GRAY' };
+      lw.levels[SID] = 3;
+      const asked = store.retry('129130000000008');
       const r3b = await pass(wm, lw, store);
-      check('missed walmart orders: after the count is fixed, Try again adds the order (3 to 2)',
-        asked && r3b.added.length === 1 && r3b.added[0].po === '129130000000009' && lw.levels[SID2] === 2 && store.get('129130000000009').state === 'added', r3b);
+      check('missed walmart orders: after the listing is linked, Try again adds the order (3 to 2)',
+        asked && r3b.added.length === 1 && r3b.added[0].po === '129130000000008' && lw.levels[SID] === 2 && store.get('129130000000008').state === 'added' && lw.adjust.length === 1, r3b);
       clock = NOW;
+
+      // Linnworks holds fewer than left, or is already below zero
+      wmmissed.reset();
+      wm = mkWm([
+        wmOrder('129130000000001', { placed: NOW - 6 * H, ship: NOW - 3 * H }),
+        wmOrder('129130000000020', { placed: NOW - 4 * H, ship: NOW - 2 * H, qty: 2 }),
+        wmOrder('129130000000021', { placed: NOW - 3 * H, ship: NOW - 2 * H, sku: 'S26-FE-256GB-PISTACHIO-WM' }),
+      ]);
+      lw = mkLw();
+      lw.has('129130000000001');
+      lw.levels[SID] = 1;
+      lw.levels[SID2] = -2;
+      store = wmmissed.memoryStore();
+      r1 = await pass(wm, lw, store);
+      const few = store.get('129130000000020') || { lines: [{}] };
+      const neg = store.get('129130000000021') || { lines: [{}] };
+      check('missed walmart orders: Linnworks holds 1 and 2 shipped: the 1 it had comes off and the count ends at zero',
+        r1.added.length === 2 && few.state === 'added' && few.lines[0].before === 1 && few.lines[0].after === 0 && few.lines[0].short === 1 && lw.levels[SID] === 0, few);
+      check('missed walmart orders: a count already below zero is left exactly where it was',
+        neg.state === 'added' && neg.lines[0].before === -2 && neg.lines[0].after === -2 && neg.lines[0].short === 1 && lw.levels[SID2] === -2 && lw.open.size === 0, neg);
+
+      // units were put in, then Linnworks would not process the order: they come out again before the order goes
+      wmmissed.reset();
+      wm = mkWm([wmOrder('129130000000001', { placed: NOW - 6 * H, ship: NOW - 3 * H }), wmOrder('129130000000022', { placed: NOW - 3 * H, ship: NOW - 2 * H, sku: 'S26-FE-256GB-PISTACHIO-WM' })]);
+      lw = mkLw();
+      lw.has('129130000000001');
+      lw.processState = 'LOCKED';
+      store = wmmissed.memoryStore();
+      r1 = await pass(wm, lw, store);
+      check('missed walmart orders: when the order cannot be processed, the unit that was put in comes out again and the order is removed (count back at 0)',
+        r1.attention.length === 1 && !wmmissed.needsLook(r1.attention[0]) && lw.levels[SID2] === 0 && lw.open.size === 0 && lw.deleted.length === 1
+          && lw.adjust.map(a => a.delta).join(',') === '1,-1' && /not added, count put back$/.test(lw.adjust[1].source), { r1, adjust: lw.adjust });
+      // the same, but the unit cannot be taken back out: the order stays open
+      // (so nothing can sell) and the next pass finishes that same order
+      wmmissed.reset();
+      lw = mkLw();
+      lw.has('129130000000001');
+      lw.processState = 'LOCKED';
+      lw.noTakeBack = true;
+      store = wmmissed.memoryStore();
+      r1 = await pass(wm, lw, store);
+      const stuck = store.get('129130000000022') || {};
+      const heldOpen = lw.open.size === 1 && lw.levels[SID2] === 1 && lw.deleted.length === 0 && /Open order \d+ is still in Linnworks\.$/.test(stuck.reason);
+      lw.processState = 'PROCESSED';
+      lw.noTakeBack = false;
+      clock = NOW + 0.75 * H;
+      const fin = await pass(wm, lw, store);
+      check('missed walmart orders: if the unit cannot be taken back out, the order stays open and the next pass finishes that same order (no second copy, count at 0)',
+        heldOpen && fin.added.length === 1 && lw.created.length === 1 && lw.open.size === 0 && lw.levels[SID2] === 0 && store.get('129130000000022').state === 'added', { stuck, fin, levels: lw.levels[SID2] });
+      clock = NOW;
+
+      // Skip: a person says to leave an order out. It stops waiting, nothing is written, and Try again brings it back.
+      wmmissed.reset();
+      wm = mkWm([wmOrder('129130000000001', { placed: NOW - 6 * H, ship: NOW - 3 * H }), wmOrder('129130000000023', { placed: NOW - 3 * H, ship: NOW - 2 * H, sku: 'NOT-LINKED-1' })]);
+      lw = mkLw();
+      lw.has('129130000000001');
+      store = wmmissed.memoryStore();
+      r1 = await pass(wm, lw, store);
+      const skippedRec = store.skip('129130000000023');
+      const afterSkip = await pass(wm, lw, store);
+      const listed = wmmissed.list(store, [], 'PACK');
+      check('missed walmart orders: a skipped order stops waiting for anyone and is not tried again; Try again brings it back',
+        skippedRec && skippedRec.state === 'skipped' && !wmmissed.needsLook(skippedRec) && wmmissed.settled(skippedRec, clock) && afterSkip.ok && lw.created.length === 1
+          && listed.length === 1 && listed[0].look === false && store.skip('129130000000023') === null
+          && store.retry('129130000000023') === true && store.get('129130000000023').state === 'attention', { skippedRec, afterSkip, listed });
+      // the order turns up in Linnworks by another way (added by hand): it stops waiting on its own
+      r1 = await pass(wm, lw, store);
+      const waits = wmmissed.needsLook(store.get('129130000000023'));
+      lw.has('129130000000023');
+      pub.length = 0;
+      const seenNow = await pass(wm, lw, store);
+      check('missed walmart orders: an order that waited for a person and has since turned up in Linnworks stops waiting on its own',
+        waits && seenNow.ok && store.get('129130000000023').state === 'found' && !wmmissed.needsLook(store.get('129130000000023')) && lw.created.length === 2
+          && pub.some(r => r.po === '129130000000023' && r.state === 'found'), { rec: store.get('129130000000023'), seenNow });
 
       // Linnworks will not process it: the order comes out again, and a later pass tries once more
       wmmissed.reset();
@@ -1875,30 +1965,61 @@ module.exports = async function run({ app, win, db, clipboard }) {
       appStore.put({ po: '129139990000001', state: 'added', at: new Date(Date.now() - 600000).toISOString(), placed: new Date(Date.now() - 3 * H).toISOString(), shipped: new Date(Date.now() - 2.5 * H).toISOString(), mins: 30,
         lines: [{ sku: 'X230-128GB-GRAY-GLOBAL', stock: 'X230-128GB-GRAY', qty: 1, before: 265, after: 264 }], tracking: '1Z271G870306316015', carrier: 'UPS', lwOrder: 122585, reason: '', tries: 1 });
       appStore.put({ po: '129139990000002', state: 'attention', at: new Date(Date.now() - 300000).toISOString(), placed: new Date(Date.now() - 4 * H).toISOString(), shipped: new Date(Date.now() - 3.4 * H).toISOString(), mins: 36,
-        lines: [{ sku: 'S26-FE-256GB-PISTACHIO-WM', stock: 'S26-FE-256GB-PISTACHIO', qty: 1, before: 0, after: null }], tracking: '', carrier: 'UPS', lwOrder: 0, tries: 3,
-        reason: 'Linnworks shows 0 of S26-FE-256GB-PISTACHIO in stock, so the 1 that shipped could not be taken off. Count the shelf, then try again.' });
+        lines: [{ sku: 'T290-32GB-GRAY-WM2', stock: '', qty: 1, before: null, after: null }], tracking: '', carrier: 'UPS', lwOrder: 0, tries: 3,
+        reason: 'The Walmart listing T290-32GB-GRAY-WM2 is not linked to a SKU in Linnworks.', todo: 'Link it under Stock › Actions › Mappings. Then press Try again.' });
+      // Linnworks showed none and one shipped: added, and the count stayed at zero
+      appStore.put({ po: '129139990000003', state: 'added', at: new Date(Date.now() - 900000).toISOString(), placed: new Date(Date.now() - 5 * H).toISOString(), shipped: new Date(Date.now() - 4.5 * H).toISOString(), mins: 30,
+        lines: [{ sku: 'S26-FE-256GB-PISTACHIO-WM', stock: 'S26-FE-256GB-PISTACHIO', qty: 1, before: 0, after: 0, short: 1 }], tracking: '1Z271G870306316016', carrier: 'UPS', lwOrder: 122586, reason: '', tries: 1 });
+      // a failed try that is repeated on its own is nobody's job yet
+      appStore.put({ po: '129139990000004', state: 'attention', at: new Date(Date.now() - 120000).toISOString(), placed: new Date(Date.now() - 3 * H).toISOString(), shipped: new Date(Date.now() - 2 * H).toISOString(), mins: 60,
+        lines: [{ sku: 'X236-128GB-GRAY-WM', stock: 'X236-128GB-GRAY', qty: 1, before: 52, after: null }], tracking: '', carrier: 'UPS', lwOrder: 0, tries: 1, reason: 'Linnworks would not process it: Order is locked', todo: '' });
       const stt = await exec('api.wmMissedState()');
-      check('missed walmart orders: the list is served with why the check is not running here (no Walmart keys in the test)',
-        stt.enabled === true && stt.records.length === 2 && /Walmart keys are not set/.test(stt.off) && stt.everyMin === 15 && stt.waitMin === 60, { off: stt.off, n: stt.records.length });
+      check('missed walmart orders: the list is served with why the check is not running here (no Walmart keys in the test), and says which order waits for a person',
+        stt.enabled === true && stt.records.length === 4 && stt.records.filter(r => r.look).map(r => r.po).join() === '129139990000002'
+          && /Walmart keys are not set/.test(stt.off) && stt.everyMin === 15 && stt.waitMin === 60, { off: stt.off, n: stt.records.length });
       await exec(`showPage('capture')`);
       await exec('refresh()');
       const btnUi = await exec(`({ hidden: $('wmMissedBtn').hidden, count: $('wmMissedCount').hidden ? '' : $('wmMissedCount').textContent })`);
-      check('missed walmart orders: the Orders header shows the button with the one order that needs a look', btnUi.hidden === false && btnUi.count === '1', btnUi);
+      check('missed walmart orders: the Orders header shows the button with the one order that waits for a person (not the one still tried on its own)', btnUi.hidden === false && btnUi.count === '1', btnUi);
       await exec(`$('wmMissedBtn').click()`);
       await sleep(300);
-      const dlgUi = await exec(`({ open: $('wmMissedDialog').open, status: $('wmmStatus').textContent,
-        items: [...document.querySelectorAll('#wmmList .wmm-item')].map(el => ({ bad: el.classList.contains('is-attention'), po: el.querySelector('.wmm-po').textContent, what: el.querySelector('.wmm-what').textContent, state: el.querySelector('.wmm-state').textContent.trim(), retry: !!el.querySelector('.wmm-retry'), why: (el.querySelector('.wmm-why span') || {}).textContent || '' })),
-        run: $('wmmRun').hidden })`);
-      check('missed walmart orders: the list opens with what needs a look first (its reason and Try again), then what was added with the stock before and after',
-        dlgUi.open && dlgUi.items.length === 2 && dlgUi.items[0].bad && dlgUi.items[0].po === '129139990000002' && dlgUi.items[0].retry && /Count the shelf/.test(dlgUi.items[0].why)
-          && dlgUi.items[0].state === 'Needs a look' && !dlgUi.items[1].bad && dlgUi.items[1].what === 'X230-128GB-GRAY × 1' && dlgUi.items[1].state === 'Added · in stock 265 → 264'
+      // the list is written for the packing bench (owner 2026-12-06: "too
+      // complicated for my employee"): one card per order that needs a look,
+      // with what went wrong, what to do, Skip and Try again; everything the
+      // check handled on its own is folded under one line
+      const dlgRead = `({ open: $('wmMissedDialog').open, status: $('wmmStatus').textContent, head: (document.querySelector('#wmmList .wmm-h') || {}).textContent || '', ok: (document.querySelector('#wmmList .wmm-ok') || {}).textContent || '',
+        cards: [...document.querySelectorAll('#wmmList .wmm-card')].map(el => ({ what: el.querySelector('.wmm-what').textContent, why: el.querySelector('.wmm-why').textContent, todo: (el.querySelector('.wmm-do') || {}).textContent || '',
+          po: el.querySelector('.wmm-po').textContent, retry: !!el.querySelector('.wmm-retry'), skip: !!el.querySelector('.wmm-skip') })),
+        more: (() => { const m = document.querySelector('#wmmList .wmm-more'); return m ? { open: m.open, title: m.querySelector('summary').textContent.replace(/\\s+/g, ' ').trim() } : null; })(),
+        rows: [...document.querySelectorAll('#wmmList .wmm-row')].map(el => ({ what: el.querySelector('.wmm-what').textContent, state: el.querySelector('.wmm-state').textContent, added: el.classList.contains('is-added'), sub: el.querySelector('.wmm-sub').textContent.replace(/\\s+/g, ' ').trim() })),
+        run: $('wmmRun').hidden })`;
+      const dlgUi = await exec(dlgRead);
+      check('missed walmart orders: the list opens on the one order that needs a look: what it is, what went wrong, what to do, Skip and Try again',
+        dlgUi.open && /^Needs a look\s*1$/.test(dlgUi.head.trim()) && dlgUi.cards.length === 1 && dlgUi.cards[0].what === 'T290-32GB-GRAY-WM2 × 1'
+          && /is not linked to a SKU in Linnworks\.$/.test(dlgUi.cards[0].why) && /^Link it under Stock › Actions › Mappings\. Then press Try again\.$/.test(dlgUi.cards[0].todo)
+          && dlgUi.cards[0].po === 'PO 129139990000002' && dlgUi.cards[0].retry && dlgUi.cards[0].skip
           && /Not running: The Walmart keys are not set/.test(dlgUi.status) && dlgUi.run === true, dlgUi);
+      check('missed walmart orders: everything else is folded under "No action needed": added with the stock before and after, a count that stayed at zero, and a try that repeats on its own',
+        dlgUi.more && dlgUi.more.open === false && dlgUi.more.title === 'No action needed 3' && dlgUi.rows.length === 3
+          && dlgUi.rows[0].what === 'X236-128GB-GRAY × 1' && dlgUi.rows[0].state === 'Trying again on its own' && !dlgUi.rows[0].added && /Order is locked/.test(dlgUi.rows[0].sub)
+          && dlgUi.rows[1].what === 'X230-128GB-GRAY × 1' && dlgUi.rows[1].state === 'Added · stock 265 → 264' && dlgUi.rows[1].added && /PO 129139990000001 · ordered .* · label made .*\(30 min later\) · added .* · Linnworks order 122585$/.test(dlgUi.rows[1].sub)
+          && dlgUi.rows[2].what === 'S26-FE-256GB-PISTACHIO × 1' && dlgUi.rows[2].state === 'Added · stock stays 0' && /Linnworks had 0 of S26-FE-256GB-PISTACHIO and 1 shipped/.test(dlgUi.rows[2].sub), dlgUi);
       if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-wm-missed.png'), (await win.webContents.capturePage()).toPNG());
+      // Skip: the order stops waiting, the count on the button goes, and the list says nothing needs a look
+      await exec(`document.querySelector('#wmmList .wmm-skip').click()`);
+      await sleep(500);
+      const skipUi = await exec(dlgRead);
+      const skipBtn = await exec(`({ count: $('wmMissedCount').hidden ? '' : $('wmMissedCount').textContent })`);
+      const skipRec = appStore.get('129139990000002') || {};
+      check('missed walmart orders: Skip leaves the order out: nothing needs a look, the count on the button goes, and the order sits with the rest as Skipped with its own Try again',
+        skipRec.state === 'skipped' && skipUi.cards.length === 0 && skipUi.ok === 'Nothing needs a look.' && skipBtn.count === '' && skipUi.rows.length === 4
+          && skipUi.rows.some(r => r.what === 'T290-32GB-GRAY-WM2 × 1' && r.state === 'Skipped' && /Not added to Linnworks, no stock taken off\./.test(r.sub))
+          && (await exec(`!!document.querySelector('#wmmList .wmm-row .wmm-retry')`)) === true, { skipRec, skipUi, skipBtn });
+      if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-wm-missed-clear.png'), (await win.webContents.capturePage()).toPNG());
       const ran = await exec('api.wmMissedRun()');
       check('missed walmart orders: Check now refuses where the check cannot run', ran.ok === false && ran.off === true && /Walmart keys/.test(ran.error), ran);
       await exec(`$('wmmClose').click()`);
-      appStore.drop('129139990000001');
-      appStore.drop('129139990000002');
+      for (const po of ['129139990000001', '129139990000002', '129139990000003', '129139990000004']) appStore.drop(po);
       const offCfg = await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!wasCfg.captureOnly, wmMissed: { enabled: false } })})`);
       await exec('api.wmMissedState()'); // re-reads the (now empty) list
       await exec('refresh()');

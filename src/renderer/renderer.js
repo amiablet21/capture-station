@@ -971,44 +971,96 @@ const wmmWhen = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 };
 
-function wmmItem(r, st) {
-  const what = (r.lines || []).map(l => `${esc(l.stock || l.sku)} × ${Number(l.qty) || 1}`).join(', ');
-  const levels = (r.lines || []).filter(l => l.before != null && l.after != null).map(l => `${l.before} → ${l.after}`).join(', ');
-  const bad = r.state === 'attention';
-  const where = r.station && r.station !== st.station ? ` on ${esc(r.station)}` : '';
-  const sub = [
-    r.placed ? `Ordered ${wmmWhen(r.placed)}` : '',
-    r.shipped ? `label made ${wmmWhen(r.shipped)}${Number.isFinite(r.mins) ? ` (${r.mins} min later)` : ''}` : '',
-    bad ? `last tried ${wmmWhen(r.at)}${where}` : `added ${wmmWhen(r.at)}${where}`,
-    !bad && r.lwOrder ? `Linnworks order ${esc(r.lwOrder)}` : '',
-  ].filter(Boolean).join(' · ');
-  // another try is asked on the computer that runs the check
-  const again = bad && r.mine ? `<button class="btn btn-ghost wmm-retry" type="button" data-po="${esc(r.po)}">Try again</button>` : '';
-  return `<div class="wmm-item ${bad ? 'is-attention' : 'is-added'}">
-    <div class="wmm-top"><span class="mono wmm-po">${esc(r.po)}</span><span class="wmm-what">${what}</span>
-      <span class="wmm-state">${bad ? 'Needs a look' : `Added${levels ? ` · in stock ${esc(levels)}` : ''}`}</span></div>
-    <div class="wmm-sub">${sub}</div>
-    ${bad ? `<div class="wmm-why"><span>${esc(r.reason || 'It could not be added.')}</span>${again}</div>` : ''}
+// The list is written for the person at the packing bench: what needs a
+// look comes first, as a card with what went wrong, what to do and the
+// buttons; everything the check handled on its own folds away under one
+// line, each order a row that opens for its details (owner 2026-12-06:
+// "too complicated for my employee").
+const wmmWhat = (r) => (r.lines || []).map(l => `${esc(l.stock || l.sku)} × ${Number(l.qty) || 1}`).join(', ');
+
+// a card: an order that waits for a person
+function wmmCard(r, st) {
+  const here = !!r.mine;
+  const todo = r.todo || (here ? 'Press Try again. If it still fails, tell your manager.' : '');
+  const acts = here
+    ? `<span class="wmm-acts">
+        <button class="btn btn-ghost wmm-skip" type="button" data-po="${esc(r.po)}" title="Stop trying. The order stays out of Linnworks and no stock is taken off.">Skip</button>
+        <button class="btn btn-primary wmm-retry" type="button" data-po="${esc(r.po)}">Try again</button></span>`
+    : `<span class="wmm-acts wmm-where">${r.station && r.station !== st.station ? `Fixed on ${esc(r.station)}` : ''}</span>`;
+  return `<div class="wmm-item wmm-card" title="${esc(wmmDetail(r, st))}">
+    <div class="wmm-what">${wmmWhat(r)}</div>
+    <div class="wmm-why">${esc(r.reason || 'It could not be added.')}</div>
+    ${todo ? `<div class="wmm-do">${esc(todo)}</div>` : ''}
+    <div class="wmm-foot"><span class="mono wmm-po">PO ${esc(r.po)}</span>${acts}</div>
   </div>`;
+}
+
+// the small print of one order: its PO#, when it was ordered and labelled, and where it went
+function wmmDetail(r, st) {
+  const where = r.station && r.station !== st.station ? ` on ${r.station}` : '';
+  return [
+    `PO ${r.po}`,
+    r.placed ? `ordered ${wmmWhen(r.placed)}` : '',
+    r.shipped ? `label made ${wmmWhen(r.shipped)}${Number.isFinite(r.mins) ? ` (${r.mins} min later)` : ''}` : '',
+    r.state === 'added' ? `added ${wmmWhen(r.at)}${where}` : '',
+    r.state === 'added' && r.lwOrder ? `Linnworks order ${r.lwOrder}` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+// a row: an order nobody has to do anything about
+function wmmRow(r, st) {
+  const lines = r.lines || [];
+  let cls = '';
+  let stateText = '';
+  let more = '';
+  if (r.state === 'added') {
+    cls = 'is-added';
+    const lv = lines.filter(l => l.before != null && l.after != null).map(l => (l.before === l.after ? `stays ${l.after}` : `${l.before} → ${l.after}`)).join(', ');
+    stateText = `Added${lv ? ` · stock ${lv}` : ''}`;
+    // Linnworks held fewer than left: the order is on record, the count could not come down by all of it
+    more = lines.filter(l => l.short > 0).map(l => `Linnworks had ${l.before} of ${l.stock || l.sku} and ${l.qty} shipped, so its count may be off. Worth a count of the shelf.`).join(' ');
+  } else if (r.state === 'skipped') {
+    stateText = 'Skipped';
+    more = `Not added to Linnworks, no stock taken off.${r.reason ? ` ${r.reason}` : ''}`;
+  } else if (r.state === 'found') {
+    stateText = 'Already in Linnworks';
+  } else {
+    stateText = 'Trying again on its own';
+    more = r.reason || '';
+  }
+  const again = r.state === 'skipped' && r.mine ? ` <button class="btn btn-ghost wmm-retry" type="button" data-po="${esc(r.po)}">Try again</button>` : '';
+  return `<details class="wmm-item wmm-row ${cls}">
+    <summary><span class="wmm-what">${wmmWhat(r)}</span><span class="wmm-state">${esc(stateText)}</span><span class="wmm-when">${esc(wmmWhen(r.at))}</span></summary>
+    <div class="wmm-sub">${more ? `<div class="wmm-more-why">${esc(more)}${again}</div>` : ''}${esc(wmmDetail(r, st))}</div>
+  </details>`;
 }
 
 async function wmMissedLoad() {
   const st = await api.wmMissedState().catch(() => null);
   if (!st) { $('wmmStatus').textContent = 'The list could not be read.'; return; }
   const bits = [];
-  if (st.off) bits.push(st.enabled ? `Not running: ${st.off}` : 'Not switched on on this computer (Settings › Linnworks › Sync). This is the list from the computer that runs it.');
+  if (st.off) bits.push(st.enabled ? `Not running: ${st.off}` : 'This computer does not run the check (Settings › Linnworks › Sync). This is the list from the one that does.');
   else {
-    bits.push(`On. Checks every ${st.everyMin} minutes for Walmart orders that shipped more than ${st.waitMin} minutes ago and are not in Linnworks.`);
+    bits.push(`On. Checks every ${st.everyMin} minutes.`);
     if (st.dryRun) bits.push('Dry run is on, so nothing is added.');
-    if (st.last) bits.push(st.last.ok ? `Last check ${wmmWhen(st.last.at)}.${st.last.waiting ? ` ${st.last.waiting} more waiting for the next check.` : ''}` : `Last check ${wmmWhen(st.last.at)} stopped: ${st.last.error}`);
+    if (st.last) bits.push(st.last.ok ? `Last check ${wmmWhen(st.last.at)}.${st.last.waiting ? ` ${st.last.waiting} more on the next check.` : ''}` : `Last check ${wmmWhen(st.last.at)} stopped: ${st.last.error}`);
   }
   $('wmmStatus').textContent = bits.join(' ');
   $('wmmStatus').classList.toggle('is-fail', !!(st.last && !st.last.ok && !st.off));
   $('wmmRun').hidden = !!st.off;
-  const rows = st.records || [];
-  // what needs a look first, then newest first
-  rows.sort((a, b) => (a.state === 'attention' ? 0 : 1) - (b.state === 'attention' ? 0 : 1) || String(b.at).localeCompare(String(a.at)));
-  $('wmmList').innerHTML = rows.length ? rows.map(r => wmmItem(r, st)).join('') : '<div class="wmm-empty">Nothing caught yet.</div>';
+  const rows = (st.records || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const look = rows.filter(r => r.look);
+  const rest = rows.filter(r => !r.look);
+  // the folded list keeps how the person left it while the dialog stays open
+  const was = document.querySelector('#wmmList .wmm-more');
+  const open = was ? was.open : !look.length;
+  $('wmmList').innerHTML = !rows.length ? '<div class="wmm-empty">Nothing caught yet.</div>' : `
+    ${look.length ? `<h3 class="dlg-section wmm-h">Needs a look <span class="wmm-n">${look.length}</span></h3>${look.map(r => wmmCard(r, st)).join('')}`
+    : '<div class="wmm-ok">Nothing needs a look.</div>'}
+    ${rest.length ? `<details class="wmm-more"${open ? ' open' : ''}>
+      <summary>No action needed <span class="wmm-n">${rest.length}</span></summary>
+      ${rest.map(r => wmmRow(r, st)).join('')}
+    </details>` : ''}`;
 }
 
 async function openWmMissed() {
@@ -1033,11 +1085,13 @@ $('wmmRun').addEventListener('click', async () => {
   await refresh();
 });
 $('wmmList').addEventListener('click', async (e) => {
-  const btn = e.target.closest('.wmm-retry');
+  const btn = e.target.closest('.wmm-retry, .wmm-skip');
   if (!btn) return;
+  e.preventDefault(); // a button inside a row must not fold the row
+  const skip = btn.classList.contains('wmm-skip');
   btn.disabled = true;
-  btn.textContent = 'Trying…';
-  const res = await api.wmMissedRetry(btn.dataset.po).catch(err => ({ ok: false, error: err.message }));
+  if (!skip) btn.textContent = 'Trying…';
+  const res = await (skip ? api.wmMissedSkip(btn.dataset.po) : api.wmMissedRetry(btn.dataset.po)).catch(err => ({ ok: false, error: err.message }));
   if (res && !res.ok && res.error) toast(res.error, 6000);
   await wmMissedLoad();
   await refresh();
@@ -1048,7 +1102,9 @@ api.on('wmmissed:done', (res) => {
   const parts = [];
   if (res.added && res.added.length) parts.push(`${n(res.added)} Linnworks missed ${res.added.length === 1 ? 'was' : 'were'} added and the stock taken off`);
   if (res.dry && res.dry.length) parts.push(`Dry run: ${n(res.dry)} would be added to Linnworks`);
-  if (res.attention && res.attention.length) parts.push(`${n(res.attention)} could not be added and ${res.attention.length === 1 ? 'needs' : 'need'} a look`);
+  // only what waits for a person is announced; a failed try that is repeated on its own is not
+  const look = (res.attention || []).filter(a => a.look);
+  if (look.length) parts.push(`${n(look)} could not be added and ${look.length === 1 ? 'needs' : 'need'} a look`);
   if (!res.ok && res.error) parts.push(`Missed Walmart orders check stopped: ${res.error}`);
   if (!parts.length && res.manual) parts.push('No Walmart orders are missing from Linnworks');
   if (parts.length) toast(parts.join(' · '), 9000);

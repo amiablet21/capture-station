@@ -42,6 +42,8 @@ const BULK_AT = 8;                    // above this many lookups, read Linnworks
 const KEEP_DAYS = 120;                // how long a record stays in the list
 const ZERO_GUID = '00000000-0000-0000-0000-000000000000';
 const NOTE = 'Added by Capture Station: the label was bought on Walmart before Linnworks imported the order';
+// what to do about an order this check can never add
+const BY_HAND = 'It cannot be added from here. Add it in Linnworks by hand, then press Skip.';
 
 const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -122,8 +124,8 @@ const isDue = (f, now) => !!f.po && f.shippedAll && now - f.shipAt >= WAIT_MS;
 function buildOrder(o, f, subSource) {
   const si = (o && o.shippingInfo) || {};
   const a = si.postalAddress || {};
-  if (a.country && !/^(us|usa|united states)$/i.test(text(a.country))) throw Object.assign(new Error(`The ship-to is outside the US (${text(a.country)}).`), { final: true });
-  if (!text(a.address1) || !text(a.postalCode)) throw Object.assign(new Error('Walmart gave no ship-to address for this order.'), { final: true });
+  if (a.country && !/^(us|usa|united states)$/i.test(text(a.country))) throw Object.assign(new Error(`The ship-to is outside the US (${text(a.country)}).`), { final: true, todo: BY_HAND });
+  if (!text(a.address1) || !text(a.postalCode)) throw Object.assign(new Error('Walmart gave no ship-to address for this order.'), { final: true, todo: BY_HAND });
   const address = {
     FullName: text(a.name), Company: '', Address1: text(a.address1), Address2: text(a.address2), Address3: '',
     Town: text(a.city), Region: text(a.state), PostCode: text(a.postalCode),
@@ -161,9 +163,13 @@ function buildOrder(o, f, subSource) {
 /* ---------- the record of what was handled ---------- */
 
 // One file per computer, in the data folder: { records: { PO#: record } }.
-// A record: { po, state: 'added' | 'attention', at, placed, shipped, mins,
-// lines: [{ sku, stock, qty, before, after }], tracking, carrier, lwOrder,
-// reason, tries }. Nothing about the customer.
+// A record: { po, state, at, placed, shipped, mins, lines: [{ sku, stock,
+// qty, before, after, short }], tracking, carrier, lwOrder, reason, todo,
+// tries }. Nothing about the customer. state: 'added'; 'attention' (not
+// added: tried again on its own until the tries run out, then it waits for
+// a person, see needsLook); 'skipped' (a person said to leave it out);
+// 'found' (it turned up in Linnworks by another way). reason says what went
+// wrong and todo what to do about it, both in plain words for the list.
 const stores = new Map(); // one store per file, so every reader sees the same records
 function fileStore(file) {
   if (stores.has(file)) return stores.get(file);
@@ -194,15 +200,29 @@ function openStore(file) {
     // "try again" from the list: the order gets its tries back
     retry: (po) => {
       const d = load();
-      const r = d.records[String(po)];
-      if (!r || r.state !== 'attention') return false;
-      d.records[String(po)] = { ...r, tries: 0, at: new Date(0).toISOString(), askedAgain: true };
+      const r = again(d.records[String(po)]);
+      if (!r) return false;
+      d.records[String(po)] = r;
       save();
       return true;
+    },
+    // "skip" from the list: a person said to leave this one out
+    skip: (po) => {
+      const d = load();
+      const r = skipped(d.records[String(po)]);
+      if (!r) return null;
+      d.records[String(po)] = r;
+      save();
+      return r;
     },
     drop: (po) => { const d = load(); delete d.records[String(po)]; save(); },
   };
 }
+
+// a record given its tries back, or null when it is not one that can be tried again
+const again = (r) => (r && (r.state === 'attention' || r.state === 'skipped')
+  ? { ...r, state: 'attention', tries: 0, at: new Date(0).toISOString(), askedAgain: true } : null);
+const skipped = (r) => (r && r.state === 'attention' ? { ...r, state: 'skipped', at: new Date().toISOString() } : null);
 
 function memoryStore() {
   const records = {};
@@ -210,17 +230,25 @@ function memoryStore() {
     get: (po) => records[String(po)] || null,
     all: () => Object.values(records),
     put: (rec) => { records[String(rec.po)] = rec; },
-    retry: (po) => { const r = records[String(po)]; if (!r || r.state !== 'attention') return false; records[String(po)] = { ...r, tries: 0, at: new Date(0).toISOString(), askedAgain: true }; return true; },
+    retry: (po) => { const r = again(records[String(po)]); if (!r) return false; records[String(po)] = r; return true; },
+    skip: (po) => { const r = skipped(records[String(po)]); if (!r) return null; records[String(po)] = r; return r; },
     drop: (po) => { delete records[String(po)]; },
   };
 }
 
-// done with for now: added, or failed too recently or too often to try again
+// done with for now: added, skipped, found, or failed too recently or too
+// often to try again
 function settled(rec, now) {
   if (!rec) return false;
-  if (rec.state === 'added') return true;
+  if (rec.state === 'added' || rec.state === 'skipped' || rec.state === 'found') return true;
   if (rec.state !== 'attention') return false;
   return (rec.tries || 0) >= MAX_TRIES || now - (Date.parse(rec.at) || 0) < RETRY_MS;
+}
+
+// Waiting for a person: not added and out of tries. One that is still being
+// tried again on its own is nobody's job yet.
+function needsLook(rec) {
+  return !!rec && rec.state === 'attention' && (rec.tries || 0) >= MAX_TRIES;
 }
 
 /* ---------- Linnworks lookups ---------- */
@@ -255,14 +283,16 @@ async function addOne(f0, ctx) {
     placed: new Date(f0.placedAt).toISOString(), shipped: new Date(f0.shipAt).toISOString(),
     mins: Math.round((f0.shipAt - f0.placedAt) / 60000),
     lines: f0.lines.map(l => ({ sku: l.sku, stock: '', qty: l.live, before: null, after: null })),
-    tracking: f0.tracking, carrier: f0.carrier, lwOrder: 0, reason: '', tries: ((prev && prev.tries) || 0) + 1,
+    tracking: f0.tracking, carrier: f0.carrier, lwOrder: 0, reason: '', todo: '', tries: ((prev && prev.tries) || 0) + 1,
   };
   let orderId = '';
   let numOrderId = 0;
   let ours = false; // set once the order is known to be one this check added
   const adopted = ctx.orphans.get(f0.po) || null; // an order of ours a broken pass left open
   // a failure another try will not change: it waits for "Try again"
-  const final = (msg) => Object.assign(new Error(msg), { final: true });
+  const final = (msg, todo) => Object.assign(new Error(msg), { final: true, todo: todo || '' });
+  // units put into the count for this order (see "the count" below): [{ sku, qty }]
+  const lent = [];
   const read = async () => {
     let full = await lw.getOrderRaw(orderId);
     if (!full) { await sleep(2000); full = await lw.getOrderRaw(orderId); }
@@ -275,6 +305,14 @@ async function addOne(f0, ctx) {
     let full = null;
     try { full = await lw.getOrderRaw(orderId); } catch { /* try the removal anyway */ }
     if (full && full.Processed) return 'processed';
+    // What was put into the count comes back out first, while the open order
+    // still holds it. If that fails the order stays open (nothing can sell)
+    // and the next pass picks it up and finishes it.
+    while (lent.length) {
+      const l = lent[lent.length - 1];
+      try { await lw.changeStockLevels([{ sku: l.sku, delta: -l.qty }], cfg.locationId, `${SOURCE} PO ${rec.po}: not added, count put back`, { ref: rec.po, note: 'the order was not added, so the count went back to what it was' }); } catch { return 'stuck'; }
+      lent.pop();
+    }
     try { await lw.deleteOrder(orderId); return 'removed'; } catch { /* no delete permission: cancel instead */ }
     try { await lw.cancelOrder(orderId, (full && full.FulfilmentLocationId) || cfg.locationId, 'Added by Capture Station in error; removed'); return 'removed'; } catch { return 'stuck'; }
   };
@@ -335,13 +373,13 @@ async function addOne(f0, ctx) {
     for (const it of items) {
       const sku = text(it.ChannelSKU).toUpperCase();
       const sid = [it.StockItemId, it.ItemId].find(isGuid);
-      if (it.IsUnlinked || !sid) throw final(`The Walmart listing ${text(it.ChannelSKU) || text(it.SKU)} is not linked to a stock item in Linnworks. Link it there, then try again.`);
+      if (it.IsUnlinked || !sid) throw final(`The Walmart listing ${text(it.ChannelSKU) || text(it.SKU)} is not linked to a SKU in Linnworks.`, 'Link it under Stock › Actions › Mappings. Then press Try again.');
       got.set(sku, (got.get(sku) || 0) + num(it.Quantity));
       // a bundle holds no stock of its own: its parts are what leaves the shelf
       const parts = arr(it.CompositeSubItems).filter(c => !c.IsService);
       for (const p of parts.length ? parts : [it]) {
         const psid = [p.StockItemId, p.ItemId].find(isGuid);
-        if (!psid) throw final(`A part of the Walmart listing ${text(it.ChannelSKU)} is not a stock item in Linnworks.`);
+        if (!psid) throw final(`A part of the Walmart listing ${text(it.ChannelSKU)} is not a SKU in Linnworks.`, 'Fix the bundle in Linnworks. Then press Try again.');
         const k = String(psid).toLowerCase();
         const row = stock.get(k) || { sid: psid, sku: text(it.ChannelSKU), stock: text(p.SKU), qty: 0 };
         row.qty += num(p.Quantity) || num(it.Quantity);
@@ -360,12 +398,21 @@ async function addOne(f0, ctx) {
       full = await read();
       if (String(full.FulfilmentLocationId).toLowerCase() !== String(cfg.locationId).toLowerCase()) throw new Error(`The order could not be moved to ${cfg.locationName}.`);
     }
-    // Linnworks has to hold the units that left. A SKU it already shows at
-    // none is a count somebody has to look at, not a level to push below zero.
+    // The count. Processing takes the units off, and a count never goes
+    // below zero: where Linnworks holds fewer than left (it shows 0 and one
+    // shipped), the units it never counted are put in first and the order
+    // takes them straight out again. The order is on record and the count
+    // ends where it can: at zero, or where it was if it was already below.
+    // The open order holds those units meanwhile, so nothing more can sell.
     for (let i = 0; i < linked.length; i++) {
-      rec.lines[i].before = await lw.getLevelAt(linked[i].sid, cfg.locationId);
-      if (rec.lines[i].before < linked[i].qty) {
-        throw final(`Linnworks shows ${rec.lines[i].before} of ${linked[i].stock} in stock, so the ${linked[i].qty} that shipped could not be taken off. Count the shelf, then try again.`);
+      const before = await lw.getLevelAt(linked[i].sid, cfg.locationId);
+      rec.lines[i].before = before;
+      const short = linked[i].qty - Math.min(linked[i].qty, Math.max(0, before));
+      if (short > 0) {
+        await lw.changeStockLevels([{ sku: linked[i].stock, delta: short }], cfg.locationId, `${SOURCE} PO ${f.po}: shipped but not in the count`,
+          { ref: f.po, note: `${short} shipped on a Walmart order that Linnworks had not counted; the order takes ${short === 1 ? 'it' : 'them'} off again` });
+        lent.push({ sku: linked[i].stock, qty: short });
+        rec.lines[i].short = short;
       }
     }
 
@@ -392,11 +439,12 @@ async function addOne(f0, ctx) {
   } catch (e) {
     if (cfg.dryRun) return null; // a dry run changes nothing and records nothing
     rec.reason = text(e && e.message).slice(0, 240) || 'It could not be added.';
+    rec.todo = text(e && e.todo).slice(0, 240);
     if (e && e.final) rec.tries = MAX_TRIES;
     if (orderId && ours) {
       const how = await undo();
-      if (how === 'processed') { mem.seen.add(rec.po); rec.state = 'added'; rec.reason = ''; return rec; }
-      if (how === 'stuck') rec.reason += ` Open order ${numOrderId || ''} is still in Linnworks and has to be removed there.`.replace('  ', ' ');
+      if (how === 'processed') { mem.seen.add(rec.po); rec.state = 'added'; rec.reason = ''; rec.todo = ''; return rec; }
+      if (how === 'stuck') rec.reason += ` Open order ${numOrderId || ''} is still in Linnworks.`.replace('  ', ' ');
     }
     return rec;
   }
@@ -412,7 +460,24 @@ async function run(deps) {
   mem.running = true;
   try { return await pass(deps); }
   catch (e) { return { ok: false, error: text(e && e.message).slice(0, 240) || 'The check failed.', checked: 0, added: [], attention: [], dry: [], waiting: 0 }; }
-  finally { mem.running = false; }
+  finally {
+    try { foundSince(deps); } catch { /* the next pass clears them */ }
+    mem.running = false;
+  }
+}
+
+// An order that could not be added and has since turned up in Linnworks
+// (added there by hand, or imported after all) stops waiting for anyone.
+function foundSince(deps) {
+  const { store } = deps;
+  if (!store || (deps.cfg && deps.cfg.dryRun)) return;
+  const now = (deps.now || (() => Date.now()))();
+  for (const r of store.all()) {
+    if (r.state !== 'attention' || !mem.seen.has(r.po)) continue;
+    const rec = { ...r, state: 'found', reason: '', todo: '', at: new Date(now).toISOString() };
+    store.put(rec);
+    if (deps.publish) { try { deps.publish(rec); } catch { /* the local record stands */ } }
+  }
 }
 
 async function pass(deps) {
@@ -433,6 +498,12 @@ async function pass(deps) {
     if (f.po) byPo.set(f.po, f);
   }
   const shipped = [...byPo.values()].filter(f => f.shippedAll);
+  // An order that waits for a person may have turned up in Linnworks since
+  // (added there by hand): one search each, and it stops waiting (foundSince).
+  for (const f of shipped) {
+    if (mem.seen.has(f.po) || !needsLook(store.get(f.po))) continue;
+    if (await inProcessed(lw, f)) mem.seen.add(f.po);
+  }
   const todo = shipped.filter(f => isDue(f, now) && f.placedAt >= sinceMs && !mem.seen.has(f.po) && !settled(store.get(f.po), now));
   out.checked = todo.length;
   if (!todo.length) return out;
@@ -522,10 +593,10 @@ function list(store, shared, station) {
     if (!prev || (Number(prev.ts) || 0) <= (Number(e.ts) || 0)) by.set(e.row.po, { ...e.row, station: e.station, ts: Number(e.ts) || 0 });
   }
   for (const r of store ? store.all() : []) by.set(r.po, { ...r, station: station || '', mine: true });
-  return [...by.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return [...by.values()].map(r => ({ ...r, look: needsLook(r) })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
 module.exports = {
   SOURCE, PREFIX, WAIT_MS, MAX_TRIES, MAX_PER_PASS,
-  readOrder, isDue, buildOrder, fileStore, memoryStore, settled, run, list, reset,
+  readOrder, isDue, buildOrder, fileStore, memoryStore, settled, needsLook, run, list, reset,
 };

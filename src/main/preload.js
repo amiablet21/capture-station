@@ -242,6 +242,7 @@ contextBridge.exposeInMainWorld('api', {
   wmMissedState: () => ipcRenderer.invoke('wmMissed:state'),
   wmMissedRun: () => ipcRenderer.invoke('wmMissed:run'),
   wmMissedRetry: (po) => ipcRenderer.invoke('wmMissed:retry', po),
+  wmMissedSkip: (po) => ipcRenderer.invoke('wmMissed:skip', po),
   mappingChannels: () => ipcRenderer.invoke('mapping:channels'),
   mappingItems: (channelId, source, subSource, force) => ipcRenderer.invoke('mapping:items', { channelId, source, subSource, force }),
   mappingLink: (channelSku, source, subSource, targetSku, channelRefId) => ipcRenderer.invoke('mapping:link', { channelSku, source, subSource, targetSku, channelRefId }),

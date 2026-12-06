@@ -2070,7 +2070,7 @@ function wmMissedBadge(cfg) {
   return {
     on: !!(cfg.wmMissed && cfg.wmMissed.enabled) && !cfg.captureOnly,
     count: records.length,
-    attention: records.filter(r => r.state === 'attention').length,
+    attention: records.filter(r => r.look).length, // waiting for a person, not the ones still tried on their own
   };
 }
 
@@ -2106,7 +2106,7 @@ async function runWmMissed(manual) {
     win.webContents.send('wmmissed:done', {
       manual: !!manual, ok: !!res.ok, error: res.error || '', dryRun: !!cfg.dryRun, waiting: res.waiting || 0,
       added: res.added.map(r => ({ po: r.po, lines: r.lines })),
-      attention: res.attention.map(r => ({ po: r.po, reason: r.reason })),
+      attention: res.attention.map(r => ({ po: r.po, reason: r.reason, look: wmmissed.needsLook(r) })),
       dry: res.dry.map(r => ({ po: r.po, lines: r.lines })),
     });
   }
@@ -3756,6 +3756,16 @@ exit 1
       const res = await runWmMissed(true);
       return { ok: !!res.ok, error: res.error || '' };
     } catch (e) { return { ok: false, error: e.message }; }
+  });
+  // "Skip" in the list: a person said to leave this order out. Nothing is
+  // written to Linnworks; the order just stops waiting for anyone.
+  ipcMain.handle('wmMissed:skip', (_e, po) => {
+    const rec = wmMissedStore().skip(String(po || '').trim());
+    if (!rec) return { ok: false, error: 'That order is not waiting for anyone on this computer.' };
+    try { retsync.appendAux(wmmissed.PREFIX, { op: 'put', po: rec.po, ts: Date.now(), row: rec }); } catch { /* the local record stands */ }
+    wmMissedRecords(true);
+    pushState();
+    return { ok: true };
   });
   // focus rescue: a click on an app input while the native pane holds the
   // keyboard hands it back (the input then focuses normally)
