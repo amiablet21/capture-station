@@ -28,6 +28,7 @@ const retsync = require('./retsync');
 const { scrapSerial, SCRAP_SERIAL_MSG } = require('./scrapserial');
 const labelshare = require('./labelshare');
 const wmmissed = require('./wmmissed');
+const channelmap = require('./channelmap');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -1551,160 +1552,6 @@ function sourceToChannel(source) {
   return s || 'other';
 }
 
-/* ---- Pricing tab data (owner 2026-09-18, design 'Pricing and Overview'):
-   per-channel-SKU sales tally + price-change history. Both ride the shared
-   folder (aux files) like the stock history, so every desktop sees them. */
-
-function chanSalePath() { return path.join(app.getPath('userData'), 'chan-sales.json'); }
-function loadChanSales() {
-  try { const j = JSON.parse(fs.readFileSync(chanSalePath(), 'utf8')); return Array.isArray(j) ? j : []; }
-  catch { return []; }
-}
-// one entry per freshly imported order: { ref, source, lines: [{c, q}] }
-function chanSaleLog(partial) {
-  const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ts: new Date().toISOString(), ...partial };
-  try { fs.writeFileSync(chanSalePath(), JSON.stringify([entry, ...loadChanSales()].slice(0, 20000))); } catch { /* best effort */ }
-  try { retsync.appendAux('chansales', entry); } catch { /* offline: local copy stands */ }
-  return entry;
-}
-// units sold per channel SKU over the trailing 60 days, deduped by order
-// reference (every desktop logs the same imports)
-function readChanSales60() {
-  const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
-  const seen = new Set();
-  const units = {};
-  let since = '';
-  let aux = [];
-  try { aux = retsync.readAux('chansales'); } catch { aux = []; }
-  for (const e of [...aux, ...loadChanSales()]) {
-    if (!e || !e.ref || seen.has(e.ref)) continue;
-    seen.add(e.ref);
-    const t = Date.parse(e.ts) || 0;
-    if (!since || e.ts < since) since = e.ts;
-    if (t < cutoff) continue;
-    for (const l of e.lines || []) {
-      if (!l || !l.c) continue;
-      units[l.c] = (units[l.c] || 0) + (Number(l.q) || 1);
-    }
-  }
-  return { units, since };
-}
-
-function priceHistPath() { return path.join(app.getPath('userData'), 'price-history.json'); }
-function loadPriceHist() {
-  try { const j = JSON.parse(fs.readFileSync(priceHistPath(), 'utf8')); return Array.isArray(j) ? j : []; }
-  catch { return []; }
-}
-// one entry per price event: mode 'set' (hand change), 'auto' (a move the
-// channel made, seen on refresh), 'revert'; station + initials say who and
-// from which computer (owner 2026-09-18)
-function priceLogEntry(partial) {
-  const entry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    ts: new Date().toISOString(),
-    station: retsync.stationName() || 'this desktop',
-    ...partial,
-  };
-  try { fs.writeFileSync(priceHistPath(), JSON.stringify([entry, ...loadPriceHist()].slice(0, 500))); } catch { /* best effort */ }
-  try { retsync.appendAux('pricechanges', entry); } catch { /* offline: local copy stands */ }
-  return entry;
-}
-function mergedPriceHist() {
-  const seen = new Set();
-  const all = [];
-  let aux = [];
-  try { aux = retsync.readAux('pricechanges'); } catch { aux = []; }
-  for (const e of [...aux, ...loadPriceHist()]) {
-    if (!e || !e.id || seen.has(e.id)) continue;
-    seen.add(e.id);
-    all.push(e);
-  }
-  all.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
-  return all;
-}
-
-function priceSnapPath() { return path.join(app.getPath('userData'), 'price-snapshot.json'); }
-function loadPriceSnap() {
-  try { return JSON.parse(fs.readFileSync(priceSnapPath(), 'utf8')) || {}; }
-  catch { return {}; }
-}
-function savePriceSnap(snap) {
-  try { fs.writeFileSync(priceSnapPath(), JSON.stringify(snap)); } catch { /* best effort */ }
-}
-
-// channels whose price the marketplace's own repricer owns: the app never
-// writes these, only watches (owner 2026-09-18 — ~140 items enrolled)
-function priceFluctuates(source) { return /walmart/i.test(String(source || '')); }
-
-/* ---- per-listing price history (owner 2026-09-25: "how much sold since
-   this price went down or went up ... a price history for each channel
-   SKU"). Periods come from the price log (hand sets, reverts, repricer
-   moves seen on refresh); a listing with no logged change gets its periods
-   from the prices it actually sold at. Units per period come from sales. */
-
-// every logged price event per SOURCE|CHANNELSKU, oldest first
-function priceLogByListing() {
-  const out = {};
-  for (const e of mergedPriceHist()) {
-    if (!['set', 'revert', 'auto'].includes(e.mode) || !e.channelSku) continue;
-    const k = `${String(e.source || '').toUpperCase()}|${String(e.channelSku).toUpperCase()}`;
-    (out[k] = out[k] || []).push({ ts: e.ts, from: Number(e.oldPrice) || 0, to: Number(e.newPrice) || 0, mode: e.mode, by: e.by || '', station: e.station || '' });
-  }
-  for (const k of Object.keys(out)) out[k].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-  return out;
-}
-
-// sales: [{ t, qty, unit }] · log: oldest first · periods come back newest first
-function listingPriceHistory({ sales: rawSales, log, days, curPrice, limit }) {
-  const r2 = (v) => Math.round(v * 100) / 100;
-  const now = Date.now();
-  const histFrom = now - days * 86400000;
-  const sales = (rawSales || []).filter(x => x.t >= histFrom).sort((a, b) => a.t - b.t);
-  const unitsIn = (from, to) => sales.filter(x => x.t >= from && x.t < to).reduce((n, x) => n + x.qty, 0);
-  const perDay = (u, from, to) => r2(u / Math.max(1, (to - Math.max(from, histFrom)) / 86400000));
-  let periods = [];
-  let src = 'log';
-  if (log && log.length) {
-    const edges = log.map(c => ({ t: Date.parse(c.ts) || 0, c }));
-    const t0 = edges[0].t;
-    if (t0 > histFrom) periods.push({ price: edges[0].c.from, since: '', until: new Date(t0).toISOString(), units: unitsIn(histFrom, t0), perDay: perDay(unitsIn(histFrom, t0), histFrom, t0) });
-    edges.forEach((e, i) => {
-      const end = i + 1 < edges.length ? edges[i + 1].t : now;
-      if (end <= histFrom) return;
-      const u = unitsIn(Math.max(e.t, histFrom), end);
-      periods.push({ price: e.c.to, since: new Date(e.t).toISOString(), until: i + 1 < edges.length ? new Date(end).toISOString() : '', units: u, perDay: perDay(u, e.t, end), mode: e.c.mode, by: e.c.by, station: e.c.station, from: e.c.from });
-    });
-  } else if (sales.length) {
-    // no logged change: runs of the same sold price, oldest first; the
-    // newest run is still the price today, so it runs to now
-    src = 'sales';
-    for (const x of sales) {
-      const cur = periods[periods.length - 1];
-      if (cur && Math.abs(cur.price - x.unit) < 0.01) { cur.units += x.qty; cur.untilT = x.t; }
-      else periods.push({ price: x.unit, sinceT: x.t, untilT: x.t, units: x.qty });
-    }
-    periods = periods.map((p, i, all) => (i === all.length - 1
-      ? { price: p.price, since: new Date(p.sinceT).toISOString(), until: '', units: p.units, perDay: perDay(p.units, p.sinceT, now) }
-      : { price: p.price, since: new Date(p.sinceT).toISOString(), until: new Date(all[i + 1].sinceT).toISOString(), units: p.units, perDay: perDay(p.units, p.sinceT, all[i + 1].sinceT) }));
-  } else {
-    return null;
-  }
-  const last = log && log.length ? log[log.length - 1] : null;
-  const lastT = last ? Date.parse(last.ts) || 0 : 0;
-  const since = last ? unitsIn(lastT, now) : 0;
-  const prev = periods.length > 1 ? periods[periods.length - 2] : null;
-  const newestFirst = periods.reverse();
-  return {
-    src,
-    days,
-    total: sales.reduce((n, x) => n + x.qty, 0),
-    periods: limit ? newestFirst.slice(0, limit) : newestFirst,
-    last: last ? { ts: last.ts, from: last.from, to: last.to, mode: last.mode } : null,
-    since: last ? { units: since, perDay: perDay(since, lastT, now), prevPerDay: prev ? prev.perDay : null } : null,
-    cur: Number(curPrice) || 0,
-  };
-}
-
 /* ---- saved packages (owner 2026-10-20): the box, weight and size an item
    ships in, remembered for the next time it ships. Keyed by the item, or by
    the exact mix of items on a multi-item order ("A15-64GB-BLACK×2 +
@@ -1752,51 +1599,6 @@ function shipPkgState() {
   return out;
 }
 
-/* ---- variation groups (owner 2026-09-18): condition SKUs (OPEN-BOX-…,
-   USED-…) grouped under their New product on the Pricing tab. Grouping is
-   MANUAL — the naming convention only suggests. An op log (add / remove /
-   ignore) rides the shared folder so groups match on every desktop. */
-function priceGroupPath() { return path.join(app.getPath('userData'), 'price-groups.json'); }
-function loadPriceGroups() {
-  try { const j = JSON.parse(fs.readFileSync(priceGroupPath(), 'utf8')); return Array.isArray(j) ? j : []; }
-  catch { return []; }
-}
-function priceGroupLog(partial) {
-  const entry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    ts: new Date().toISOString(),
-    station: retsync.stationName() || 'this desktop',
-    ...partial, // op 'add' | 'remove' | 'ignore', parent, child
-  };
-  try { fs.writeFileSync(priceGroupPath(), JSON.stringify([entry, ...loadPriceGroups()].slice(0, 5000))); } catch { /* best effort */ }
-  try { retsync.appendAux('pricegroups', entry); } catch { /* offline: local copy stands */ }
-  return entry;
-}
-// replay the op log oldest-first: the newest op on a child wins, so a
-// remove on one desktop undoes an add from another regardless of arrival
-function priceGroupState() {
-  const seen = new Set();
-  const ops = [];
-  let aux = [];
-  try { aux = retsync.readAux('pricegroups'); } catch { aux = []; }
-  for (const e of [...aux, ...loadPriceGroups()]) {
-    if (!e || !e.id || seen.has(e.id)) continue;
-    seen.add(e.id);
-    ops.push(e);
-  }
-  ops.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-  const parentOf = {}; // CHILD (upper) -> parent sku as written
-  const ignored = new Set(); // 'PARENT|CHILD' upper — dismissed suggestions
-  for (const op of ops) {
-    const c = String(op.child || '').toUpperCase();
-    const pair = `${String(op.parent || '').toUpperCase()}|${c}`;
-    if (op.op === 'add') { parentOf[c] = op.parent; ignored.delete(pair); }
-    else if (op.op === 'remove') delete parentOf[c];
-    else if (op.op === 'ignore') ignored.add(pair);
-  }
-  return { parentOf, ignored };
-}
-
 async function runOrderImport() {
   const cfg = config.load();
   if (cfg.captureOnly || !(cfg.orderImport && cfg.orderImport.enabled)) return;
@@ -1830,12 +1632,10 @@ async function runOrderImport() {
       if (!byRef.has(ref)) byRef.set(ref, []);
       byRef.get(ref).push(o);
     }
-    const newSales = []; // channel-SKU sales tally entries for the Pricing tab
     for (const [ref, parts] of byRef) {
       openRefs.add(ref);
       const isSplit = parts.length > 1;
       parts.forEach((o, pi) => {
-        let createdNew = false;
         const key = isSplit ? `${ref}#${o.orderId}` : ref;
         if (isSplit) openParts.add(key);
         meta[key] = {
@@ -1874,7 +1674,6 @@ async function runOrderImport() {
             } else {
               row = db.createRow({ channel: sourceToChannel(o.source), orderNumber: ref, origin: 'linnworks', lwOrderId: o.orderId });
               added++;
-              createdNew = true;
             }
           }
         } else {
@@ -1882,7 +1681,6 @@ async function runOrderImport() {
           if (!row) {
             row = db.createRow({ channel: sourceToChannel(o.source), orderNumber: ref, origin: 'linnworks', lwOrderId: o.orderId });
             added++;
-            createdNew = true;
           } else if (!row.lw_order_id) {
             row = db.setRowPart(row.id, o.orderId); // backfill for older rows
           }
@@ -1892,19 +1690,8 @@ async function runOrderImport() {
         if (row && (!row.items || !row.items.length) && meta[key].items.length) {
           db.setRowItems(row.id, meta[key].items.map(i => ({ sku: i.sku || i.channelSku || i.title, qty: i.qty })));
         }
-        // a freshly imported order = a sale: tally its channel SKUs for the
-        // Pricing tab's per-listing sold counts (every desktop imports the
-        // same orders, so the aggregation dedupes by order reference)
-        if (createdNew && meta[key].items.length) {
-          newSales.push({
-            ref: key,
-            source: String(o.source || ''),
-            lines: meta[key].items.map(i => ({ c: String(i.channelSku || i.sku || '').toUpperCase(), q: Number(i.qty) || 1 })).filter(l => l.c),
-          });
-        }
       });
     }
-    for (const s of newSales) { try { chanSaleLog(s); } catch { /* tally is best effort */ } }
     // untouched imported rows whose order left open orders: cancelled or
     // handled elsewhere - remove them so the queue stays truthful. A split
     // part vanishes when ITS part id is gone AND it isn't the surviving
@@ -2869,6 +2656,7 @@ function registerIpc() {
       mappingCache.clear();
       unlistedCache = { at: 0, skus: null, detail: null, channels: [] }; // links change what is unlisted
       recordMappingRow('mapped', { sku: targetSku, channelSku, source, subSource });
+      kickChannelMapRebuild(20000); // Profit's SKU map follows, once the dialog has re-read the catalog
       // Retro-link check (owner 2026-08-14): whether Linnworks attaches a NEW
       // link to open orders that already carried this channel SKU was an open
       // question — so it is verified per-mapping instead of assumed. Their
@@ -2919,485 +2707,11 @@ function registerIpc() {
       mappingCache.clear();
       unlistedCache = { at: 0, skus: null, detail: null, channels: [] };
       recordMappingRow('unmapped', { sku, channelSku, source, subSource });
+      kickChannelMapRebuild(20000);
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e.message };
     }
-  });
-
-  /* ---------- Pricing tab (owner 2026-09-18) ----------
-     One row per product, one auto-generated column per connected channel.
-     Prices come from the channel scan feed (falling back to the newest
-     hand-set value, then Linnworks' retail price). Walmart (the repricer's
-     channels) is strictly read-only; eBay/Temu prices push via Linnworks'
-     channel price records. */
-  let pricingCache = { at: 0, data: null };
-
-  // stored channel-price records (what Linnworks' price sync would push).
-  // The scan feed rarely carries prices, so these fill the blanks; fetched
-  // slowly in the background one item at a time, kept for 12 hours.
-  const chPricePath = () => path.join(app.getPath('userData'), 'channel-prices.json');
-  let chPrices = null; // { stockItemId: { at, prices: { 'SRC|SUB': n } } }
-  const loadChPrices = () => {
-    if (chPrices) return chPrices;
-    try { chPrices = JSON.parse(fs.readFileSync(chPricePath(), 'utf8')) || {}; }
-    catch { chPrices = {}; }
-    return chPrices;
-  };
-  const saveChPrices = () => {
-    try { fs.writeFileSync(chPricePath(), JSON.stringify(chPrices || {})); } catch { /* best effort */ }
-  };
-  let chPriceFillRunning = false;
-  async function fillStoredPrices(client, ids) {
-    if (chPriceFillRunning || !ids.length) return;
-    chPriceFillRunning = true;
-    try {
-      let filled = 0;
-      for (const id of ids) {
-        try {
-          const rows = await client.getChannelPrices(id);
-          const prices = {};
-          for (const r of rows || []) {
-            prices[`${String(r.source).toUpperCase()}|${String(r.subSource || '').toUpperCase()}`] = Number(r.price) || 0;
-          }
-          loadChPrices()[String(id)] = { at: Date.now(), prices };
-          filled++;
-          if (filled % 25 === 0) saveChPrices();
-        } catch { /* no records / transient — next refresh retries */ }
-        await new Promise(r => setTimeout(r, 120));
-      }
-      saveChPrices();
-      if (filled) {
-        pricingCache = { at: 0, data: null };
-        if (win && !win.isDestroyed()) win.webContents.send('pricing:refreshed');
-      }
-    } finally {
-      chPriceFillRunning = false;
-    }
-  }
-
-  // the finished table also lands on disk: a fresh app start paints the
-  // last known prices instantly (stale: true) while the real rebuild runs
-  // behind it and 'pricing:refreshed' swaps the fresh one in (owner asked
-  // why prices "load like this all the time", 2026-09-20)
-  const pricingSnapPath = () => path.join(app.getPath('userData'), 'pricing-cache.json');
-  let pricingRebuilding = false;
-  const kickPricingRebuild = () => {
-    if (pricingRebuilding) return;
-    pricingRebuilding = true;
-    buildPricingData().then((res) => {
-      if (res && res.ok && win && !win.isDestroyed()) win.webContents.send('pricing:refreshed');
-    }).finally(() => { pricingRebuilding = false; });
-  };
-  async function buildPricingData(force) {
-    const cfg = config.load();
-    try {
-      const client = new LinnworksClient(cfg.linnworks);
-      // one column per Source; the first channel of each source carries the
-      // catalog. New marketplaces in Linnworks appear here automatically.
-      const chans = await client.getMappingChannels();
-      const seenSrc = new Set();
-      const columns = [];
-      for (const ch of chans) {
-        const k = ch.source.toUpperCase();
-        if (seenSrc.has(k)) continue;
-        seenSrc.add(k);
-        columns.push({ id: ch.id, source: ch.source, subSource: ch.subSource, key: k, fluctuates: priceFluctuates(ch.source) });
-      }
-      // Walmart leads the columns (owner 2026-09-18); the rest keep
-      // Linnworks' order
-      columns.sort((a, b) => Number(b.fluctuates) - Number(a.fluctuates));
-      const items = await client.listInventory();
-      const byId = new Map(items.map(i => [String(i.stockItemId), i]));
-      const levelOf = (it) => {
-        const l = (it.levels || []).find(x => x.locationId === cfg.linnworks.locationId);
-        return l ? Number(l.stockLevel) || 0 : 0;
-      };
-      // channel catalogs — same cache the Mappings dialog fills
-      const catalogs = {};
-      for (const col of columns) {
-        const key = `${col.id}|${col.source}|${col.subSource}`;
-        const hit = mappingCache.get(key);
-        let rows;
-        if (!force && hit && Date.now() - hit.at < 10 * 60 * 1000) {
-          rows = hit.items;
-        } else {
-          rows = await client.getChannelItems(col.id, col.source, col.subSource);
-          mappingCache.set(key, { at: Date.now(), items: rows });
-        }
-        catalogs[col.key] = rows;
-      }
-      // the newest hand-set price per (source, channel sku) overrides the
-      // scan feed, which lags what we just pushed
-      const handSet = {};
-      for (const e of mergedPriceHist()) {
-        if (e.mode !== 'set' && e.mode !== 'revert') continue;
-        const k = `${String(e.source).toUpperCase()}|${String(e.channelSku).toUpperCase()}`;
-        if (!(k in handSet)) handSet[k] = Number(e.mode === 'revert' ? e.newPrice : e.newPrice) || 0;
-      }
-      const sales = readChanSales60();
-      // what each listing actually SOLD for (owner 2026-09-24: "see what the
-      // SKU last sold for ... so I know how to price TEMU and ebay"): the
-      // last 30 days of processed lines, per source + channel SKU the last
-      // sale and the unit-weighted average; per source + Linnworks SKU the
-      // average across all its listings. Best effort - no sales, no hints.
-      const soldAt = {}; // SOURCE|CHSKU -> { last, lastDay, sum, units }
-      const soldSku = {}; // SOURCE|SKU -> { sum, units }
-      // every sale per listing over 60 days, for its price history
-      const saleLog = {}; // SOURCE|CHSKU -> [{ t, qty, unit }]
-      const HIST_DAYS = 60;
-      const cut30 = Date.now() - 30 * 86400000;
-      try {
-        const dk = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const sq = await querySales(dk(new Date(Date.now() - (HIST_DAYS - 1) * 86400000)), dk(new Date()));
-        for (const l of (sq.ok ? sq.lines : [])) {
-          const qty = Number(l.qty) || 0;
-          const rev = Number(l.revenue) || 0;
-          if (qty <= 0 || rev <= 0) continue;
-          const src = String(l.source || '').toUpperCase();
-          const ck = `${src}|${String(l.channelSku || l.sku || '').toUpperCase()}`;
-          const t = Date.parse(l.processedOn) || 0;
-          (saleLog[ck] = saleLog[ck] || []).push({ t, qty, unit: Math.round(rev / qty * 100) / 100 });
-          if (t < cut30) continue; // the sold / last / avg hints stay 30-day
-          const a = soldAt[ck] = soldAt[ck] || { last: 0, lastOn: '', sum: 0, units: 0 };
-          a.sum += rev; a.units += qty;
-          if (String(l.processedOn) >= a.lastOn) { a.lastOn = String(l.processedOn); a.last = rev / qty; }
-          if (l.sku) {
-            const sk = `${src}|${String(l.sku).toUpperCase()}`;
-            const b = soldSku[sk] = soldSku[sk] || { sum: 0, units: 0 };
-            b.sum += rev; b.units += qty;
-          }
-        }
-      } catch { /* hints only */ }
-      const r2 = (v) => Math.round(v * 100) / 100;
-      // price history per listing (owner 2026-09-25: "how much sold since
-      // this price went down or went up ... a price history for each channel
-      // SKU"). Periods come from the price log (hand sets, reverts, repricer
-      // moves seen on refresh); a listing with no logged change gets its
-      // periods from the prices it actually sold at. Units per period come
-      // from the 60 days of Linnworks sales.
-      const priceLog = priceLogByListing();
-      const priceHist = (colKey, csku, curPrice) => {
-        const k = `${colKey}|${String(csku).toUpperCase()}`;
-        // a repricer-owned channel: the log only ever holds Linnworks-feed
-        // moves, not what the listing really sold at — its periods come
-        // from the sales alone
-        const log = priceFluctuates(colKey) ? [] : (priceLog[k] || []);
-        return listingPriceHistory({ sales: saleLog[k] || [], log, days: HIST_DAYS, curPrice, limit: 12 });
-      };
-      // the price a repricer-owned listing is REALLY at (owner 2026-09-28:
-      // "why does it still show 149.99?"): Linnworks never hears what the
-      // repricer sets on Walmart, so its catalog figure goes stale for
-      // months. The newest sale is the truth; the Linnworks figure stays
-      // beside it for the hover.
-      const lastSold = (colKey, csku) => {
-        const runs = saleLog[`${colKey}|${String(csku).toUpperCase()}`] || [];
-        let best = null;
-        for (const x of runs) if (!best || x.t > best.t) best = x;
-        return best ? best.unit : 0;
-      };
-      const chanPrice = (col, csku, lwPrice) => {
-        if (!col.fluctuates) return { price: lwPrice };
-        const sold = lastSold(col.key, csku);
-        return sold > 0 ? { price: sold, lwPrice, fromSales: true } : { price: lwPrice, lwPrice };
-      };
-      const soldInfo = (colKey, csku) => {
-        const a = soldAt[`${colKey}|${String(csku).toUpperCase()}`];
-        return a ? { last: r2(a.last), lastOn: a.lastOn, avg: r2(a.sum / a.units), units: a.units } : null;
-      };
-      const products = new Map(); // stockItemId -> row
-      for (const col of columns) {
-        for (const li of catalogs[col.key]) {
-          if (!li.linked || !li.linkedItemId) continue;
-          const inv = byId.get(String(li.linkedItemId));
-          if (!inv) continue;
-          let row = products.get(String(inv.stockItemId));
-          if (!row) {
-            row = { stockItemId: inv.stockItemId, sku: inv.sku, image: inv.image || '', stock: levelOf(inv), channels: {} };
-            products.set(String(inv.stockItemId), row);
-          }
-          const over = handSet[`${col.key}|${String(li.sku).toUpperCase()}`];
-          // feed price → newest hand-set → stored channel record → retail
-          const rec = loadChPrices()[String(inv.stockItemId)];
-          const stored = rec
-            ? (rec.prices[`${col.key}|${String(col.subSource || '').toUpperCase()}`] || rec.prices[`${col.key}|`] || 0)
-            : 0;
-          const lwPrice = li.price || over || stored || Number(inv.retailPrice) || 0;
-          const cp = chanPrice(col, li.sku, lwPrice);
-          (row.channels[col.key] = row.channels[col.key] || []).push({
-            csku: li.sku,
-            ...cp,
-            approx: !li.price, // the feed didn't carry it: shown as ≈
-            refId: li.channelRefId || '',
-            sold: sales.units[String(li.sku).toUpperCase()] || 0,
-            wfs: !!li.wfs,
-            got: soldInfo(col.key, li.sku),
-            ph: priceHist(col.key, li.sku, cp.price),
-          });
-        }
-      }
-      // watch the repricer: a fluctuating channel's price that moved since
-      // the last look gets an 'auto' history entry (seen on refresh)
-      const snap = loadPriceSnap();
-      for (const row of products.values()) {
-        for (const col of columns) {
-          if (!col.fluctuates) continue;
-          for (const l of row.channels[col.key] || []) {
-            const feed = l.fromSales ? l.lwPrice : l.price; // the Linnworks figure, never the sale price
-            if (!feed) continue;
-            const k = `${col.key}|${String(l.csku).toUpperCase()}`;
-            const prev = Number(snap[k]) || 0;
-            if (prev && Math.abs(prev - feed) >= 0.01) {
-              priceLogEntry({
-                mode: 'auto', by: '', source: col.source, subSource: col.subSource,
-                channelSku: l.csku, stockSku: row.sku, oldPrice: prev, newPrice: feed,
-              });
-            }
-            snap[k] = feed;
-          }
-        }
-      }
-      savePriceSnap(snap);
-
-      // variation groups: grouped SKUs leave the top level and nest under
-      // their parent (owner 2026-09-18). A grouped SKU with no listings
-      // still shows — as a bare row with its stock and empty channels.
-      const groups = priceGroupState();
-      const bySku = new Map(items.map(i => [String(i.sku).toUpperCase(), i]));
-      const rowBySku = new Map([...products.values()].map(r => [String(r.sku).toUpperCase(), r]));
-      const ensureRow = (skuU) => {
-        let row = rowBySku.get(skuU);
-        if (row) return row;
-        const inv = bySku.get(skuU);
-        if (!inv) return null; // gone from Linnworks — the group entry waits
-        row = { stockItemId: inv.stockItemId, sku: inv.sku, image: inv.image || '', stock: levelOf(inv), channels: {} };
-        products.set(String(inv.stockItemId), row);
-        rowBySku.set(skuU, row);
-        return row;
-      };
-      for (const [childU, parentSku] of Object.entries(groups.parentOf)) {
-        const parentRow = ensureRow(String(parentSku).toUpperCase());
-        const childRow = ensureRow(childU);
-        if (!parentRow || !childRow || parentRow === childRow) continue;
-        childRow.grouped = true;
-        (parentRow.variations = parentRow.variations || []).push(childRow);
-      }
-      // grade order inside a group: Open box, Used, Scrap, then anything
-      // else (owner 2026-09-18), alphabetical within a grade
-      const GRADE_ORDER = { openbox: 0, used: 1, scrap: 2 };
-      const gradeRank = (sku) => {
-        const c = db.conditionOfSku(sku);
-        return c && c.cond in GRADE_ORDER ? GRADE_ORDER[c.cond] : 3;
-      };
-      for (const r of products.values()) {
-        if (r.variations) {
-          r.variations.sort((a, b) =>
-            (gradeRank(a.sku) - gradeRank(b.sku)) || String(a.sku).localeCompare(String(b.sku)));
-        }
-      }
-
-      // naming-convention SUGGESTIONS (never auto-applied): condition SKUs
-      // whose stripped core is this product, plus the Returns condition
-      // mappings' targets. Add / Ignore lives in the renderer.
-      const coreIndex = new Map(); // CORE upper -> [inventory sku,...]
-      for (const it of items) {
-        const c = db.conditionOfSku(it.sku);
-        if (!c) continue;
-        const k = String(c.core).toUpperCase();
-        if (!coreIndex.has(k)) coreIndex.set(k, []);
-        coreIndex.get(k).push(it.sku);
-      }
-      const condMap = db.getConditionMap();
-      for (const row of products.values()) {
-        if (row.grouped) continue;
-        const selfU = String(row.sku).toUpperCase();
-        const grouped = new Set((row.variations || []).map(v => String(v.sku).toUpperCase()));
-        const cands = new Set(coreIndex.get(selfU) || []);
-        for (const t of Object.values(condMap[row.sku] || {})) if (t) cands.add(t);
-        const sug = [];
-        for (const s of cands) {
-          const u = String(s).toUpperCase();
-          if (u === selfU || grouped.has(u) || groups.parentOf[u]) continue;
-          if (groups.ignored.has(`${selfU}|${u}`)) continue;
-          if (!bySku.has(u)) continue;
-          sug.push(bySku.get(u).sku);
-        }
-        sug.sort((a, b) => (gradeRank(a) - gradeRank(b)) || String(a).localeCompare(String(b)));
-        if (sug.length) row.suggest = sug.slice(0, 3);
-      }
-
-      // the catalog scans FLICKER — a snapshot can miss a listing that is
-      // alive and Published (chased live 2026-09-21: OPEN-BOX-X133-64GB-GRAY
-      // and X13364GBSILVER-INTL both blinked out of Walmart's feed). Any
-      // channel-SKU LINK RECORD the hourly link scan knows about that the
-      // feed snapshot missed still gets a line, priced from the stored
-      // channel price (approx) instead of the feed's.
-      const chrecs = (unlistedCache && unlistedCache.chrecs) || {};
-      for (const row of products.values()) {
-        const recs = chrecs[String(row.stockItemId)] || [];
-        for (const rec of recs) {
-          const col = columns.find(c => c.key === String(rec.source || '').toUpperCase()
-            && String(c.subSource || '') === String(rec.subSource || ''));
-          if (!col) continue;
-          const lines = row.channels[col.key] = row.channels[col.key] || [];
-          const u = String(rec.sku).toUpperCase();
-          if (lines.some(l => String(l.csku).toUpperCase() === u)) continue;
-          const recStored = loadChPrices()[String(row.stockItemId)];
-          const stored = recStored
-            ? (recStored.prices[`${col.key}|${String(col.subSource || '').toUpperCase()}`] || recStored.prices[`${col.key}|`] || 0)
-            : 0;
-          const cp = chanPrice(col, rec.sku, stored);
-          lines.push({ csku: rec.sku, ...cp, approx: true, refId: rec.refId || '', sold: sales.units[u] || 0, wfs: false, got: soldInfo(col.key, rec.sku), ph: priceHist(col.key, rec.sku, cp.price) });
-        }
-      }
-      // per channel, the 30-day average across every listing of the product
-      for (const row of products.values()) {
-        row.avgBy = {};
-        for (const col of columns) {
-          const b = soldSku[`${col.key}|${String(row.sku).toUpperCase()}`];
-          if (b) row.avgBy[col.key] = { avg: r2(b.sum / b.units), units: b.units };
-        }
-      }
-
-      const out = {
-        channels: columns,
-        products: [...products.values()].filter(r => !r.grouped).sort((a, b) =>
-          (b.stock - a.stock) || String(a.sku).localeCompare(String(b.sku))),
-        salesSince: sales.since || '',
-      };
-      pricingCache = { at: Date.now(), data: out };
-      try { fs.writeFileSync(pricingSnapPath(), JSON.stringify(out)); } catch { /* best effort */ }
-
-      // top up the stored-price records in the background; when a batch
-      // lands the renderer hears 'pricing:refreshed' and repaints
-      const stale = [...products.values()]
-        .filter(r => { const rec = loadChPrices()[String(r.stockItemId)]; return !rec || Date.now() - rec.at > 12 * 3600 * 1000; })
-        .map(r => r.stockItemId);
-      fillStoredPrices(client, stale); // fire and forget — single-flight
-
-      return { ok: true, ...out };
-    } catch (e) {
-      return { ok: false, error: e.message };
-    }
-  }
-
-  ipcMain.handle('pricing:list', async (_e, { force } = {}) => {
-    const cfg = config.load();
-    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode: no Linnworks access.' };
-    if (!force && pricingCache.data && Date.now() - pricingCache.at < 5 * 60 * 1000) {
-      return { ok: true, cached: true, ...pricingCache.data };
-    }
-    // cold start: the disk snapshot paints at once, the rebuild follows
-    if (!force && !pricingCache.data) {
-      let snap = null;
-      try { snap = JSON.parse(fs.readFileSync(pricingSnapPath(), 'utf8')); } catch { /* first ever run */ }
-      if (snap && Array.isArray(snap.products) && snap.products.length) {
-        kickPricingRebuild();
-        return { ok: true, stale: true, ...snap };
-      }
-    }
-    // Refresh (owner 2026-09-24: "I still see the old SKU even though I
-    // deleted it from the channel SKUs"): the extra lines the grid draws
-    // for link records come from the hourly link scan, so a stale record
-    // outlived an unlink for up to an hour. A forced refresh drops that
-    // cache and starts a full rescan in the background; the grid paints
-    // now from the feed, and 'pricing:refreshed' repaints it once the
-    // scan lands (the Refresh icon keeps spinning until then).
-    let rescanning = false;
-    if (force && !unlistedScanRunning) {
-      unlistedCache = { at: 0, skus: null, detail: null, channels: [] };
-      runUnlistedScan(cfg).catch(() => { /* the next hourly pass retries */ });
-      rescanning = true;
-    } else if (force && unlistedScanRunning) {
-      rescanning = true;
-    }
-    const built = await buildPricingData(force);
-    return built && built.ok ? { ...built, rescanning } : built;
-  });
-
-  // the big price-history window: one listing over a chosen range
-  ipcMain.handle('pricing:listingHistory', async (_e, { source, channelSku, price, days } = {}) => {
-    const cfg = config.load();
-    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode: no Linnworks access.' };
-    const d = Math.max(30, Math.min(365, Number(days) || 60));
-    const dk = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-    const sq = await querySales(dk(new Date(Date.now() - (d - 1) * 86400000)), dk(new Date()));
-    if (!sq.ok) return { ok: false, error: sq.error || 'Could not load sales.' };
-    const src = String(source || '').toUpperCase();
-    const ch = String(channelSku || '').toUpperCase();
-    const sales = [];
-    for (const l of sq.lines) {
-      const qty = Number(l.qty) || 0;
-      const rev = Number(l.revenue) || 0;
-      if (qty <= 0 || rev <= 0) continue;
-      if (String(l.source || '').toUpperCase() !== src || String(l.channelSku || l.sku || '').toUpperCase() !== ch) continue;
-      sales.push({ t: Date.parse(l.processedOn) || 0, qty, unit: Math.round(rev / qty * 100) / 100 });
-    }
-    // repricer-owned channel: periods from the sales alone (see priceHist)
-    const log = priceFluctuates(src) ? [] : (priceLogByListing()[`${src}|${ch}`] || []);
-    return { ok: true, history: listingPriceHistory({ sales, log, days: d, curPrice: price }) };
-  });
-  ipcMain.handle('pricing:set', async (_e, { stockItemId, stockSku, source, subSource, channelSku, price, old }) => {
-    const cfg = config.load();
-    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode: no Linnworks access.' };
-    if (priceFluctuates(source)) return { ok: false, error: 'Walmart prices belong to the repricer — the app never overwrites them.' };
-    const p = Math.round(Number(price) * 100) / 100;
-    if (!Number.isFinite(p) || p <= 0) return { ok: false, error: 'Enter a price above zero.' };
-    if (!stockItemId || !channelSku) return { ok: false, error: 'Missing listing details — refresh and retry.' };
-    try {
-      const client = new LinnworksClient(cfg.linnworks);
-      await client.setChannelPrice(stockItemId, source, subSource, p);
-      const entry = priceLogEntry({
-        mode: 'set', by: String(cfg.returnsReceivedBy || '').trim(),
-        source, subSource: subSource || '', channelSku, stockSku: stockSku || '',
-        oldPrice: Number(old) || 0, newPrice: p,
-      });
-      // the stored-record cache follows immediately — no 12h wait
-      const rec = loadChPrices()[String(stockItemId)] || (loadChPrices()[String(stockItemId)] = { at: 0, prices: {} });
-      rec.prices[`${String(source).toUpperCase()}|${String(subSource || '').toUpperCase()}`] = p;
-      rec.at = Date.now();
-      saveChPrices();
-      pricingCache = { at: 0, data: null };
-      return { ok: true, entry };
-    } catch (e) {
-      return { ok: false, error: e.message };
-    }
-  });
-
-  ipcMain.handle('pricing:history', () => ({ ok: true, entries: mergedPriceHist().slice(0, 200) }));
-
-  /* ---------- variation grouping (owner 2026-09-18): manual add/remove of
-     condition SKUs under a product; one level deep, never nested ---------- */
-  ipcMain.handle('pricing:groupAdd', (_e, { parent, child } = {}) => {
-    const p = String(parent || '').trim();
-    const c = String(child || '').trim();
-    if (!p || !c) return { ok: false, error: 'Missing SKU.' };
-    if (p.toUpperCase() === c.toUpperCase()) return { ok: false, error: 'A product cannot be its own variation.' };
-    const { parentOf } = priceGroupState();
-    if (parentOf[p.toUpperCase()]) return { ok: false, error: `${p} is itself a variation of ${parentOf[p.toUpperCase()]} — detach it there first.` };
-    if (Object.values(parentOf).some(x => String(x).toUpperCase() === c.toUpperCase())) {
-      return { ok: false, error: `${c} has variations of its own — detach those first.` };
-    }
-    priceGroupLog({ op: 'add', parent: p, child: c });
-    pricingCache = { at: 0, data: null };
-    return { ok: true };
-  });
-  ipcMain.handle('pricing:groupRemove', (_e, { child } = {}) => {
-    const c = String(child || '').trim();
-    const { parentOf } = priceGroupState();
-    const par = parentOf[c.toUpperCase()];
-    if (!par) return { ok: false, error: `${c} is not grouped.` };
-    priceGroupLog({ op: 'remove', parent: par, child: c });
-    pricingCache = { at: 0, data: null };
-    return { ok: true };
-  });
-  ipcMain.handle('pricing:groupIgnore', (_e, { parent, child } = {}) => {
-    const p = String(parent || '').trim();
-    const c = String(child || '').trim();
-    if (!p || !c) return { ok: false, error: 'Missing SKU.' };
-    priceGroupLog({ op: 'ignore', parent: p, child: c });
-    pricingCache = { at: 0, data: null };
-    return { ok: true };
   });
 
   /* ---------- in-app updater (owner 2026-09-18: "instead of needing to go
@@ -3684,34 +2998,6 @@ exit 1
   // every 30 minutes, not 4 hours (owner 2026-10-08: "I have to wait?");
   // GitHub allows 60 anonymous calls an hour per address, this is two
   setInterval(() => { checkForUpdate(); }, 30 * 60 * 1000);
-
-  ipcMain.handle('pricing:revert', async (_e, { id }) => {
-    const cfg = config.load();
-    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode: no Linnworks access.' };
-    const all = mergedPriceHist();
-    const entry = all.find(e => e.id === id);
-    if (!entry) return { ok: false, error: 'That history entry has not synced to this desktop yet.' };
-    if (entry.mode !== 'set' && entry.mode !== 'revert') return { ok: false, error: 'Only hand changes can be reverted.' };
-    if (priceFluctuates(entry.source)) return { ok: false, error: 'Walmart prices belong to the repricer.' };
-    if (all.some(e => e.revertOf === id)) return { ok: false, error: 'Already reverted.' };
-    const back = Number(entry.oldPrice) || 0;
-    if (!(back > 0)) return { ok: false, error: 'No previous price on record for that change.' };
-    try {
-      const client = new LinnworksClient(cfg.linnworks);
-      const stockItemId = await client.findStockItemIdBySku(entry.stockSku);
-      if (!stockItemId) return { ok: false, error: `${entry.stockSku} not found in Linnworks.` };
-      await client.setChannelPrice(stockItemId, entry.source, entry.subSource, back);
-      const rec = priceLogEntry({
-        mode: 'revert', revertOf: id, by: String(cfg.returnsReceivedBy || '').trim(),
-        source: entry.source, subSource: entry.subSource || '', channelSku: entry.channelSku,
-        stockSku: entry.stockSku, oldPrice: Number(entry.newPrice) || 0, newPrice: back,
-      });
-      pricingCache = { at: 0, data: null };
-      return { ok: true, entry: rec };
-    } catch (e) {
-      return { ok: false, error: e.message };
-    }
-  });
 
   // Walmart shipped-orders file: pick the Seller Center download, fill
   // tracking onto matching queue rows in bulk (see shipfile.js)
@@ -8605,7 +7891,7 @@ exit 1
     const sets = { walmart: [], ebay: [], temu: [] };
     const chskus = {}; // stockItemId -> channel SKU strings, for the stock search
     const chrecs = {}; // stockItemId -> [{sku,source,subSource,refId}] — the REAL
-    // link records, so Pricing can survive a catalog-scan flicker (2026-09-21)
+    // link records, so the channel map survives a catalog-scan flicker (2026-09-21)
     const label = (src) => /walmart/i.test(src) ? 'walmart' : /ebay/i.test(src) ? 'ebay' : /temu/i.test(src) ? 'temu' : '';
     for (const it of inStock) {
       try {
@@ -8645,7 +7931,7 @@ exit 1
     // once (stale-while-revalidate), and tell the renderer fresh data landed
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'unlisted-cache.json'), JSON.stringify(unlistedCache)); } catch { /* best effort */ }
     if (win && !win.isDestroyed()) win.webContents.send('unlisted:refreshed');
-    kickPricingRebuild(); // Pricing's overlay reads chrecs — fold the fresh records in
+    kickChannelMapRebuild(); // the channel map reads chrecs: fold the fresh records in
     return unlistedCache;
   }
 
@@ -8755,8 +8041,8 @@ exit 1
       }
       if (unlistedCache.detail) {
         const stale = Date.now() - unlistedCache.at > 60 * 60 * 1000;
-        // a pre-chrecs cache (upgrade) rescans NOW, not in up to an hour —
-        // Pricing's link-record overlay is dry until the records exist
+        // a pre-chrecs cache (upgrade) rescans NOW, not in up to an hour:
+        // the channel map has no link records until they exist
         if (stale || !unlistedCache.chrecs) runUnlistedScan(cfg).catch(() => { /* the cards keep the stale view */ });
         return { ok: true, skus: unlistedCache.skus, detail: unlistedCache.detail, channels: unlistedCache.channels, ignored: cfg.unlistedIgnore || [], ...skipCfg(cfg), stale };
       }
@@ -10028,7 +9314,7 @@ function startRecovery() {
     stationAliases: () => [os.hostname()],
     by: () => '',
     // Profit: costs by inventory SKU, and the Walmart SKU -> inventory SKU
-    // map from the Pricing page's last snapshot (channel mappings)
+    // map (the channel map below)
     costs: () => { syncCosts(); return db.costsAll(); },
     channelMap: recoveryChannelMap,
   });
@@ -10041,19 +9327,51 @@ function startRecovery() {
     } catch { /* best effort */ }
   }, 20000);
 }
-// every channel listing's SKU (upper-cased) -> the inventory SKU it maps to,
-// read from pricing-cache.json (written whenever the Pricing page rebuilds)
+/* ---- the channel map: every marketplace listing's SKU (upper-cased) and the
+   Linnworks SKU it is linked to (src/main/channelmap.js). Recovery's Profit
+   screen and the Walmart tab's break-even find a listing's cost through it.
+   Kept in channel-map.json, so it is there at the next start. Rebuilt after
+   every link scan, shortly after a listing is linked or unlinked, and when a
+   read finds it over an hour old. */
+const channelMapPath = () => path.join(app.getPath('userData'), 'channel-map.json');
+async function buildChannelMap() {
+  const cfg = config.load();
+  if (cfg.captureOnly || !cfg.linnworks.applicationId) return false;
+  const client = new LinnworksClient(cfg.linnworks);
+  const inventory = await client.listInventory();
+  const catalogs = [];
+  const seen = new Set(); // one catalog per marketplace: its first channel carries it
+  for (const ch of await client.getMappingChannels()) {
+    const src = String(ch.source).toUpperCase();
+    if (seen.has(src)) continue;
+    seen.add(src);
+    const key = `${ch.id}|${ch.source}|${ch.subSource}`;
+    const hit = mappingCache.get(key); // the cache the Mappings dialog fills
+    let rows = hit && Date.now() - hit.at < 10 * 60 * 1000 ? hit.items : null;
+    if (!rows) { rows = await client.getChannelItems(ch.id, ch.source, ch.subSource); mappingCache.set(key, { at: Date.now(), items: rows }); }
+    catalogs.push({ source: ch.source, rows });
+  }
+  const map = channelmap.build(inventory, catalogs, (unlistedCache && unlistedCache.chrecs) || {});
+  fs.writeFileSync(channelMapPath(), JSON.stringify({ at: new Date().toISOString(), map }));
+  return true;
+}
+let channelMapBuilding = false;
+let channelMapTimer = null;
+let channelMapTried = 0;
+function kickChannelMapRebuild(delayMs = 0) {
+  clearTimeout(channelMapTimer);
+  channelMapTimer = setTimeout(() => {
+    if (channelMapBuilding) return;
+    channelMapBuilding = true;
+    channelMapTried = Date.now();
+    buildChannelMap().catch(() => { /* the last map stands; the next kick tries again */ }).finally(() => { channelMapBuilding = false; });
+  }, delayMs);
+}
 function recoveryChannelMap() {
-  const m = new Map();
-  try {
-    const snap = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'pricing-cache.json'), 'utf8'));
-    for (const p of (snap && snap.products) || []) {
-      for (const lines of Object.values(p.channels || {})) {
-        for (const l of lines || []) if (l && l.csku && p.sku) m.set(String(l.csku).toUpperCase(), String(p.sku));
-      }
-    }
-  } catch { /* no snapshot yet: direct SKU matches still work */ }
-  return m;
+  const { map, at } = channelmap.read(channelMapPath(), path.join(app.getPath('userData'), 'pricing-cache.json'));
+  // over an hour old (or never built): this read stands, a fresh one is made behind it
+  if (Date.now() - at > 60 * 60 * 1000 && Date.now() - channelMapTried > 5 * 60 * 1000) kickChannelMapRebuild();
+  return map;
 }
 const recoveryGate = () => (config.load().captureOnly ? { ok: false, error: 'Capture-only mode.' } : null);
 // Profit has its own tick (owner 2026-12-04): unticked, this computer is not

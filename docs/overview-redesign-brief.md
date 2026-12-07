@@ -26,7 +26,7 @@ used daily by a phone-and-tablet reselling operation. The business buys stock,
 sells new units on Walmart / eBay / Temu through Linnworks (the inventory and
 order system), and re-lists returned units on eBay under condition SKUs. The
 app has tabs for **Overview**, Capture (serial scanning at the packing bench),
-Stock (the inventory sheet), Pricing, Returns, and Listings.
+Stock (the inventory sheet), Returns, and Listings.
 
 Several desktop stations run the app at once (packing bench, stock room,
 office). Settings decide which pages each station shows. The Overview is the

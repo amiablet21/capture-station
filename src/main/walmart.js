@@ -742,7 +742,7 @@ function insightRows(j) {
   return lists.find(l => l.length && l[0] && typeof l[0] === 'object' && 'sku' in l[0]) || [];
 }
 
-// one Pricing Insights row -> what the Pricing tab shows. buyBoxWinRate
+// one Pricing Insights row -> what Walmart › Pricing shows. buyBoxWinRate
 // arrives as a string ("0.0", "87.5"): a percentage.
 // the first value that is set: a field Walmart may spell several ways
 const first = (...v) => v.find(x => x !== undefined && x !== null && x !== '');

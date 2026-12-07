@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Stock history — original order date on WALMART-MISSED lines (pick one)</title>
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<style>
+  /* mock scaffolding only: the popups sit in the page instead of floating over the app */
+  html, body { height: auto; }
+  body { display: block; padding: 28px 0 36px; background: var(--bg); overflow: auto; }
+  .mock-wrap { width: 900px; margin: 0 auto; }
+  .mock-h { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .mock-p { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+  .mock-gap { height: 30px; }
+  dialog.mock-dlg { position: static; margin: 0; width: 900px; max-width: none; display: block; }
+  .mock-dlg .dlg-body { max-height: none; overflow: visible; }
+  .mock-dlg #stockHistBody > .sh-list { height: auto; max-height: none; overflow: visible; }
+</style></head>
+<body><div class="mock-wrap">
+  <h1 class="mock-h">A. A tag after the order number (my pick)</h1>
+  <p class="mock-p">The date on the right stays the moment the stock came off. The tag says when the customer ordered. Hovering it shows the full date and time.</p>
+  <dialog open class="dlg dlg-sales dlg-sh mock-dlg"><div class="dlg-body">
+  <div class="sales-head"><h2 class="dlg-title">Stock history</h2><span class="mono sales-sku">S26-FE-256GB-PURPLE</span><button class="dlg-x sh-x" type="button">✕</button></div>
+  <div class="sales-sub">4 changes logged by DWS Stock · 56 sold in the last 30 days</div>
+  <div class="sh-filters">
+    <div class="sh-dd"><button class="ret-cond-btn sh-dd-btn" type="button"><span class="sh-dd-label">Everyone</span><span class="ret-dd-caret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button></div>
+    <div class="sh-dd"><button class="ret-cond-btn sh-dd-btn" type="button"><span class="sh-dd-label">All actions</span><span class="ret-dd-caret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button></div>
+  </div>
+  <div id="stockHistBody">
+    <div class="sales-strip sh-strip">
+      <div class="sales-stat"><div class="l">In stock</div><div class="v">0</div><div class="s">0 available · 0 in orders</div></div>
+      <div class="sales-stat"><div class="l">Cost now</div><div class="v is-cost">$520.00</div><div class="s">was no cost · 11/25/2026</div></div>
+      <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v is-neg">−28</div><div class="s">units removed</div></div>
+      <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name">RETURNS-ROOM-PC · MA</div><div class="s">12/03/2026 13:32</div></div>
+    </div>
+    <div class="history-list sh-list"><div class="history-day"><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134135404596)</span></span>
+    <span class="sh-when mono">12/07/2026 <span class="sh-dim">10:52</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134137339737)</span></span>
+    <span class="sh-when mono">12/07/2026 <span class="sh-dim">10:51</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134034054205)</span></span>
+    <span class="sh-when mono">12/07/2026 <span class="sh-dim">10:50</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134034259723)</span></span>
+    <span class="sh-when mono">12/07/2026 <span class="sh-dim">10:50</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134032569093)</span></span>
+    <span class="sh-when mono">12/07/2026 <span class="sh-dim">10:49</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129133926289418)</span> <span class="sh-mark is-ord">ordered Dec 4</span></span>
+    <span class="sh-when mono">12/06/2026 <span class="sh-dim">03:35</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129133581911965)</span> <span class="sh-mark is-ord">ordered Nov 30</span></span>
+    <span class="sh-when mono">12/06/2026 <span class="sh-dim">03:18</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129131522884779)</span> <span class="sh-mark is-ord">ordered Nov 10</span></span>
+    <span class="sh-when mono">12/06/2026 <span class="sh-dim">03:06</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129134031339885)</span></span>
+    <span class="sh-when mono">12/05/2026 <span class="sh-dim">12:21</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div><div class="history-item sh-line">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129133927019483)</span></span>
+    <span class="sh-when mono">12/05/2026 <span class="sh-dim">12:21</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART</span>
+  </div></div></div>
+  </div>
+</div></dialog>
+  <div class="mock-gap"></div>
+  <h1 class="mock-h">B. The order date takes the date column</h1>
+  <p class="mock-p">The right-hand date becomes the day the customer ordered, with "added 12/06" after the order number. The lines stay where they are, so the dates no longer run in order.</p>
+  <dialog open class="dlg dlg-sales dlg-sh mock-dlg"><div class="dlg-body">
+  
+  <div id="stockHistBody">
+    
+    <div class="history-list sh-list"><div class="history-day"><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129133926289418)</span> <span class="sh-dim">· added 12/06</span></span>
+    <span class="sh-when mono">12/04/2026 <span class="sh-dim">14:45</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129133581911965)</span> <span class="sh-dim">· added 12/06</span></span>
+    <span class="sh-when mono">11/30/2026 <span class="sh-dim">09:09</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div><div class="history-item sh-line mock-hi">
+    <button type="button" class="sh-act act-sold is-static">SOLD</button>
+    <span class="sh-text">1 unit  <span class="sh-dim">(Order#: 129131522884779)</span> <span class="sh-dim">· added 12/06</span></span>
+    <span class="sh-when mono">11/10/2026 <span class="sh-dim">10:25</span></span>
+    <span class="sh-pc is-ext"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/></svg>WALMART-MISSED</span>
+  </div></div></div>
+  </div>
+</div></dialog>
+</div></body></html>

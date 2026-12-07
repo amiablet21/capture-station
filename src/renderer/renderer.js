@@ -373,8 +373,8 @@ function render() {
   const pages = state.pages || { stock: true, history: true, returns: false };
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
-  // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in like Pricing
-  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, pricing: !!pages.stock && !!pages.pricing, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: !!pages.stock && pages.walmart !== false };
+  // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
+  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: !!pages.stock && pages.walmart !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -390,7 +390,6 @@ function render() {
   wmMissedButton();
   $('tabOverview').hidden = !pages.stock || pages.overview === false;
   $('tabStock').hidden = !pages.stock;
-  $('tabPricing').hidden = !pages.stock || !pages.pricing; // opt-in (owner 2026-09-18): off until ticked in Settings
   $('tabReturns').hidden = !pages.returns;
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
   rcProfitGate(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
@@ -1590,7 +1589,6 @@ async function openSettings(group) {
   const pg = cfg.pages || {};
   $('setPageOverview').checked = pg.overview !== false;
   $('setPageStock').checked = pg.stock !== false;
-  $('setPagePricing').checked = !!pg.pricing; // opt-in: default off
   $('setPageHistory').checked = pg.history !== false;
   $('setPageReturns').checked = !!pg.returns;
   $('setPageRecovery').checked = !!pg.recovery; // opt-in: default off, needs Returns
@@ -1768,7 +1766,6 @@ $('settingsSave').addEventListener('click', async () => {
     pages: {
       overview: $('setPageOverview').checked,
       stock: $('setPageStock').checked,
-      pricing: $('setPagePricing').checked,
       history: $('setPageHistory').checked,
       returns: $('setPageReturns').checked,
       recovery: $('setPageRecovery').checked,
@@ -1917,7 +1914,6 @@ function showPage(page) {
   $('overviewPage').hidden = page !== 'overview';
   $('rowsRow').hidden = page !== 'capture';
   $('stockPage').hidden = page !== 'stock';
-  $('pricingPage').hidden = page !== 'pricing';
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
   $('recoveryPage').hidden = page !== 'recovery';
@@ -1927,7 +1923,6 @@ function showPage(page) {
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
   $('tabStock').classList.toggle('is-active', page === 'stock');
-  $('tabPricing').classList.toggle('is-active', page === 'pricing');
   $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf');
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
   $('tabShip').classList.toggle('is-active', page === 'ship');
@@ -1964,8 +1959,6 @@ function showPage(page) {
         const ae = document.activeElement;
         if (activePage === 'stock' && (!ae || ae === document.body)) $('stockSearch').focus();
       });
-    } else if (page === 'pricing') {
-      enterPricing();
     } else if (page === 'shelf') {
       enterShelf();
     } else if (page === 'ship') {
@@ -1990,7 +1983,6 @@ function showPage(page) {
 
 $('tabCapture').addEventListener('click', () => showPage('capture'));
 $('tabStock').addEventListener('click', () => showPage('stock'));
-$('tabPricing').addEventListener('click', () => showPage('pricing'));
 // the Recovery tab asks for the Settings PIN once per session (owner
 // 2026-10-20: one PIN for both, kept only in this computer's settings);
 // unlocking either one unlocks the other
@@ -2435,9 +2427,9 @@ function rcRenderProfit() {
       + rcSortTh(s, 'payout', 'Walmart paid', true) + rcSortTh(s, 'unitCost', 'Unit cost', true) + rcSortTh(s, 'profit', 'Profit', true) + rcSortTh(s, 'margin', 'Margin', true);
     // "no cost set" is a button: type the cost right here (owner 2026-10-12)
     const costCell = (g) => g.costKnown ? rcMoney(g.unitCost) : `<button type="button" class="rc-nocost rc-cost-set" data-rccost="${esc(g.sku)}" title="Click to set this SKU's cost">no cost set</button>`;
-    // a listing the Pricing map does not know, marked like Capture's ⚠
+    // a listing the channel map does not know, marked like Capture's ⚠
     // a drawn triangle, not the ⚠ glyph, so it sits dead centre in the circle (owner 2026-10-13)
-    const warn = '<span class="rc-warn" title="Not mapped to a Linnworks SKU on the Pricing page"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg></span>';
+    const warn = '<span class="rc-warn" title="Not linked to a Linnworks SKU. Link it under Stock › Actions › Mappings"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg></span>';
     const cells = (g) => `
       <td class="is-right">${g.unitsSold}</td>
       <td class="is-right rc-nowrap">${g.unitsRefunded}${g.unitsBack ? ` <span class="rc-muted">· ${g.unitsBack} back</span>` : ''}</td>
@@ -2479,7 +2471,7 @@ function rcRenderProfit() {
     rcKeepScroll($('rcProfitTable'), () => { $('rcProfitTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`; });
   }
   const foot = [];
-  if (p.missing.orders) foot.push(`${rcPlural(p.missing.skus, 'listing')} ${p.missing.skus === 1 ? 'has' : 'have'} no cost yet (${rcPlural(p.missing.orders, 'order')}, ${rcMoney(p.missing.payout)} paid): click "no cost set" to type it, or set it in the Stock page's Cost column. ⚠ marks a listing the Pricing page does not map to a Linnworks SKU.`);
+  if (p.missing.orders) foot.push(`${rcPlural(p.missing.skus, 'listing')} ${p.missing.skus === 1 ? 'has' : 'have'} no cost yet (${rcPlural(p.missing.orders, 'order')}, ${rcMoney(p.missing.payout)} paid): click "no cost set" to type it, or set it in the Stock page's Cost column. ⚠ marks a listing that is not linked to a Linnworks SKU (Stock › Actions › Mappings).`);
   if (p.missingRuns && p.missingRuns.length) foot.push(`${rcPlural(p.missingRuns.length, 'period')} imported before Profit existed and ${p.missingRuns.length === 1 ? 'its' : 'their'} report file is not on this computer — re-import to include ${p.missingRuns.length === 1 ? 'its' : 'their'} sales: ${p.missingRuns.map(rcPeriodName).join(', ')}.`);
   if (!foot.length) foot.push('Every order in this scope has a cost. Costs live in the Stock page\'s Cost column.');
   $('rcProfitFoot').textContent = foot.join(' ');
@@ -9251,11 +9243,27 @@ function shWordCase(k) { return SH_ACT[k].word[0] + SH_ACT[k].word.slice(1).toLo
 function shSaleEvent(l) {
   const src = String(l.source || '').trim();
   const day = salesDayKey(l.processedOn);
+  // a Walmart order the app added because Linnworks never imported it is
+  // dated the moment it was added, which can be weeks after the sale: the
+  // line also carries when the customer ordered (Linnworks' received date,
+  // which the app sets to Walmart's order date)
+  const orderedAt = /^walmart[ -]missed$/i.test(src) && !Number.isNaN(Date.parse(l.receivedOn)) ? l.receivedOn : '';
   return {
     id: `sale:${l.orderId}:${l.sku}`, created_at: l.processedOn, day, sku: String(l.sku || '').toUpperCase(),
     delta: -(Number(l.qty) || 1), level_after: null, reason: 'sale', ref: l.reference || '', note: '',
-    computer: src, by: '', market: SH_MARKET[src.toLowerCase()] || src.toUpperCase(),
+    computer: src, by: '', market: SH_MARKET[src.toLowerCase()] || src.toUpperCase(), orderedAt,
   };
+}
+
+// "ordered Nov 10" on a WALMART-MISSED line (owner 2026-12-07: "show the
+// original order date"). The date column stays the moment the stock came
+// off, so the list still runs in order; hovering the tag gives both times.
+function shOrderedTag(e) {
+  const d = new Date(e.orderedAt || NaN);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = d.getFullYear() === new Date(e.created_at).getFullYear() ? '' : `, ${d.getFullYear()}`;
+  const tip = `Ordered on Walmart ${retDateUS(salesDayKey(e.orderedAt))} ${fmtTime(e.orderedAt)}. Linnworks never imported it, so DWS Stock added it on ${retDateUS(e.day)} ${fmtTime(e.created_at)}.`;
+  return ` <span class="sh-mark is-ord" title="${esc(tip)}">ordered ${SH_MONTHS[d.getMonth()]} ${d.getDate()}${year}</span>`;
 }
 
 // the "what" of a row: count × SKU, the arrow when a return landed on a
@@ -9344,7 +9352,7 @@ function shWhat(e, withSku) {
     : e.reason === 'bulk-add' ? ' <span class="sh-dim">received</span>'
     : e.reason === 'new-sku' ? ' <span class="sh-dim">new listing</span>'
     : '';
-  return `${units}${withSku ? skuEl(e.sku) : ''}${tail}${ref}${shMarks(e)}`;
+  return `${units}${withSku ? skuEl(e.sku) : ''}${tail}${ref}${shOrderedTag(e)}${shMarks(e)}`;
 }
 
 // "corrected → 15 ×" / "deleted" on a line that has corrections; each mark
@@ -10243,673 +10251,6 @@ $('bulkApply').addEventListener('click', async () => {
 // revert and fix now shows in the History dialog's Stock tab, where a line
 // can be edited or deleted in place)
 
-/* ---------- Pricing tab (owner 2026-09-18, design 'Pricing and Overview'):
-   products × auto-generated channel columns. Walmart (repricer-owned)
-   prices are display-only (grey); other channels click-to-edit. ---------- */
-
-let prData = null;
-let prQ = '';
-const prExpanded = new Set(); // parent SKUs (upper) with the variations open
-// Stock (server order) or Family — capacity siblings pulled together
-// (owner-picked Option A of pr-family-variants.html, 2026-09-21)
-let prSort = 'stock';
-try { prSort = localStorage.getItem('prSort') === 'family' ? 'family' : 'stock'; } catch { /* default */ }
-// the family = the SKU with its capacity token wildcarded, so
-// X400-128GB-GRAY and X400-256GB-GRAY meet at X400-*-GRAY
-const prFamKey = (sku) => {
-  const s = String(sku).toUpperCase();
-  const m = s.match(/\d+\s*[GT]B/);
-  return m ? s.replace(m[0], '*') : s;
-};
-const prCapBadge = (sku) => {
-  const m = String(sku).toUpperCase().match(/\d+\s*[GT]B/);
-  return m ? `<span class="pr-capbadge">${m[0]}</span>` : '';
-};
-// theme tokens, so the channel names stay readable in dark mode
-const PR_COLORS = ['var(--badge-blue-text)', 'var(--badge-yellow-text)', 'var(--badge-purple-text)', 'var(--neg-text)', 'var(--pos-text)'];
-// drag a channel header to rearrange the columns (owner 2026-09-21,
-// "allow me to drag around and arrange the viewing"); order sticks per
-// desktop. Colors follow the CHANNEL, not the column position.
-let prChanOrder = [];
-try { prChanOrder = JSON.parse(localStorage.getItem('prChanOrder') || '[]'); } catch { /* server order */ }
-function prCols() {
-  const base = (prData && prData.channels) || [];
-  if (!Array.isArray(prChanOrder) || !prChanOrder.length) return base;
-  const byKey = new Map(base.map(c => [c.key, c]));
-  const out = [];
-  for (const k of prChanOrder) { const c = byKey.get(k); if (c) { out.push(c); byKey.delete(k); } }
-  for (const c of base) if (byKey.has(c.key)) out.push(c);
-  return out;
-}
-function prChanColor(c) {
-  const base = (prData && prData.channels) || [];
-  return PR_COLORS[Math.max(0, base.findIndex(x => x.key === c.key)) % PR_COLORS.length];
-}
-const prMoney = (v) => (Number(v) > 0 ? `$${Number(v).toFixed(2)}` : '—');
-
-async function enterPricing(force) {
-  if (!prData) $('prBody').innerHTML = '<p class="dlg-note pr-note">Loading listings and prices…</p>';
-  const res = await api.pricingList(!!force).catch(e => ({ ok: false, error: e.message }));
-  if (activePage !== 'pricing') return;
-  if (!res || !res.ok) {
-    $('prBody').innerHTML = `<p class="dlg-note pr-note">${esc((res && res.error) || 'Could not load prices.')}</p>`;
-    return;
-  }
-  prData = res;
-  prRender();
-  return !!res.rescanning;
-}
-
-function prGridCols() { return `44px minmax(230px, 1fr) repeat(${(prData.channels || []).length}, minmax(240px, 1.15fr))`; }
-
-// one product's channel cells — shared by parent and variation rows, each
-// with its own top-seller highlight (module-level so the variations toggle
-// can build ONE group without re-rendering the whole table)
-function prChCells(p) {
-  const cols = prCols();
-  return cols.map((c, ci) => {
-    const lines = p.channels[c.key] || [];
-    // every listing is its own small box (owner 2026-09-25, option D):
-    // SKU link + price on top, sold count + last sale under it, then the
-    // move since the last price change; the lower lines open its history
-    const maxU = Math.max(0, ...cols.flatMap(cc => (p.channels[cc.key] || []).map(x => (x.got ? x.got.units : 0))));
-    const inner = lines.map(l => `
-        <div class="pr-entry"><div class="pr-line">
-          <button type="button" class="pr-csku pr-open" data-ci="${ci}" data-csku="${esc(l.csku)}" data-ref="${esc(l.refId)}" title="${esc(l.csku)}${l.wfs ? ' · WFS' : ''} — click to open the listing in your browser">${esc(l.csku)}</button>
-          <button type="button" class="pr-eye" data-hist="1" data-ci="${ci}" data-csku="${esc(l.csku)}" title="Price history for ${esc(l.csku)}" aria-label="Price history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-          ${c.fluctuates
-    ? `<span class="pr-price-ro" title="${l.fromSales
-      ? `The repricer owns this price — this is what the listing last sold at (before tax), never written here. Linnworks has ${prMoney(l.lwPrice)} on file${l.approx ? ' (stored price; the channel feed carried none)' : ''}.`
-      : `The repricer owns this price — shown here, never written. No sale in 60 days, so this is the Linnworks figure${l.approx ? ' (stored price; the channel feed carried none)' : ''}.`}">${prMoney(l.price)}</span>`
-    : `<button type="button" class="pr-price" data-ci="${ci}" data-csku="${esc(l.csku)}" data-old="${l.price || 0}" title="Click to change — Enter pushes it to ${esc(c.source)} via Linnworks">${prMoney(l.price)}</button>`}
-        </div>${prGotLine(l, ci, maxU)}</div>`).join('');
-    const avg = c.fluctuates && p.avgBy && p.avgBy[c.key];
-    const avgLine = avg
-      ? `<div class="pr-avg" title="Average ${esc(c.source)} sale price for ${esc(p.sku)} over the last 30 days, across all its listings, weighted by units">30-day avg <b>${prMoney(avg.avg)}</b> · ${avg.units} sold</div>`
-      : '';
-    return `<div class="pr-cell pr-ch">${lines.length ? inner : '<span class="pr-none">not listed</span>'}${avgLine}
-        <button type="button" class="pr-add" data-ci="${ci}" title="Link a ${esc(c.source)} listing to this product — same link the Mappings dialog makes">+ channel SKU</button>
-      </div>`;
-  }).join('');
-}
-
-// what the listing actually sold for (owner 2026-09-24): a reference line
-// under the price - last sale and date, plus the 30-day average when it
-// differs. Linnworks line totals, so tax is in when the channel reports it.
-function prGotLine(l, ci, maxU) {
-  const g = l.got;
-  const ph = l.ph;
-  const md = (iso) => (iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : '');
-  const hist = ph ? ` data-hist="1" data-ci="${ci}" data-csku="${esc(l.csku)}"` : '';
-  const sold = g
-    ? `<b class="${g.units === maxU && maxU > 0 ? 'pr-hot' : ''}">${g.units} sold</b> · last ${prMoney(g.last)} ${md(g.lastOn)}${g.units > 1 && Math.abs(g.avg - g.last) >= 0.01 ? ` · avg ${prMoney(g.avg)}` : ''}`
-    : '<span class="pr-dim">no sales in 30 days</span>';
-  let move = '';
-  if (ph && ph.last && ph.since) {
-    const d = ph.last.to - ph.last.from;
-    const dir = d < 0 ? '<span class="pr-dn">▼</span>' : '<span class="pr-up">▲</span>';
-    move = `<div class="pr-move"${hist} title="Since the price changed on ${md(ph.last.ts)} (${ph.last.mode === 'auto' ? 'repricer' : 'set here'}) — click for this listing's price history">${dir} ${prMoney(Math.abs(d))} on ${md(ph.last.ts)} · <b>${ph.since.units}</b> sold since</div>`;
-  }
-  return `<div class="pr-got${ph ? ' pr-got-link' : ''}"${hist} title="Last 30 days through this listing${ph ? ' — click for its price history' : ''}">${sold}</div>${move}`;
-}
-
-// one listing's price history (owner 2026-09-25): a large centered window
-// opened from the eye button next to the channel SKU (or the sold / change
-// lines). V3 rows (variants/pricing-history-viz.html): the price and its
-// dates, who set it and when, how fast it sold at that price.
-const prlh = { c: null, l: null, days: 60, seq: 0 };
-function prHistRows(ph, c) {
-  const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
-  const maxU = Math.max(1, ...ph.periods.map(p => p.units || 0));
-  const who = (p) => (p.mode === 'auto'
-    ? `<span class="prh-rp">${esc(/ebay/i.test(c.source) ? 'eBay' : /temu/i.test(c.source) ? 'Temu' : c.source.charAt(0) + c.source.slice(1).toLowerCase())}'s repricer</span>`
-    : `<span class="prh-st">${esc(p.station || 'This desktop')}</span>${p.by ? ` (${esc(p.by)})` : ''}`);
-  return ph.periods.map((p, i) => {
-    const label = i === 0 ? 'Now' : p.since ? `${day(p.since)} – ${day(p.until)}` : `Before ${day(p.until)}`;
-    let text;
-    if (ph.src === 'log' && p.since && p.from) {
-      const verb = p.mode === 'revert' ? '<span class="pr-up">reverted</span> it' : p.price < p.from ? '<span class="pr-dn">lowered</span> it' : '<span class="pr-up">raised</span> it';
-      text = `${who(p)} ${verb} from <span class="prh-pc">${prMoney(p.from)}</span> <span class="prh-when">on ${day(p.since)}</span>`;
-    } else if (ph.src === 'log') {
-      text = '<span class="prh-when">The price before that</span>';
-    } else {
-      text = `<span class="prh-when">Sold at this price ${p.until ? `${day(p.since)} – ${day(p.until)}` : `since ${day(p.since)}`}</span>`;
-    }
-    // the plain count sold at this price (owner 2026-09-25: "I just want
-    // like 7 units sold at this price so far" - no per-week projection)
-    return `<div class="prh-r${i === 0 ? ' cur' : ''}">
-        <div class="prh-p">${prMoney(p.price)}<small>${label}</small></div>
-        <div class="prh-t">${text}</div>
-        <div class="prh-w"><b>${p.units}</b><small>unit${p.units === 1 ? '' : 's'} sold at this price${i === 0 ? ' so far' : ''}</small><div class="prh-bar"><i data-w="${Math.max(2, Math.round(p.units / maxU * 100))}"></i></div></div>
-      </div>`;
-  }).join('');
-}
-function prHistPaint(ph) {
-  const c = prlh.c;
-  const total = ph ? (ph.total ?? ph.periods.reduce((n, p) => n + (p.units || 0), 0)) : 0;
-  $('prlhSum').textContent = ph ? `${total} sold in ${ph.days || prlh.days} days${ph.periods.length ? ` · ${ph.periods.length} price${ph.periods.length === 1 ? '' : 's'}` : ''}` : '';
-  $('prlhBody').innerHTML = ph && ph.periods.length
-    ? prHistRows(ph, c)
-    : `<p class="dlg-note prlh-empty">No sales and no price changes in the last ${prlh.days} days.</p>`;
-  // bar widths through the CSSOM (the page's CSP blocks inline style attributes)
-  for (const bar of $('prlhBody').querySelectorAll('.prh-bar i')) bar.style.width = `${bar.dataset.w}%`;
-  $('prlhFoot').textContent = ph && ph.src === 'sales'
-    ? 'No price change logged for this listing yet — these are the prices it actually sold at, before sales tax (from Linnworks orders).'
-    : 'Changes from the price log (prices set here, reverts, repricer moves seen on a Pricing refresh) · sales from Linnworks orders, before sales tax.';
-  for (const b of $('prlhRange').querySelectorAll('button')) b.classList.toggle('is-on', Number(b.dataset.days) === prlh.days);
-}
-async function prListHistLoad(days) {
-  prlh.days = days;
-  const seq = ++prlh.seq;
-  for (const b of $('prlhRange').querySelectorAll('button')) b.classList.toggle('is-on', Number(b.dataset.days) === days);
-  $('prlhBody').innerHTML = '<div class="stock-loading"><span class="spinner" aria-label="Loading"></span></div>';
-  $('prlhSum').textContent = days > 90 ? 'Reading older orders from Linnworks — the first time can take a minute…' : '';
-  const res = await api.pricingListingHistory(prlh.c.source, prlh.l.csku, prlh.l.price, days).catch(e => ({ ok: false, error: e.message }));
-  if (seq !== prlh.seq || !$('prListHistDlg').open) return;
-  if (!res || !res.ok) { $('prlhBody').innerHTML = `<p class="dlg-note prlh-empty">${esc((res && res.error) || 'Could not load the history.')}</p>`; $('prlhSum').textContent = ''; return; }
-  prHistPaint(res.history);
-}
-function prHistOpen(el) {
-  prPickClose();
-  const row = el.closest('.pr-row');
-  const c = prCols()[Number(el.dataset.ci)];
-  if (!row || !c) return;
-  const all = ((prData && prData.products) || []).flatMap(x => [x, ...(x.variations || [])]);
-  const prod = all.find(x => String(x.stockItemId) === row.dataset.pid);
-  const l = prod && (prod.channels[c.key] || []).find(x => x.csku === el.dataset.csku);
-  if (!l) return;
-  Object.assign(prlh, { c, l, days: 60 });
-  $('prlhCh').textContent = c.source.toUpperCase();
-  $('prlhSku').textContent = l.csku;
-  $('prlhNow').innerHTML = `now <b>${prMoney(l.price)}</b>${l.fromSales ? `<span class="prlh-lw" title="What Linnworks has on file for this listing — the repricer's real price only shows through the sales">Linnworks: ${prMoney(l.lwPrice)}</span>` : ''}`;
-  // the 60 days already came with the sheet: paint at once, no wait
-  prlh.seq++;
-  prHistPaint(l.ph ? { ...l.ph, periods: l.ph.periods } : null);
-  $('prListHistDlg').showModal();
-}
-$('prlhClose').addEventListener('click', () => $('prListHistDlg').close());
-$('prlhRange').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-days]');
-  if (!b || !prlh.c) return;
-  prListHistLoad(Number(b.dataset.days));
-});
-
-// the inside of one variation group (the rows + the footer), without the
-// curtain wrapper — prRender and the toggle share it
-function prGroupInner(p) {
-  const parts = [];
-  for (const v of p.variations || []) {
-    parts.push(`
-    <div class="pr-row pr-vrow" data-psku="${esc(v.sku)}" data-pid="${esc(v.stockItemId)}">
-      <div class="pr-cell pr-num pr-velbow">└</div>
-      <div class="pr-cell pr-prod">
-        ${v.image ? `<img class="pr-thumb" src="${esc(v.image)}" alt="" loading="lazy" />` : '<div class="pr-thumb pr-thumb-empty"></div>'}
-        <div class="pr-prodtxt">
-          <span class="mono pr-psku">${esc(v.sku)}</span>
-          <span class="pr-pstock">${v.stock} in stock</span>
-        </div>
-        <button type="button" class="pr-vx" data-vx="${esc(v.sku)}" title="Detach — ${esc(v.sku)} goes back to its own row">✕</button>
-      </div>
-      ${prChCells(v)}
-    </div>`);
-  }
-  parts.push(`
-    <div class="pr-vfoot">
-      <button type="button" class="pr-varadd pr-varadd-foot" data-va="${esc(p.sku)}">+ variation</button>
-    </div>`);
-  return parts.join('');
-}
-
-function prRender() {
-  if (!prData) return;
-  const cols = prCols();
-  const head = $('prHead');
-  head.hidden = false;
-  head.innerHTML = '<div class="pr-hc">#</div><div class="pr-hc">PRODUCT</div>'
-    + cols.map((c, i) => `<div class="pr-hc pr-hch" draggable="true" data-ci="${i}" data-key="${esc(c.key)}" title="Drag to rearrange the channel columns">${esc(c.source.toUpperCase())}</div>`).join('');
-  head.style.gridTemplateColumns = prGridCols();
-  for (const el of head.querySelectorAll('.pr-hch')) el.style.color = prChanColor(cols[Number(el.dataset.ci)]);
-
-  const q = prQ.trim();
-  const matchOne = (p) => !q || skuMatch(p.sku, q)
-    || cols.some(c => (p.channels[c.key] || []).some(l => skuMatch(l.csku, q)));
-  const match = (p) => matchOne(p) || (p.variations || []).some(matchOne);
-  const rows = (prData.products || []).filter(match);
-  if (!rows.length) {
-    $('prBody').innerHTML = `<p class="dlg-note pr-note">${q ? 'No SKUs match.' : 'No linked listings yet — link channel SKUs in Mappings and refresh.'}</p>`;
-    return;
-  }
-
-  // one quiet chip on the row; the details live in a popover (owner picked
-  // this over the stacked lines, 2026-09-20)
-  const sugChip = (p) => {
-    const n = (p.suggest || []).length;
-    return n ? `<button type="button" class="pr-vschip" data-vsp="${esc(p.sku)}" title="Condition SKUs that look like ${esc(p.sku)} — click to review">✦ ${n} possible variation${n === 1 ? '' : 's'}</button>` : '';
-  };
-
-  // family sort: the leaders keep the biggest-stock order, but capacity
-  // siblings (same model + color, different GB) ride directly under the
-  // biggest one, marked with the emerald rail and a capacity badge
-  const view = [];
-  if (prSort === 'family') {
-    const fams = new Map(); // key -> members, stock order preserved
-    for (const p of rows) {
-      const k = prFamKey(p.sku);
-      if (!fams.has(k)) fams.set(k, []);
-      fams.get(k).push(p);
-    }
-    let num = 0;
-    for (const fam of fams.values()) {
-      num++;
-      fam.forEach((p, i) => view.push({
-        p,
-        num: i === 0 ? num : 0,
-        fam: fam.length > 1 ? `pr-fam${i === 0 ? ' pr-fam-first' : ''}${i === fam.length - 1 ? ' pr-fam-last' : ''}` : '',
-      }));
-    }
-  } else {
-    rows.forEach((p, i) => view.push({ p, num: i + 1, fam: '' }));
-  }
-
-  $('prBody').innerHTML = view.map(({ p, num, fam }) => {
-    const vars = p.variations || [];
-    const vunits = vars.reduce((a, v) => a + (Number(v.stock) || 0), 0);
-    const pU = String(p.sku).toUpperCase();
-    // searching a condition SKU opens its group so the hit is visible
-    const open = vars.length > 0 && (prExpanded.has(pU) || (q && !matchOne(p) && vars.some(matchOne)));
-    const parts = [`
-    <div class="pr-row ${fam}" data-psku="${esc(p.sku)}" data-pid="${esc(p.stockItemId)}">
-      <div class="pr-cell pr-num">${num || ''}</div>
-      <div class="pr-cell pr-prod">
-        ${p.image ? `<img class="pr-thumb" src="${esc(p.image)}" alt="" loading="lazy" />` : '<div class="pr-thumb pr-thumb-empty"></div>'}
-        <div class="pr-prodtxt">
-          <span class="mono pr-psku">${esc(p.sku)}${fam ? prCapBadge(p.sku) : ''}</span>
-          <span class="pr-pstock">${p.stock} in stock</span>
-          ${vars.length
-    ? `<button type="button" class="pr-vartog" data-vt="${esc(p.sku)}">${open ? '▾' : '▸'} ${vars.length} variation${vars.length === 1 ? '' : 's'} · ${vunits} unit${vunits === 1 ? '' : 's'}</button>`
-    : `<button type="button" class="pr-varadd" data-va="${esc(p.sku)}" title="Group a condition SKU (open box / used / …) under this product">+ variation</button>`}
-          ${sugChip(p)}
-        </div>
-      </div>
-      ${prChCells(p)}
-    </div>`];
-    if (open) {
-      // groups render open with no motion here — the curtain only plays on
-      // a toggle click, which splices the one group in place (lag fix
-      // 2026-09-20: a full re-render before the animation stuttered)
-      parts.push(`<div class="pr-vgroup open${fam ? ' pr-fam' : ''}" data-vg="${esc(pU)}"><div class="pr-vclip">${prGroupInner(p)}</div></div>`);
-    }
-    return parts.join('');
-  }).join('');
-  for (const el of $('prBody').querySelectorAll('.pr-row')) el.style.gridTemplateColumns = prGridCols();
-}
-
-$('prSearch').addEventListener('input', () => { prQ = $('prSearch').value; prRender(); });
-$('prRefresh').addEventListener('click', async () => {
-  const btn = $('prRefresh');
-  btn.disabled = true;
-  btn.classList.add('is-spinning');
-  const rescanning = await enterPricing(true);
-  btn.disabled = false;
-  // a link rescan is still running: keep spinning until 'pricing:refreshed'
-  if (!rescanning) btn.classList.remove('is-spinning');
-});
-const prSortPaint = () => {
-  for (const b of document.querySelectorAll('#prSortSet button')) b.classList.toggle('is-on', b.dataset.prsort === prSort);
-};
-prSortPaint();
-$('prSortSet').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-prsort]');
-  if (!b || b.dataset.prsort === prSort) return;
-  prSort = b.dataset.prsort;
-  try { localStorage.setItem('prSort', prSort); } catch { /* remembered next time instead */ }
-  prSortPaint();
-  prRender();
-});
-// dragging a channel header drops it in front of the header it lands on
-let prDragKey = null;
-$('prHead').addEventListener('dragstart', (e) => {
-  const h = e.target.closest('.pr-hch');
-  if (!h) return;
-  prDragKey = h.dataset.key;
-  e.dataTransfer.effectAllowed = 'move';
-});
-$('prHead').addEventListener('dragover', (e) => {
-  if (prDragKey && e.target.closest('.pr-hch')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
-});
-$('prHead').addEventListener('drop', (e) => {
-  const h = e.target.closest('.pr-hch');
-  const from = prDragKey;
-  prDragKey = null;
-  if (!h || !from || h.dataset.key === from) return;
-  e.preventDefault();
-  const order = prCols().map(c => c.key);
-  order.splice(order.indexOf(h.dataset.key), 0, ...order.splice(order.indexOf(from), 1));
-  prChanOrder = order;
-  try { localStorage.setItem('prChanOrder', JSON.stringify(order)); } catch { /* this session only */ }
-  prRender();
-});
-
-// click a price -> inline editor; Enter pushes via Linnworks
-function prEditPrice(btn) {
-  const row = btn.closest('.pr-row');
-  const c = prCols()[Number(btn.dataset.ci)];
-  if (!row || !c) return;
-  const old = Number(btn.dataset.old) || 0;
-  const wrap = document.createElement('span');
-  wrap.className = 'pr-editwrap';
-  const input = document.createElement('input');
-  input.type = 'number';
-  input.step = '0.01';
-  input.min = '0.01';
-  input.className = 'input mono pr-editin';
-  input.value = old ? old.toFixed(2) : '';
-  wrap.appendChild(input);
-  btn.replaceWith(wrap);
-  const cancel = () => { wrap.replaceWith(btn); };
-  const apply = async () => {
-    const p = Number(input.value);
-    if (!Number.isFinite(p) || p <= 0) { toast('Enter a price above zero.'); input.focus(); return; }
-    if (Math.abs(p - old) < 0.005) { cancel(); return; }
-    input.disabled = true;
-    const res = await api.pricingSet({
-      stockItemId: row.dataset.pid, stockSku: row.dataset.psku,
-      source: c.source, subSource: c.subSource,
-      channelSku: btn.dataset.csku, price: p, old,
-    });
-    if (!res.ok) { input.disabled = false; toast(res.error || 'Could not change the price.'); return; }
-    toast(`${btn.dataset.csku} → $${p.toFixed(2)} — saved to Linnworks (goes live on ${c.source} when its price sync is on)`);
-    enterPricing(true);
-  };
-  input.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cancel(); }
-    if (ev.key === 'Enter') { ev.preventDefault(); apply(); }
-  });
-  input.addEventListener('blur', () => { if (!input.disabled) setTimeout(() => { if (wrap.isConnected && !input.disabled) cancel(); }, 150); });
-  input.focus();
-  input.select();
-}
-
-// + channel SKU: an anchored picker of that channel's UNLINKED listings;
-// picking one creates the real Linnworks mapping (mapping:link)
-let prPickEl = null;
-function prPickClose() {
-  if (prPickEl) { prPickEl.remove(); prPickEl = null; }
-  document.removeEventListener('mousedown', prPickAway, true);
-}
-function prPickAway(e) { if (prPickEl && !prPickEl.contains(e.target)) prPickClose(); }
-
-async function prPickOpen(btn) {
-  prPickClose();
-  const row = btn.closest('.pr-row');
-  const c = prCols()[Number(btn.dataset.ci)];
-  if (!row || !c) return;
-  const psku = row.dataset.psku;
-  const r = btn.getBoundingClientRect();
-  const pop = document.createElement('div');
-  pop.className = 'prpick';
-  pop.innerHTML = `
-    <div class="prpick-head">Link a <b>${esc(c.source)}</b> SKU to <span class="mono">${esc(psku)}</span></div>
-    <input class="input mono prpick-in" type="text" placeholder="Search unlinked listings…" autocomplete="off" spellcheck="false" />
-    <div class="prpick-list"><p class="dlg-note">Loading the ${esc(c.source)} catalog…</p></div>
-    <div class="prpick-foot">Only listings not linked to anything yet · picking one maps it in Linnworks</div>`;
-  document.body.appendChild(pop);
-  pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 448))}px`;
-  pop.style.top = r.bottom + 340 > window.innerHeight ? `${Math.max(8, r.top - 346)}px` : `${r.bottom + 6}px`;
-  prPickEl = pop;
-  document.addEventListener('mousedown', prPickAway, true);
-  const input = pop.querySelector('.prpick-in');
-  const listEl = pop.querySelector('.prpick-list');
-  input.focus();
-  const res = await api.mappingItems(c.id, c.source, c.subSource, false).catch(e => ({ ok: false, error: e.message }));
-  if (!prPickEl) return;
-  if (!res.ok) { listEl.innerHTML = `<p class="dlg-note">${esc(res.error || 'Could not load the catalog.')}</p>`; return; }
-  const unlinked = (res.items || []).filter(i => !i.linked && i.sku);
-  const renderList = () => {
-    const q = input.value.trim();
-    const hits = unlinked.filter(i => !q || skuMatch(i.sku, q) || skuMatch(i.title || '', q)).slice(0, 30);
-    // SKUs only, one per line (owner 2026-09-21) — the title still matches
-    // the search and waits in the hover tooltip
-    listEl.innerHTML = hits.length
-      ? hits.map(i => `
-        <button type="button" class="prpick-opt" data-sku="${esc(i.sku)}" data-ref="${esc(i.channelRefId || '')}" title="${esc(i.title || '')}${i.price ? ` — $${Number(i.price).toFixed(2)}` : ''}">
-          <span class="mono">${esc(i.sku)}</span>
-        </button>`).join('')
-      : `<p class="dlg-note">${q ? 'Nothing unlinked matches.' : `No unlinked ${esc(c.source)} listings.`}</p>`;
-  };
-  renderList();
-  input.addEventListener('input', renderList);
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); prPickClose(); } });
-  listEl.addEventListener('click', async (ev) => {
-    const opt = ev.target.closest('.prpick-opt');
-    if (!opt) return;
-    const csku = opt.dataset.sku;
-    opt.disabled = true;
-    const link = await api.mappingLink(csku, c.source, c.subSource, psku, opt.dataset.ref);
-    if (!link.ok) { opt.disabled = false; toast(link.error || 'Could not link.'); return; }
-    prPickClose();
-    const ord = link.orders;
-    if (ord && ord.pending > 0) {
-      toast(`${csku} → ${psku} linked — ${ord.pending} open order${ord.pending === 1 ? '' : 's'} did NOT pick up the link. If they ship that way, deduct ${ord.units} unit${ord.units === 1 ? '' : 's'} by hand.`, 9000);
-    } else {
-      toast(`${csku} → ${psku} linked in Linnworks`);
-    }
-    enterPricing(true);
-  });
-}
-
-$('prBody').addEventListener('click', (e) => {
-  const price = e.target.closest('.pr-price');
-  if (price) { prEditPrice(price); return; }
-  const hist = e.target.closest('[data-hist]');
-  if (hist) { prHistOpen(hist); return; }
-  const open = e.target.closest('.pr-open');
-  if (open) {
-    const c = prCols()[Number(open.dataset.ci)];
-    // system browser, like the PO# links (owner 2026-09-18)
-    api.listingOpen(open.dataset.csku, c ? c.source.toLowerCase() : '', true, open.dataset.ref)
-      .then(r => {
-        if (r.ok) return;
-        // no link for this listing: the SKU goes to the clipboard instead
-        api.copyText(open.dataset.csku);
-        toast(`No product link for this ${c ? c.source : ''} listing — ${open.dataset.csku} copied`);
-      });
-    return;
-  }
-  const vt = e.target.closest('.pr-vartog');
-  if (vt) {
-    // the curtain splices ONE group in or out — never a full re-render,
-    // which made the animation stutter on big tables (owner 2026-09-20)
-    const k = vt.dataset.vt.toUpperCase();
-    const parentRow = vt.closest('.pr-row');
-    if (prExpanded.has(k)) {
-      prExpanded.delete(k);
-      const vg = $('prBody').querySelector(`.pr-vgroup[data-vg="${CSS.escape(k)}"]`);
-      if (!vg) { prRender(); return; }
-      vt.innerHTML = vt.innerHTML.replace('▾', '▸'); // caret answers instantly
-      vg.classList.remove('open');
-      vg.addEventListener('transitionend', () => vg.remove(), { once: true });
-      setTimeout(() => vg.remove(), 420); // in case transitionend never fires
-    } else {
-      const p = ((prData && prData.products) || []).find(x => String(x.sku).toUpperCase() === k);
-      if (!p || !parentRow) return;
-      prExpanded.add(k);
-      vt.innerHTML = vt.innerHTML.replace('▸', '▾');
-      parentRow.insertAdjacentHTML('afterend',
-        `<div class="pr-vgroup${parentRow.classList.contains('pr-fam') ? ' pr-fam' : ''}" data-vg="${esc(k)}"><div class="pr-vclip">${prGroupInner(p)}</div></div>`);
-      const vg = parentRow.nextElementSibling;
-      for (const el of vg.querySelectorAll('.pr-row')) el.style.gridTemplateColumns = prGridCols();
-      // double rAF: the folded 0fr state paints first, then the unroll plays
-      requestAnimationFrame(() => requestAnimationFrame(() => vg.classList.add('open')));
-    }
-    return;
-  }
-  const vx = e.target.closest('.pr-vx');
-  if (vx) {
-    api.pricingGroupRemove(vx.dataset.vx).then(r => {
-      if (!r.ok) { toast(r.error || 'Could not detach.'); return; }
-      toast(`${vx.dataset.vx} is back on its own row`);
-      enterPricing();
-    });
-    return;
-  }
-  const va = e.target.closest('.pr-varadd');
-  if (va) { prVarPickOpen(va); return; }
-  const vsc = e.target.closest('.pr-vschip');
-  if (vsc) { prSugPopOpen(vsc); return; }
-  const add = e.target.closest('.pr-add');
-  if (add) prPickOpen(add);
-});
-
-// the ✦ chip: an anchored popover over the naming suggestions — Add groups
-// that SKU, ✕ mutes the pairing, the footer link mutes all of them at once
-function prSugPopOpen(btn) {
-  prPickClose();
-  const parent = btn.dataset.vsp;
-  const p = ((prData && prData.products) || []).find(x => String(x.sku) === parent);
-  const sugs = (p && p.suggest) || [];
-  if (!sugs.length) return;
-  const condBadge = (s) => {
-    if (/^OPEN.?BOX/i.test(s)) return '<span class="prsug-cond prsug-ob">Open box</span>';
-    if (/^USED/i.test(s)) return '<span class="prsug-cond prsug-used">Used</span>';
-    if (/^SCRAP/i.test(s)) return '<span class="prsug-cond prsug-scrap">Scrap</span>';
-    return '';
-  };
-  const r = btn.getBoundingClientRect();
-  const pop = document.createElement('div');
-  pop.className = 'prpick';
-  pop.innerHTML = `
-    <div class="prpick-head">Condition SKUs that look like <span class="mono">${esc(parent)}</span></div>
-    ${sugs.map(s => `
-    <div class="prsug-row" data-s="${esc(s)}">
-      ${condBadge(s)}
-      <span class="mono prsug-sku">${esc(s)}</span>
-      <button type="button" class="prsug-add" title="Group ${esc(s)} under ${esc(parent)}">Add</button>
-      <button type="button" class="prsug-x" title="Stop suggesting this pairing">✕</button>
-    </div>`).join('')}
-    <div class="prpick-foot prsug-foot"><button type="button" class="prsug-never">never suggest for this product</button></div>`;
-  document.body.appendChild(pop);
-  const h = pop.offsetHeight || 200;
-  pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 448))}px`;
-  pop.style.top = r.bottom + h + 12 > window.innerHeight ? `${Math.max(8, r.top - h - 6)}px` : `${r.bottom + 6}px`;
-  prPickEl = pop;
-  document.addEventListener('mousedown', prPickAway, true);
-  const gone = (row) => { row.remove(); if (!pop.querySelector('.prsug-row')) prPickClose(); };
-  pop.addEventListener('click', async (ev) => {
-    if (ev.target.closest('.prsug-never')) {
-      ev.target.closest('.prsug-never').disabled = true;
-      for (const el of pop.querySelectorAll('.prsug-row')) {
-        await api.pricingGroupIgnore(parent, el.dataset.s).catch(() => { /* best effort */ });
-      }
-      prPickClose();
-      enterPricing();
-      return;
-    }
-    const row = ev.target.closest('.prsug-row');
-    if (!row) return;
-    const addBtn = ev.target.closest('.prsug-add');
-    if (addBtn) {
-      addBtn.disabled = true;
-      const res = await api.pricingGroupAdd(parent, row.dataset.s);
-      if (!res.ok) { addBtn.disabled = false; toast(res.error || 'Could not group.'); return; }
-      prExpanded.add(parent.toUpperCase());
-      toast(`${row.dataset.s} grouped under ${parent} — synced to every desktop`);
-      gone(row);
-      enterPricing();
-    } else if (ev.target.closest('.prsug-x')) {
-      const res = await api.pricingGroupIgnore(parent, row.dataset.s);
-      if (!res.ok) { toast(res.error || 'Could not save that.'); return; }
-      gone(row);
-      enterPricing();
-    }
-  });
-}
-
-// + variation: an anchored picker over the FULL inventory (any SKU can be
-// a variation — the naming convention only suggests, never restricts)
-async function prVarPickOpen(btn) {
-  prPickClose();
-  const parent = btn.dataset.va;
-  if (!parent || !prData) return;
-  const grouped = new Set();
-  for (const p of prData.products || []) {
-    for (const v of p.variations || []) grouped.add(String(v.sku).toUpperCase());
-  }
-  const r = btn.getBoundingClientRect();
-  const pop = document.createElement('div');
-  pop.className = 'prpick';
-  pop.innerHTML = `
-    <div class="prpick-head">Group a variation under <span class="mono">${esc(parent)}</span></div>
-    <input class="input mono prpick-in" type="text" placeholder="Search inventory SKUs…" autocomplete="off" spellcheck="false" />
-    <div class="prpick-list"><p class="dlg-note">Loading the inventory…</p></div>
-    <div class="prpick-foot">Any inventory SKU can attach · ✕ on its row detaches it again</div>`;
-  document.body.appendChild(pop);
-  pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 448))}px`;
-  pop.style.top = r.bottom + 340 > window.innerHeight ? `${Math.max(8, r.top - 346)}px` : `${r.bottom + 6}px`;
-  prPickEl = pop;
-  document.addEventListener('mousedown', prPickAway, true);
-  const input = pop.querySelector('.prpick-in');
-  const listEl = pop.querySelector('.prpick-list');
-  input.focus();
-  await ensureInventory();
-  if (!prPickEl) return;
-  const parentU = parent.toUpperCase();
-  const pool = (recvItems || []).filter(i => i.sku
-    && String(i.sku).toUpperCase() !== parentU
-    && !grouped.has(String(i.sku).toUpperCase()));
-  const renderList = () => {
-    const q = input.value.trim();
-    const hits = pool.filter(i => !q || skuMatch(i.sku, q) || skuMatch(i.title || '', q)).slice(0, 30);
-    listEl.innerHTML = hits.length
-      ? hits.map(i => `
-        <button type="button" class="prpick-opt" data-sku="${esc(i.sku)}" title="${esc(i.title || '')}">
-          <span class="mono">${esc(i.sku)}</span>
-        </button>`).join('')
-      : `<p class="dlg-note">${q ? 'No inventory SKU matches.' : 'Nothing to attach.'}</p>`;
-  };
-  renderList();
-  input.addEventListener('input', renderList);
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); prPickClose(); } });
-  listEl.addEventListener('click', async (ev) => {
-    const opt = ev.target.closest('.prpick-opt');
-    if (!opt) return;
-    opt.disabled = true;
-    const res = await api.pricingGroupAdd(parent, opt.dataset.sku);
-    if (!res.ok) { opt.disabled = false; toast(res.error || 'Could not group.'); return; }
-    prPickClose();
-    prExpanded.add(parentU);
-    toast(`${opt.dataset.sku} grouped under ${parent} — synced to every desktop`);
-    enterPricing();
-  });
-}
-
-// the background stored-price fill finished a batch — repaint quietly
-api.on('pricing:refreshed', () => { $('prRefresh').classList.remove('is-spinning'); if (activePage === 'pricing') enterPricing(); });
-
-/* price history: the centered popup */
-async function prHistLoad() {
-  const res = await api.pricingHistory().catch(() => null);
-  const list = (res && res.ok && res.entries) || [];
-  if (!list.length) { $('prHistBody').innerHTML = '<p class="dlg-note">Nothing yet.</p>'; return; }
-  const reverted = new Set(list.filter(e => e.revertOf).map(e => e.revertOf));
-  $('prHistBody').innerHTML = list.map(e => {
-    const auto = e.mode === 'auto';
-    const who = auto ? esc(e.source || 'channel') : esc(e.by || '—');
-    const sub = auto ? 'repricer · seen on refresh' : esc(e.station || '');
-    const act = auto ? '<span class="prh-auto">automatic</span>'
-      : reverted.has(e.id) ? '<span class="prh-rvtd">reverted ✓</span>'
-        : `<button type="button" class="prh-revert" data-prv="${esc(e.id)}" title="Push $${(Number(e.oldPrice) || 0).toFixed(2)} back to ${esc(e.source)}">↩ Revert</button>`;
-    return `
-    <div class="prh-row">
-      <span class="mono prh-when">${esc(new Date(e.ts).toLocaleString())}</span>
-      <span class="prh-who"><b>${who}</b><span>${sub}</span></span>
-      <span class="mono prh-sku" title="${esc(e.stockSku || '')}">${esc(e.channelSku || '')}</span>
-      <span class="mono prh-move">${Number(e.oldPrice) > 0 ? `<s>$${Number(e.oldPrice).toFixed(2)}</s>` : '—'} → <b>$${(Number(e.newPrice) || 0).toFixed(2)}</b></span>
-      <span class="prh-act">${act}</span>
-    </div>`;
-  }).join('');
-}
-
 /* in-app updater: a new release lights the footer button; one click
    downloads the right installer and opens it (owner 2026-09-18) */
 // the footer's update button has two lives: on Windows the new build
@@ -11060,19 +10401,6 @@ $('updateCheckBtn').addEventListener('click', async () => {
     updChip();
     updMenu([updRow('You have', `v${updEsc(res.current)}`), updRow('Up to date', '✓', 'is-faint')], '');
   }
-});
-
-$('prHistBtn').addEventListener('click', () => { prHistLoad(); $('priceHistDialog').showModal(); });
-$('prHistClose').addEventListener('click', () => $('priceHistDialog').close());
-$('prHistBody').addEventListener('click', async (e) => {
-  const rv = e.target.closest('.prh-revert');
-  if (!rv) return;
-  rv.disabled = true;
-  const res = await api.pricingRevert(rv.dataset.prv);
-  if (!res.ok) { rv.disabled = false; toast(res.error || 'Could not revert.'); return; }
-  toast('Old price pushed back — the history keeps both entries.');
-  prHistLoad();
-  enterPricing(true);
 });
 
 /* ---------- product image dialog (idle / loading / success / error) ---------- */

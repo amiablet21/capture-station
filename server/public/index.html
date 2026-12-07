@@ -504,7 +504,7 @@
   }
 
   /* ---------- logins (owner) ---------- */
-  const PERM_LABEL = { returns: 'Returns', stock: 'Stock', costs: 'Costs', orders: 'Orders', pricing: 'Pricing', recovery: 'Recovery', admin: 'Logins' };
+  const PERM_LABEL = { returns: 'Returns', stock: 'Stock', costs: 'Costs', orders: 'Orders', recovery: 'Recovery', admin: 'Logins' };
   async function drawLogins() {
     const r = await api('GET', '/api/users');
     const head = el('tr', {}, ['Username', 'Name', 'Role', 'Can change', 'State'].map((c) => el('th', { text: c })));

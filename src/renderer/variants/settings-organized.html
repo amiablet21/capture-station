@@ -82,7 +82,7 @@ const grp = (title, body, right = '') => `<div class="grp"><div class="t">${titl
 
 const PANES = {
   general: `<h3>General</h3>
-    ${grp('Pages on this station', `<div class="pages">${[['Overview', 1], ['Stock', 1], ['Pricing', 0], ['History', 1], ['Returns', 1], ['Recovery', 1], ['Listings', 1], ['Wholesale', 0], ['Cost', 0], ['Ship', 1]].map(([n, on]) => chk(n, on)).join('')}</div>`)}
+    ${grp('Pages on this station', `<div class="pages">${[['Overview', 1], ['Stock', 1], ['History', 1], ['Returns', 1], ['Recovery', 1], ['Listings', 1], ['Wholesale', 0], ['Cost', 0], ['Ship', 1]].map(([n, on]) => chk(n, on)).join('')}</div>`)}
     ${grp('Mode', `<div class="row">${chk('Capture only (no Linnworks from this station)', 0)}</div>`)}
     ${grp('Settings PIN', `<div class="row"><input class="input num mono" type="password" placeholder="unchanged" />${chk('Remove PIN', 0)}</div>`, 'also opens Recovery')}
     ${grp('Daily CSV', `<div class="row"><span class="path">Documents\\Capture Station</span><button class="btn btn-ghost">Change</button></div>`)}`,

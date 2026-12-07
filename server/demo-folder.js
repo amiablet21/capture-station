@@ -62,19 +62,8 @@ function makeDemoFolder(dir) {
   put('shiplabels-STOCK-ROOM.jsonl', [lab(1, 12, caps[0].row.order_number, caps[0].row.tracking), lab(2, 12, caps[1].row.order_number, caps[1].row.tracking), lab(3, 13, 'PO-211-90004111', '1Z777BB20000003', day(13, 18))]);
   put('shippkgs-IMRAN-WORK-PC.jsonl', [{ id: 'p1', ts: day(4), station: 'IMRAN-WORK-PC', key: 'X210-128GB-GRAY', pkg: { box: 'Phone box', weight: 1, length: 8, width: 6, height: 4 } }, { id: 'p2', ts: day(5), station: 'IMRAN-WORK-PC', key: 'X210-128GB-GRAY', pkg: { box: 'Tablet box', weight: 1, length: 13, width: 10, height: 4 } }]);
 
-  /* pricing: the same orders logged by four computers */
-  const sales = [];
-  for (let i = 1; i <= 40; i++) sales.push({ id: `s-${i}`, ts: day(1 + (i % 14), 12, i), ref: `SALE-${1000 + i}`, source: ['WALMART', 'EBAY', 'TEMU US'][i % 3], lines: [{ c: `${skus[i % skus.length]}-WM`, q: 1 + (i % 2) }] });
-  put('chansales-STOCK-ROOM.jsonl', sales);
-  put('chansales-IMRAN-MACBOOK-PRO.jsonl', sales.slice(0, 36).map((s) => ({ ...s, id: `m-${s.id}` })));
-  put('chansales-NICK.jsonl', sales.slice(10, 30).map((s) => ({ ...s, id: `n-${s.id}` })));
-  put('chansales-ERIC-COMPUTER.jsonl', sales.slice(20, 28).map((s) => ({ ...s, id: `e-${s.id}` })));
+  /* a file the removed Pricing page left behind: read by nothing, and reported as a leftover */
   put('pricechanges-IMRAN-MACBOOK-PRO.jsonl', [{ id: 'pc-1', ts: day(10), station: 'IMRAN-MACBOOK-PRO', mode: 'set', sku: 'S26-256GB-BLUE-WM', channel: 'WALMART', from: 699, to: 679, by: 'IM' }]);
-  put('pricegroups-IMRAN-WORK-PC.jsonl', [
-    { id: 'g1', ts: day(2), station: 'IMRAN-WORK-PC', op: 'add', parent: 'A15-64GB-BLACK', child: 'OPEN-BOX-A15-64GB-BLACK' },
-    { id: 'g2', ts: day(2, 15), station: 'IMRAN-WORK-PC', op: 'add', parent: 'A15-64GB-BLACK', child: 'USED-A15-64GB-BLACK' },
-    { id: 'g3', ts: day(3), station: 'IMRAN-WORK-PC', op: 'remove', parent: 'A15-64GB-BLACK', child: 'USED-A15-64GB-BLACK' },
-  ]);
 
   /* recovery */
   const run = (id, label, n, st) => ({ op: 'put', id, ts: t(n), run: { id, label, ranAt: day(n), csvName: `MP_${label}.csv`, csvHash: `h-${id}`, format: 'v1', totalRefunds: 31, sellerCount: 19, wfsCount: 12, logRows: 14, counts: {}, summary: {}, station: st, by: 'IM' },

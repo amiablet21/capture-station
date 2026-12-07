@@ -8,8 +8,7 @@
 //   node server/import-folder.js "G:\My Drive\returns-sync" [path/to/dws-server.sqlite]
 //
 // Every station's files are combined by the same rules the desktop app
-// uses: newest change per record wins, an order sold on seven computers
-// counts once, a deleted record stays deleted.
+// uses: newest change per record wins, a deleted record stays deleted.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,7 +22,7 @@ const ms = (v) => (typeof v === 'number' ? v : Date.parse(v) || 0);
 // other kind of file stands alone.
 const GROUPS = [
   ['returns'], ['stocklog'], ['stockimports'], ['costs'], ['wfs', 'wfsedit', 'wfsrecv'],
-  ['captures'], ['shiplabels'], ['shippkgs'], ['chansales'], ['pricechanges'], ['pricegroups'],
+  ['captures'], ['shiplabels'], ['shippkgs'],
   ['wmruns'], ['wmwfs'], ['wmmarks'], ['wmexpenses'],
 ];
 
@@ -154,30 +153,6 @@ function importFolder(db, folder, { only = null, quiet = false } = {}) {
       put('box_size', key, { ...w.row, station: w.station }, { srcTs: w.ts || 1, station: w.station });
     }
 
-    /* Pricing: one sale per order reference, however many computers logged it */
-    const sales = new Map();
-    let saleLines = 0;
-    for (const f of take('chansales')) {
-      for (const r of f.lines) {
-        if (!r || !r.ref) continue;
-        saleLines++;
-        const cur = sales.get(r.ref);
-        if (!cur || ms(r.ts) < ms(cur.ts)) sales.set(r.ref, { ...r, station: r.station || f.station });
-      }
-    }
-    for (const [ref, r] of sales) put('sale', ref, r, { station: r.station });
-    for (const f of take('pricechanges')) for (const r of f.lines) if (r && r.id && db.importPut('price_change', r.id, { ...r, station: r.station || f.station }, { station: r.station || f.station })) add('price_change');
-    const ops = [];
-    const seenOp = new Set();
-    for (const f of take('pricegroups')) for (const r of f.lines) if (r && r.id && !seenOp.has(r.id)) { seenOp.add(r.id); ops.push({ ...r, station: r.station || f.station }); }
-    ops.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-    const groups = new Map(); // CHILD -> newest op on it
-    for (const op of ops) { const c = String(op.child || '').toUpperCase(); if (c) groups.set(c, op); }
-    for (const [child, op] of groups) {
-      const data = { child: op.child, parent: op.parent, state: op.op === 'ignore' ? 'ignored' : 'grouped', ts: op.ts, station: op.station };
-      put('price_group', child, data, { srcTs: ms(op.ts) || 1, station: op.station, deleted: op.op === 'remove' });
-    }
-
     /* Recovery: the summary is the record, the full statement rides along as its detail */
     for (const [id, w] of foldPutDel(take('wmruns'), (ev) => ev.id)) {
       const run = w.ev.run || {};
@@ -197,7 +172,6 @@ function importFolder(db, folder, { only = null, quiet = false } = {}) {
     for (const [id, w] of latestBy(take('wmexpenses'), (r) => r.id, (r) => r.updated_at)) {
       put('wm_expense', id, { ...w.row, station: w.station }, { srcTs: w.ts || 1, station: w.station, deleted: !!w.row.removed });
     }
-    if (saleLines) counts['sale lines read (before removing repeats)'] = saleLines;
   });
 
   // files this importer has no table for yet: named, never silently dropped
@@ -281,9 +255,10 @@ function checkFolder(folder) {
 const AREA_NAMES = Object.fromEntries(store.AREAS);
 const num = (n) => Number(n).toLocaleString('en-US');
 
-// files the app itself no longer reads: the warehouse-rooms feature was
-// reverted on 2026-09-22 and its file stayed behind in the folder
-const LEFTOVER = /^rooms-/;
+// files the app itself no longer reads, left behind in the folder: the
+// warehouse-rooms feature was reverted on 2026-09-22, and the Pricing page
+// (its sales tally, price changes and price groups) was removed on 2026-12-07
+const LEFTOVER = /^(rooms|chansales|pricechanges|pricegroups)-/;
 const splitUnplaced = (names) => ({ leftover: (names || []).filter((n) => LEFTOVER.test(n)), unplaced: (names || []).filter((n) => !LEFTOVER.test(n)) });
 
 // The short version for the Settings screen (owner 2026-11-20: "is there a
@@ -323,8 +298,6 @@ function reportText(rep, { changed = false, compare = {} } = {}) {
     if (compare[t.kind] !== undefined) extra.push(`DWS Stock shows ${num(compare[t.kind])} on this computer`);
     out.push(`  ${t.label.padEnd(24)}${num(t.count).padStart(8)}${extra.length ? `   (${extra.join('; ')})` : ''}`);
   }
-  const read = rep.counts['sale lines read (before removing repeats)'];
-  if (read) out.push('', `Sales: ${num(read)} lines across the computers' files are ${num((rep.totals.find((t) => t.kind === 'sale') || {}).count || 0)} orders, each counted once.`);
   const { leftover, unplaced } = splitUnplaced(rep.notImported);
   if (unplaced.length) out.push('', 'No table for these yet (not brought in):', ...unplaced.map((n) => `  ${n}`));
   if (leftover.length) out.push('', 'Left over from a removed feature (ignored):', ...leftover.map((n) => `  ${n}`));

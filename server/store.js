@@ -27,7 +27,6 @@ const AREAS = [
   ['returns', 'Returns'],
   ['stock', 'Stock'],
   ['orders', 'Orders'],
-  ['pricing', 'Pricing'],
   ['recovery', 'Recovery'],
 ];
 
@@ -109,28 +108,6 @@ const KINDS = {
     cols: ['SKU', 'Box', 'Weight (lb)', 'Size (in)', 'Changed', 'Computer'],
     row: (d) => { const p = d.pkg || {}; return [d.key, p.box, p.weight, [p.length, p.width, p.height].filter((x) => x !== undefined).join(' × '), d.ts, d.station]; },
   },
-  sale: {
-    area: 'pricing', label: 'Sales', one: 'Sale', write: 'orders', fixed: true,
-    when: (d) => d.ts,
-    title: (d) => `${channel(d.source)} ${str(d.ref)}`.trim(),
-    cols: ['Date', 'Order #', 'Channel', 'Lines', 'Recorded by'],
-    row: (d) => [d.ts, d.ref, channel(d.source), itemList(d.lines, (l) => `${l.c} ×${l.q ?? 1}`), d.station],
-  },
-  price_change: {
-    area: 'pricing', label: 'Price changes', one: 'Price change', write: 'pricing', fixed: true,
-    when: (d) => d.ts,
-    title: (d) => `${str(d.sku || d.channelSku || d.c)} ${money(d.from ?? d.before)} → ${money(d.to ?? d.after ?? d.price)}`,
-    cols: ['Date', 'SKU', 'Channel', 'From', 'To', 'How', 'By', 'Computer'],
-    row: (d) => [d.ts, d.sku || d.channelSku || d.c, channel(d.channel || d.source), money(d.from ?? d.before),
-      money(d.to ?? d.after ?? d.price), d.mode, d.by, d.station],
-  },
-  price_group: {
-    area: 'pricing', label: 'Price groups', one: 'Price group', write: 'pricing',
-    when: (d) => d.ts,
-    title: (d) => `${str(d.child)} → ${str(d.parent)}`,
-    cols: ['Listing', 'Grouped under', 'State', 'Changed', 'Computer'],
-    row: (d) => [d.child, d.parent, d.state === 'ignored' ? 'Suggestion dismissed' : 'Grouped', d.ts, d.station],
-  },
   wm_run: {
     area: 'recovery', label: 'Payment reports', one: 'Payment report', write: 'recovery', read: 'recovery',
     when: (d) => d.ranAt || d.ran_at,
@@ -166,7 +143,7 @@ const KINDS = {
 
 // What each role may change. Everyone signed in can read; costs and Recovery
 // are private and need their own permission to be seen at all.
-const PERMS = ['returns', 'stock', 'costs', 'orders', 'pricing', 'recovery', 'admin'];
+const PERMS = ['returns', 'stock', 'costs', 'orders', 'recovery', 'admin'];
 // A payment period's headline figures, kept on the record so the list can
 // show them without opening every statement: what Walmart says is payable
 // and what it sent to the bank. Null when the period has no statement lines.
@@ -183,11 +160,17 @@ const ROLES = {
   viewer: { label: 'View only', perms: [] },
 };
 
-function permsOf(user) {
-  const role = ROLES[user.role] || ROLES.viewer;
+// the extra permissions on a login. One saved before a permission was
+// retired (Pricing, 2026-12-07) is dropped here, so the login still opens
+// and saves.
+function extraOf(user) {
   let extra = [];
   try { extra = JSON.parse(user.extra || '[]'); } catch { extra = []; }
-  return [...new Set([...role.perms, ...extra.filter((p) => PERMS.includes(p))])];
+  return (Array.isArray(extra) ? extra : []).filter((p) => PERMS.includes(p));
+}
+function permsOf(user) {
+  const role = ROLES[user.role] || ROLES.viewer;
+  return [...new Set([...role.perms, ...extraOf(user)])];
 }
 const can = (user, perm) => !perm || permsOf(user).includes(perm);
 const canRead = (user, kind) => !!KINDS[kind] && can(user, KINDS[kind].read);
@@ -281,7 +264,7 @@ function api(db, file) {
   /* ---------- users and sessions ---------- */
   const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 64).toString('hex');
   const publicUser = (u) => u && ({ id: u.id, username: u.username, name: u.name || u.username, role: u.role,
-    roleLabel: (ROLES[u.role] || ROLES.viewer).label, extra: JSON.parse(u.extra || '[]'), perms: permsOf(u), active: !!u.active });
+    roleLabel: (ROLES[u.role] || ROLES.viewer).label, extra: extraOf(u), perms: permsOf(u), active: !!u.active });
   const userCount = () => db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   const getUser = (id) => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   const listUsers = () => db.prepare('SELECT * FROM users ORDER BY username').all().map(publicUser);

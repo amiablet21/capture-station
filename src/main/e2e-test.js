@@ -1296,6 +1296,57 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('stock history: MAPPED / UNMAPPED lines name the listing and the channel, no stock move',
       /MAPPED/.test(res) && /linked to<\/span> <span class="mono">WM-TABA9-64<\/span>/.test(res) && /on Walmart \(Walmart US\)/.test(res)
         && /UNMAPPED/.test(res) && /no longer linked to<\/span> <span class="mono">OLD-EBAY-1<\/span>/.test(res) && /on eBay/.test(res) && !/sh-edit-btn/.test(res), res);
+    // a Walmart order the app added because Linnworks missed it: the line is
+    // dated the moment it was added, and a tag says when the customer ordered
+    // (owner 2026-12-07). Times sit at midday UTC so the day is the same in
+    // any US time zone.
+    res = await exec(`(() => {
+      const ev = (source, receivedOn, processedOn, ref) => shSaleEvent({ orderId: 'o-' + ref, sku: 'S26-FE-256GB-PURPLE', qty: 1, source, reference: ref, receivedOn, processedOn });
+      const line = (...a) => shRowHtml(ev(...a), false, false);
+      const rows = [
+        ev('WALMART', '2026-12-07T15:40:00Z', '2026-12-07T15:52:00Z', '129134135404596'),
+        ev('WALMART MISSED', '2026-12-04T19:45:00Z', '2026-12-06T13:35:00Z', '129133926289418'),
+        ev('WALMART MISSED', '2026-11-30T14:09:00Z', '2026-12-06T13:18:00Z', '129133581911965'),
+        ev('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'),
+        ev('WALMART', '2026-12-05T15:00:00Z', '2026-12-05T17:21:00Z', '129134031339885'),
+      ];
+      shDlg.sku = 'S26-FE-256GB-PURPLE'; shDlg.rows = rows; shDlg.pcs.clear(); shDlg.acts.clear(); shDlg.salesPending = false;
+      $('stockHistSku').textContent = shDlg.sku;
+      $('stockHistDialog').showModal();
+      renderStockHistory();
+      const tags = [...document.querySelectorAll('#stockHistBody .sh-mark.is-ord')];
+      const cs = tags[0] ? getComputedStyle(tags[0]) : null;
+      return {
+        missed: line('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'),
+        walmart: line('WALMART', '2026-12-05T15:00:00Z', '2026-12-05T17:21:00Z', '129134031339885'),
+        noDate: line('WALMART MISSED', '', '2026-12-06T13:06:00Z', '129131522884779'),
+        otherYear: line('WALMART MISSED', '2026-12-30T15:00:00Z', '2027-01-02T15:00:00Z', '129139999999999'),
+        allSkus: shRowHtml(ev('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'), true, false),
+        tags: tags.map(t => t.textContent),
+        order: [...document.querySelectorAll('#stockHistBody .sh-line .sh-when')].map(w => w.textContent.trim().slice(0, 10)),
+        filled: !!cs && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== getComputedStyle(tags[0].closest('.sh-line')).backgroundColor,
+        fits: tags.every(t => { const box = t.closest('.sh-text'); return box.scrollWidth <= box.clientWidth; }),
+        jumps: tags.some(t => t.tagName === 'BUTTON' || t.classList.contains('sh-goto')),
+      };
+    })()`);
+    if (process.env.CAPTURE_E2E_SHOT) {
+      await sleep(400); // the popup fades in
+      fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-sh-ordered.png'), (await win.webContents.capturePage()).toPNG());
+    }
+    await exec(`$('stockHistDialog').close()`);
+    check('stock history: a WALMART-MISSED line carries an "ordered" tag after the order number, with both dates on hover',
+      /\(Order#: 129131522884779\)<\/span> <span class="sh-mark is-ord" title="Ordered on Walmart 11\/10\/2026 \d\d:\d\d\. Linnworks never imported it, so DWS Stock added it on 12\/06\/2026 \d\d:\d\d\.">ordered Nov 10<\/span>/.test(res.missed)
+        && /WALMART-MISSED/.test(res.missed), res.missed);
+    check('stock history: that line keeps the day it was added in the date column, so the list still runs newest first',
+      /<span class="sh-when mono">12\/06\/2026 /.test(res.missed)
+        && JSON.stringify(res.order) === JSON.stringify(['12/07/2026', '12/06/2026', '12/06/2026', '12/06/2026', '12/05/2026']), { missed: res.missed, order: res.order });
+    check('stock history: in the popup the three missed lines show their tags, filled, fully visible, and not clickable',
+      JSON.stringify(res.tags) === JSON.stringify(['ordered Dec 4', 'ordered Nov 30', 'ordered Nov 10']) && res.filled && res.fits && !res.jumps,
+      { tags: res.tags, filled: res.filled, fits: res.fits, jumps: res.jumps });
+    check('stock history: no "ordered" tag on an ordinary Walmart sale, or on a missed line Linnworks holds no order date for',
+      !/is-ord/.test(res.walmart) && !/is-ord/.test(res.noDate) && /Order#: 129134031339885/.test(res.walmart), { walmart: res.walmart, noDate: res.noDate });
+    check('stock history: an order from another year than the day it was added spells the year out; the every-SKU list shows the tag too',
+      />ordered Dec 30, 2026<\/span>/.test(res.otherYear) && />ordered Nov 10<\/span>/.test(res.allSkus) && /S26-FE-256GB-PURPLE/.test(res.allSkus), { otherYear: res.otherYear, allSkus: res.allSkus });
     res = await exec(`api.stockHistory('sh-test-sku')`);
     check('stock:history IPC returns the rows', res && res.ok === true && res.rows.length === 2 && res.rows[0].sku === 'SH-TEST-SKU', res);
     res = await exec(`api.stockHistoryToday()`);
@@ -1416,9 +1467,46 @@ module.exports = async function run({ app, win, db, clipboard }) {
     res = await exec(`[...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent).join(',') + '|' + [...document.querySelectorAll('#stockHistBody .sh-pc')].map(e => e.textContent.trim()).join(',')`);
     check('bulk-derived rows render as REMOVED (revert) then ADDED, by IMRAN-MACBOOK-PRO', res === 'REMOVED,ADDED|IMRAN-MACBOOK-PRO,IMRAN-MACBOOK-PRO', res);
     await exec(`$('stockHistDialog').close()`);
-    // 35d2. the Pricing bar wears the Capture band's icon cluster (owner 2026-09-24)
-    res = await exec(`({ hist: $('prHistBtn').className, refresh: $('prRefresh').className, inCluster: !!$('prRefresh').closest('.pr-bar .cap-icons'), words: ($('prHistBtn').textContent + $('prRefresh').textContent).trim() })`);
-    check('Pricing bar: History and Refresh are icon buttons in one cluster, no words', res && /cap-ico/.test(res.hist) && /cap-ico/.test(res.refresh) && res.inCluster === true && res.words === '', res);
+    // 35d2. the Pricing tab is gone (owner 2026-12-07: "I dont want to have it
+    // in there anymore"): no tab, page, popups, Settings tick or bridge calls
+    res = await exec(`({ els: ['tabPricing', 'pricingPage', 'prListHistDlg', 'priceHistDialog', 'setPagePricing', 'prBody'].filter(id => document.getElementById(id)),
+      api: Object.keys(api).filter(k => /^pricing/.test(k)), tabs: [...document.querySelectorAll('#pageTabs > .tab')].map(t => t.textContent.replace('▾', '').trim()),
+      walmartPricing: !!document.querySelector('.wlp-tab[data-wltab="pricing"]') && typeof api.walmartPricing === 'function' })`);
+    check('pricing tab removed: no tab, page, popups, Settings tick or bridge calls; the Walmart tab keeps its own Pricing section',
+      res && res.els.length === 0 && res.api.length === 0 && !res.tabs.includes('Pricing') && res.tabs.includes('Walmart') && res.walmartPricing === true, res);
+    res = await exec(`api.getConfig().then(c => Object.keys(c.pages || {}))`);
+    check('pricing tab removed: a fresh config has no Pricing page flag', Array.isArray(res) && !res.includes('pricing') && res.includes('stock'), res);
+    // the channel map (src/main/channelmap.js): what Recovery's Profit and the
+    // Walmart tab's break-even use to find the Linnworks SKU behind a listing.
+    // It used to be read out of the Pricing page's snapshot.
+    {
+      const channelmap = require('./channelmap');
+      const inv = [{ stockItemId: 'a', sku: 'X210-64GB-GRAY' }, { stockItemId: 'b', sku: 'OPEN-BOX-X210-64GB-GRAY' }, { stockItemId: 'c', sku: 'S26-256GB-BLUE' }];
+      const cats = [
+        { source: 'EBAY', rows: [{ sku: 'x210gray', linked: true, linkedItemId: 'b' }, { sku: 'EB-ONLY', linked: true, linkedItemId: 'c' }, { sku: 'EB-LOOSE', linked: false, linkedItemId: '' }] },
+        { source: 'WALMART', rows: [{ sku: 'X210GRAY', linked: true, linkedItemId: 'a' }, { sku: 'WM-GONE', linked: true, linkedItemId: 'zzz' }] },
+      ];
+      const recs = { c: [{ sku: 'wm-flicker', source: 'WALMART' }, { sku: 'x210gray', source: 'EBAY' }], zzz: [{ sku: 'WM-ORPHAN', source: 'WALMART' }] };
+      const m = channelmap.build(inv, cats, recs);
+      check('channel map: a linked listing maps to its Linnworks SKU, an unlinked one and one whose item is gone are left out',
+        m['EB-ONLY'] === 'S26-256GB-BLUE' && !('EB-LOOSE' in m) && !('WM-GONE' in m) && !('WM-ORPHAN' in m), m);
+      check('channel map: the same listing SKU on two marketplaces follows the Walmart link', m.X210GRAY === 'X210-64GB-GRAY', m);
+      check('channel map: a link record fills in a listing the catalog scan missed', m['WM-FLICKER'] === 'S26-256GB-BLUE' && Object.keys(m).length === 3, m);
+      const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'chmap-'));
+      const file = path.join(dir, 'channel-map.json');
+      const oldFile = path.join(dir, 'pricing-cache.json');
+      const none = channelmap.read(file, oldFile);
+      fs.writeFileSync(oldFile, JSON.stringify({ products: [{ sku: 'X210-64GB-GRAY', channels: { WALMART: [{ csku: 'x210gray' }], EBAY: [{ csku: 'EB-1' }] } }] }));
+      const fromOld = channelmap.read(file, oldFile);
+      fs.writeFileSync(file, JSON.stringify({ at: '2026-12-07T12:00:00.000Z', map: m }));
+      const fromNew = channelmap.read(file, oldFile);
+      check('channel map: read back as a lookup; before the first build the old Pricing snapshot stands in, and nothing at all reads as empty',
+        none.map.size === 0 && none.at === 0
+          && fromOld.at === 0 && fromOld.map.get('X210GRAY') === 'X210-64GB-GRAY' && fromOld.map.get('EB-1') === 'X210-64GB-GRAY'
+          && fromNew.at === Date.parse('2026-12-07T12:00:00.000Z') && fromNew.map.size === 3 && fromNew.map.get('WM-FLICKER') === 'S26-256GB-BLUE' && !fromNew.map.has('EB-1'),
+        { none: none.map.size, old: [...fromOld.map], fresh: [...fromNew.map], at: fromNew.at });
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
 
     // 35e. the customer card on a PO (owner 2026-09-24): an "i" after the PO#
     // opens (on click, never hover) the buyer, ship-to and phone with copy buttons
@@ -3936,7 +4024,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('server: Check reads a folder and changes nothing',
         chk.ok && /Returns\s+14/.test(chk.text) && chk.text.includes('Nothing was changed') && v.records === 0 && fs.readdirSync(demo).length === before, { chk, records: v.records });
       check('server: the short summary says what was read, that returns match, and flags only what needs a look',
-        chk.summary.lines.length === 3 && /^Read \d+ files/.test(chk.summary.lines[0]) && /^106 records: Returns 14 · Stock 19 · Orders 26 · Pricing 42 · Recovery 5$/.test(chk.summary.lines[1])
+        chk.summary.lines.length === 3 && /^Read \d+ files/.test(chk.summary.lines[0]) && /^64 records: Returns 14 · Stock 19 · Orders 26 · Recovery 5$/.test(chk.summary.lines[1])
           && chk.summary.lines[2] === 'Returns match DWS Stock on this computer (14).' && chk.summary.issues.length === 1 && /line still being written/.test(chk.summary.issues[0])
           && officeserver.check(demo, { return: 9 }).summary.issues.some(t => /Returns differ: 14 here, 9 in DWS Stock/.test(t))
           && /Left over from a removed feature/.test(chk.text), chk.summary);
@@ -3945,7 +4033,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const again = officeserver.bringIn(demo, {});
       const after = await exec('api.serverInfo()');
       check('server: Bring it in fills the server; a second time adds nothing',
-        inn.ok && v.records > 100 && again.ok && after.records === v.records, { inn, records: v.records, after: after.records });
+        inn.ok && v.records === 64 && again.ok && after.records === v.records, { inn, records: v.records, after: after.records });
       // the automatic top-up from the Drive folder runs with the server
       // (its rules are checked in server/test-server.js); one look now
       // must leave a time or say plainly why it could not look

@@ -2,7 +2,7 @@
 
 One program on one always-on office computer. Every DWS Stock computer shares its database, in place of each computer keeping its own files in the Google Drive folder.
 
-- **One set of records** in five sections: Returns, Stock, Orders, Pricing, Recovery.
+- **One set of records** in four sections: Returns, Stock, Orders, Recovery.
 - **A login for each person**, with a role: Owner, Returns room, Stock room or View only. Costs and Recovery are hidden unless a login is given them.
 - **A history of every change**: who, when, from which computer, and the record before and after.
 - **No silent overwrites.** A save made from an out-of-date copy is refused and shown the other person's version; "Keep both" puts your changes on top of theirs.

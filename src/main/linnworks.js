@@ -911,8 +911,8 @@ class LinnworksClient {
             title: it.Title || '',
             qty,
             // line revenue BEFORE sales tax (owner 2026-09-25: the tax-inclusive
-            // total made every state's tax look like a new selling price on
-            // the Pricing history). Linnworks carries the ex-tax line total
+            // total made every state's tax look like a new selling price).
+            // Linnworks carries the ex-tax line total
             // as Cost; failing that, the inc-tax total minus its Tax; failing
             // that, the unit price times quantity.
             revenue: lineExTax(it, qty),
@@ -996,34 +996,6 @@ class LinnworksClient {
       subSource: p.SubSource || '',
       price: Number(p.Price),
     })).filter(p => Number.isFinite(p.price));
-  }
-
-  // Set the Linnworks channel price record for one Source/SubSource — the
-  // price Linnworks pushes to that marketplace. Updates the existing row in
-  // place; with no exact row, falls back to the channel's default row (empty
-  // SubSource); with neither, creates one. The create path follows the
-  // documented AddInventoryItemPrices shape and has not been exercised live.
-  async setChannelPrice(stockItemId, source, subSource, price) {
-    const rows = await this.call(`Inventory/GetInventoryItemPrices?inventoryItemId=${encodeURIComponent(stockItemId)}`, undefined, { method: 'GET' }) || [];
-    const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
-    const hit = rows.find(p => same(p.Source, source) && same(p.SubSource, subSource))
-      || rows.find(p => same(p.Source, source) && !String(p.SubSource || '').trim());
-    if (hit) {
-      hit.Price = Number(price);
-      await this.call('Inventory/UpdateInventoryItemPrices', { inventoryItemPrices: [hit] });
-      return { updated: true };
-    }
-    await this.call('Inventory/AddInventoryItemPrices', {
-      inventoryItemPrices: [{
-        pkRowId: '00000000-0000-0000-0000-000000000000',
-        StockItemId: stockItemId,
-        Source: source,
-        SubSource: subSource || '',
-        Price: Number(price),
-        Tag: '',
-      }],
-    });
-    return { created: true };
   }
 
   // Adjust stock levels by a delta per SKU at one location (negative = deduct).

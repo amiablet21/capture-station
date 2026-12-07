@@ -29,7 +29,7 @@ section of `src/renderer/renderer.js` (`rnrMatchesFilter`, `rnrBadge`,
 
 - **One page, "Recovery".** Either its own tab after Returns, or an entry in
   the Returns tab dropdown (Returns log | Shelf | **Recovery**). Hidden until
-  ticked in Settings → Pages, exactly like Pricing (`pages.recovery`, default off;
+  ticked in Settings → Pages (`pages.recovery`, default off;
   requires `pages.returns` since it reads the Returns log).
 - **Admin-side only.** Capture-only stations never see it.
 - **Storage:** SQLite tables in `capture-station.db` (§10) plus retsync aux logs so
@@ -499,7 +499,7 @@ wm_items      (po PK, order_no, item, qty, refund_date, amount, reason, lost,
 `warehousePoSet`, counts, first price and first condition per PO from
 `retsync.list()` (all stations) or `db.listReturns(∞)` — see §2.5.
 
-### 10.3 Sync (retsync aux logs, like `costs` and `pricechanges`)
+### 10.3 Sync (retsync aux logs, like `costs`)
 - `wmruns`: one `put` event per import carrying the run row **and** its refunds,
   payouts and ledger (a few hundred rows; fine as one JSON line); `del` on remove.
   Fold newest-per-run-id. Every station rebuilds its tables from the fold.

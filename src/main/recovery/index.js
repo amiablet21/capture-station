@@ -743,7 +743,7 @@ function viewCsv(pos) {
 // What Walmart paid for each order (sales net of its fees, refunds taken
 // off) against the cost of the units sold. Costs come from the app's own
 // item_costs by inventory SKU; the report's Walmart SKU reaches it either
-// directly or through the Pricing page's channel mappings. A unit that was
+// directly or through the channel map (the listing's Linnworks link). A unit that was
 // refunded AND came back to the warehouse recovers its cost (it is stock
 // again); a refunded unit that never came back does not.
 
@@ -830,10 +830,10 @@ function profit(scope, key) {
     const inv = chan.get(k);
     return inv ? known(costs[String(inv).toUpperCase()]) : null;
   };
-  // the Linnworks (inventory) SKU behind a Walmart listing, from the Pricing
-  // page's channel map (owner 2026-10-12: "organize it by Linnworks channel
-  // SKU"); a listing that is itself an inventory SKU maps to itself, one the
-  // map does not know stays on its own
+  // the Linnworks (inventory) SKU behind a Walmart listing, from the channel
+  // map (owner 2026-10-12: "organize it by Linnworks channel SKU"); a listing
+  // that is itself an inventory SKU maps to itself, one the map does not know
+  // stays on its own
   const invSku = (sku) => {
     const k = String(sku || '').trim().toUpperCase();
     if (!k) return '';
@@ -1037,7 +1037,8 @@ function profit(scope, key) {
     margin: g.costKnown && g.unitsSold > 0 && g.payout + g.heldOut > 0 ? Math.round(((g.payout + g.heldOut - g.cogs) / (g.payout + g.heldOut)) * 1000) / 10 : null,
   })).sort((a, b) => b.payout - a.payout);
   // the same listings grouped under their Linnworks SKU; an unmapped
-  // listing is a group of one, flagged so the owner can map it on Pricing
+  // listing is a group of one, flagged so the owner can link it (Stock ›
+  // Actions › Mappings)
   const byInv = new Map();
   for (const g of skus) {
     const key = g.inv || g.sku; const mapped = !!g.inv;
