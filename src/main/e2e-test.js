@@ -3478,6 +3478,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
               let t = await exec(`(() => { const ck = ${ck};
                 const tracked = state.rows.filter(r => r.tracking);
                 const out = { col: $('rowsTable').classList.contains('has-tick'), mine: ${JSON.stringify(ids)}.every(id => !!ck(id)), tracked: tracked.length, trackedTick: tracked.some(r => !!ck(r.id)), bar: $('blBar').hidden };
+                // no column of squares: the number is the tick box, and until one is ticked the list shows numbers
+                const cellOf = (id) => document.querySelector('#rowsBody tr[data-id="' + id + '"] td.cell-gutter');
+                out.nums = !document.querySelector('#rowsTable .cell-tick, #rowsTable .th-tick') && !$('rowsTable').classList.contains('is-picking')
+                  && ${JSON.stringify(ids)}.every(id => cellOf(id).classList.contains('can-tick') && /^\\d+$/.test(cellOf(id).querySelector('.gn').textContent) && ck(id).closest('td') === cellOf(id) && getComputedStyle(ck(id)).opacity === '0')
+                  && tracked.every(r => !cellOf(r.id).classList.contains('can-tick')) && $('rowsTable').querySelector('th.th-gutter .gn').textContent === '#';
+                $('blAll').click(); out.headOff = blSel().size === 0; // the # ticks nothing until an order is ticked
                 // a line the supplier ships, and one a label was already made for
                 state.orderMeta['31-13542-00003'] = { source: 'EBAY', dropship: true, despatchBy: '', items: [] };
                 state.tabLabels = { ...(state.tabLabels || {}), [${n1.id}]: { id: 1, tracking: '1ZHAVE000000000001', service: 'UPS Ground', account: 'Company Two', cost: 9.1, at: new Date().toISOString(), weight: 1.1, dims: '', station: '', kind: 'tab', processed: false, more: 0 } };
@@ -3487,23 +3493,35 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 render();
                 out.back = !!ck(${b3.id}) && !!ck(${n1.id});
                 return out; })()`);
-              check('bulk labels: a tick box on every order that still needs a label; none on one with tracking, one the supplier ships, or one that already has a label',
-                t.col && t.mine && t.tracked > 0 && !t.trackedTick && t.bar && !t.ds && !t.have && t.back, t);
-              t = await exec(`(() => { const ck = ${ck}; const out = {};
-                ck(${b1.id}).click();
+              check('bulk labels: the number of every order that still needs a label is its tick box, with no column of squares; not on one with tracking, one the supplier ships, or one that already has a label',
+                t.col && t.mine && t.tracked > 0 && !t.trackedTick && t.bar && !t.ds && !t.have && t.back && t.nums && t.headOff, t);
+              t = await exec(`(async () => { const ck = ${ck}; const out = {};
+                ck(${b1.id}).closest('td').click(); // a press on the number itself
                 out.one = { bar: !$('blBar').hidden, count: $('blBarCount').textContent, buy: $('blBarBuy').textContent, tint: ck(${b1.id}).closest('tr').classList.contains('is-ticked'), some: $('blAll').indeterminate };
+                // the pressed number is a ticked square, and every other number that can be ticked is an empty square
+                out.sq = { picking: $('rowsTable').classList.contains('is-picking'), on: ck(${b1.id}).checked, others: ${JSON.stringify(ids)}.filter(id => id !== ${b1.id}).every(id => !ck(id).checked) };
+                await new Promise(r => setTimeout(r, 400));
+                out.sq.shown = ${JSON.stringify(ids)}.every(id => getComputedStyle(ck(id)).opacity === '1' && getComputedStyle(ck(id).closest('td').querySelector('.gn')).opacity === '0');
+                // one short fade and nothing else: no wave down the list, no pop (owner: "too animated, make it simpler")
+                out.sq.plain = ${JSON.stringify(ids)}.every(id => { const c = getComputedStyle(ck(id)); return c.transform === 'none' && c.animationName === 'none' && c.transitionDelay === '0s' && c.transitionProperty === 'opacity'; });
+                // the last tick taken off: back to numbers
+                ck(${b1.id}).closest('td').click();
+                out.sq.back = blSel().size === 0 && !$('rowsTable').classList.contains('is-picking') && $('blBar').hidden;
+                ck(${b1.id}).click();
                 $('blAll').click();
                 out.all = { n: blSel().size, shown: blShown.length, checked: $('blAll').checked, count: $('blBarCount').textContent };
                 $('blBarClear').click();
-                out.clear = { n: blSel().size, bar: $('blBar').hidden };
+                out.clear = { n: blSel().size, bar: $('blBar').hidden, nums: !$('rowsTable').classList.contains('is-picking') };
                 // Shift: the run between two ticks
                 ck(${b1.id}).click();
                 ck(${n2.id}).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
                 out.run = [...blSel()].sort((a, b) => a - b);
                 return out; })()`);
-              check('bulk labels: a tick shows the bar with the count; the header box ticks every one, Clear unticks, Shift ticks a run',
+              check('bulk labels: pressing a number turns it into a ticked square and the other numbers into squares; taking the last tick off turns them back',
+                t.sq.picking && t.sq.on && t.sq.others && t.sq.shown && t.sq.plain && t.sq.back, t.sq);
+              check('bulk labels: a tick shows the bar with the count; the # in the heading ticks every one, Clear unticks and brings the numbers back, Shift ticks a run',
                 t.one.bar && t.one.count === '1 order ticked' && t.one.buy === 'Buy 1 label' && t.one.tint && t.one.some
-                && t.all.n === t.all.shown && t.all.n >= 5 && t.all.checked && t.all.count === `${t.all.n} orders ticked` && t.clear.n === 0 && t.clear.bar
+                && t.all.n === t.all.shown && t.all.n >= 5 && t.all.checked && t.all.count === `${t.all.n} orders ticked` && t.clear.n === 0 && t.clear.bar && t.clear.nums
                 && JSON.stringify(t.run) === JSON.stringify(ids), t);
               await shot('ticked');
 

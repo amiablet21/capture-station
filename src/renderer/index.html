@@ -173,9 +173,9 @@
     <table class="rows-table" id="rowsTable" hidden>
       <thead>
         <tr>
-          <!-- tick boxes for buying many labels at once (owner 2026-12-07); the column shows only where Ship is on -->
-          <th class="th-tick"><input type="checkbox" id="blAll" class="bl-ck" title="Tick every order that still needs a label" aria-label="Tick every order that still needs a label"></th>
-          <th class="th-gutter">#</th>
+          <!-- buying many labels at once (owner 2026-12-07: "I don't like the squares ... click on the
+               number"): an order's number is its tick box, and once one is ticked this # is the box that ticks them all -->
+          <th class="th-gutter"><span class="gn">#</span><input type="checkbox" id="blAll" class="bl-ck" tabindex="-1" aria-label="Tick every order that still needs a label"></th>
           <th id="thOrder" class="th-sort" title="Click to flip newest / oldest first">Order #</th>
           <th class="th-items">Items</th>
           <th id="thTracking" class="th-sort" title="Click to group: missing tracking first · added first · off">Tracking</th>

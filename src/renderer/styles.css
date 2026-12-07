@@ -6733,9 +6733,18 @@ tr.os-open > td { background: var(--accent-soft); }
    variants/orders-bulk-labels.html): tick boxes on the Orders list, a bar
    with one button, and a pop-up where Box, Service and Add-ons are a
    dropdown on every line ---------- */
-.rows-table .th-tick, .rows-table .cell-tick { display: none; }
-.rows-table.has-tick .th-tick, .rows-table.has-tick .cell-tick { display: table-cell; width: 34px; padding: 0; text-align: center; border-right: none; }
-.rows-table.has-tick .cell-tick { background: var(--surface-2); }
+/* An order's number is its tick box (owner 2026-12-07: "I don't like the
+   squares ... click on the number. Once you click on the number, it will turn
+   into a clicked square, which then turns all the other numbers in a
+   square"). Until an order is ticked the list shows numbers, with the square
+   only under the pointer. */
+#rowsTable .cell-gutter.can-tick { position: relative; cursor: pointer; }
+#rowsTable th.th-gutter .bl-ck, #rowsTable .cell-gutter .bl-ck { position: absolute; top: 50%; left: 50%; margin: -7.5px 0 0 -7.5px; opacity: 0; pointer-events: none; }
+/* the change is one short fade, all the numbers at once (owner: "too animated, make it simpler") */
+#rowsTable .gn, #rowsTable th.th-gutter .bl-ck, #rowsTable .cell-gutter .bl-ck { transition: opacity 120ms var(--ease); }
+#rowsTable.is-picking .cell-gutter.can-tick .gn, #rowsTable.is-picking th.th-gutter .gn, #rowsTable.has-tick .cell-gutter.can-tick:hover .gn { opacity: 0; }
+#rowsTable.is-picking .cell-gutter.can-tick .bl-ck, #rowsTable.is-picking th.th-gutter .bl-ck, #rowsTable.has-tick .cell-gutter.can-tick:hover .bl-ck { opacity: 1; }
+#rowsTable.is-picking th.th-gutter { cursor: pointer; }
 .bl-ck { width: 15px; height: 15px; margin: 0; vertical-align: middle; accent-color: var(--accent-fill); cursor: pointer; flex: none; }
 .bl-ck:disabled { cursor: default; }
 .rows-table tbody tr.is-ticked td:not(.cell-gutter), .rows-table tbody tr.is-ticked:hover td:not(.cell-gutter) { background: var(--accent-soft); }
