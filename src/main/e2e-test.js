@@ -1296,6 +1296,57 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('stock history: MAPPED / UNMAPPED lines name the listing and the channel, no stock move',
       /MAPPED/.test(res) && /linked to<\/span> <span class="mono">WM-TABA9-64<\/span>/.test(res) && /on Walmart \(Walmart US\)/.test(res)
         && /UNMAPPED/.test(res) && /no longer linked to<\/span> <span class="mono">OLD-EBAY-1<\/span>/.test(res) && /on eBay/.test(res) && !/sh-edit-btn/.test(res), res);
+    // a Walmart order the app added because Linnworks missed it: the line is
+    // dated the moment it was added, and a tag says when the customer ordered
+    // (owner 2026-12-07). Times sit at midday UTC so the day is the same in
+    // any US time zone.
+    res = await exec(`(() => {
+      const ev = (source, receivedOn, processedOn, ref) => shSaleEvent({ orderId: 'o-' + ref, sku: 'S26-FE-256GB-PURPLE', qty: 1, source, reference: ref, receivedOn, processedOn });
+      const line = (...a) => shRowHtml(ev(...a), false, false);
+      const rows = [
+        ev('WALMART', '2026-12-07T15:40:00Z', '2026-12-07T15:52:00Z', '129134135404596'),
+        ev('WALMART MISSED', '2026-12-04T19:45:00Z', '2026-12-06T13:35:00Z', '129133926289418'),
+        ev('WALMART MISSED', '2026-11-30T14:09:00Z', '2026-12-06T13:18:00Z', '129133581911965'),
+        ev('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'),
+        ev('WALMART', '2026-12-05T15:00:00Z', '2026-12-05T17:21:00Z', '129134031339885'),
+      ];
+      shDlg.sku = 'S26-FE-256GB-PURPLE'; shDlg.rows = rows; shDlg.pcs.clear(); shDlg.acts.clear(); shDlg.salesPending = false;
+      $('stockHistSku').textContent = shDlg.sku;
+      $('stockHistDialog').showModal();
+      renderStockHistory();
+      const tags = [...document.querySelectorAll('#stockHistBody .sh-mark.is-ord')];
+      const cs = tags[0] ? getComputedStyle(tags[0]) : null;
+      return {
+        missed: line('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'),
+        walmart: line('WALMART', '2026-12-05T15:00:00Z', '2026-12-05T17:21:00Z', '129134031339885'),
+        noDate: line('WALMART MISSED', '', '2026-12-06T13:06:00Z', '129131522884779'),
+        otherYear: line('WALMART MISSED', '2026-12-30T15:00:00Z', '2027-01-02T15:00:00Z', '129139999999999'),
+        allSkus: shRowHtml(ev('WALMART MISSED', '2026-11-10T15:25:00Z', '2026-12-06T13:06:00Z', '129131522884779'), true, false),
+        tags: tags.map(t => t.textContent),
+        order: [...document.querySelectorAll('#stockHistBody .sh-line .sh-when')].map(w => w.textContent.trim().slice(0, 10)),
+        filled: !!cs && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== getComputedStyle(tags[0].closest('.sh-line')).backgroundColor,
+        fits: tags.every(t => { const box = t.closest('.sh-text'); return box.scrollWidth <= box.clientWidth; }),
+        jumps: tags.some(t => t.tagName === 'BUTTON' || t.classList.contains('sh-goto')),
+      };
+    })()`);
+    if (process.env.CAPTURE_E2E_SHOT) {
+      await sleep(400); // the popup fades in
+      fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-sh-ordered.png'), (await win.webContents.capturePage()).toPNG());
+    }
+    await exec(`$('stockHistDialog').close()`);
+    check('stock history: a WALMART-MISSED line carries an "ordered" tag after the order number, with both dates on hover',
+      /\(Order#: 129131522884779\)<\/span> <span class="sh-mark is-ord" title="Ordered on Walmart 11\/10\/2026 \d\d:\d\d\. Linnworks never imported it, so DWS Stock added it on 12\/06\/2026 \d\d:\d\d\.">ordered Nov 10<\/span>/.test(res.missed)
+        && /WALMART-MISSED/.test(res.missed), res.missed);
+    check('stock history: that line keeps the day it was added in the date column, so the list still runs newest first',
+      /<span class="sh-when mono">12\/06\/2026 /.test(res.missed)
+        && JSON.stringify(res.order) === JSON.stringify(['12/07/2026', '12/06/2026', '12/06/2026', '12/06/2026', '12/05/2026']), { missed: res.missed, order: res.order });
+    check('stock history: in the popup the three missed lines show their tags, filled, fully visible, and not clickable',
+      JSON.stringify(res.tags) === JSON.stringify(['ordered Dec 4', 'ordered Nov 30', 'ordered Nov 10']) && res.filled && res.fits && !res.jumps,
+      { tags: res.tags, filled: res.filled, fits: res.fits, jumps: res.jumps });
+    check('stock history: no "ordered" tag on an ordinary Walmart sale, or on a missed line Linnworks holds no order date for',
+      !/is-ord/.test(res.walmart) && !/is-ord/.test(res.noDate) && /Order#: 129134031339885/.test(res.walmart), { walmart: res.walmart, noDate: res.noDate });
+    check('stock history: an order from another year than the day it was added spells the year out; the every-SKU list shows the tag too',
+      />ordered Dec 30, 2026<\/span>/.test(res.otherYear) && />ordered Nov 10<\/span>/.test(res.allSkus) && /S26-FE-256GB-PURPLE/.test(res.allSkus), { otherYear: res.otherYear, allSkus: res.allSkus });
     res = await exec(`api.stockHistory('sh-test-sku')`);
     check('stock:history IPC returns the rows', res && res.ok === true && res.rows.length === 2 && res.rows[0].sku === 'SH-TEST-SKU', res);
     res = await exec(`api.stockHistoryToday()`);

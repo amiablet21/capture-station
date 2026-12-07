@@ -9243,11 +9243,27 @@ function shWordCase(k) { return SH_ACT[k].word[0] + SH_ACT[k].word.slice(1).toLo
 function shSaleEvent(l) {
   const src = String(l.source || '').trim();
   const day = salesDayKey(l.processedOn);
+  // a Walmart order the app added because Linnworks never imported it is
+  // dated the moment it was added, which can be weeks after the sale: the
+  // line also carries when the customer ordered (Linnworks' received date,
+  // which the app sets to Walmart's order date)
+  const orderedAt = /^walmart[ -]missed$/i.test(src) && !Number.isNaN(Date.parse(l.receivedOn)) ? l.receivedOn : '';
   return {
     id: `sale:${l.orderId}:${l.sku}`, created_at: l.processedOn, day, sku: String(l.sku || '').toUpperCase(),
     delta: -(Number(l.qty) || 1), level_after: null, reason: 'sale', ref: l.reference || '', note: '',
-    computer: src, by: '', market: SH_MARKET[src.toLowerCase()] || src.toUpperCase(),
+    computer: src, by: '', market: SH_MARKET[src.toLowerCase()] || src.toUpperCase(), orderedAt,
   };
+}
+
+// "ordered Nov 10" on a WALMART-MISSED line (owner 2026-12-07: "show the
+// original order date"). The date column stays the moment the stock came
+// off, so the list still runs in order; hovering the tag gives both times.
+function shOrderedTag(e) {
+  const d = new Date(e.orderedAt || NaN);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = d.getFullYear() === new Date(e.created_at).getFullYear() ? '' : `, ${d.getFullYear()}`;
+  const tip = `Ordered on Walmart ${retDateUS(salesDayKey(e.orderedAt))} ${fmtTime(e.orderedAt)}. Linnworks never imported it, so DWS Stock added it on ${retDateUS(e.day)} ${fmtTime(e.created_at)}.`;
+  return ` <span class="sh-mark is-ord" title="${esc(tip)}">ordered ${SH_MONTHS[d.getMonth()]} ${d.getDate()}${year}</span>`;
 }
 
 // the "what" of a row: count × SKU, the arrow when a return landed on a
@@ -9336,7 +9352,7 @@ function shWhat(e, withSku) {
     : e.reason === 'bulk-add' ? ' <span class="sh-dim">received</span>'
     : e.reason === 'new-sku' ? ' <span class="sh-dim">new listing</span>'
     : '';
-  return `${units}${withSku ? skuEl(e.sku) : ''}${tail}${ref}${shMarks(e)}`;
+  return `${units}${withSku ? skuEl(e.sku) : ''}${tail}${ref}${shOrderedTag(e)}${shMarks(e)}`;
 }
 
 // "corrected → 15 ×" / "deleted" on a line that has corrections; each mark

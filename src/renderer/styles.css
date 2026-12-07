@@ -4790,6 +4790,8 @@ th:last-child > .col-grip { right: 0; }
 .sh-mark { font: inherit; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; margin-left: 4px; border: none; cursor: pointer; }
 .sh-mark.is-fix { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
 .sh-mark.is-rev { background: var(--surface-2); color: var(--muted); }
+/* when the customer ordered, on a line the app added for a Walmart order Linnworks missed: says something, jumps nowhere */
+.sh-mark.is-ord { background: var(--badge-blue-bg); color: var(--badge-blue-text); cursor: default; }
 .sh-line.is-deleted .sh-text > :not(.sh-mark) { text-decoration: line-through; text-decoration-color: var(--faint); color: var(--muted); }
 .sh-line.is-linked { box-shadow: inset 2px 0 0 var(--faint); }
 .sh-goto { font: inherit; font-size: 11.5px; color: var(--muted); background: none; border: none; padding: 0; margin-left: 6px; cursor: pointer; }
