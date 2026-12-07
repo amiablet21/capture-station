@@ -1056,6 +1056,52 @@ module.exports = async function run({ app, win, db, clipboard }) {
     lp = await exec(`[$('bLoadPanel').hidden, bLoad.active, bLoad.failed]`);
     check('loading panel clears fully', lp[0] === true && lp[1] === false && lp[2] === false, lp);
 
+    // 30b. the Orders sheet beside the marketplace pane (2026-12-07). A flex
+    // item stops shrinking at its content's minimum width, so with the pane
+    // open the sheet ran past the window's right edge and the head's search
+    // and icons could not be reached. At the default 860px window and two
+    // wider ones: the sheet ends inside the window and every control in its
+    // head is inside the sheet. At 1360px the head has room for one line.
+    {
+      const [w0, h0] = win.getContentSize();
+      const paneFit = [];
+      for (const w of [860, 1100, 1360]) {
+        win.setContentSize(w, h0);
+        for (let i = 0; i < 40 && (await exec('window.innerWidth')) !== w; i++) await sleep(50);
+        // one synchronous pass: open the pane, measure, put everything back
+        paneFit.push(await exec(`(() => {
+          const was = { only: state.captureOnly, vis: bPane.visible, dom: $('bDomain').textContent };
+          state.captureOnly = false; // the pane is a sync-mode tool
+          $('bDomain').textContent = 'seller.walmart.com'; // a page is in it already: nothing is fetched
+          bPane.visible = true;
+          applyBrowserPane();
+          const box = (el) => el.getBoundingClientRect();
+          const head = $('capHead');
+          const sheet = box($('capMain'));
+          const ctl = [...head.querySelectorAll('.rc-h1, .chip-filter, .search-field, .cap-ico')].filter(el => el.offsetParent);
+          const out = {
+            win: window.innerWidth, page: activePage, chips: head.querySelectorAll('.chip-filter').length,
+            pane: Math.round(box($('bDock')).width), left: Math.round(sheet.left), right: Math.round(sheet.right),
+            ctlLeft: Math.round(Math.min(...ctl.map(el => box(el).left))), ctlRight: Math.round(Math.max(...ctl.map(el => box(el).right))),
+            oneLine: box(head.querySelector('.search-field')).top < box(head.querySelector('.rc-h1')).bottom,
+          };
+          state.captureOnly = was.only;
+          $('bDomain').textContent = was.dom;
+          bPane.visible = was.vis;
+          applyBrowserPane();
+          return out;
+        })()`));
+      }
+      win.setContentSize(w0, h0);
+      for (let i = 0; i < 40 && (await exec('window.innerWidth')) !== w0; i++) await sleep(50);
+      check('pane open: the Orders sheet and every control in its head stay inside the window at 860, 1100 and 1360px',
+        paneFit.every(f => f.page === 'capture' && f.chips >= 3 && f.pane >= 320
+          && f.right <= f.win && f.right - f.left >= 400
+          && f.ctlLeft >= f.left - 1 && f.ctlRight <= f.right + 1),
+        paneFit);
+      check('pane open: at 1360px the Orders head is on one line', paneFit[2].oneLine === true, paneFit[2]);
+    }
+
     // 31. per-order location move: refusal + both affordances render
     res = await exec(`api.moveOrder('119121297240391', 'primary', false)`);
     check('orders:move refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
@@ -2303,6 +2349,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
       let img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.CAPTURE_E2E_SHOT, img.toPNG());
       console.log(`SHOT ${process.env.CAPTURE_E2E_SHOT}`);
+      // the pictures below need sync mode and the Returns page; both go back
+      // to what they were at the end of this block, so the checks after it
+      // run exactly as they do without CAPTURE_E2E_SHOT
+      const shotWas = await exec('api.getConfig()');
+      const shotPage = await exec('activePage');
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: false, pages: { returns: true } })})`);
       await sleep(400); // let state:changed land so the pane becomes allowed
       // per-order location move: DS chip + row swap action
@@ -2338,14 +2389,20 @@ module.exports = async function run({ app, win, db, clipboard }) {
       // marketplace browser pane docked beside the capture sheet
       await exec(`bPane.visible = true; applyBrowserPane();`);
       await sleep(200); // let the rAF layout pass run
+      // the search sits in the Orders head since 2026-10-14 (#findBar, the
+      // card's band, is hidden on the live list), so the head is what must
+      // line up with the sheet. And both must end inside the window: this
+      // is the layout the two pictures below show
       const align = await exec(`[
-        Math.round($('findBar').getBoundingClientRect().left),
+        Math.round($('capHead').getBoundingClientRect().left),
         Math.round($('rowsMain').getBoundingClientRect().left),
-        Math.round($('findBar').getBoundingClientRect().width),
+        Math.round($('capHead').getBoundingClientRect().width),
         Math.round($('rowsMain').getBoundingClientRect().width),
+        Math.round($('capMain').getBoundingClientRect().right),
+        window.innerWidth,
       ]`);
-      check('find bar aligns with the sheet column while the pane is open',
-        Math.abs(align[0] - align[1]) <= 1 && Math.abs(align[2] - align[3]) <= 1, align);
+      check('the Orders head aligns with the sheet column while the pane is open, inside the window',
+        align[2] > 0 && Math.abs(align[0] - align[1]) <= 1 && Math.abs(align[2] - align[3]) <= 1 && align[4] <= align[5], align);
       // the loading panel, exactly as a PO#-click shows it
       await exec(`bShowLoading('Opening order 119121415476080'); $('bLoadDomain').textContent = 'seller.walmart.com';`);
       await sleep(250);
@@ -2519,6 +2576,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       console.log(`SHOT ${mapShot}`);
       await exec(`$('mapDialog').close()`);
       win.setContentSize(860, 1000);
+      await exec(`showPage(${JSON.stringify(shotPage)})`);
+      await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!shotWas.captureOnly, pages: { returns: !!(shotWas.pages && shotWas.pages.returns) } })})`);
+      await sleep(400); // let state:changed land
     }
 
     // 42. claim photos: LAN upload server — 5-day shelf, token gate, magic

@@ -4328,7 +4328,9 @@ function applyBrowserPane() {
   if (show) {
     // display-clamp only (the saved width survives): a pane remembered from a
     // wide window must never crush the sheet — the band needs room for its
-    // buttons (the vanished Refresh, 2026-08-21) and the list for its columns
+    // buttons (the vanished Refresh, 2026-08-21) and the list for its columns.
+    // The Orders column shrinks to what this leaves (476px in the default
+    // 860px window) and its head folds to two rows there: styles.css, "pane open"
     dock.style.width = `${Math.min(bPane.width, Math.max(320, window.innerWidth - 560))}px`;
     // (a negative-margin lift to the search bar was tried 2026-08-13 and
     // reverted same day: the native view overlapped the tab bar when the
