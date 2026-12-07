@@ -1511,20 +1511,25 @@ module.exports = async function run({ app, win, db, clipboard }) {
     // 35e. the customer card on a PO (owner 2026-09-24): an "i" after the PO#
     // opens (on click, never hover) the buyer, ship-to and phone with copy buttons
     const custRowId = db.createRow({ channel: 'walmart', orderNumber: 'CUST-ORDER-1', origin: '' }).id;
-    await exec(`(async () => { showPage('capture'); setCapHist(false); state = await api.getState(); state.orderMeta['CUST-ORDER-1'] = { source: 'WALMART', despatchBy: '', items: [{ sku: 'X133-64GB-GRAY', qty: 1 }],
-      customer: { name: 'Maria Delgado', company: '', address: ['2841 Palmetto Ave, Apt 4B', 'Hialeah, FL 33012', 'United States'], phone: '(305) 555-0142' } }; render(); })()`);
-    res = await exec(`(() => { const tr = [...document.querySelectorAll('#rowsBody tr')].find(t => t.textContent.includes('CUST-ORDER-1')); const b = tr && tr.querySelector('button.cust-info'); if (!b) return { btn: false };
+    // the set-up, the click and the two ways to close all run in ONE call:
+    // showPage's settle render (and any state the main process sends) redraws
+    // the row, and a redraw between two calls takes the open "i" with it
+    res = await exec(`(async () => { showPage('capture'); setCapHist(false); state = await api.getState(); state.orderMeta['CUST-ORDER-1'] = { source: 'WALMART', despatchBy: '', items: [{ sku: 'X133-64GB-GRAY', qty: 1 }],
+      customer: { name: 'Maria Delgado', company: '', address: ['2841 Palmetto Ave, Apt 4B', 'Hialeah, FL 33012', 'United States'], phone: '(305) 555-0142' } }; render();
+      const tr = [...document.querySelectorAll('#rowsBody tr')].find(t => t.textContent.includes('CUST-ORDER-1')); const b = tr && tr.querySelector('button.cust-info'); if (!b) return { btn: false };
       const before = !!document.querySelector('.cust-card'); b.click();
-      const card = document.querySelector('.cust-card'); return { btn: true, before, open: !!card, isOpen: b.classList.contains('is-open'),
+      const card = document.querySelector('.cust-card'); const out = { btn: true, before, open: !!card, isOpen: b.classList.contains('is-open'),
         labels: [...card.querySelectorAll('.cust-l')].map(e => e.textContent), name: card.querySelector('.cust-v').textContent,
-        copies: [...card.querySelectorAll('.cust-copy')].map(e => e.dataset.copy), foot: card.querySelector('.cust-foot').textContent }; })()`);
+        copies: [...card.querySelectorAll('.cust-copy')].map(e => e.dataset.copy), foot: card.querySelector('.cust-foot').textContent };
+      b.click(); out.closed = !document.querySelector('.cust-card');
+      b.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); out.escClosed = !document.querySelector('.cust-card');
+      return out; })()`);
     check('customer card: the "i" renders when the order carries a buyer, opens on click with name / ship-to / phone and a copy value each',
       res && res.btn === true && res.before === false && res.open === true && res.isOpen === true
         && res.labels.join(',') === 'Customer,Ship to,Phone' && res.name === 'Maria Delgado'
         && res.copies[0] === 'Maria Delgado' && res.copies[1] === '2841 Palmetto Ave, Apt 4B\nHialeah, FL 33012\nUnited States' && res.copies[2] === '(305) 555-0142'
         && /Walmart · captured/.test(res.foot),
       res);
-    res = await exec(`(() => { const b = document.querySelector('#rowsBody button.cust-info.is-open'); if (!b) return null; b.click(); const closed = !document.querySelector('.cust-card'); b.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return { closed, escClosed: !document.querySelector('.cust-card') }; })()`);
     check('customer card: a second click closes it, and so does Escape', res && res.closed === true && res.escClosed === true, res);
     res = await exec(`(() => { delete state.orderMeta['CUST-ORDER-1']; render(); const tr2 = [...document.querySelectorAll('#rowsBody tr')].find(t => t.textContent.includes('CUST-ORDER-1')); return !!tr2 && !tr2.querySelector('button.cust-info'); })()`);
     check('customer card: no "i" when the order has no buyer on record', res === true, res);
@@ -2303,6 +2308,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
       let img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.CAPTURE_E2E_SHOT, img.toPNG());
       console.log(`SHOT ${process.env.CAPTURE_E2E_SHOT}`);
+      // the pictures below need sync mode, the Returns page, a wider window
+      // and seeded lists. All of it is noted here and put back at the end of
+      // this block, so the checks that follow run on the same app (still
+      // capture-only) that a run without pictures gives them
+      const shotCfg = await exec('api.getConfig()');
+      const shotSize = win.getContentSize();
+      const shotMap = (db.getConditionMap()['S25-128GB-NAVY'] || {}).openbox || '';
+      const shotFields = ['recvRef', 'recvTracking', 'recvNotes', 'skuQty', 'skuPurchase'];
+      await exec(`window.__shotKeep = { recvItems, recvBySku, recvByBarcode, recvLookup, recvLines, stockCache, stockDeltas, stockActiveView, mapRows,
+        fields: ${JSON.stringify(shotFields)}.map(id => $(id).value) }; 0;`);
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: false, pages: { returns: true } })})`);
       await sleep(400); // let state:changed land so the pane becomes allowed
       // per-order location move: DS chip + row swap action
@@ -2338,14 +2353,23 @@ module.exports = async function run({ app, win, db, clipboard }) {
       // marketplace browser pane docked beside the capture sheet
       await exec(`bPane.visible = true; applyBrowserPane();`);
       await sleep(200); // let the rAF layout pass run
+      // the find bar is the band on top of the sheet. Since the search moved
+      // into the page head (owner 2026-10-14) it is on screen only in History
+      // or with failed rows to clear, so it is measured in History; hidden,
+      // it has no left edge or width to compare
+      await exec(`setCapHist(true)`);
+      await sleep(400);
       const align = await exec(`[
         Math.round($('findBar').getBoundingClientRect().left),
         Math.round($('rowsMain').getBoundingClientRect().left),
         Math.round($('findBar').getBoundingClientRect().width),
         Math.round($('rowsMain').getBoundingClientRect().width),
+        !$('findBar').hidden && !$('bDock').hidden,
       ]`);
       check('find bar aligns with the sheet column while the pane is open',
-        Math.abs(align[0] - align[1]) <= 1 && Math.abs(align[2] - align[3]) <= 1, align);
+        align[4] === true && align[2] > 0 && Math.abs(align[0] - align[1]) <= 1 && Math.abs(align[2] - align[3]) <= 1, align);
+      await exec(`setCapHist(false)`); // back to the live list for the pictures
+      await sleep(250);
       // the loading panel, exactly as a PO#-click shows it
       await exec(`bShowLoading('Opening order 119121415476080'); $('bLoadDomain').textContent = 'seller.walmart.com';`);
       await sleep(250);
@@ -2518,7 +2542,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
       fs.writeFileSync(mapShot, img.toPNG());
       console.log(`SHOT ${mapShot}`);
       await exec(`$('mapDialog').close()`);
-      win.setContentSize(860, 1000);
+      // put back what the pictures changed (noted at the top of this block)
+      win.setContentSize(shotSize[0], shotSize[1]);
+      if (shotMap) db.saveConditionMapping('S25-128GB-NAVY', 'openbox', shotMap); else db.deleteConditionMapping('S25-128GB-NAVY', 'openbox');
+      await exec(`(() => { const k = window.__shotKeep; delete window.__shotKeep;
+        recvItems = k.recvItems; recvBySku = k.recvBySku; recvByBarcode = k.recvByBarcode; recvLookup = k.recvLookup; recvLines = k.recvLines;
+        stockCache = k.stockCache; stockDeltas = k.stockDeltas; stockActiveView = k.stockActiveView; mapRows = k.mapRows;
+        ${JSON.stringify(shotFields)}.forEach((id, i) => { $(id).value = k.fields[i]; }); })()`);
+      await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!shotCfg.captureOnly, pages: { returns: !!shotCfg.pages.returns } })})`);
+      await sleep(400); // state:changed lands: capture-only again, which moves the window back to the Orders list
     }
 
     // 42. claim photos: LAN upload server — 5-day shelf, token gate, magic
