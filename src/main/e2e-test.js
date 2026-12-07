@@ -3558,6 +3558,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 // Esc closes the menu first, not the pop-up
                 const esc1 = new Event('cancel', { cancelable: true }); $('blDialog').dispatchEvent(esc1);
                 out.esc = esc1.defaultPrevented && m.hidden && $('blDialog').open;
+                // and so does the Esc key itself, however many dropdowns were closed with it before
+                out.escKey = [1, 2, 3, 4].every(() => { ${cell(b1.id, 'svc')}.click(); const k = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); document.dispatchEvent(k); return k.defaultPrevented && m.hidden && $('blDialog').open; });
                 ${cell(b1.id, 'svc')}.click();
                 m.querySelector('[data-bl-via="b"]').click();
                 out.onlyB = [...m.querySelectorAll('.bl-so')].map(r => r.dataset.blRate).join();
@@ -3569,7 +3571,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
               check('bulk labels: a line\'s Service opens every rate from every account, on time above late, the best pick marked, and stays inside the window',
                 t.shut && t.open && /^Deliver by /.test(t.head) && t.groups.join('|') === 'Arrives on time|Arrives late' && t.rows.length === 7
                 && t.rows.filter(r => r.late).map(r => r.k).join() === 'wm:UPS_GROUND,b:03,a:03,a:02,b:02' && t.rows[2].p === '$8.40'
-                && t.rows.find(r => r.best).k === 'wm:FEDEX_2_DAY' && t.rows.find(r => r.on).k === 'wm:FEDEX_2_DAY' && t.chips.join('|') === 'All|Walmart|Digital World Shop|Company Two' && t.inWin && t.esc, t);
+                && t.rows.find(r => r.best).k === 'wm:FEDEX_2_DAY' && t.rows.find(r => r.on).k === 'wm:FEDEX_2_DAY' && t.chips.join('|') === 'All|Walmart|Digital World Shop|Company Two' && t.inWin && t.esc && t.escKey, t);
               check('bulk labels: picking another service changes that line only, a late one included; its cost and the total follow',
                 t.onlyB === 'b:03,b:02' && t.closed && t.pick === 'b:03' && /^UPS Ground ?Company Two$/i.test(t.cellText) && t.lateCell
                 && t.cost === '$9.10' && t.tot === '3 labels$30.00' && t.b2 === 'wm:FEDEX_2_DAY', t);

@@ -18194,7 +18194,15 @@ async function blRebuy(L) {
 $('blBuy').addEventListener('click', blBuy);
 $('blPrint').addEventListener('click', () => blPrintAll());
 $('blCancel').addEventListener('click', () => { if (bl && !bl.buying) $('blDialog').close(); });
-// Esc closes an open dropdown first, and never the pop-up while it is buying
+// Esc closes an open dropdown first, and never the pop-up while it is buying.
+// It is taken on the key press: Chromium lets a page hold a dialog open
+// against Esc only a couple of times in a row, so by the third dropdown the
+// dialog's own cancel (below, kept for anything else that asks to close) let
+// the whole pop-up go. On the document, since a redraw leaves no button focused.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !bl || !$('blDialog').open) return;
+  if (bl.menu) { e.preventDefault(); blMenuShut(); } else if (bl.buying) e.preventDefault();
+}, true);
 $('blDialog').addEventListener('cancel', (e) => {
   if (!bl) return;
   if (bl.menu) { e.preventDefault(); blMenuShut(); } else if (bl.buying) e.preventDefault();
