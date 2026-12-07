@@ -173,6 +173,8 @@
     <table class="rows-table" id="rowsTable" hidden>
       <thead>
         <tr>
+          <!-- tick boxes for buying many labels at once (owner 2026-12-07); the column shows only where Ship is on -->
+          <th class="th-tick"><input type="checkbox" id="blAll" class="bl-ck" title="Tick every order that still needs a label" aria-label="Tick every order that still needs a label"></th>
           <th class="th-gutter">#</th>
           <th id="thOrder" class="th-sort" title="Click to flip newest / oldest first">Order #</th>
           <th class="th-items">Items</th>
@@ -396,7 +398,14 @@
     <div class="dlg-body">
       <div class="sp-done-h"><span class="ok" id="osLabelOk">✓</span><b id="osLabelTitle">Label created</b><span class="trk" id="osLabelTrk"></span></div>
       <div class="os-extras" id="osLabelExtras" hidden></div>
-      <div class="osp-sheet" id="osSheet"><div class="sp-label" id="osLabelImg"></div></div>
+      <!-- several labels (owner 2026-12-07: "show us all the labels < > ... using the keys"):
+           an arrow each side of the picture, the Left and Right keys do the same -->
+      <div class="osp-stage">
+        <button type="button" class="osp-arrow" id="osLabelPrev" tabindex="-1" hidden title="Previous label (Left arrow key)" aria-label="Previous label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="osp-sheet" id="osSheet"><div class="sp-label" id="osLabelImg"></div></div>
+        <button type="button" class="osp-arrow" id="osLabelNext" tabindex="-1" hidden title="Next label (Right arrow key)" aria-label="Next label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="osp-pos" id="osLabelPos" hidden></div>
       <div class="osp-fmt" id="osPrintFmt">
         <button type="button" data-fmt="label">Label 4×6</button>
         <button type="button" data-fmt="letter">Letter</button>
@@ -1020,6 +1029,41 @@
   <div class="dlg-actions dlg-recv-actions">
     <button id="recvClose" class="btn btn-primary">Close</button>
   </div>
+  </dialog>
+
+  <!-- Buy many labels at once (owner 2026-12-07, picked version A of
+       variants/orders-bulk-labels.html): tick orders, one button, one pop-up
+       to look over. Box, Service and Add-ons are a dropdown on every line. -->
+  <div class="bl-bar" id="blBar" hidden>
+    <b id="blBarCount"></b>
+    <button type="button" class="bl-bar-clear" id="blBarClear">Clear</button>
+    <span class="bl-sp"></span>
+    <span class="bl-bar-note">The cheapest service that arrives on time is picked for each</span>
+    <button type="button" class="btn bl-bar-buy" id="blBarBuy">Buy labels</button>
+  </div>
+  <dialog id="blDialog" class="dlg bl-dlg" tabindex="-1">
+    <div class="bl-h"><h2 id="blTitle">Buy labels</h2><span class="bl-sub" id="blSub"></span></div>
+    <div class="bl-scroll" id="blScroll">
+      <table class="bl-table">
+        <colgroup><col class="bl-c-po"><col class="bl-c-item"><col class="bl-c-box"><col class="bl-c-svc"><col class="bl-c-add"><col class="bl-c-arr"><col class="bl-c-cost"><col class="bl-c-x"></colgroup>
+        <thead><tr>
+          <th>Order #</th><th>Item</th><th>Box</th>
+          <th>Service <button type="button" class="bl-setall" data-bl="allsvc">Set all <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+          <th>Add-ons <button type="button" class="bl-setall" data-bl="alladd">Set all <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+          <th>Arrives</th><th class="num">Cost</th><th></th>
+        </tr></thead>
+        <tbody id="blBody"></tbody>
+      </table>
+    </div>
+    <div class="bl-f">
+      <span class="bl-tot" id="blTot"></span>
+      <span class="bl-note" id="blNote"></span>
+      <span class="bl-sp"></span>
+      <button class="btn btn-ghost" id="blCancel" type="button">Cancel</button>
+      <button class="btn btn-secondary" id="blPrint" type="button" hidden>Print labels</button>
+      <button class="btn btn-primary" id="blBuy" type="button" disabled>Buy labels</button>
+    </div>
+    <div class="bl-menu" id="blMenu" hidden></div>
   </dialog>
 
   <footer class="footbar">
