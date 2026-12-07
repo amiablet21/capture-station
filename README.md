@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.159 highlights
+
+- **No column of tick boxes on the Orders list** (owner: "I don't like the squares, remove this. Instead of that click on the number"). The list looks as it did before labels could be bought together: a number on every line.
+- **An order's number is its tick box.** Press the number of an order that still needs a label and it turns into a ticked square. The other numbers that can be ticked turn into empty squares at the same moment, so more orders can be ticked. The pointer over a number shows the square it will become. The change is one short fade and nothing more (owner: "too animated, make it simpler").
+- **The # in the heading ticks them all**, once one order is ticked. Before that it does nothing.
+- **Back to numbers** when the last tick is taken off, with Clear, or once the labels are bought.
+- **Unchanged:** which orders can be ticked (not one with tracking, a processed one, one the supplier ships, or one that already has a label; those keep their number), Shift for a run, the bar with Buy N labels, and the pop-up.
+- **Tried, and not yet tried.** The end-to-end suite (639 checks, 1 new and 2 rewritten for this) and the server checks (28) pass, and the change was clicked through with a real pointer in a browser copy of the list. Not yet tried: the list on a Windows PC.
+
 ## v1.32.158 highlights
 
 - **Buy many labels at once** (owner: "I want to make a bulk purchasing option"). On a computer where Ship is on, every order on the Orders list that still needs a label has a tick box. Tick the ones to ship (the box in the header ticks them all, Shift ticks a run) and a bar appears at the bottom with one button, **Buy N labels**.

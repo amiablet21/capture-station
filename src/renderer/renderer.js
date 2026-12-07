@@ -605,8 +605,7 @@ function render() {
     const itemsCellHtml = itemsHtml || snapHtml;
     return `
     <tr class="${row.id === state.currentRowId ? 'is-current' : ''} ${!firstRender && !knownRowIds.has(row.id) ? 'is-new' : ''}${blIsTicked(row) ? ' is-ticked' : ''}" data-id="${row.id}">
-      <td class="cell-tick">${blTickCell(row)}</td>
-      <td class="cell-gutter st-${esc(row.status)}" title="${esc(statusTitle(row))} · ${fmtTime(row.created_at)}">${num}</td>
+      <td class="cell-gutter st-${esc(row.status)}${blCanTick(row) ? ' can-tick' : ''}" title="${esc(statusTitle(row))} · ${fmtTime(row.created_at)}${blCanTick(row) ? ' · Click the number to tick this order and buy its label together with others' : ''}">${blNumCell(row, num)}</td>
       <td class="cell-order" title="Captured ${fmtTime(row.created_at)} · ${esc(channelLabel(row.channel))}">
         ${meta && meta.dropship ? '<span class="badge badge-dropship" title="Routed to the dropship location - the supplier ships this">DS</span>' : ''}
         ${meta && meta.parked ? `<button class="badge badge-parked badge-parked-btn" data-unpark="${esc(row.order_number)}" title="Parked or locked in Linnworks — the stock router cannot move it. Click to unpark.">PARKED ✕</button>` : ''}
@@ -17620,10 +17619,14 @@ function blCanTick(row) {
   return !(meta && meta.dropship);
 }
 function blIsTicked(row) { return blSel().has(row.id) && blCanTick(row); }
-function blTickCell(row) {
-  return blCanTick(row)
-    ? `<input type="checkbox" class="bl-ck" data-bl-tick${blSel().has(row.id) ? ' checked' : ''} title="Tick to buy this order's label together with others" aria-label="Tick ${esc(row.order_number)}">`
-    : '';
+// The row number is the tick box (owner 2026-12-07: "I don't like the
+// squares ... click on the number. Once you click on the number, it will turn
+// into a clicked square, which then turns all the other numbers in a square").
+// Both are in the cell; the list shows the number until an order is ticked.
+function blNumCell(row, num) {
+  return `<span class="gn">${num}</span>${blCanTick(row)
+    ? `<input type="checkbox" class="bl-ck" data-bl-tick tabindex="-1"${blSel().has(row.id) ? ' checked' : ''} aria-label="Tick ${esc(row.order_number)}">`
+    : ''}`;
 }
 // after every redraw of the list (null = History, where nothing is ticked):
 // a tick stays only on a line that is on screen and still needs a label, so
@@ -17642,28 +17645,40 @@ function blBarSync() {
   all.checked = n > 0 && n === blShown.length;
   all.indeterminate = n > 0 && n < blShown.length;
   all.disabled = !blShown.length;
+  // one order ticked: every number that can be ticked shows as a square
+  $('rowsTable').classList.toggle('is-picking', n > 0);
+  $('rowsTable').querySelector('th.th-gutter').title = n > 0 ? (all.checked ? 'Untick every order' : 'Tick every order that still needs a label') : '';
   $('blBar').hidden = !n || activePage !== 'capture';
   $('blBarCount').textContent = `${n} order${n === 1 ? '' : 's'} ticked`;
   $('blBarBuy').textContent = `Buy ${n} label${n === 1 ? '' : 's'}`;
 }
 $('rowsBody').addEventListener('click', (e) => {
-  const ck = e.target.closest('[data-bl-tick]');
-  if (!ck) return;
-  const id = Number(ck.closest('tr').dataset.id);
+  const cell = e.target.closest('td.cell-gutter.can-tick');
+  if (!cell) return;
+  const tr = cell.closest('tr');
+  const ck = cell.querySelector('[data-bl-tick]');
+  const id = Number(tr.dataset.id);
   const sel = blSel();
+  const on = !sel.has(id);
   // Shift: every line between the last tick and this one follows it
   const a = blShown.indexOf(blLastTick);
   const b = blShown.indexOf(id);
   const run = e.shiftKey && a >= 0 && b >= 0 ? blShown.slice(Math.min(a, b), Math.max(a, b) + 1) : [id];
-  for (const x of run) { if (ck.checked) sel.add(x); else sel.delete(x); }
+  for (const x of run) { if (on) sel.add(x); else sel.delete(x); }
   blLastTick = id;
   if (run.length > 1) render();
-  else { ck.closest('tr').classList.toggle('is-ticked', ck.checked); blBarSync(); }
-  focusScan(); // the tick box does not keep the keyboard from the scanner
+  else {
+    ck.checked = on;
+    tr.classList.toggle('is-ticked', on);
+    blBarSync(); // the first tick, or the last one taken off: the numbers and the squares change places
+  }
+  focusScan(); // the tick does not keep the keyboard from the scanner
 });
-$('blAll').addEventListener('change', () => {
+// the # in the heading is the box that ticks them all, once one order is ticked
+$('rowsTable').querySelector('th.th-gutter').addEventListener('click', () => {
   const sel = blSel();
-  const on = $('blAll').checked;
+  if (!sel.size) return;
+  const on = sel.size < blShown.length;
   sel.clear();
   if (on) for (const id of blShown) sel.add(id);
   render();
