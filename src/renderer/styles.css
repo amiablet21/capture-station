@@ -249,9 +249,14 @@ body {
   margin: 12px 24px;
 }
 
-/* with the marketplace pane docked, the sheet takes the remaining width */
+/* with the marketplace pane docked, the sheet takes the remaining width.
+   min-width: 0 lets it shrink to that: a flex item otherwise stops at its
+   content's minimum width (the Orders head on one line, or a wide table)
+   and the sheet ran out past the window's right edge. A table wider than
+   the column scrolls inside the sheet, and the head folds ("pane open",
+   with the head's own rules) */
 .rows-row.has-browser { justify-content: stretch; }
-.rows-row.has-browser .cap-main { flex: 1 1 auto; max-width: none; }
+.rows-row.has-browser .cap-main { flex: 1 1 auto; max-width: none; min-width: 0; }
 
 /* embedded marketplace browser pane (native view covers #bView) */
 
@@ -5591,6 +5596,20 @@ button.rc-cost-set:hover { border-color: #D4A531; color: var(--badge-yellow-text
 .cap-seg .chip-filter:hover { color: var(--text); }
 .cap-seg .chip-filter.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
 .cap-seg .chip-filter .rc-tab-count { color: var(--muted); }
+/* pane open: the head shares the window with the marketplace pane, and its
+   column can be as narrow as 476px (the default 860px window). With room for
+   one line it looks as it does with the pane closed. Short of room the search
+   gives ground first, 300px down to 200px. Past that the search and the
+   icons drop to a second row, and the search takes the whole row so the row
+   ends flush with the sheet under it. Nothing leaves the column. */
+.rows-row.has-browser .cap-head { flex-wrap: wrap; row-gap: 8px; container-type: inline-size; } /* a container, for the cqw below */
+.rows-row.has-browser .cap-seg { flex-wrap: wrap; } /* more chips than a row holds: they wrap, none is cut off */
+.rows-row.has-browser .cap-head-tools { flex: 1 1 auto; min-width: 0; margin-left: 0; justify-content: flex-end; }
+/* width is what the search may shrink to before the row breaks. max-width
+   is 300px beside the title and nothing on a row of its own: 100% is the
+   tools' width and 100cqw the head's, so on their own row the difference is
+   1px and the cap 9999px, and beside the title it is negative and 300px wins */
+.rows-row.has-browser .cap-head-tools .search-field { flex: 1 1 auto; width: 200px; min-width: 0; max-width: max(300px, calc((100% - 100cqw + 1px) * 9999)); }
 .cap-band { padding: 7px 16px; gap: 12px; }
 .cap-band-title { flex: none; }
 .cap-band .cap-band-title { margin-right: auto; }
