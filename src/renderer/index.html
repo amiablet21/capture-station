@@ -17,7 +17,6 @@
       <button id="tabStock" class="tab">Stock</button>
       <!-- List on Walmart (owner 2026-10-22): its own tab, not the Unlisted view -->
       <button id="tabWalmart" class="tab" hidden>Walmart</button>
-      <button id="tabPricing" class="tab" hidden>Pricing</button>
       <!-- Returns carries a dropdown: Returns log | Shelf (owner 2026-08-25) -->
       <button id="tabReturns" class="tab" hidden>Returns <span class="tab-caret">▾</span></button>
       <!-- Recovery (2026-10-11): Walmart payment periods checked against the
@@ -883,64 +882,6 @@
     </div>
   </section>
 
-  <!-- Pricing (owner 2026-09-18, design canvas 'Pricing and Overview'):
-       products × channel columns. Walmart is repricer-owned (read-only ≈
-       prices); eBay/Temu prices click-to-edit and push via Linnworks. -->
-  <section id="pricingPage" class="pricing-page" hidden>
-    <div class="pr-sheet">
-      <div class="pr-bar">
-        <input id="prSearch" class="input pr-search" type="text" placeholder="Search SKU…" autocomplete="off" spellcheck="false" />
-        <span id="prSortSet" class="pr-sortset" title="Family keeps the biggest sellers on top but pulls each product's other capacities (same model + color) directly under it">
-          <button type="button" data-prsort="stock">Stock</button><button type="button" data-prsort="family">Family</button>
-        </span>
-        <!-- the same quiet icon cluster the Capture band uses (owner 2026-09-24) -->
-        <div class="cap-icons">
-          <button id="prHistBtn" class="cap-ico" title="Price history — every price change made here" aria-label="Price history">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M136,80v43.47l36.12,21.67a12,12,0,0,1-12.24,20.64l-42-25.2A12,12,0,0,1,112,130V80a12,12,0,0,1,24,0Zm-8-52A100,100,0,0,0,43.4,74.3l-.08-.07L28,58.31V40a12,12,0,0,0-24,0V88a12,12,0,0,0,12,12H64a12,12,0,0,0,0-24H41.83L60.24,56.2A76,76,0,1,1,52,128a12,12,0,0,0-24,0A100,100,0,1,0,128,28Z"/></svg>
-          </button>
-          <button id="prRefresh" class="cap-ico" title="Refresh — re-read listings, links and prices from Linnworks" aria-label="Refresh">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,56v48a12,12,0,0,1-12,12H172a12,12,0,0,1,0-24h19.1l-10.11-9.25a76,76,0,1,0,2.3,109.84,12,12,0,0,1,17.42,16.5,100,100,0,1,1-3.18-141.11L208,77V56a12,12,0,0,1,24,0Z"/></svg>
-          </button>
-        </div>
-      </div>
-      <div id="prHead" class="pr-head" hidden></div>
-      <div id="prBody" class="pr-body"><p class="dlg-note pr-note">Loading…</p></div>
-    </div>
-  </section>
-
-  <!-- Pricing: one listing's price history, opened from its eye button —
-       centered and large, with a range to see further back (owner 2026-09-25) -->
-  <dialog id="prListHistDlg" class="dlg prlh-dlg">
-    <div class="dlg-body">
-      <div class="prlh-head">
-        <span id="prlhCh" class="prh-ch"></span>
-        <span id="prlhSku" class="mono prlh-sku"></span>
-        <span id="prlhNow" class="prlh-now"></span>
-        <button id="prlhClose" class="dlg-x prlh-x" type="button" title="Close" aria-label="Close">✕</button>
-      </div>
-      <div class="prlh-bar">
-        <span class="pr-sortset" id="prlhRange">
-          <button type="button" data-days="60">60 days</button><button type="button" data-days="90">90 days</button><button type="button" data-days="180">6 months</button><button type="button" data-days="365">1 year</button>
-        </span>
-        <span id="prlhSum" class="prlh-sum"></span>
-      </div>
-      <div id="prlhBody" class="prlh-body"></div>
-      <div id="prlhFoot" class="prlh-foot"></div>
-    </div>
-  </dialog>
-
-  <!-- Pricing: price-change history, a centered popup (owner 2026-09-18) -->
-  <dialog id="priceHistDialog" class="dlg prh-dlg">
-    <div class="dlg-body">
-      <h2 class="dlg-title">Price history</h2>
-      <div id="prHistBody" class="prh-body"><p class="dlg-note">Nothing yet.</p></div>
-      <div class="dlg-actions">
-        <span class="prh-foot">Every change from every desktop — Revert pushes the old price back</span>
-        <button id="prHistClose" class="btn btn-ghost" type="button">Close</button>
-      </div>
-    </div>
-  </dialog>
-
   <!-- Walmart tab: one confirm step for sends, enrollments and opt-outs -->
   <dialog id="wlConfirm" class="dlg">
     <div class="dlg-body">
@@ -1196,7 +1137,6 @@
       <div class="set-pages">
         <label class="check"><input id="setPageOverview" type="checkbox" /> Overview</label>
         <label class="check"><input id="setPageStock" type="checkbox" /> Stock</label>
-        <label class="check"><input id="setPagePricing" type="checkbox" /> Pricing</label>
         <label class="check"><input id="setPageHistory" type="checkbox" /> History</label>
         <label class="check"><input id="setPageReturns" type="checkbox" /> Returns</label>
         <label class="check"><input id="setPageRecovery" type="checkbox" /> Recovery</label>

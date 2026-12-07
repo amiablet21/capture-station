@@ -110,10 +110,9 @@ const DEFAULTS = {
   // Per-install page flags. Capture is always on; capture-only mode overrides
   // all of these and shows Capture alone. (Receiving lives inside the Stock
   // page; the third tab is Returns.)
-  // (Pricing is opt-in — off until ticked in Settings, owner 2026-09-18.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
-  pages: { stock: true, history: true, returns: false, pricing: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false },
+  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false },
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the
@@ -257,7 +256,7 @@ const DEFAULTS = {
   // List on Walmart (owner 2026-10-22): the offer's default shipping weight
   // in lb — Walmart requires one on every offer. The API keys are the Ship
   // with Walmart ones (walmart.clientId / clientSecret).
-  walmartListing: { shipWeightLb: 1, feePct: 8 }, // feePct: Walmart's referral fee for the Pricing tab's break-even
+  walmartListing: { shipWeightLb: 1, feePct: 8 }, // feePct: Walmart's referral fee for the break-even under Walmart › Pricing
   lastSync: null, // { at, synced, failed, dryRun }
 };
 

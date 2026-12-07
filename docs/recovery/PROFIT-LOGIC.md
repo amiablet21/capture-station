@@ -2,8 +2,8 @@
 
 Written 2026-10-14 for the owner to check every rule against Walmart's own
 numbers. Every figure on the Profit page comes from the statement CSVs you
-import, the Returns log, your marks on Reconcile, and the costs you type on
-the Pricing page. Nothing is estimated.
+import, the Returns log, your marks on Reconcile, and the costs you type in
+the Stock page's Cost column (or on Profit itself). Nothing is estimated.
 
 Code: `src/main/recovery/index.js` (function `profit`), `parseReport.js`
 (function `parseOrders`), `rnr.js` (functions `deriveStatus`, `decorate`).
@@ -58,10 +58,11 @@ Activity figures add to 1,332,788.28.
 
 ## 3. The cost of a unit
 
-- The cost is the one you typed on the Pricing page for the Linnworks SKU.
-- A Walmart listing finds its Linnworks SKU through the Pricing page's
-  channel map. A listing the map does not know gets a triangle and sits on
-  its own.
+- The cost is the one you typed for the Linnworks SKU, in the Stock page's
+  Cost column or on Profit itself.
+- A Walmart listing finds its Linnworks SKU through the channel map: the
+  listing's link in Linnworks (Stock › Actions › Mappings). A listing the
+  map does not know gets a triangle and sits on its own.
 - A cost of $0 means **no cost set**, never a free unit.
 - A PO on a listing with no cost is **counted in Walmart paid but left out
   of profit and margin**. The strip's "No cost set" cell says how much.
