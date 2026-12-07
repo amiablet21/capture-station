@@ -3065,6 +3065,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             rp.click(); await new Promise(r => setTimeout(r, 600));
             const dlg = $('osLabelDlg');
             out.open = dlg.open; out.title = $('osLabelTitle').textContent;
+            out.one = $('osLabelPrev').hidden && $('osLabelNext').hidden && $('osLabelPos').hidden && $('osLabelPrint').textContent === 'Print' && !dlg.classList.contains('is-many');
             out.fmts = [...$('osPrintFmt').querySelectorAll('[data-fmt]')].map(b => b.textContent);
             $('osPrintFmt').querySelector('[data-fmt="letter"]').click();
             out.letterOn = $('osPrintFmt').querySelector('[data-fmt="letter"]').classList.contains('is-on') && localStorage.getItem('osPrintFmt') === 'letter'
@@ -3076,7 +3077,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             $('osPrintFmt').querySelector('[data-fmt="label"]').click();
             return out; })()`);
           check('order ship: a line with a label made here offers Reprint and Void; Reprint opens the popup with label printer or paper',
-            lr.reprint && lr.void && !lr.otherRow && lr.open && lr.title === 'Reprint label' && lr.fmts.join('|') === 'Label 4×6|Letter|A4' && lr.letterOn && lr.a4On && lr.printerSel, lr);
+            lr.reprint && lr.void && !lr.otherRow && lr.open && lr.title === 'Reprint label' && lr.fmts.join('|') === 'Label 4×6|Letter|A4' && lr.letterOn && lr.a4On && lr.printerSel && lr.one, lr);
           const many = await exec(`(async () => {
             sp.logDays = 30; await spLoadLog();
             const boxes = [...document.querySelectorAll('#spLogBody [data-sel]')].slice(0, 2);
@@ -3084,11 +3085,20 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const out = { n: boxes.length, btn: !$('spPrintSel').hidden && $('spPrintSel').textContent === 'Print selected · 2' };
             $('spPrintSel').click(); await new Promise(r => setTimeout(r, 600));
             out.open = $('osLabelDlg').open; out.title = $('osLabelTitle').textContent; out.ids = $('osLabelDlg').dataset.ids.split(',').length;
+            // the labels can be turned through; one not seen yet is read when it is turned to
+            out.p1 = { pos: $('osLabelPos').textContent, trk: $('osLabelTrk').textContent, prev: $('osLabelPrev').disabled, next: $('osLabelNext').disabled };
+            $('osLabelNext').click(); await new Promise(r => setTimeout(r, 400));
+            out.p2 = { pos: $('osLabelPos').textContent, trk: $('osLabelTrk').textContent, prev: $('osLabelPrev').disabled, next: $('osLabelNext').disabled };
+            out.pbtn = $('osLabelPrint').textContent;
             $('osLabelDlg').close();
             out.none = await api.shipPrintMany([987654], {});
             return out; })()`);
           check('ship: tick labels in the list and Print selected prints them together (unknown labels refused)',
             many.n === 2 && many.btn && many.open && many.title === 'Print 2 labels' && many.ids === 2 && many.none.ok === false, many);
+          // (the stand-in carrier gives every label here the same tracking, so the reference tells them apart)
+          check('ship: the print popup turns through the selected labels with its arrows, each with its own reference and tracking',
+            /^1 of 2 · \S/.test(many.p1.pos) && many.p1.prev && !many.p1.next && /^2 of 2 · \S/.test(many.p2.pos) && !many.p2.prev && many.p2.next
+            && !!many.p1.trk && !!many.p2.trk && many.p1.pos.split(' · ')[1] !== many.p2.pos.split(' · ')[1] && many.pbtn === 'Print all 2', many);
           r = await exec(`api.orderShipPrep(${wRow.id})`);
           check('order ship: the saved package is keyed by the item', r.ok && r.key === 'X133-128GB-GRAY' && r.saved && r.saved.weight === 1.3, r);
 
@@ -3685,13 +3695,29 @@ module.exports = async function run({ app, win, db, clipboard }) {
               for (let i = 0; i < 60 && !(await exec(`!!bl && !bl.buying && bl.lines.every(l => l.buy && l.buy.st === 'ok')`)); i++) await sleep(150);
               t = await exec(`(async () => { const out = { title: $('blTitle').textContent, print: $('blPrint').textContent, note: $('blNote').textContent };
                 $('blPrint').click();
-                out.dlg = $('osLabelDlg').open; out.ptitle = $('osLabelTitle').textContent; out.ids = ($('osLabelDlg').dataset.ids || '').split(',').filter(Boolean).length; out.trk = $('osLabelTrk').textContent;
+                out.dlg = $('osLabelDlg').open; out.ptitle = $('osLabelTitle').textContent; out.ids = ($('osLabelDlg').dataset.ids || '').split(',').filter(Boolean).length;
+                // every label can be looked at: the arrows beside it and the Left / Right keys
+                const at = () => ({ pos: $('osLabelPos').textContent, trk: $('osLabelTrk').textContent, prev: $('osLabelPrev').disabled, next: $('osLabelNext').disabled, img: !!$('osLabelImg').querySelector('img') });
+                const key = (k) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; };
+                out.shown = !$('osLabelPrev').hidden && !$('osLabelNext').hidden && !$('osLabelPos').hidden && $('osLabelDlg').classList.contains('is-many'); out.btn = $('osLabelPrint').textContent;
+                out.p = [at()];
+                $('osLabelNext').click(); out.p.push(at());
+                out.keys = [key('ArrowRight'), key('ArrowRight'), key('ArrowRight')].every(Boolean); out.p.push(at());
+                key('ArrowRight'); out.p.push(at()); // already on the last: it stays
+                key('ArrowLeft'); out.p.push(at());
+                $('osLabelPrev').click(); out.p.push(at());
+                // in the printer list the arrow keys are the list's own
+                $('osPrinter').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); out.p.push(at());
                 $('osLabelDlg').close(); $('blCancel').click();
                 await new Promise(r => setTimeout(r, 200));
                 out.closed = !$('blDialog').open && bl === null && $('blBar').hidden;
                 return out; })()`);
               check('bulk labels: Try again buys the refused order; Print sends every label in one job',
-                db.getRow(n2.id).tracking.startsWith('1ZBULK') && t.title === '5 labels bought' && t.print === 'Print 5 labels' && t.note === '' && t.dlg && t.ptitle === 'Print 5 labels' && t.ids === 5 && / \+4$/.test(t.trk) && t.closed, t);
+                db.getRow(n2.id).tracking.startsWith('1ZBULK') && t.title === '5 labels bought' && t.print === 'Print 5 labels' && t.note === '' && t.dlg && t.ptitle === 'Print 5 labels' && t.ids === 5 && t.btn === 'Print all 5' && t.closed, t);
+              check('bulk labels: the print pop-up turns through all the labels with its arrows and the Left and Right keys, each with its own order and tracking',
+                t.shown && t.keys && t.p.map(x => x.pos.split(' · ')[0]).join('|') === '1 of 5|2 of 5|5 of 5|5 of 5|4 of 5|3 of 5|3 of 5'
+                && t.p[0].prev && !t.p[0].next && !t.p[1].prev && t.p[2].next && !t.p[2].prev && new Set(t.p.map(x => x.trk)).size === 5 && t.p.every(x => x.trk && / · \S+/.test(x.pos))
+                && new Set(t.p.map(x => x.pos.split(' · ')[1])).size === 5, t);
               const n3 = mk('ebay', 'NB-31-00006');
               const remembered = await exec(`api.orderShipPrep(${n3.id})`);
               check('bulk labels: the package picked in the pop-up is remembered for that item once its label is bought',

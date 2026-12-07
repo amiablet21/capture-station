@@ -17458,22 +17458,74 @@ function osShowExtras(l, extras) {
 }
 
 // the print popup: the label, Print ready under Enter
-function osShowLabel(res, { reprint = false, ids = null } = {}) {
+// One label drawn in the print popup: its picture, its tracking, its extras
+function osLabelDraw(res) {
   const { label: l, gif, size } = res;
-  // several labels: the first one shows, all of them print
-  $('osLabelDlg').dataset.ids = ids && ids.length > 1 ? ids.join(',') : '';
-  $('osLabelTitle').textContent = ids && ids.length > 1 ? `Print ${ids.length} labels` : reprint ? 'Reprint label' : 'Label created';
-  $('osLabelOk').hidden = reprint;
-  osPrintSetup();
   const wide = size && size.width > size.height;
   const type = size && size.type === 'png' ? 'png' : 'gif';
   $('osLabelImg').innerHTML = gif ? `<img class="${wide ? 'is-wide' : 'is-tall'}" src="data:image/${type};base64,${gif}" alt="Label" />` : '<div class="none">The label image is on its way — Print fetches it.</div>';
-  $('osLabelTrk').textContent = ids && ids.length > 1 ? `${l.tracking} +${ids.length - 1}` : l.tracking;
-  osShowExtras(ids && ids.length > 1 ? null : l, res.extras);
-  $('osLabelDlg').dataset.id = l.id;
+  $('osLabelTrk').textContent = l.tracking;
+  osShowExtras(l, res.extras);
+}
+/* Several labels in the print popup (owner 2026-12-07: "show us all the
+   labels < > like this using the keys"). One shows at a time; the arrow each
+   side of it and the Left and Right keys go through them, and the line under
+   it says which one of how many and whose it is. Print still sends them all.
+   A label not seen yet is read by its id (ship:label) the first time it is
+   turned to; the ones just bought are already here. */
+var osPage = null; // { ids, at, got: Map(id -> { label, gif, size, extras }) }
+async function osPageShow(i) {
+  const p = osPage;
+  if (!p) return;
+  p.at = Math.max(0, Math.min(p.ids.length - 1, i));
+  const id = p.ids[p.at];
+  $('osLabelPrev').disabled = p.at === 0;
+  $('osLabelNext').disabled = p.at === p.ids.length - 1;
+  const pos = (res) => { $('osLabelPos').innerHTML = `<b>${p.at + 1} of ${p.ids.length}</b>${res && res.label.reference ? ` · <span class="mono">${esc(res.label.reference)}</span>` : ''}`; };
+  let res = p.got.get(id);
+  pos(res);
+  if (res) { osLabelDraw(res); return; }
+  $('osLabelImg').innerHTML = '<div class="none">Getting this label…</div>';
+  $('osLabelTrk').textContent = '';
+  osShowExtras(null, null);
+  res = await api.shipLabel(id).catch(() => null);
+  if (osPage !== p) return;
+  if (res && res.ok) p.got.set(id, res);
+  if (p.ids[p.at] !== id) return; // turned on to another one meanwhile
+  if (res && res.ok) { pos(res); osLabelDraw(res); } else $('osLabelImg').innerHTML = '<div class="none">This label could not be shown here.</div>';
+}
+function osShowLabel(res, { reprint = false, ids = null, all = null } = {}) {
+  const many = !!(ids && ids.length > 1);
+  $('osLabelDlg').dataset.ids = many ? ids.join(',') : '';
+  $('osLabelDlg').classList.toggle('is-many', many);
+  $('osLabelTitle').textContent = many ? `Print ${ids.length} labels` : reprint ? 'Reprint label' : 'Label created';
+  $('osLabelOk').hidden = reprint;
+  osPrintSetup();
+  $('osLabelPrev').hidden = $('osLabelNext').hidden = $('osLabelPos').hidden = !many;
+  $('osLabelPrint').textContent = many ? `Print all ${ids.length}` : 'Print';
+  osPage = null;
+  if (many) {
+    osPage = { ids: ids.map(Number), at: 0, got: new Map() };
+    for (const r of [res, ...(all || [])]) if (r && r.label) osPage.got.set(Number(r.label.id), r);
+    osPageShow(0);
+  } else osLabelDraw(res);
+  $('osLabelDlg').dataset.id = res.label.id;
   $('osLabelDlg').showModal();
   $('osLabelPrint').focus();
 }
+$('osLabelPrev').addEventListener('click', () => { if (osPage) osPageShow(osPage.at - 1); });
+$('osLabelNext').addEventListener('click', () => { if (osPage) osPageShow(osPage.at + 1); });
+// an arrow never takes the keyboard from Print: it would go dead once the
+// arrow greys out at the first or last label
+for (const id of ['osLabelPrev', 'osLabelNext']) $(id).addEventListener('mousedown', (e) => e.preventDefault());
+document.addEventListener('keydown', (e) => {
+  if (!osPage || !$('osLabelDlg').open || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target && e.target.closest && e.target.closest('select, input, textarea')) return; // the printer list takes its own arrows
+  e.preventDefault();
+  osPageShow(osPage.at + (e.key === 'ArrowRight' ? 1 : -1));
+});
+$('osLabelDlg').addEventListener('close', () => { osPage = null; });
 // the print popup's choice (owner 2026-10-20): the label printer at 4x6 or
 // plain paper, and which printer; each format remembers its own printer
 var osPrinters = null;
@@ -18155,8 +18207,8 @@ function blPrintAll(lines) {
   const ok = (Array.isArray(lines) ? lines : bl ? bl.lines : []).filter(L => L.buy && L.buy.st === 'ok');
   if (!ok.length) return;
   const ids = ok.map(L => L.buy.res.label.id);
-  // several: the first label shows and all of them print in one job
-  osShowLabel(ids.length > 1 ? { ...ok[0].buy.res, extras: null } : ok[0].buy.res, { ids });
+  // several: they can be looked through one by one, and all of them print in one job
+  osShowLabel(ok[0].buy.res, { ids, all: ok.map(L => L.buy.res) });
 }
 async function blBuy() {
   if (!bl || bl.buying || bl.done) return;

@@ -398,7 +398,14 @@
     <div class="dlg-body">
       <div class="sp-done-h"><span class="ok" id="osLabelOk">✓</span><b id="osLabelTitle">Label created</b><span class="trk" id="osLabelTrk"></span></div>
       <div class="os-extras" id="osLabelExtras" hidden></div>
-      <div class="osp-sheet" id="osSheet"><div class="sp-label" id="osLabelImg"></div></div>
+      <!-- several labels (owner 2026-12-07: "show us all the labels < > ... using the keys"):
+           an arrow each side of the picture, the Left and Right keys do the same -->
+      <div class="osp-stage">
+        <button type="button" class="osp-arrow" id="osLabelPrev" tabindex="-1" hidden title="Previous label (Left arrow key)" aria-label="Previous label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="osp-sheet" id="osSheet"><div class="sp-label" id="osLabelImg"></div></div>
+        <button type="button" class="osp-arrow" id="osLabelNext" tabindex="-1" hidden title="Next label (Right arrow key)" aria-label="Next label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="osp-pos" id="osLabelPos" hidden></div>
       <div class="osp-fmt" id="osPrintFmt">
         <button type="button" data-fmt="label">Label 4×6</button>
         <button type="button" data-fmt="letter">Letter</button>

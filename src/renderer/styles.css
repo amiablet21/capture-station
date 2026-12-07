@@ -5881,6 +5881,15 @@ tr.os-open > td { background: var(--accent-soft); }
 .osp-fmt button { font-family: var(--font); font-size: 12.5px; font-weight: 500; color: var(--muted); border: none; background: none; border-radius: 8px; padding: 7px 6px; cursor: pointer; }
 .osp-fmt button.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px var(--sh-a-2f3437-100); }
 .osp-printer { width: 100%; margin-top: 8px; }
+/* several labels in the print popup: an arrow each side of the picture, the position under it */
+.os-dlg.is-many { width: min(420px, 96vw); }
+.osp-stage { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.osp-arrow { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background 120ms var(--ease), border-color 120ms var(--ease); }
+.osp-arrow svg { width: 16px; height: 16px; }
+.osp-arrow:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-text); }
+.osp-arrow:disabled { opacity: .3; cursor: default; }
+.osp-pos { margin-top: 10px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.osp-pos b { color: var(--text); font-weight: 600; }
 .tracking-acts { display: inline-flex; gap: 10px; margin-left: 12px; }
 .tracking-acts .sp-link { font-size: 12px; }
 .os-dlg .sp-label { margin: 0 auto; }
