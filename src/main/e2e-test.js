@@ -2702,10 +2702,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
             ] } }));
           }
           if (req.url.endsWith('/ship')) {
+            // the bulk-label checks: one order UPS refuses, and a tracking number of its own per label
+            if (fake.bulk && fake.bulk.fail && body.includes(fake.bulk.fail)) {
+              res.statusCode = 400;
+              return res.end(JSON.stringify({ response: { errors: [{ code: '120202', message: 'Missing or invalid ship to address line 1' }] } }));
+            }
+            const trk = fake.bulk ? `1ZBULK${String(++fake.bulk.n).padStart(12, '0')}` : '1ZE2E0000000000001';
             return res.end(JSON.stringify({ ShipmentResponse: { ShipmentResults: {
-              ShipmentIdentificationNumber: '1ZE2E0000000000001',
+              ShipmentIdentificationNumber: trk,
               NegotiatedRateCharges: { TotalCharge: { MonetaryValue: '9.10' } },
-              PackageResults: [{ TrackingNumber: '1ZE2E0000000000001', ShippingLabel: { GraphicImage: gif } }],
+              PackageResults: [{ TrackingNumber: trk, ShippingLabel: { GraphicImage: gif } }],
             } } }));
           }
           if (req.url.includes('/void/cancel/')) return res.end(JSON.stringify({ VoidShipmentResponse: { SummaryResult: { Status: { Code: '1' } } } }));
@@ -2729,7 +2735,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const addOns = [];
             if ((asked.addOns || []).includes('SIGNATURE')) addOns.push({ name: 'SIGNATURE', charge: { amount: asked.carrierName === 'FedEx' ? 4.94 : 5.9, currency: 'USD' }, status: 'Active' });
             if ((asked.addOns || []).includes('INSURANCE') && asked.carrierServiceType !== 'UPS_GROUND') addOns.push({ name: 'INSURANCE', charge: { amount: 2.9, currency: 'USD' }, declaredValue: { amount: 189.99, currency: 'USD' }, status: 'Active' });
-            return res.end(JSON.stringify({ data: { trackingNo: '1Z9WM0000000000077', carrierName: asked.carrierName || 'UPS', carrierServiceType: 'UPS Ground', ...(addOns.length ? { addOns } : {}) } }));
+            return res.end(JSON.stringify({ data: { trackingNo: fake.bulk ? `1Z9WMBULK${String(++fake.bulk.n).padStart(9, '0')}` : '1Z9WM0000000000077', carrierName: asked.carrierName || 'UPS', carrierServiceType: 'UPS Ground', ...(addOns.length ? { addOns } : {}) } }));
           }
           if (req.url === '/v3/shipping/labels/carriers') return res.end(JSON.stringify([{ carrierId: '1000', shortName: 'FedEx', carrierName: 'FedEx' }, { carrierId: '1001', shortName: 'USPS', carrierName: 'USPS' }]));
           if (req.url.startsWith('/v3/shipping/labels/carriers/')) {
@@ -3426,6 +3432,302 @@ module.exports = async function run({ app, win, db, clipboard }) {
             await exec(`document.getElementById('osLabelDlg').close()`);
             await sleep(400);
             fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-order-ship-done.png'), (await win.webContents.capturePage()).toPNG());
+          }
+          // Buy many labels at once (owner 2026-12-07): tick orders, one
+          // button, one pop-up where Box, Service and Add-ons are a dropdown
+          // on every line. Bought from the fake carriers only.
+          {
+            const prevFind = lwMod.LinnworksClient.prototype.findOrderForLabel;
+            lwMod.LinnworksClient.prototype.findOrderForLabel = async (ref) => ({ reference: ref, source: 'WALMART', status: 'open', total: 189.99,
+              items: /^NB-/.test(ref) ? [{ sku: 'BULKNEW-64GB-BLK', quantity: 2 }] : [{ sku: 'X133-128GB-GRAY', quantity: 1 }],
+              party: { ...cust, phone: '', email: '', country: 'United States' } });
+            fake.bulk = { n: 0, fail: '' };
+            const [w0, h0] = win.getContentSize();
+            const shot = async (name) => {
+              if (!process.env.CAPTURE_E2E_SHOT) return;
+              await sleep(450);
+              fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, `-bulk-${name}.png`), (await win.webContents.capturePage()).toPNG());
+            };
+            try {
+              win.setContentSize(1360, 900);
+              await exec(`api.orderShipSavePkg('X133-128GB-GRAY', ${JSON.stringify({ box: 'custom', weight: 1.1, length: 8, width: 6, height: 4 })})`);
+              const mk = (channel, orderNumber) => db.createRow({ channel, orderNumber, origin: '' });
+              const b1 = mk('walmart', '208829451230001');
+              const b2 = mk('walmart', '208829451230002');
+              const b3 = mk('ebay', '31-13542-00003');
+              const n1 = mk('ebay', 'NB-31-00004');
+              const n2 = mk('ebay', 'NB-31-00005');
+              const ids = [b1, b2, b3, n1, n2].map(r => r.id);
+              await exec(`(async () => { if ($('osLabelDlg').open) $('osLabelDlg').close(); if (os) osClose(); showPage('capture'); channelFilter = 'all'; await refresh(); })()`);
+              await sleep(300);
+              const ck = `((id) => document.querySelector('#rowsBody tr[data-id="' + id + '"] [data-bl-tick]'))`;
+              const ln = `((id) => bl.lines.find(L => L.rowId === id))`;
+              const cell = (id, k) => `document.querySelector('#blBody tr[data-row="${id}"] [data-bl="${k}"]')`;
+              // every line read and rated, nothing on its way
+              const settle = async () => { for (let i = 0; i < 100; i++) { if (await exec(`!!bl && !bl.buying && !bl.lines.some(blBusy)`)) return true; await sleep(150); } return false; };
+              let t = await exec(`(() => { const ck = ${ck};
+                const tracked = state.rows.filter(r => r.tracking);
+                const out = { col: $('rowsTable').classList.contains('has-tick'), mine: ${JSON.stringify(ids)}.every(id => !!ck(id)), tracked: tracked.length, trackedTick: tracked.some(r => !!ck(r.id)), bar: $('blBar').hidden };
+                // a line the supplier ships, and one a label was already made for
+                state.orderMeta['31-13542-00003'] = { source: 'EBAY', dropship: true, despatchBy: '', items: [] };
+                state.tabLabels = { ...(state.tabLabels || {}), [${n1.id}]: { id: 1, tracking: '1ZHAVE000000000001', service: 'UPS Ground', account: 'Company Two', cost: 9.1, at: new Date().toISOString(), weight: 1.1, dims: '', station: '', kind: 'tab', processed: false, more: 0 } };
+                render();
+                out.ds = !!ck(${b3.id}); out.have = !!ck(${n1.id});
+                delete state.orderMeta['31-13542-00003']; delete state.tabLabels[${n1.id}];
+                render();
+                out.back = !!ck(${b3.id}) && !!ck(${n1.id});
+                return out; })()`);
+              check('bulk labels: a tick box on every order that still needs a label; none on one with tracking, one the supplier ships, or one that already has a label',
+                t.col && t.mine && t.tracked > 0 && !t.trackedTick && t.bar && !t.ds && !t.have && t.back, t);
+              t = await exec(`(() => { const ck = ${ck}; const out = {};
+                ck(${b1.id}).click();
+                out.one = { bar: !$('blBar').hidden, count: $('blBarCount').textContent, buy: $('blBarBuy').textContent, tint: ck(${b1.id}).closest('tr').classList.contains('is-ticked'), some: $('blAll').indeterminate };
+                $('blAll').click();
+                out.all = { n: blSel().size, shown: blShown.length, checked: $('blAll').checked, count: $('blBarCount').textContent };
+                $('blBarClear').click();
+                out.clear = { n: blSel().size, bar: $('blBar').hidden };
+                // Shift: the run between two ticks
+                ck(${b1.id}).click();
+                ck(${n2.id}).dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+                out.run = [...blSel()].sort((a, b) => a - b);
+                return out; })()`);
+              check('bulk labels: a tick shows the bar with the count; the header box ticks every one, Clear unticks, Shift ticks a run',
+                t.one.bar && t.one.count === '1 order ticked' && t.one.buy === 'Buy 1 label' && t.one.tint && t.one.some
+                && t.all.n === t.all.shown && t.all.n >= 5 && t.all.checked && t.all.count === `${t.all.n} orders ticked` && t.clear.n === 0 && t.clear.bar
+                && JSON.stringify(t.run) === JSON.stringify(ids), t);
+              await shot('ticked');
+
+              await exec(`$('blBarBuy').click()`);
+              const settled = await settle();
+              await shot('popup');
+              t = await exec(`(() => { const L = ${ln}; const view = (id) => { const l = L(id); const s = blPicked(l); return { st: l.st, pick: l.pick, total: s ? s.total : null }; };
+                return { open: $('blDialog').open, title: $('blTitle').textContent, rows: document.querySelectorAll('#blBody tr').length,
+                  b1: view(${b1.id}), b2: view(${b2.id}), b3: view(${b3.id}), n1: view(${n1.id}), n2: view(${n2.id}),
+                  need: ${cell(n1.id, 'box')}.textContent.trim(), tot: $('blTot').textContent, note: $('blNote').textContent, buy: $('blBuy').textContent, buyOff: $('blBuy').disabled,
+                  usps: bl.lines.some(l => blRates(l).some(r => /usps/i.test(r.name + ' ' + r.code + ' ' + (r.carrier || '')))) }; })()`);
+              // a Walmart order: UPS Ground is cheaper on Walmart ($8.40) and on both UPS accounts,
+              // but all of those land after the deliver-by date, so FedEx 2Day is the pick
+              check('bulk labels: the pop-up lists every ticked order, each on the cheapest service that is not late, and USPS is never offered',
+                settled && t.open && t.title === 'Buy 5 labels' && t.rows === 5 && t.b1.st === 'ready' && t.b1.pick === 'wm:FEDEX_2_DAY' && t.b1.total === 11.8
+                && t.b2.pick === 'wm:FEDEX_2_DAY' && t.b3.st === 'ready' && t.b3.pick === 'b:03' && t.b3.total === 9.1 && !t.usps, t);
+              check('bulk labels: an item with no saved package waits for a box; the total and the button count only the lines that are ready',
+                t.n1.st === 'needbox' && t.n2.st === 'needbox' && t.need === 'Pick a box' && t.tot === '3 labels$32.70' && /^2 not ready/.test(t.note) && t.buy === 'Buy 3 labels' && !t.buyOff, t);
+
+              // Set all, in the Service and Add-ons headings
+              t = await exec(`(() => { const out = {}; const head = (k) => document.querySelector('#blDialog thead [data-bl="' + k + '"]'); const m = $('blMenu');
+                head('allsvc').click();
+                out.items = [...m.querySelectorAll('[data-bl-all]')].map(b => b.dataset.blAll);
+                m.querySelector('[data-bl-all="a"]').click();
+                out.a = bl.lines.map(l => l.pick); out.shut = m.hidden;
+                head('allsvc').click(); m.querySelector('[data-bl-all="wm"]').click();
+                out.wm = bl.lines.map(l => l.pick);
+                head('allsvc').click(); m.querySelector('[data-bl-all="best"]').click();
+                out.best = bl.lines.map(l => l.pick);
+                return out; })()`);
+              check('bulk labels: Set all moves every line to one account\'s cheapest on-time service; a line with no rate there keeps its pick; Best pick puts them back',
+                t.items.join() === 'best,a,b,wm' && t.shut && t.a.join() === ',,a:03,a:03,a:03' && t.wm.join() === ',,a:03,wm:FEDEX_2_DAY,wm:FEDEX_2_DAY' && t.best.join() === ',,b:03,wm:FEDEX_2_DAY,wm:FEDEX_2_DAY', t);
+              let c0 = upsSeen.length;
+              await exec(`(() => { document.querySelector('#blDialog thead [data-bl="alladd"]').click(); $('blMenu').querySelector('[data-bl-alladd="sig"]').click(); })()`);
+              await settle();
+              let asks = upsSeen.slice(c0).filter(x => x.url.startsWith('/api/rating/'));
+              t = await exec(`(() => { const m = $('blMenu'); const out = { sig: bl.lines.map(l => l.sig), tick: m.querySelector('[data-bl-alladd="sig"]').checked, cells: ${JSON.stringify([b1.id, b2.id, b3.id])}.map(id => document.querySelector('#blBody tr[data-row="' + id + '"] [data-bl="add"]').textContent.trim()) };
+                m.querySelector('[data-bl-alladd="sig"]').click();
+                return out; })()`);
+              await settle();
+              const sigOff = await exec(`bl.lines.map(l => l.sig)`);
+              check('bulk labels: Set all on Add-ons puts the signature on every line and asks UPS again, since UPS prices it into the rate; unticking takes it off',
+                t.sig.every(Boolean) && t.tick && t.cells.every(c => c === 'Signature') && asks.length === 6 && asks.every(x => /DeliveryConfirmation/.test(x.body)) && sigOff.every(v => v === false), { t, asks: asks.length, sigOff });
+
+              // one line's Service: every rate from every account
+              if (process.env.CAPTURE_E2E_SHOT) {
+                await exec(`(() => { document.querySelector('#blDialog .bl-h').click(); ${cell(b1.id, 'svc')}.click(); })()`);
+                await shot('service');
+                await exec(`(() => { document.querySelector('#blDialog .bl-h').click(); document.querySelector('#blDialog thead [data-bl="allsvc"]').click(); })()`);
+                await shot('setall');
+              }
+              t = await exec(`(() => { const out = {}; const m = $('blMenu');
+                document.querySelector('#blDialog .bl-h').click(); // a click elsewhere closes the open menu
+                out.shut = m.hidden;
+                ${cell(b1.id, 'svc')}.click();
+                out.open = !m.hidden && m.classList.contains('is-svc') && ${cell(b1.id, 'svc')}.classList.contains('is-open');
+                out.head = m.querySelector('.bl-m-h').textContent.replace(/\\s+/g, ' ').trim();
+                out.groups = [...m.querySelectorAll('.bl-m-g')].map(g => g.textContent);
+                out.rows = [...m.querySelectorAll('.bl-so')].map(r => ({ k: r.dataset.blRate, late: r.classList.contains('is-late'), on: r.classList.contains('is-on'), best: !!r.querySelector('.bl-best'), p: r.querySelector('.p').textContent }));
+                out.chips = [...m.querySelectorAll('[data-bl-via]')].map(b => b.textContent);
+                const r = m.getBoundingClientRect(); out.inWin = r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width > 300 && r.height > 100;
+                // Esc closes the menu first, not the pop-up
+                const esc1 = new Event('cancel', { cancelable: true }); $('blDialog').dispatchEvent(esc1);
+                out.esc = esc1.defaultPrevented && m.hidden && $('blDialog').open;
+                ${cell(b1.id, 'svc')}.click();
+                m.querySelector('[data-bl-via="b"]').click();
+                out.onlyB = [...m.querySelectorAll('.bl-so')].map(r => r.dataset.blRate).join();
+                m.querySelector('[data-bl-rate="b:03"]').click();
+                out.closed = m.hidden; out.lateCell = document.querySelector('#blBody tr[data-row="${b1.id}"] .bl-arr').classList.contains('is-late');
+                out.pick = ${ln}(${b1.id}).pick; out.cellText = ${cell(b1.id, 'svc')}.textContent.replace(/\\s+/g, ' ').trim();
+                out.cost = document.querySelector('#blBody tr[data-row="${b1.id}"] td.num').textContent; out.tot = $('blTot').textContent; out.b2 = ${ln}(${b2.id}).pick;
+                return out; })()`);
+              check('bulk labels: a line\'s Service opens every rate from every account, on time above late, the best pick marked, and stays inside the window',
+                t.shut && t.open && /^Deliver by /.test(t.head) && t.groups.join('|') === 'Arrives on time|Arrives late' && t.rows.length === 7
+                && t.rows.filter(r => r.late).map(r => r.k).join() === 'wm:UPS_GROUND,b:03,a:03,a:02,b:02' && t.rows[2].p === '$8.40'
+                && t.rows.find(r => r.best).k === 'wm:FEDEX_2_DAY' && t.rows.find(r => r.on).k === 'wm:FEDEX_2_DAY' && t.chips.join('|') === 'All|Walmart|Digital World Shop|Company Two' && t.inWin && t.esc, t);
+              check('bulk labels: picking another service changes that line only, a late one included; its cost and the total follow',
+                t.onlyB === 'b:03,b:02' && t.closed && t.pick === 'b:03' && /^UPS Ground ?Company Two$/i.test(t.cellText) && t.lateCell
+                && t.cost === '$9.10' && t.tot === '3 labels$30.00' && t.b2 === 'wm:FEDEX_2_DAY', t);
+
+              // one line's Add-ons
+              c0 = upsSeen.length;
+              await exec(`(() => { ${cell(b2.id, 'add')}.click(); $('blMenu').querySelector('[data-bl-add="sig"]').click(); })()`);
+              await settle();
+              asks = upsSeen.slice(c0).filter(x => x.url.startsWith('/api/rating/'));
+              t = await exec(`(() => { const l = ${ln}(${b2.id}); const m = $('blMenu');
+                const out = { sig: l.sig, pick: l.pick, total: blPicked(l).total, menu: !m.hidden && m.classList.contains('is-add'), tick: m.querySelector('[data-bl-add="sig"]').checked,
+                  cellText: ${cell(b2.id, 'add')}.textContent.trim(), others: bl.lines.some(x => x !== l && x.sig) };
+                m.querySelector('[data-bl-add="prot"]').click();
+                out.prot = l.prot; out.total2 = blPicked(l).total; out.cellText2 = ${cell(b2.id, 'add')}.title; out.tot = $('blTot').textContent;
+                return out; })()`);
+              await shot('addons');
+              Object.assign(t, await exec(`(() => { const out = {}; const m = $('blMenu');
+                // an eBay order has no Walmart protection to tick
+                ${cell(b3.id, 'add')}.click();
+                out.ebayProt = m.querySelector('[data-bl-add="prot"]').disabled;
+                document.querySelector('#blDialog .bl-h').click();
+                return out; })()`));
+              check('bulk labels: a line\'s Add-ons add the signature and Walmart\'s protection to that line alone, at Walmart\'s prices; an eBay line has no protection to tick',
+                t.sig && t.pick === 'wm:FEDEX_2_DAY' && t.total === 16.74 && t.menu && t.tick && t.cellText === 'Signature' && !t.others && asks.length === 2 && asks.every(x => /DeliveryConfirmation/.test(x.body))
+                && t.prot && t.total2 === 19.64 && t.cellText2 === 'Signature, Protection' && t.tot === '3 labels$37.84' && t.ebayProt, { t, asks: asks.length });
+
+              // Box: a new size from the dropdown, then the weight; the other line with the same item follows
+              t = await exec(`(async () => { const out = {}; const m = $('blMenu');
+                ${cell(n1.id, 'box')}.click();
+                out.open = !m.hidden && m.classList.contains('is-box');
+                m.querySelector('[data-bl-box="new"]').click();
+                const set = (k, v) => { const i = m.querySelector('[data-bl-in="' + k + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+                set('bn', 'Bulk test box'); set('bl', '9'); set('bw', '6'); set('bh', '3');
+                m.querySelector('[data-bl-newbox="add"]').click();
+                await new Promise(r => setTimeout(r, 500));
+                out.added = shipBoxes().some(b => b.name === 'Bulk test box');
+                out.st = ${ln}(${n1.id}).st; out.menu = !m.hidden; out.form = !!m.querySelector('.bl-m-new');
+                out.txt = ${cell(n1.id, 'box')}.textContent.trim();
+                return out; })()`);
+              await shot('box');
+              c0 = upsSeen.length;
+              await exec(`(() => { const i = $('blMenu').querySelector('[data-bl-in="wt"]'); i.value = '2.5'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+              await sleep(900);
+              await settle();
+              asks = upsSeen.slice(c0).filter(x => x.url.startsWith('/api/rating/'));
+              const t2 = await exec(`(() => { const a = ${ln}(${n1.id}); const b = ${ln}(${n2.id});
+                document.querySelector('#blDialog .bl-h').click();
+                return { a: { st: a.st, pick: a.pick, pkg: a.pkg }, b: { st: b.st, pick: b.pick, pkg: b.pkg }, txt: ${cell(n2.id, 'box')}.textContent.trim(), item: document.querySelector('#blBody tr[data-row="${n2.id}"] .bl-item').textContent.trim(),
+                  title: $('blTitle').textContent, tot: $('blTot').textContent, note: $('blNote').textContent, buy: $('blBuy').textContent }; })()`);
+              const wantPkg = JSON.stringify({ box: 'Bulk test box', weight: 2.5, length: 9, width: 6, height: 3 });
+              check('bulk labels: Box adds a new size from the dropdown; the line waits for its weight',
+                t.open && t.added && t.st === 'needbox' && t.menu && !t.form && t.txt === 'Add the weight', t);
+              check('bulk labels: with the weight typed the line is rated, and the other line with the same item takes the same package',
+                t2.a.st === 'ready' && t2.b.st === 'ready' && JSON.stringify(t2.a.pkg) === wantPkg && JSON.stringify(t2.b.pkg) === wantPkg && t2.a.pick === 'b:03' && t2.b.pick === 'b:03'
+                && t2.txt === 'Bulk test box2.5 lb' && t2.item === 'BULKNEW-64GB-BLK×2' && asks.length === 4 && asks.every(x => /"Weight":"2\.5"/.test(x.body))
+                && t2.tot === '5 labels$56.04' && t2.note === '' && t2.buy === 'Buy 5 labels', { t2, asks: asks.map(x => x.body.slice(0, 400)) });
+
+              // the window as it opens, 860 wide: the pop-up still fits, the item under its PO#
+              win.setContentSize(860, 900);
+              await sleep(350);
+              const narrow = await exec(`(() => { const sc = $('blScroll'); const d = $('blDialog').getBoundingClientRect();
+                return { fits: sc.scrollWidth <= sc.clientWidth + 1, inWin: d.left >= 0 && d.right <= innerWidth, itemCol: getComputedStyle(document.querySelector('#blBody td.bl-item')).display,
+                  under: getComputedStyle(document.querySelector('#blBody .bl-po-item')).display, cost: (() => { const r = document.querySelector('#blBody tr[data-row="${b1.id}"] td.num').getBoundingClientRect(); return r.right <= innerWidth && r.width > 40; })() }; })()`);
+              await shot('narrow');
+              win.setContentSize(1360, 900);
+              await sleep(350);
+              check('bulk labels: in the window as it first opens (860 wide) the pop-up fits without scrolling sideways, with the item under its PO#',
+                narrow.fits && narrow.inWin && narrow.itemCol === 'none' && narrow.under === 'block' && narrow.cost, narrow);
+
+              // leave one out, put it back
+              t = await exec(`(() => { const out = {};
+                ${cell(b3.id, 'out')}.click();
+                out.out = { title: $('blTitle').textContent, buy: $('blBuy').textContent, tot: $('blTot').textContent, row: document.querySelector('#blBody tr[data-row="${b3.id}"]').classList.contains('is-out') };
+                ${cell(b3.id, 'out')}.click();
+                out.back = { title: $('blTitle').textContent, buy: $('blBuy').textContent };
+                return out; })()`);
+              check('bulk labels: ✕ leaves an order out of the purchase, Put back returns it',
+                t.out.title === 'Buy 4 labels' && t.out.buy === 'Buy 4 labels' && t.out.tot === '4 labels$46.94' && t.out.row && t.back.title === 'Buy 5 labels' && t.back.buy === 'Buy 5 labels', t);
+
+              // buy: one after another; the order UPS refuses says why and the rest still go
+              fake.bulk.fail = 'NB-31-00005';
+              c0 = upsSeen.length;
+              await exec(`$('blBuy').click()`);
+              const locked = await exec(`({ buying: bl.buying, cancel: $('blCancel').disabled, dd: [...document.querySelectorAll('#blBody .bl-dd')].length, esc: (() => { const e = new Event('cancel', { cancelable: true }); $('blDialog').dispatchEvent(e); return e.defaultPrevented; })() })`);
+              for (let i = 0; i < 100 && !(await exec(`!!bl && bl.done`)); i++) await sleep(150);
+              const buys = upsSeen.slice(c0).filter(x => (x.url.endsWith('/ship') || x.url === '/v3/shipping/labels') && x.method === 'POST');
+              const wmBuy = JSON.parse((buys.find(x => x.url === '/v3/shipping/labels') || { body: '{}' }).body);
+              const upsBuy = buys.filter(x => x.url.endsWith('/ship')).map(x => JSON.parse(x.body).ShipmentRequest.Shipment.Package[0].ReferenceNumber.map(r => r.Value));
+              const rowsNow = [b1, b2, b3, n1, n2].map(r => db.getRow(r.id));
+              t = await exec(`(() => ({ open: $('blDialog').open, done: bl.done, title: $('blTitle').textContent, sub: $('blSub').textContent, note: $('blNote').textContent, tot: $('blTot').textContent,
+                buyHidden: $('blBuy').hidden, print: $('blPrint').hidden ? '' : $('blPrint').textContent, cancel: $('blCancel').textContent,
+                fail: document.querySelector('#blBody tr[data-row="${n2.id}"] .bl-bad').textContent.trim(), okRows: document.querySelectorAll('#blBody tr.is-bought').length,
+                trk: document.querySelector('#blBody tr[data-row="${b2.id}"] .bl-ok').textContent.trim(), ticked: blSel().size, bar: $('blBar').hidden,
+                boxes: ${JSON.stringify([b1.id, n1.id])}.map(id => !!document.querySelector('#rowsBody tr[data-id="' + id + '"] [data-bl-tick]')), printOpen: $('osLabelDlg').open }))()`);
+              await shot('bought');
+              check('bulk labels: while it buys, the pop-up cannot be changed or closed',
+                locked.buying && locked.cancel && locked.dd === 0 && locked.esc, locked);
+              check('bulk labels: labels are bought one after another in list order; the order UPS refuses says why, and the others still get theirs',
+                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK | 2 units sold'
+                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY | 1 unit sold' && upsBuy[3][0] === '208829451230001'
+                && t.open && t.done && t.title === '4 labels bought' && /^1 could not be bought/.test(t.sub) && t.note === '1 failed' && /Missing or invalid ship to address line 1/.test(t.fail) && t.okRows === 4
+                && !t.printOpen && t.buyHidden && t.print === 'Print 4 labels' && t.cancel === 'Close', { t, buys: buys.map(x => x.url), upsBuy });
+              check('bulk labels: the line set to Walmart FedEx 2Day with a signature and protection is bought exactly so, and the total is what was really paid',
+                wmBuy.carrierName === 'FedEx' && wmBuy.carrierServiceType === 'FEDEX_2_DAY' && (wmBuy.addOns || []).join() === 'SIGNATURE,INSURANCE' && /^✓ 1Z9WMBULK/.test(t.trk) && t.tot === '4 labels$46.94', { wmBuy, trk: t.trk, tot: t.tot });
+              check('bulk labels: every bought label\'s tracking is on its order, not processed; the refused order has none and stays ticked',
+                rowsNow.slice(0, 4).every(r => /^1Z(BULK|9WMBULK)/.test(r.tracking) && r.status !== 'synced') && new Set(rowsNow.slice(0, 4).map(r => r.tracking)).size === 4 && rowsNow[4].tracking === ''
+                && t.ticked === 1 && !t.bar && t.boxes.join() === 'false,false', { rows: rowsNow.map(r => [r.order_number, r.tracking, r.status]), ticked: t.ticked, boxes: t.boxes });
+              // Try again on the failed line, then print all of them in one job
+              fake.bulk.fail = '';
+              await exec(`${cell(n2.id, 'rebuy')}.click()`);
+              for (let i = 0; i < 60 && !(await exec(`!!bl && !bl.buying && bl.lines.every(l => l.buy && l.buy.st === 'ok')`)); i++) await sleep(150);
+              t = await exec(`(async () => { const out = { title: $('blTitle').textContent, print: $('blPrint').textContent, note: $('blNote').textContent };
+                $('blPrint').click();
+                out.dlg = $('osLabelDlg').open; out.ptitle = $('osLabelTitle').textContent; out.ids = ($('osLabelDlg').dataset.ids || '').split(',').filter(Boolean).length; out.trk = $('osLabelTrk').textContent;
+                $('osLabelDlg').close(); $('blCancel').click();
+                await new Promise(r => setTimeout(r, 200));
+                out.closed = !$('blDialog').open && bl === null && $('blBar').hidden;
+                return out; })()`);
+              check('bulk labels: Try again buys the refused order; Print sends every label in one job',
+                db.getRow(n2.id).tracking.startsWith('1ZBULK') && t.title === '5 labels bought' && t.print === 'Print 5 labels' && t.note === '' && t.dlg && t.ptitle === 'Print 5 labels' && t.ids === 5 && / \+4$/.test(t.trk) && t.closed, t);
+              const n3 = mk('ebay', 'NB-31-00006');
+              const remembered = await exec(`api.orderShipPrep(${n3.id})`);
+              check('bulk labels: the package picked in the pop-up is remembered for that item once its label is bought',
+                remembered.ok && remembered.key === 'BULKNEW-64GB-BLK×2' && JSON.stringify(remembered.saved) === wantPkg, remembered.ok ? { key: remembered.key, saved: remembered.saved } : remembered);
+
+              // all bought with nothing to read: straight to the print pop-up. An order
+              // whose label turned up meanwhile is left out and never bought again.
+              const c1 = mk('ebay', '31-13542-00011');
+              const c2 = mk('ebay', '31-13542-00012');
+              const c3 = mk('ebay', '31-13542-00013');
+              const made = await exec(`api.shipCreate(${JSON.stringify({ accountId: 'b', serviceCode: '03', serviceName: 'UPS Ground', kind: 'ship', party: cust, pkg: { weight: 1.1, length: 9, width: 6, height: 3 }, value: 0, reference: '31-13542-00013', fromPo: true, source: 'EBAY', price: 9.1 })})`);
+              await exec(`refresh()`);
+              await sleep(300);
+              c0 = upsSeen.length;
+              t = await exec(`(async () => { const ck = ${ck}; const out = { c3box: !!ck(${c3.id}), n3box: !!ck(${n3.id}) };
+                ck(${c1.id}).click(); ck(${c2.id}).click();
+                blSel().add(${c3.id}); blShown.push(${c3.id}); // as if its label was made after the list was drawn
+                await blOpen();
+                return out; })()`);
+              await settle();
+              const before = await exec(`({ title: $('blTitle').textContent, buy: $('blBuy').textContent, st: bl.lines.map(l => l.st).join(), have: document.querySelector('#blBody tr[data-row="${c3.id}"]').textContent.replace(/\\s+/g, ' ') })`);
+              await exec(`$('blBuy').click()`);
+              for (let i = 0; i < 60 && !(await exec(`bl === null && $('osLabelDlg').open`)); i++) await sleep(150);
+              const after = await exec(`(async () => { const out = { bulk: $('blDialog').open, print: $('osLabelDlg').open, ptitle: $('osLabelTitle').textContent, ids: ($('osLabelDlg').dataset.ids || '').split(',').filter(Boolean).length };
+                $('osLabelDlg').close(); await new Promise(r => setTimeout(r, 150)); return out; })()`);
+              const lateBuys = upsSeen.slice(c0).filter(x => x.url.endsWith('/ship')).map(x => JSON.parse(x.body).ShipmentRequest.Shipment.Package[0].ReferenceNumber[0].Value);
+              check('bulk labels: an order that already has a label has no tick box, and one whose label turns up meanwhile is left out and never bought again',
+                made.ok && !t.c3box && t.n3box && before.title === 'Buy 2 labels' && before.buy === 'Buy 2 labels' && before.st.split(',').filter(s => s === 'have').length === 1 && /Already has a label/.test(before.have)
+                && lateBuys.join() === '31-13542-00012,31-13542-00011' && db.getRow(c3.id).tracking === '', { t, before, lateBuys });
+              check('bulk labels: when every label is bought the pop-up closes and the print pop-up opens for all of them',
+                !after.bulk && after.print && after.ptitle === 'Print 2 labels' && after.ids === 2 && db.getRow(c1.id).tracking.startsWith('1ZBULK') && db.getRow(c2.id).tracking.startsWith('1ZBULK'), after);
+            } finally {
+              lwMod.LinnworksClient.prototype.findOrderForLabel = prevFind;
+              fake.bulk = null;
+              await exec(`(async () => { for (const id of ['osLabelDlg', 'blDialog']) if ($(id).open) $(id).close(); await api.shipBoxDelete('Bulk test box'); })()`).catch(() => {});
+              win.setContentSize(w0, h0);
+              await sleep(200);
+            }
           }
           // Send to WFS from a Stock row (owner 2026-11-07): the popup reads
           // the item's Walmart listings and shipments, converts a listing

@@ -468,7 +468,7 @@ function render() {
   // History draws its own rows and chips. It must branch off BEFORE the live
   // chips below, which reset any chip today's queue doesn't carry to All, so
   // History's chips did nothing (owner 2026-10-29: "the filters are stuck")
-  if (capHist.on && activePage === 'capture') { renderCapHist(); return; }
+  if (capHist.on && activePage === 'capture') { blRowsDrawn(null); renderCapHist(); return; }
 
   // rows table, optionally narrowed by the Ctrl+F finder. Gutter numbers are
   // assigned AFTER sorting/filtering, by display position: top row carries
@@ -604,7 +604,8 @@ function render() {
       : '';
     const itemsCellHtml = itemsHtml || snapHtml;
     return `
-    <tr class="${row.id === state.currentRowId ? 'is-current' : ''} ${!firstRender && !knownRowIds.has(row.id) ? 'is-new' : ''}" data-id="${row.id}">
+    <tr class="${row.id === state.currentRowId ? 'is-current' : ''} ${!firstRender && !knownRowIds.has(row.id) ? 'is-new' : ''}${blIsTicked(row) ? ' is-ticked' : ''}" data-id="${row.id}">
+      <td class="cell-tick">${blTickCell(row)}</td>
       <td class="cell-gutter st-${esc(row.status)}" title="${esc(statusTitle(row))} · ${fmtTime(row.created_at)}">${num}</td>
       <td class="cell-order" title="Captured ${fmtTime(row.created_at)} · ${esc(channelLabel(row.channel))}">
         ${meta && meta.dropship ? '<span class="badge badge-dropship" title="Routed to the dropship location - the supplier ships this">DS</span>' : ''}
@@ -630,6 +631,7 @@ function render() {
   state.rows.forEach(r => knownRowIds.add(r.id));
   firstRender = false;
   osReattach(); // the open Ship panel survives the rebuild, inputs and all
+  blRowsDrawn(visible.map(v => v.row)); // tick boxes for buying many labels at once
   const inp = activeScanInput();
   if (inp && prevScan) {
     inp.value = prevScan.value;
@@ -17537,3 +17539,673 @@ $('osLabelPrint').addEventListener('click', async () => {
   await spPrint(id, { paper, printer });
 });
 $('osLabelClose').addEventListener('click', () => $('osLabelDlg').close());
+
+/* ---------- Buy many labels at once (owner 2026-12-07: "a bulk purchasing
+   option", "buy many labels at once"; picked version A of
+   variants/orders-bulk-labels.html, then "you would click onto the column
+   service like each line, and there would be a dropdown of options").
+   Tick orders, press Buy N labels, look the pop-up over, buy. Every label
+   goes through the same three calls as the Ship panel on one line
+   (orderShip:prep, :rates, :create), one order after another, so that
+   panel's rules hold here too: no USPS, a late service is not picked while
+   one arrives on time, the tracking lands on the line and Process stays a
+   separate press. An order that already has a label is never bought again
+   from here: that takes the line's own Ship and its "second label" yes. */
+var bl = null; // the pop-up: { lines, menu, buying, done, todo }
+var blTicked = null; // ids of the ticked Orders lines
+var blShown = []; // the lines that can be ticked, as drawn, top to bottom
+var blLastTick = 0; // where a Shift-click's run starts
+var BL_CARET = '<svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function blSel() { return blTicked || (blTicked = new Set()); }
+// this station makes labels, and the list is today's (History's are processed)
+function blOn() { return !!(state && !state.captureOnly && state.pages && state.pages.ship && !capHist.on); }
+// A line that can be ticked: the Ship button's own rule, less the lines the
+// supplier ships and the ones a label was already made for (those say Use)
+function blCanTick(row) {
+  if (!blOn() || !osCanShip(row) || osTabLabel(row)) return false;
+  const meta = metaFor(row);
+  return !(meta && meta.dropship);
+}
+function blIsTicked(row) { return blSel().has(row.id) && blCanTick(row); }
+function blTickCell(row) {
+  return blCanTick(row)
+    ? `<input type="checkbox" class="bl-ck" data-bl-tick${blSel().has(row.id) ? ' checked' : ''} title="Tick to buy this order's label together with others" aria-label="Tick ${esc(row.order_number)}">`
+    : '';
+}
+// after every redraw of the list (null = History, where nothing is ticked):
+// a tick stays only on a line that is on screen and still needs a label, so
+// what is ticked is always what is seen
+function blRowsDrawn(rows) {
+  const on = blOn() && !!rows;
+  $('rowsTable').classList.toggle('has-tick', on);
+  blShown = on ? rows.filter(blCanTick).map(r => r.id) : [];
+  const sel = blSel();
+  for (const id of [...sel]) if (!blShown.includes(id)) sel.delete(id);
+  blBarSync();
+}
+function blBarSync() {
+  const n = blSel().size;
+  const all = $('blAll');
+  all.checked = n > 0 && n === blShown.length;
+  all.indeterminate = n > 0 && n < blShown.length;
+  all.disabled = !blShown.length;
+  $('blBar').hidden = !n || activePage !== 'capture';
+  $('blBarCount').textContent = `${n} order${n === 1 ? '' : 's'} ticked`;
+  $('blBarBuy').textContent = `Buy ${n} label${n === 1 ? '' : 's'}`;
+}
+$('rowsBody').addEventListener('click', (e) => {
+  const ck = e.target.closest('[data-bl-tick]');
+  if (!ck) return;
+  const id = Number(ck.closest('tr').dataset.id);
+  const sel = blSel();
+  // Shift: every line between the last tick and this one follows it
+  const a = blShown.indexOf(blLastTick);
+  const b = blShown.indexOf(id);
+  const run = e.shiftKey && a >= 0 && b >= 0 ? blShown.slice(Math.min(a, b), Math.max(a, b) + 1) : [id];
+  for (const x of run) { if (ck.checked) sel.add(x); else sel.delete(x); }
+  blLastTick = id;
+  if (run.length > 1) render();
+  else { ck.closest('tr').classList.toggle('is-ticked', ck.checked); blBarSync(); }
+  focusScan(); // the tick box does not keep the keyboard from the scanner
+});
+$('blAll').addEventListener('change', () => {
+  const sel = blSel();
+  const on = $('blAll').checked;
+  sel.clear();
+  if (on) for (const id of blShown) sel.add(id);
+  render();
+});
+$('blBarClear').addEventListener('click', () => { blSel().clear(); render(); });
+$('blBarBuy').addEventListener('click', () => blOpen());
+
+/* ---- the pop-up: one line per ticked order ---- */
+function blLineNew(row) {
+  const meta = metaFor(row);
+  return {
+    rowId: row.id, po: row.order_number, channel: row.channel,
+    st: 'loading', // loading | needbox | rating | ready | error | have
+    err: '', have: null, out: false, buy: null,
+    items: ((meta && meta.items) || []).map(i => ({ sku: i.sku || i.channelSku || i.title || '', qty: i.qty || 1 })),
+    party: null, walmart: false, key: '', saved: null, deliverBy: '',
+    pkg: null, value: 0, sig: false, prot: false,
+    sources: null, ratesSig: false, pick: '', pin: '', pinVia: '', seq: 0, timer: 0,
+  };
+}
+// three at a time: each one asks Linnworks, then every account for its rates
+async function blEach(lines, fn) {
+  const mine = bl;
+  const q = lines.slice();
+  const run = async () => { for (let L = q.shift(); L && bl === mine; L = q.shift()) await fn(L); };
+  await Promise.all([run(), run(), run()]);
+}
+async function blOpen() {
+  if (bl) return;
+  if (os && os.creating) { toast('A label is being made on a line. Try again in a moment.', 3500); return; }
+  const rows = blShown.filter(id => blSel().has(id)).map(id => state.rows.find(r => r.id === id)).filter(Boolean);
+  if (!rows.length) return;
+  if (os) osClose();
+  const mine = bl = { lines: rows.map(blLineNew), menu: null, buying: false, done: false, todo: 0 };
+  $('blDialog').showModal();
+  blRender();
+  $('blDialog').focus(); // no button under Enter: a scan that lands here presses nothing
+  // the box presets come from Settings › Shipping
+  if (!sp.info) { const info = await api.shipInfo().catch(() => null); sp.info = info && info.ok ? info : null; }
+  if (bl !== mine) return;
+  await blEach(mine.lines, blPrep);
+}
+async function blPrep(L) {
+  const mine = bl;
+  L.st = 'loading'; L.err = '';
+  blRender();
+  const res = await api.orderShipPrep(L.rowId).catch(e => ({ ok: false, error: e.message }));
+  if (bl !== mine) return;
+  if (!res || !res.ok) { L.st = 'error'; L.err = (res && res.error) || 'Could not read this order.'; blRender(); return; }
+  if ((res.items || []).length) L.items = res.items.map(it => ({ sku: it.sku || '', qty: it.quantity || 1 }));
+  Object.assign(L, { party: res.party, walmart: !!res.walmart, key: res.key || '', saved: res.saved || null, deliverBy: res.deliverBy || '' });
+  // a label for this PO# turned up since the list was drawn: nothing is bought for it here
+  if (res.have) { L.st = 'have'; L.have = res.have; blRender(); return; }
+  if (!L.pkg) {
+    // saved for these items; failing that, what another line with the same items was just given
+    const twin = L.key ? mine.lines.find(o => o !== L && o.key === L.key && o.pkg && o.pkg.weight > 0) : null;
+    L.pkg = L.saved ? { ...L.saved } : twin ? { ...twin.pkg } : null;
+  }
+  if (L.pkg && L.pkg.weight > 0) await blRate(L);
+  else { L.st = 'needbox'; blRender(); }
+}
+async function blRate(L) {
+  const mine = bl;
+  const seq = ++L.seq;
+  clearTimeout(L.timer);
+  L.st = 'rating'; L.err = '';
+  blRender();
+  const { weight, length, width, height } = L.pkg;
+  const signature = L.sig;
+  const res = await api.orderShipRates({ rowId: L.rowId, party: L.party, pkg: { weight, length, width, height }, value: L.value, signature }).catch(e => ({ ok: false, error: e.message }));
+  if (bl !== mine || seq !== L.seq) return;
+  if (!res || !res.ok) { L.sources = null; L.pick = ''; L.st = 'error'; L.err = (res && res.error) || 'Could not get the rates.'; blRender(); return; }
+  L.sources = res.sources;
+  L.ratesSig = signature; // what the UPS prices were asked with
+  if (res.dates && res.dates.deliverBy) L.deliverBy = res.dates.deliverBy;
+  blRepick(L);
+  if (L.pick) L.st = 'ready';
+  else {
+    const fails = (L.sources || []).filter(s => !s.ok && !s.notSet).map(s => `${s.name}: ${s.error}`);
+    L.st = 'error'; L.err = fails.join(' · ') || (L.sig ? 'No service here takes a signature.' : 'No rates for this package.');
+  }
+  blRender();
+}
+
+// One line's extras on one rate, by the Ship panel's rule (osExtras): a UPS
+// account prices the signature into its rate, Walmart lists it beside the
+// rate per service and prices the protection itself
+function blExtras(L, r) {
+  let total = r.price;
+  const notes = [];
+  let off = '';
+  let unpriced = false; // protection asked for, and Walmart gave no price to add
+  if (r.via === 'wm') {
+    if (L.sig) {
+      if (r.signature === null || r.signature === undefined) off = 'No signature on this service';
+      else { total += r.signature; notes.push(`Signature ${spMoney(r.signature)}`); }
+    }
+    if (L.prot && L.walmart) {
+      if (r.protection) { total += r.protection.price; notes.push(`Protection ${spMoney(r.protection.price)}${r.protection.covers ? `, covers ${spMoney(r.protection.covers)}` : ''}`); }
+      else unpriced = true;
+    }
+  } else if (L.sig && L.ratesSig) notes.push('Signature included');
+  return { total: Math.round(total * 100) / 100, notes, off, unpriced };
+}
+// every rate from every account, cheapest first with the line's extras; one
+// that cannot carry them sinks to the end
+function blRates(L) {
+  const out = [];
+  for (const s of L.sources || []) if (s.ok) for (const r of s.rates) {
+    const row = { ...r, arrival: r.arrival || (r.days ? osDaysOut(r.days) : ''), via: s.id, viaName: s.name, key: `${s.id}:${r.code}` };
+    out.push({ ...row, ...blExtras(L, row) });
+  }
+  return out.sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.total - b.total);
+}
+function blLate(L, r) { return !!(L.deliverBy && r.arrival && r.arrival > L.deliverBy); }
+// the cheapest that arrives on time; when none does, the cheapest
+function blBestOf(L, list) {
+  const can = list.filter(r => !r.off);
+  return can.find(r => !blLate(L, r)) || can[0] || null;
+}
+// what the line is set to: the service picked by hand while it can still be
+// bought, else the best on the account "Set all" named, else the best of all
+function blRepick(L) {
+  const list = blRates(L);
+  const byHand = L.pin ? list.find(r => r.key === L.pin && !r.off) : null;
+  const onAcct = L.pinVia ? blBestOf(L, list.filter(r => r.via === L.pinVia)) : null;
+  const r = byHand || onAcct || blBestOf(L, list);
+  L.pick = r ? r.key : '';
+}
+function blPicked(L) { return L.pick ? blRates(L).find(r => r.key === L.pick) || null : null; }
+function blReady(L) { return !L.out && !L.buy && L.st === 'ready' && !!blPicked(L); }
+function blBusy(L) { return !L.out && (L.st === 'loading' || L.st === 'rating'); }
+function blSamePkg(a, b) { return !!a && !!b && ['box', 'weight', 'length', 'width', 'height'].every(k => String(a[k]) === String(b[k])); }
+function blCost(L) {
+  // a bought label: what it really cost, Walmart's extras included
+  const paid = L.buy && L.buy.st === 'ok' ? L.buy.res.label.cost : null;
+  if (paid !== null && paid !== undefined && Number.isFinite(Number(paid))) return Number(paid);
+  const sel = blPicked(L);
+  return sel ? sel.total : 0;
+}
+// The box or the weight changed on a line. Lines with the same items share
+// the package until one of them is set differently by hand.
+function blSetPkg(L, pkg, delay = 0) {
+  const prev = L.pkg;
+  const twins = L.key ? bl.lines.filter(o => o !== L && o.key === L.key && !o.out && !o.buy && o.party && o.st !== 'have' && o.st !== 'loading'
+    && (!o.pkg || !(o.pkg.weight > 0) || blSamePkg(o.pkg, prev))) : [];
+  for (const o of [L, ...twins]) {
+    o.pkg = { ...pkg };
+    clearTimeout(o.timer);
+    o.seq++; // rates on their way were asked for the old package
+    if (!(pkg.weight > 0)) { o.st = 'needbox'; o.sources = null; o.pick = ''; continue; }
+    o.st = 'rating';
+    o.timer = setTimeout(() => { if (bl && bl.lines.includes(o)) blRate(o); }, delay);
+  }
+  blRender();
+}
+
+function blBoxText(L) {
+  const p = L.pkg;
+  if (!p) return 'Pick a box';
+  if (!(p.weight > 0)) return 'Add the weight';
+  const dims = p.length && p.width && p.height ? `${p.length} × ${p.width} × ${p.height}` : '';
+  const name = shipBoxes().some(b => b.name === p.box) ? p.box : dims || 'No size';
+  return `<span class="bn">${esc(name)}</span><span class="bw">${p.weight} lb</span>`;
+}
+// the Add-ons button says what the picked label will really carry
+function blAddList(L, sel) {
+  const out = [];
+  if (L.sig) out.push('Signature');
+  if (L.prot && L.walmart && sel && sel.via === 'wm') out.push('Protection');
+  if (L.value > 0 && sel && sel.via !== 'wm') out.push(`Value ${spMoney(L.value).replace(/\.00$/, '')}`);
+  return out;
+}
+function blSvcHtml(sel) { return `<b>${esc(sel.name)}</b><span class="os-via os-via-${esc(sel.via)}">${esc(sel.viaName)}</span>`; }
+function blLineHtml(L) {
+  const lock = bl.buying || bl.done;
+  const sel = blPicked(L);
+  const it = L.items[0];
+  const item = it
+    ? `<span class="mono">${esc(it.sku)}</span>${it.qty > 1 ? `<span class="qty-chip">×${it.qty}</span>` : ''}${L.items.length > 1 ? `<span class="bl-dim"> +${L.items.length - 1} more</span>` : ''}`
+    : '<span class="bl-dim">—</span>';
+  // a narrow window has no Item column: the item sits under the PO#
+  const head = `<td><span class="bl-mk bl-mk-${esc(L.channel)}">${esc(channelLabel(L.channel))}</span><span class="mono bl-po">${esc(L.po)}</span><div class="bl-po-item">${item}</div></td>`
+    + `<td class="bl-item" title="${esc(L.items.map(i => `${i.sku} ×${i.qty}`).join(', '))}">${item}</td>`;
+  const x = lock || L.out || L.st === 'have' ? '' : '<button type="button" class="bl-x" data-bl="out" title="Leave this order out" aria-label="Leave this order out">✕</button>';
+  const tr = (cls, cells) => `<tr data-row="${L.rowId}" class="${cls}">${head}${cells}<td class="bl-xc">${x}</td></tr>`;
+  const wide = (n, cls, html) => `<td colspan="${n}" class="bl-wide ${cls}">${html}</td>`;
+  const open = (k) => (bl.menu && bl.menu.rowId === L.rowId && bl.menu.kind === k ? ' is-open' : '');
+  const dd = (k, inner, cls = '', tip = '') => `<button type="button" class="bl-dd${cls}${open(k)}" data-bl="${k}"${tip ? ` title="${esc(tip)}"` : ''}${lock ? ' disabled' : ''}><span class="t">${inner}</span>${BL_CARET}</button>`;
+  if (L.buy) {
+    const b = L.buy;
+    const what = `<td class="bl-plain">${blBoxText(L)}</td><td class="bl-plain">${sel ? blSvcHtml(sel) : ''}</td>`;
+    if (b.st === 'ok') {
+      return tr('is-bought', `${what}${wide(2, '', `<span class="bl-ok">✓ <span class="mono">${esc(b.res.label.tracking)}</span></span>${b.warn.map(w => `<div class="bl-bad">${esc(w)}</div>`).join('')}`)}<td class="num">${spMoney(blCost(L))}</td>`);
+    }
+    if (b.st === 'fail') return tr('is-err', `${what}${wide(3, 'bl-bad', `${esc(b.error)}${bl.buying ? '' : ' <button type="button" class="sp-link" data-bl="rebuy">Try again</button>'}`)}`);
+    return tr(b.st === 'buying' ? 'is-now' : '', `${what}${wide(2, 'bl-dim', b.st === 'buying' ? 'Buying…<div class="sp-loadbar"><i></i></div>' : 'Waiting')}<td class="num">${sel ? spMoney(sel.total) : ''}</td>`);
+  }
+  if (L.out) return tr('is-out', wide(5, '', `Left out. No label is bought for it.${lock ? '' : ' <button type="button" class="sp-link" data-bl="out">Put back</button>'}`));
+  if (L.st === 'have') return tr('is-out', wide(5, '', `Already has a label${L.have && L.have.tracking ? ` (<span class="mono">${esc(L.have.tracking)}</span>)` : ''}. Left out: use that one from the line.`));
+  if (L.st === 'loading') return tr('', wide(5, 'bl-dim', 'Reading the order…'));
+  const box = `<td>${dd('box', blBoxText(L), L.pkg && L.pkg.weight > 0 ? '' : ' is-need')}</td>`;
+  if (L.st === 'error') return tr('is-err', `${L.party && !lock ? box : '<td></td>'}${wide(4, 'bl-bad', `${esc(L.err)}${lock ? '' : ' <button type="button" class="sp-link" data-bl="retry">Try again</button>'}`)}`);
+  if (L.st === 'needbox') return tr('', `${box}${wide(4, 'bl-dim', 'Pick a box and enter the weight to see the rates')}`);
+  if (!sel) return tr('', `${box}${wide(4, 'bl-dim', 'Getting rates…')}`);
+  const late = blLate(L, sel);
+  const arr = sel.arrival ? spDayLabel(sel.arrival) : sel.days ? `${sel.days} business day${sel.days === 1 ? '' : 's'}` : '—';
+  const add = blAddList(L, sel);
+  return tr(L.st === 'rating' ? 'is-busy' : '', `${box}<td>${dd('svc', blSvcHtml(sel))}</td>`
+    + `<td>${dd('add', add.length ? add.map(a => `<span class="ao">${esc(a)}</span>`).join('') : 'None', add.length ? '' : ' is-none', add.join(', ') || 'No add-ons')}</td>`
+    + `<td class="bl-arr${late ? ' is-late' : ''}"${late ? ` title="After the deliver-by date, ${esc(spDayLabel(L.deliverBy))}"` : ''}>${esc(arr)}${late ? '<div class="bl-late">late</div>' : ''}</td>`
+    + `<td class="num">${spMoney(sel.total)}${sel.unpriced ? '<div class="bl-sm bl-dim">+ protection</div>' : ''}</td>`);
+}
+function blRender() {
+  if (!bl) return;
+  const n = (k, w = 'label') => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const ready = bl.lines.filter(blReady);
+  const busy = bl.lines.filter(blBusy).length;
+  const bought = bl.lines.filter(L => L.buy && L.buy.st === 'ok');
+  const failed = bl.lines.filter(L => L.buy && L.buy.st === 'fail');
+  const want = bl.lines.filter(L => !L.out && L.st !== 'have');
+  const sum = (list) => spMoney(list.reduce((a, L) => a + blCost(L), 0));
+  $('blTitle').textContent = bl.done ? `${n(bought.length)} bought` : `Buy ${n(want.length)}`;
+  $('blSub').textContent = bl.done
+    ? (failed.length ? `${failed.length} could not be bought. ${failed.length === 1 ? 'Its line says' : 'Their lines say'} why.` : 'The tracking is on every line.')
+    : bl.buying ? 'Buying one at a time. Keep this window open.'
+      : 'The cheapest service that arrives on time is already picked on each line.';
+  $('blBody').innerHTML = bl.lines.map(blLineHtml).join('');
+  if (bl.buying || bl.done) {
+    $('blTot').innerHTML = bl.done ? `${n(bought.length)}<b>${sum(bought)}</b>` : `${bought.length} of ${bl.todo} bought<b>${sum(bought)}</b>`;
+    $('blNote').textContent = failed.length ? `${failed.length} failed` : '';
+  } else {
+    const left = want.length - ready.length;
+    $('blTot').innerHTML = `${n(ready.length)}<b>${sum(ready)}</b>`;
+    $('blNote').textContent = busy ? `Getting rates… ${busy} to go` : left ? `${left} not ready, so ${left === 1 ? 'it is' : 'they are'} not bought` : '';
+  }
+  $('blNote').classList.toggle('is-bad', failed.length > 0);
+  const buy = $('blBuy');
+  buy.hidden = bl.done;
+  buy.disabled = bl.buying || busy > 0 || !ready.length;
+  buy.textContent = bl.buying ? 'Buying…' : `Buy ${n(ready.length)}`;
+  $('blPrint').hidden = !bl.done || !bought.length;
+  $('blPrint').textContent = `Print ${n(bought.length)}`;
+  $('blCancel').textContent = bl.done ? 'Close' : 'Cancel';
+  $('blCancel').disabled = bl.buying;
+  for (const b of $('blDialog').querySelectorAll('thead [data-bl]')) {
+    b.disabled = bl.buying || bl.done;
+    b.classList.toggle('is-open', !!bl.menu && !bl.menu.rowId && bl.menu.kind === b.dataset.bl);
+  }
+  blMenuDraw(true);
+}
+
+/* ---- the dropdowns: one floating menu, anchored under the pressed button.
+   It is a child of the dialog and not of the scrolling list, so a menu on
+   the last line is never cut off. ---- */
+function blMenuBox(L) {
+  const m = bl.menu;
+  const p = L.pkg;
+  const boxes = shipBoxes();
+  const cur = p ? boxes.findIndex(b => b.name === p.box) : -1;
+  const k = (on) => `<span class="k">${on ? '✓' : ''}</span>`;
+  const rows = boxes.map((b, i) => `<button type="button" class="bl-mi${i === cur ? ' is-on' : ''}" data-bl-box="${i}">${k(i === cur)}<b>${esc(b.name)}</b>${b.name === boxSize(b) ? '' : `<span class="d">${esc(boxSize(b))}</span>`}</button>`);
+  if (p && cur < 0 && p.length && p.width && p.height) rows.push(`<div class="bl-mi is-on">${k(true)}<b>${p.length} × ${p.width} × ${p.height}</b><span class="d">this item's own size</span></div>`);
+  const add = m.adding
+    ? `<div class="bl-m-new"><input class="input" data-bl-in="bn" placeholder="Name, e.g. Phone box" maxlength="30" value="${esc(m.bn || '')}">
+        <div class="bl-m-dims"><input class="input mono" data-bl-in="bl" inputmode="decimal" placeholder="L" value="${esc(m.bl || '')}"><i>×</i><input class="input mono" data-bl-in="bw" inputmode="decimal" placeholder="W" value="${esc(m.bw || '')}"><i>×</i><input class="input mono" data-bl-in="bh" inputmode="decimal" placeholder="H" value="${esc(m.bh || '')}"><span>in</span></div>
+        <div class="bl-m-acts"><button type="button" class="btn btn-primary" data-bl-newbox="add">Add size</button><button type="button" class="btn btn-ghost" data-bl-newbox="cancel">Cancel</button></div>
+        <div class="bl-m-err">${esc(m.err || '')}</div></div>`
+    : '<button type="button" class="bl-mi is-new" data-bl-box="new"><span class="k">+</span>New size</button>';
+  const what = !L.key ? '' : L.key.length > 30 ? 'these items' : L.key;
+  return `<div class="bl-m-list">${rows.join('')}${add}</div>
+    <label class="bl-m-row">Weight<i class="bl-sp"></i><input class="input mono" data-bl-in="wt" inputmode="decimal" placeholder="0.0" value="${p && p.weight > 0 ? p.weight : ''}"><span>lb</span></label>
+    ${what ? `<div class="bl-m-note">Remembered for ${esc(what)} once the label is bought</div>` : ''}`;
+}
+function blMenuSvc(L) {
+  const m = bl.menu;
+  const all = blRates(L);
+  const srcs = (L.sources || []).filter(s => s.ok);
+  const chips = srcs.length > 1 ? [['', 'All'], ...srcs.map(s => [s.id, s.name])]
+    .map(([k, t]) => `<button type="button" class="${(m.via || '') === k ? 'is-on' : ''}" data-bl-via="${esc(k)}">${esc(t)}</button>`).join('') : '';
+  const list = all.filter(r => !m.via || r.via === m.via);
+  const best = blBestOf(L, list);
+  const when = (r) => (r.arrival ? spDayLabel(r.arrival) : r.days ? `${r.days} business day${r.days === 1 ? '' : 's'}` : '');
+  const row = (r) => `<button type="button" class="bl-so${r.key === L.pick ? ' is-on' : ''}${blLate(L, r) ? ' is-late' : ''}${r.off ? ' is-off' : ''}" data-bl-rate="${esc(r.key)}"${r.off ? ' disabled' : ''}>
+      <span class="rd"></span><span class="n"><b>${esc(r.name)}</b>${r === best ? '<span class="bl-best">Best pick</span>' : ''}${r.off || r.notes.length ? `<small>${esc(r.off || r.notes.join(' · '))}</small>` : ''}</span>
+      <span class="a"><span class="os-via os-via-${esc(r.via)}">${esc(r.viaName)}</span></span><span class="w">${esc(when(r))}</span><span class="p">${spMoney(r.total)}</span></button>`;
+  const onTime = list.filter(r => !blLate(L, r));
+  const late = list.filter(r => blLate(L, r));
+  const body = !list.length ? '<div class="bl-m-empty">No rates on this account</div>'
+    : !L.deliverBy ? list.map(row).join('')
+      : `${onTime.length ? `<div class="bl-m-g is-ok">Arrives on time</div>${onTime.map(row).join('')}` : ''}${late.length ? `<div class="bl-m-g is-bad">Arrives late</div>${late.map(row).join('')}` : ''}`;
+  const fails = (L.sources || []).filter(s => !s.ok && !s.notSet).map(s => `${s.name}: ${s.error}`);
+  return `<div class="bl-m-h"><span>${L.deliverBy ? `Deliver by <b>${esc(spDayLabel(L.deliverBy))}</b>` : 'No delivery date on this order'}</span><span class="bl-sp"></span><span class="bl-chips">${chips}</span></div>
+    <div class="bl-m-rates">${body}</div>${fails.length ? `<div class="bl-m-err">${esc(fails.join(' · '))}</div>` : ''}`;
+}
+function blMenuAdd(L) {
+  const sel = blPicked(L);
+  const wm = !!(sel && sel.via === 'wm');
+  const sigNote = !sel ? '' : !wm ? 'priced into the UPS rate' : sel.signature === null || sel.signature === undefined ? 'not on this service' : `+${spMoney(sel.signature)}`;
+  const protNote = !L.walmart ? 'Walmart orders only' : !wm ? 'only on a Walmart label'
+    : sel.protection ? `+${spMoney(sel.protection.price)}${sel.protection.covers ? `, covers ${spMoney(sel.protection.covers)}` : ''}` : 'Walmart sets the price';
+  return `<label class="bl-mi"><input type="checkbox" class="bl-ck" data-bl-add="sig"${L.sig ? ' checked' : ''}>Signature required<span class="d">${esc(sigNote)}</span></label>
+    <label class="bl-mi${L.walmart ? '' : ' is-off'}"><input type="checkbox" class="bl-ck" data-bl-add="prot"${L.prot && L.walmart ? ' checked' : ''}${L.walmart ? '' : ' disabled'}>Walmart protection<span class="d">${esc(protNote)}</span></label>
+    <label class="bl-m-row">Declared value<i class="bl-sp"></i><span>$</span><input class="input mono" data-bl-in="val" inputmode="decimal" placeholder="0.00" value="${L.value > 0 ? L.value : ''}"></label>
+    <div class="bl-m-note">Declared value is for a label on a UPS account. Left empty, the carrier's standard $100 cover applies.</div>`;
+}
+function blMenuAllSvc() {
+  const seen = new Map();
+  for (const L of bl.lines) for (const s of L.sources || []) if (s.ok && !seen.has(s.id)) seen.set(s.id, s.name);
+  return `<div class="bl-m-t">Use on every line</div>
+    <button type="button" class="bl-mi" data-bl-all="best"><b>Best pick</b><span class="d">cheapest that arrives on time</span></button>
+    ${[...seen].map(([id, name]) => `<button type="button" class="bl-mi" data-bl-all="${esc(id)}"><span class="os-via os-via-${esc(id)}">${esc(name)}</span><span class="d">its cheapest on time</span></button>`).join('')}
+    <div class="bl-m-note">A line with no rate on that account keeps its pick.</div>`;
+}
+function blLive() { return bl.lines.filter(L => !L.out && !L.buy && L.st !== 'have'); }
+function blMenuAllAdd() {
+  const live = blLive();
+  const wm = live.filter(L => L.walmart);
+  const every = (list, k) => list.length > 0 && list.every(L => L[k]);
+  return `<div class="bl-m-t">Use on every line</div>
+    <label class="bl-mi"><input type="checkbox" class="bl-ck" data-bl-alladd="sig"${every(live, 'sig') ? ' checked' : ''}>Signature required</label>
+    <label class="bl-mi${wm.length ? '' : ' is-off'}"><input type="checkbox" class="bl-ck" data-bl-alladd="prot"${every(wm, 'prot') ? ' checked' : ''}${wm.length ? '' : ' disabled'}>Walmart protection<span class="d">on Walmart labels</span></label>`;
+}
+function blMenuLine() { return bl && bl.menu && bl.menu.rowId ? bl.lines.find(L => L.rowId === bl.menu.rowId) || null : null; }
+// keepTyping: the redraw came from somewhere else (rates landed); a menu
+// someone is typing in is left as it is
+function blMenuDraw(keepTyping = false) {
+  const el = $('blMenu');
+  const m = bl && bl.menu;
+  const L = blMenuLine();
+  const gone = !m || bl.buying || bl.done || (m.rowId && (!L || L.out || L.buy || L.st === 'have' || L.st === 'loading' || (m.kind !== 'box' && !blPicked(L))));
+  if (gone) {
+    if (bl && bl.menu) { bl.menu = null; for (const b of $('blDialog').querySelectorAll('.is-open')) b.classList.remove('is-open'); }
+    el.hidden = true; el.innerHTML = ''; el.dataset.at = '';
+    return;
+  }
+  const at = `${m.kind}:${m.rowId}`;
+  const typing = el.dataset.at === at && el.contains(document.activeElement) && document.activeElement.matches('input:not([type="checkbox"])');
+  if (!(keepTyping && typing)) {
+    el.className = `bl-menu is-${m.kind}`;
+    el.innerHTML = m.kind === 'box' ? blMenuBox(L) : m.kind === 'svc' ? blMenuSvc(L) : m.kind === 'add' ? blMenuAdd(L) : m.kind === 'allsvc' ? blMenuAllSvc() : blMenuAllAdd();
+  }
+  el.dataset.at = at;
+  el.hidden = false;
+  blMenuPlace();
+}
+function blMenuPlace() {
+  const el = $('blMenu');
+  const m = bl && bl.menu;
+  if (!m || el.hidden) return;
+  const dlg = $('blDialog');
+  const anchor = m.rowId ? dlg.querySelector(`tr[data-row="${m.rowId}"] [data-bl="${m.kind}"]`) : dlg.querySelector(`thead [data-bl="${m.kind}"]`);
+  const view = $('blScroll').getBoundingClientRect();
+  const a = anchor ? anchor.getBoundingClientRect() : null;
+  // the button left the list's window (scrolled away): the menu goes with it
+  if (!a || (m.rowId && (a.bottom < view.top || a.top > view.bottom))) { bl.menu = null; if (anchor) anchor.classList.remove('is-open'); el.hidden = true; el.dataset.at = ''; return; }
+  const d = dlg.getBoundingClientRect();
+  el.style.maxHeight = '';
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const below = window.innerHeight - a.bottom - 12;
+  const above = a.top - 12;
+  const up = h > below && above > below;
+  const room = Math.max(140, up ? above : below);
+  el.style.maxHeight = `${room}px`;
+  const right = m.kind === 'add' || m.kind === 'alladd';
+  const left = Math.max(8, Math.min(right ? a.right - w : a.left, window.innerWidth - w - 8));
+  el.style.left = `${Math.round(left - d.left)}px`;
+  el.style.top = `${Math.round((up ? a.top - Math.min(h, room) - 4 : a.bottom + 4) - d.top)}px`;
+}
+function blMenuOpen(kind, rowId) {
+  if (!bl || bl.buying || bl.done) return;
+  const same = bl.menu && bl.menu.kind === kind && bl.menu.rowId === rowId;
+  bl.menu = same ? null : { kind, rowId, via: '', adding: false };
+  blRender();
+}
+function blMenuShut() { if (bl && bl.menu) { bl.menu = null; blRender(); } }
+
+async function blBoxAdd() {
+  const m = bl && bl.menu;
+  const L = blMenuLine();
+  if (!m || !L || m.busy) return;
+  const num = (v) => Math.round((parseFloat(v) || 0) * 100) / 100;
+  const [length, width, height] = [num(m.bl), num(m.bw), num(m.bh)];
+  const fail = (msg) => { m.err = msg; m.busy = false; if (bl && bl.menu === m) blMenuDraw(); };
+  if (!(length > 0 && width > 0 && height > 0)) { fail('Enter all three sizes.'); return; }
+  m.busy = true;
+  const res = await api.shipBoxSave({ name: String(m.bn || '').trim() || `${length} × ${width} × ${height}`, length, width, height }).catch(e => ({ ok: false, error: e.message }));
+  if (!bl || bl.menu !== m) return;
+  if (!res || !res.ok) { fail((res && res.error) || 'Could not add the size.'); return; }
+  boxListsUpdate(res.boxes); // the Ship tab's and the Ship panel's lists follow
+  Object.assign(m, { adding: false, busy: false, err: '', bn: '', bl: '', bw: '', bh: '' });
+  blSetPkg(L, { box: res.name, weight: (L.pkg && L.pkg.weight) || 0, length, width, height });
+  // the form goes; with no weight yet, the weight is the next thing to type
+  if (bl && bl.menu === m) { blMenuDraw(); const f = $('blMenu').querySelector('[data-bl-in="wt"]'); if (f && !(L.pkg.weight > 0)) f.focus(); }
+}
+function blMenuClick(e) {
+  const m = bl.menu;
+  const L = blMenuLine();
+  if (!m) return;
+  const t = e.target;
+  const all = t.closest('[data-bl-all]');
+  if (all) {
+    // Set all on the Service column: every line takes its best pick again,
+    // or its best on one account
+    const via = all.dataset.blAll === 'best' ? '' : all.dataset.blAll;
+    for (const o of blLive()) {
+      // no rate on that account for this line: it keeps its pick
+      if (via && o.sources && !blBestOf(o, blRates(o).filter(r => r.via === via))) continue;
+      o.pin = ''; o.pinVia = via;
+      if (o.sources) blRepick(o);
+    }
+    blMenuShut();
+    return;
+  }
+  if (!L) return;
+  const box = t.closest('[data-bl-box]');
+  if (box) {
+    if (box.dataset.blBox === 'new') { m.adding = true; m.err = ''; blMenuDraw(); const f = $('blMenu').querySelector('[data-bl-in="bl"]'); if (f) f.focus(); return; }
+    const b = shipBoxes()[Number(box.dataset.blBox)];
+    if (!b) return;
+    m.adding = false;
+    blSetPkg(L, { box: b.name, weight: (L.pkg && L.pkg.weight) || 0, length: b.length, width: b.width, height: b.height });
+    // a box with no weight yet: the weight is the next thing to type
+    if (!(L.pkg.weight > 0)) { blMenuDraw(); const f = $('blMenu').querySelector('[data-bl-in="wt"]'); if (f) f.focus(); } else blMenuShut();
+    return;
+  }
+  const nb = t.closest('[data-bl-newbox]');
+  if (nb) {
+    if (nb.dataset.blNewbox === 'add') blBoxAdd();
+    else { m.adding = false; m.err = ''; blMenuDraw(); }
+    return;
+  }
+  const via = t.closest('[data-bl-via]');
+  if (via) { m.via = via.dataset.blVia; blMenuDraw(); return; }
+  const rate = t.closest('[data-bl-rate]');
+  if (rate && !rate.disabled) {
+    L.pin = rate.dataset.blRate; L.pinVia = '';
+    blRepick(L);
+    blMenuShut();
+  }
+}
+$('blDialog').addEventListener('click', (e) => {
+  if (!bl) return;
+  if ($('blMenu').contains(e.target)) { blMenuClick(e); return; }
+  const b = e.target.closest('[data-bl]');
+  if (!b) { blMenuShut(); return; }
+  const k = b.dataset.bl;
+  if (k === 'allsvc' || k === 'alladd') { blMenuOpen(k, 0); return; }
+  const tr = b.closest('tr[data-row]');
+  const L = tr ? bl.lines.find(x => x.rowId === Number(tr.dataset.row)) : null;
+  if (!L) return;
+  if (k === 'box' || k === 'svc' || k === 'add') { blMenuOpen(k, L.rowId); return; }
+  if (bl.buying) return;
+  if (k === 'out' && !bl.done) { L.out = !L.out; bl.menu = null; blRender(); return; }
+  if (k === 'retry' && !bl.done) { bl.menu = null; if (L.party && L.pkg && L.pkg.weight > 0) blRate(L); else blPrep(L); return; }
+  if (k === 'rebuy') blRebuy(L);
+});
+$('blMenu').addEventListener('change', (e) => {
+  if (!bl || !bl.menu) return;
+  const t = e.target;
+  const rated = (o) => !!(o.party && o.pkg && o.pkg.weight > 0);
+  if (t.dataset.blAdd) {
+    const L = blMenuLine();
+    if (!L) return;
+    // a signature changes what UPS charges, so the rates are asked for
+    // again; Walmart prices its protection on its own rows
+    if (t.dataset.blAdd === 'sig') { L.sig = t.checked; if (rated(L)) blRate(L); else blRender(); }
+    else { L.prot = t.checked; blRepick(L); blRender(); }
+    return;
+  }
+  if (t.dataset.blAlladd === 'sig') {
+    const changed = blLive().filter(o => o.sig !== t.checked);
+    for (const o of changed) o.sig = t.checked;
+    blRender();
+    blEach(changed.filter(rated), blRate);
+  } else if (t.dataset.blAlladd === 'prot') {
+    for (const o of blLive()) if (o.walmart) { o.prot = t.checked; if (o.sources) blRepick(o); }
+    blRender();
+  }
+});
+$('blMenu').addEventListener('input', (e) => {
+  const m = bl && bl.menu;
+  const k = e.target.dataset.blIn;
+  if (!m || !k) return;
+  if (['bn', 'bl', 'bw', 'bh'].includes(k)) { m[k] = e.target.value; return; }
+  const L = blMenuLine();
+  if (!L) return;
+  const v = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
+  if (k === 'wt') blSetPkg(L, { ...(L.pkg || { box: 'custom', length: 0, width: 0, height: 0 }), weight: v > 0 ? v : 0 }, 700);
+  if (k === 'val') {
+    L.value = v > 0 ? v : 0;
+    clearTimeout(L.timer);
+    if (L.party && L.pkg && L.pkg.weight > 0) { L.seq++; L.st = 'rating'; L.timer = setTimeout(() => { if (bl && bl.lines.includes(L)) blRate(L); }, 700); }
+    blRender();
+  }
+});
+$('blMenu').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.dataset.blIn || !bl || !bl.menu) return;
+  e.preventDefault();
+  if (['bn', 'bl', 'bw', 'bh'].includes(e.target.dataset.blIn)) { blBoxAdd(); return; }
+  // Enter in Weight or Declared value: asked for now, and the menu closes
+  const L = blMenuLine();
+  if (L && L.st === 'rating') { clearTimeout(L.timer); blRate(L); }
+  e.target.blur();
+  blMenuShut();
+});
+$('blScroll').addEventListener('scroll', () => { if (bl && bl.menu) { blMenuPlace(); } });
+window.addEventListener('resize', () => { if (bl && bl.menu) blMenuPlace(); });
+
+/* ---- buying: one label after another, each through the Ship panel's own
+   call; a line that fails says why and the rest still go ---- */
+async function blBuyOne(L) {
+  const sel = blPicked(L);
+  if (!sel || sel.off) { L.buy = { st: 'fail', error: 'No service is picked.' }; return; }
+  L.buy = { st: 'buying' };
+  blRender();
+  const { weight, length, width, height } = L.pkg;
+  // second is never sent: an order that already has a label is refused here
+  const res = await api.orderShipCreate({
+    rowId: L.rowId, via: sel.via, code: sel.code, name: sel.name, carrier: sel.carrier || '', price: sel.price,
+    party: L.party, pkg: { weight, length, width, height }, value: L.value, reference2: osRef2Default(L.items),
+    signature: L.sig, protection: sel.via === 'wm' && L.prot && L.walmart,
+  }).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { L.buy = { st: 'fail', error: (res && res.error) || 'The label could not be bought.' }; return; }
+  // a Walmart label is bought before its extras are known: one it left off is said
+  const x = res.extras || {};
+  const warn = [];
+  if (x.signature && !x.signature.ok) warn.push('Walmart did not add the signature. This label needs no signature.');
+  if (x.protection && !x.protection.ok) warn.push('Walmart did not add the protection. This label has the standard $100 cover.');
+  L.buy = { st: 'ok', res, warn };
+  // the package is remembered for these items, as the Ship panel's Save does
+  if (L.key && !blSamePkg(L.pkg, L.saved)) {
+    const key = L.key;
+    const pkg = { ...L.pkg };
+    if (bl) for (const o of bl.lines) if (o.key === key) o.saved = pkg;
+    api.orderShipSavePkg(key, pkg).catch(() => {});
+  }
+}
+function blPrintAll(lines) {
+  const ok = (Array.isArray(lines) ? lines : bl ? bl.lines : []).filter(L => L.buy && L.buy.st === 'ok');
+  if (!ok.length) return;
+  const ids = ok.map(L => L.buy.res.label.id);
+  // several: the first label shows and all of them print in one job
+  osShowLabel(ids.length > 1 ? { ...ok[0].buy.res, extras: null } : ok[0].buy.res, { ids });
+}
+async function blBuy() {
+  if (!bl || bl.buying || bl.done) return;
+  const todo = bl.lines.filter(blReady);
+  if (!todo.length || bl.lines.some(blBusy)) return;
+  const mine = bl;
+  bl.menu = null;
+  bl.buying = true;
+  bl.todo = todo.length;
+  for (const L of todo) L.buy = { st: 'wait' };
+  blRender();
+  for (const L of todo) {
+    if (bl !== mine) return; // the pop-up is gone: nothing more is bought
+    await blBuyOne(L);
+    if (bl === mine) blRender();
+  }
+  if (bl !== mine) return;
+  bl.buying = false;
+  bl.done = true;
+  blRender();
+  // all bought and nothing to read: straight to the print pop-up
+  const clean = !bl.lines.some(L => L.buy && (L.buy.st === 'fail' || (L.buy.st === 'ok' && L.buy.warn.length)));
+  if (clean) { $('blDialog').close(); blPrintAll(mine.lines); } else $('blPrint').focus();
+}
+// a line that failed, tried once more with the same choices
+async function blRebuy(L) {
+  if (!bl || bl.buying || !(L.buy && L.buy.st === 'fail')) return;
+  const mine = bl;
+  bl.buying = true;
+  await blBuyOne(L);
+  if (bl !== mine) return;
+  bl.buying = false;
+  blRender();
+}
+$('blBuy').addEventListener('click', blBuy);
+$('blPrint').addEventListener('click', () => blPrintAll());
+$('blCancel').addEventListener('click', () => { if (bl && !bl.buying) $('blDialog').close(); });
+// Esc closes an open dropdown first, and never the pop-up while it is buying
+$('blDialog').addEventListener('cancel', (e) => {
+  if (!bl) return;
+  if (bl.menu) { e.preventDefault(); blMenuShut(); } else if (bl.buying) e.preventDefault();
+});
+$('blDialog').addEventListener('close', () => {
+  // labels are being bought: the pop-up comes straight back, so what was
+  // bought and what failed is still on screen at the end
+  if (bl && bl.buying) { $('blDialog').showModal(); return; }
+  if (bl) for (const L of bl.lines) clearTimeout(L.timer);
+  bl = null;
+  $('blMenu').hidden = true;
+  $('blBody').innerHTML = '';
+  focusScan();
+});
