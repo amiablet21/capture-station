@@ -150,6 +150,46 @@
   .rate-p { font-family: var(--mono); font-size: 19px; font-weight: 650; }
   .run-f { display: flex; align-items: center; gap: 14px; margin-top: auto; }
   .btn.big { font-size: 15px; padding: 12px 22px; }
+  .co { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 50%; background: var(--badge-yellow-text); color: #fff; font: 700 11px var(--mono); margin-right: 8px; flex: none; }
+  .allbar { display: flex; align-items: center; gap: 12px; padding: 12px 22px; background: var(--surface-2); border-top: 1px solid var(--border); white-space: nowrap; }
+  .dlg-m.wide { width: 1200px; }
+  .dlg-m.wide .rv td, .dlg-m.wide .rv th { padding-left: 10px; padding-right: 10px; }
+  .dlg-m.wide .rv td:first-child, .dlg-m.wide .rv th:first-child { padding-left: 22px; }
+  .dlg-m.wide .rv td:last-child, .dlg-m.wide .rv th:last-child { padding-right: 22px; }
+  .vr { width: 1px; height: 22px; background: var(--border); margin: 0 6px; }
+  .lab { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text); margin-right: 10px; }
+  .lab2 { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg span { font-size: 12.5px; font-weight: 500; padding: 6px 12px; color: var(--muted); border-right: 1px solid var(--border); }
+  .seg span:last-child { border-right: none; }
+  .seg .on { background: var(--accent-fill); color: #fff; font-weight: 600; }
+  .ckl { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+  .ckl.in { display: inline-flex; margin-left: 4px; }
+  .c-chg { width: 90px; text-align: right; }
+  .tagc { font-size: 10.5px; font-weight: 600; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); border-radius: 999px; padding: 2px 8px; margin-left: 8px; }
+  .tbl tr.open td { background: var(--accent-soft); border-bottom-color: transparent; }
+  .tbl tr.xp > td { padding: 0 22px 16px; background: var(--accent-soft); white-space: normal; }
+  .xp-in { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 12px; }
+  .xc { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+  .xc .rc-h { align-items: center; color: var(--text); }
+  .xr { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--border); }
+  .xr.top { align-items: flex-start; }
+  .xr > span:first-child { width: 112px; flex: none; color: var(--muted); font-weight: 600; font-size: 12px; }
+  .xr small { color: var(--faint); font-size: 11.5px; }
+  .fake-in { border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12.5px; min-width: 74px; font-family: var(--mono); }
+  .fake-in.grow { flex: 1; font-family: var(--font); }
+  .fchips.sm .fchip { font-size: 11px; padding: 3px 10px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .rate { display: flex; align-items: center; gap: 9px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-top: 6px; font-size: 13px; }
+  .rate.on { border: 2px solid var(--accent); background: var(--accent-soft); padding: 7px 11px; }
+  .rate .ac { margin-left: 0; }
+  .radio { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; background: var(--surface); }
+  .radio.on { border: 4.5px solid var(--accent); }
+  .late { color: var(--neg-text); font-size: 12.5px; font-weight: 600; }
+  .rate-pp { font-family: var(--mono); font-weight: 600; }
+  .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .legend div { font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .legend b { color: var(--text); }
+  .legend .co { vertical-align: -4px; }
   kbd { font: 600 11px var(--mono); background: rgba(255,255,255,.2); border-radius: 5px; padding: 2px 7px; margin-left: 9px; }
 </style></head>
 <body>
@@ -167,6 +207,33 @@
     <div class="dm-f"><span class="tot">9 labels <b>$84.15</b></span><span class="sp"></span><span class="btn btn-ghost">Cancel</span><span class="btn btn-primary">Buy 9 labels</span></div></div></div>
   <div class="cap">3 · Tracking lands on every line and all 9 labels print in one job</div>
   <div class="ver-foot"><div><b>Good</b>Looks like Seller Center, so nothing new to learn. You decide exactly which orders go.</div><div><b>Watch out</b>An order with no saved box cannot be ticked until someone ships it once by hand.</div></div>
+</section>
+<section class="ver" id="vA2">
+  <div class="ver-top"><span class="ver-k">A+</span><h1>Version A with accounts, every rate and the add-ons</h1></div>
+  <p class="ver-sub">The same look-it-over step as A. The app still picks for you, and you can change the pick for all the orders at once or for one order.</p>
+  <div class="cap">2 · Look it over, change what you want, then buy</div>
+  <div class="app pad"><div class="dlg-m wide"><div class="dm-h"><h2>Buy 9 labels</h2><span class="dim">The cheapest service that arrives on time is picked for each order. Change any of it below.</span></div>
+    <div class="allbar"><span class="co">1</span><span class="lab">For all 9 orders</span>
+      <span class="lab2">Account</span><span class="seg"><span class="on">Cheapest</span><span>Walmart</span><span>Digital World Shop</span><span>Company Two</span></span>
+      <span class="vr"></span><span class="ckl in"><span class="ck"></span> Signature required</span><span class="ckl in"><span class="ck"></span> Walmart protection</span></div>
+    <table class="tbl rv"><thead><tr><th>Order #</th><th>Item</th><th>Box</th><th>Service</th><th>Arrives</th><th class="num">Cost</th><th></th></tr></thead><tbody><tr class=""><td><span class="mk walmart">WALMART</span><span class="po">108829451230774</span></td><td><span class="sku">X133-128GB-GRAY</span></td><td class="dim">Phone box · 1.1 lb</td><td><b>UPS Ground</b> <span class="ac a-wm">WALMART</span></td><td class="dim">Wed, Dec 9</td><td class="num">$8.40</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class="open"><td><span class="mk walmart">WALMART</span><span class="po">108829451230912</span></td><td><span class="sku">X133-128GB-GRAY</span></td><td class="dim">Phone box · 1.1 lb</td><td><b>FedEx 2Day</b> <span class="ac a-wm">WALMART</span><span class="tagc">+ signature</span></td><td class="dim">Wed, Dec 9</td><td class="num">$15.90</td><td class="c-chg"><span class="lnk">Close ▴</span></td></tr><tr class="xp"><td colspan="7"><div class="xp-in">
+    <div class="xc"><div class="rc-h"><span class="co">2</span> This order only</div>
+      <div class="xr"><span>Box size</span><span class="fake-in grow">Phone box · 8 × 6 × 4 ▾</span></div>
+      <div class="xr"><span>Weight</span><span class="fake-in">1.1</span><small>lb</small></div>
+      <div class="xr"><span>Declared value</span><span class="fake-in">0.00</span><small>insurance on our UPS accounts</small></div>
+      <div class="xr top"><span>Add-ons</span><div><div class="ckl"><span class="ck on"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Signature required</div><div class="ckl"><span class="ck"></span> Walmart protection, up to $500</div></div></div>
+    </div>
+    <div class="xc"><div class="rc-h"><span class="co">3</span> Every rate, every account <span class="sp"></span><span class="fchips sm"><span class="fchip on">All</span><span class="fchip">Walmart</span><span class="fchip">Digital World Shop</span><span class="fchip">Company Two</span></span></div>
+      <div class="rate"><span class="radio"></span><b>UPS Ground</b><span class="ac a-wm">WALMART</span><span class="late">Thu, Dec 10 · late</span><span class="dim">· signature $4.10</span><span class="sp"></span><span class="rate-pp">$12.50</span></div>
+      <div class="rate"><span class="radio"></span><b>UPS Ground</b><span class="ac a-two">COMPANY TWO</span><span class="late">Thu, Dec 10 · late</span><span class="dim">· signature in the rate</span><span class="sp"></span><span class="rate-pp">$14.65</span></div>
+      <div class="rate on"><span class="radio on"></span><span class="star">★</span><b>FedEx 2Day</b><span class="ac a-wm">WALMART</span><span class="dim">Wed, Dec 9</span><span class="dim">· signature $4.10</span><span class="sp"></span><span class="rate-pp">$15.90</span></div>
+      <div class="rate"><span class="radio"></span><b>UPS Ground</b><span class="ac a-dws">DIGITAL WORLD SHOP</span><span class="late">Thu, Dec 10 · late</span><span class="dim">· signature in the rate</span><span class="sp"></span><span class="rate-pp">$15.95</span></div>
+      <div class="rate"><span class="radio"></span><b>UPS 2nd Day Air</b><span class="ac a-dws">DIGITAL WORLD SHOP</span><span class="dim">Wed, Dec 9</span><span class="dim">· signature in the rate</span><span class="sp"></span><span class="rate-pp">$29.05</span></div>
+      <div class="rate"><span class="radio"></span><b>UPS Next Day Air Saver</b><span class="ac a-two">COMPANY TWO</span><span class="dim">Tue, Dec 8</span><span class="dim">· signature in the rate</span><span class="sp"></span><span class="rate-pp">$46.75</span></div>
+    </div></div></td></tr><tr class=""><td><span class="mk walmart">WALMART</span><span class="po">108829451231005</span></td><td><span class="sku">X133-128GB-GRAY</span></td><td class="dim">Phone box · 1.1 lb</td><td><b>UPS Ground</b> <span class="ac a-wm">WALMART</span></td><td class="dim">Thu, Dec 10</td><td class="num">$8.40</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk walmart">WALMART</span><span class="po">108829451231377</span></td><td><span class="sku">S26-FE-256GB-PURPLE</span></td><td class="dim">Phone box · 1.0 lb</td><td><b>UPS Ground</b> <span class="ac a-wm">WALMART</span></td><td class="dim">Wed, Dec 9</td><td class="num">$8.10</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk walmart">WALMART</span><span class="po">108829451231640</span></td><td><span class="sku">S26-FE-256GB-PURPLE</span></td><td class="dim">Phone box · 1.0 lb</td><td><b>UPS Ground</b> <span class="ac a-wm">WALMART</span></td><td class="dim">Tue, Dec 8</td><td class="num">$7.95</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk ebay">EBAY</span><span class="po">02-13542-88761</span></td><td><span class="sku">X230-256GB-GRAY</span></td><td class="dim">Tablet box · 2.2 lb</td><td><b>UPS Ground</b> <span class="ac a-dws">DIGITAL WORLD SHOP</span></td><td class="dim">Fri, Dec 11</td><td class="num">$10.40</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk ebay">EBAY</span><span class="po">21-13542-88812</span></td><td><span class="sku">X230-256GB-GRAY</span></td><td class="dim">Tablet box · 2.2 lb</td><td><b>UPS Ground</b> <span class="ac a-dws">DIGITAL WORLD SHOP</span></td><td class="dim">Thu, Dec 10</td><td class="num">$10.40</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk temu">TEMU</span><span class="po">PO-211-90000000000000001</span></td><td><span class="sku">X135-64GB-GRAY</span></td><td class="dim">Tablet box · 1.9 lb</td><td><b>UPS Ground</b> <span class="ac a-two">COMPANY TWO</span></td><td class="dim">Fri, Dec 11</td><td class="num">$9.10</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr><tr class=""><td><span class="mk temu">TEMU</span><span class="po">PO-211-90000000000000002</span></td><td><span class="sku">X135-64GB-GRAY</span><span class="qx">×2</span></td><td class="dim">Tablet box · 3.8 lb</td><td><b>UPS 2nd Day Air</b> <span class="ac a-two">COMPANY TWO</span><span class="tagc">changed</span></td><td class="dim">Wed, Dec 9</td><td class="num">$19.40</td><td class="c-chg"><span class="lnk">Change ▾</span></td></tr></tbody></table>
+    <div class="dm-f"><span class="tot">9 labels <b>$98.05</b></span><span class="dim">2 changed by you</span><span class="sp"></span><span class="btn btn-ghost">Cancel</span><span class="btn btn-primary">Buy 9 labels</span></div></div></div>
+  <div class="legend"><div><span class="co">1</span><b>All orders at once.</b> Pick one account for everything, or leave it on Cheapest. Tick an add-on to put it on every order.</div><div><span class="co">2</span><b>One order.</b> Press Change on a line: its box, weight, declared value (insurance) and its own add-ons.</div><div><span class="co">3</span><b>Every rate.</b> The same list as the one-order screen: all three accounts, late ones in red, the star on the cheapest that arrives on time.</div></div>
+  <div class="ver-foot"><div><b>Good</b>Nothing is lost against buying one label at a time: accounts, every rate, signature, protection and insurance are all there.</div><div><b>Watch out</b>Walmart protection only exists on Walmart labels. On an order sent with our own UPS account the app would use the declared value instead.</div></div>
 </section>
 <section class="ver" id="vB">
   <div class="ver-top"><span class="ver-k">B</span><h1>One button: buy every label that is ready</h1></div>
