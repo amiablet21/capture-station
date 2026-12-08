@@ -44,6 +44,7 @@ const EVENTS = [
   'update:downloaded',
   'browser:resync',
   'export:progress',
+  'sales:progress',
   'recovery:progress',
   'wmmissed:done',
 ];

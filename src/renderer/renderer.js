@@ -9605,15 +9605,38 @@ function shRangeWire(boxId, range, onChange) {
 }
 
 // SOLD rows: Linnworks processed lines for a day range (served from the
-// sales cache when it can be); [] when offline / capture-only
+// sales cache when it can be). A failed read comes back as an error with no
+// rows, so the dialog can say so instead of showing a SKU that never sold
+// (owner 2026-12-08: "Why don't I see sales?")
 async function shSalesEvents(from, to, sku) {
-  const res = await api.salesQuery(from, to).catch(() => null);
-  if (!res || !res.ok) return [];
+  const res = await api.salesQuery(from, to).catch(err => ({ ok: false, error: err && err.message }));
+  if (!res || !res.ok) return { events: [], error: (res && res.error) || 'Linnworks did not answer' };
   const want = sku ? String(sku).toUpperCase() : null;
-  return (res.lines || [])
-    .filter(l => l.sku && (!want || String(l.sku).toUpperCase() === want))
-    .map(shSaleEvent).filter(e => e.day >= from && e.day <= to);
+  try {
+    return {
+      events: (res.lines || [])
+        .filter(l => l.sku && (!want || String(l.sku).toUpperCase() === want))
+        .map(shSaleEvent).filter(e => e.day >= from && e.day <= to),
+      error: '',
+    };
+  } catch (err) {
+    return { events: [], error: err.message };
+  }
 }
+
+// how far the 30-day walk has got: "order 1,200 of 6,000", "page 3 of 12"
+function shSalesProgressText(p) {
+  if (!p) return '';
+  if (p.stage === 'orders' && p.orders) return `order ${Math.min(p.orders, p.done + 1).toLocaleString()} of ${p.orders.toLocaleString()}`;
+  if (p.stage === 'pages') return p.pages ? `page ${p.page} of ${p.pages}` : `page ${p.page}`;
+  return '';
+}
+api.on('sales:progress', (p) => {
+  if (!shDlg.salesPending) return;
+  shDlg.salesProgress = shSalesProgressText(p);
+  const el = $('stockHistSub');
+  if (el && $('stockHistDialog').open) el.textContent = shSubText();
+});
 const shNewestFirst = (a, b) => String(b.created_at).localeCompare(String(a.created_at));
 
 /* --- one SKU: the tray clock's dialog --- */
@@ -9654,11 +9677,28 @@ async function openStockHistory(sku) {
     renderStockHistory();
   };
   shDlg.salesPending = true;
+  shDlg.salesProgress = '';
+  shDlg.salesError = '';
   show([]);
   const sales = await salesP;
   if (shDlg.seq !== seq || !$('stockHistDialog').open) return;
   shDlg.salesPending = false;
-  show(sales);
+  shDlg.salesError = sales.error;
+  show(sales.events);
+}
+
+// the dialog's grey line: what DWS Stock logged, what sold, and where the
+// sales read is (reading with its progress, or why it failed)
+function shSubText() {
+  const rows = shDlg.rows;
+  const logged = rows.filter(r => r.reason !== 'sale');
+  const sold = rows.length - logged.length;
+  return (logged.length
+    ? `${logged.length} change${logged.length === 1 ? '' : 's'} logged by DWS Stock${sold ? ` · ${sold} sold in the last 30 days` : ''}`
+    : `Nothing logged yet — history starts with the first change made through DWS Stock.${sold ? ` ${sold} sold in the last 30 days.` : ''}`)
+    + (shDlg.salesPending ? ` · reading 30 days of sales${shDlg.salesProgress ? ` (${shDlg.salesProgress})` : ''}…` : '')
+    + (!shDlg.salesPending && shDlg.salesError ? ` · couldn't read sales from Linnworks: ${shDlg.salesError}` : '')
+    + (!shDlg.salesPending && !shDlg.salesError && !sold ? ' · no sales in the last 30 days' : '');
 }
 
 function renderStockHistory() {
@@ -9672,19 +9712,15 @@ function renderStockHistory() {
     if (r.delta > 0) inWeek += r.delta; else outWeek += -r.delta;
   }
   const last = rows.find(r => r.reason !== 'sale');
-  const logged = rows.filter(r => r.reason !== 'sale');
-  $('stockHistSub').textContent = (logged.length
-    ? `${logged.length} change${logged.length === 1 ? '' : 's'} logged by DWS Stock${rows.length > logged.length ? ` · ${rows.length - logged.length} sold in the last 30 days` : ''}`
-    : `Nothing logged yet — history starts with the first change made through DWS Stock.${rows.length ? ` ${rows.length} sold in the last 30 days.` : ''}`)
-    + (shDlg.salesPending ? ' · reading 30 days of sales…' : '');
+  $('stockHistSub').textContent = shSubText();
   const strip = `<div class="sales-strip sh-strip">
       <div class="sales-stat"><div class="l">In stock</div><div class="v">${lvl ? lvl.stockLevel : '—'}</div><div class="s">${lvl ? `${lvl.available} available · ${lvl.inOrders} in orders` : 'not in the loaded grid'}</div></div>
       ${costOn() ? (() => {
         const lastCost = rows.find(r => r.reason === 'cost');
         const from = lastCost && lastCost.dataObj ? Number(lastCost.dataObj.from) : null;
         return `<div class="sales-stat"><div class="l">Cost now</div><div class="v is-cost">${fmtCost(item ? item.cost : 0)}</div><div class="s">${lastCost ? `was ${from > 0 ? fmtCost(from) : 'no cost'} · ${retDateUS(lastCost.day)}` : 'no changes logged'}</div></div>`;
-      })() : `<div class="sales-stat"><div class="l">In · 7 days</div><div class="v is-pos">+${inWeek}</div><div class="s">units added</div></div>`}
-      <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v is-neg">−${outWeek}</div><div class="s">units removed</div></div>
+      })() : `<div class="sales-stat"><div class="l">In · 7 days</div><div class="v${inWeek ? ' is-pos' : ''}">${inWeek ? `+${inWeek}` : '0'}</div><div class="s">units added</div></div>`}
+      <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v${outWeek ? ' is-neg' : ''}">${outWeek ? `−${outWeek}` : '0'}</div><div class="s">units removed</div></div>
       <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name" title="${last ? esc(String(last.computer || '').toUpperCase() + (last.by ? ` · ${last.by}` : '')) : ''}">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
     </div>`;
   const shown = rows.filter(e => (!shDlg.pcs.size || shDlg.pcs.has(shPcOf(e)))
@@ -9732,7 +9768,8 @@ async function loadHistoryStock() {
   show([]);
   const sales = await salesP;
   if (hs.seq !== seq) return;
-  show(sales);
+  if (sales.error) toast(`Couldn't read sales from Linnworks: ${sales.error}`);
+  show(sales.events);
 }
 
 function renderHistoryStock() {
