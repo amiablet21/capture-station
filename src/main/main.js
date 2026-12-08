@@ -2373,6 +2373,29 @@ function salesMerge(segment) {
   }
 }
 
+// One walk at a time (owner 2026-12-08: "Why don't I see sales?"). The
+// Overview, Stock history and the exports each asked for 30 days of orders
+// on their own; opened together they walked Linnworks side by side, each
+// with its own throttle, and ran into its rate limit, so Stock history sat
+// on "reading 30 days of sales…" for minutes. A request the cache can
+// answer is answered at once; any other waits for the walk in progress and
+// then reads what it left in the cache.
+let salesWalk = Promise.resolve();
+
+// Every walk tells the windows how far it is, whoever asked for it, so a
+// dialog waiting on another page's walk can still show progress.
+function salesProgressFan(onProgress) {
+  return (p) => {
+    if (typeof onProgress === 'function') { try { onProgress(p); } catch { /* cosmetic */ } }
+    try { if (win && !win.isDestroyed()) win.webContents.send('sales:progress', p); } catch { /* cosmetic */ }
+  };
+}
+
+function salesCacheHit(f, t) {
+  const stale = !!salesCache.at && Date.now() - salesCache.at > SALES_CACHE_TTL_MS;
+  return !!salesCache.at && !stale && f >= salesCache.from && t <= salesCache.to;
+}
+
 async function querySales(from, to, force, onProgress) {
   const cfg = config.load();
   if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode: no Linnworks access.' };
@@ -2380,7 +2403,17 @@ async function querySales(from, to, force, onProgress) {
   const t = Date.parse(`${to}T23:59:59.999`);
   if (Number.isNaN(f) || Number.isNaN(t) || f > t) return { ok: false, error: 'Pick a valid date range.' };
   if (t - f > 366 * 24 * 3600 * 1000) return { ok: false, error: 'Range too long — one year at most.' };
+  salesCacheLoad();
+  if (!force && salesCacheHit(f, t)) return { ok: true, lines: salesSlice(f, t), cached: true };
+  const run = salesWalk.then(() => querySalesWalk(cfg, f, t, force, salesProgressFan(onProgress)));
+  salesWalk = run.catch(() => {});
+  return run;
+}
+
+async function querySalesWalk(cfg, f, t, force, onProgress) {
   try {
+    // the walk before this one may have filled the window already
+    if (!force && salesCacheHit(f, t)) return { ok: true, lines: salesSlice(f, t), cached: true };
     const client = new LinnworksClient(cfg.linnworks);
     if (force) salesCache = { from: 0, to: 0, at: 0, lines: [] };
     // past the TTL the cache is not thrown away any more (owner 2026-10-08:
@@ -2388,9 +2421,6 @@ async function querySales(from, to, force, onProgress) {
     // processed orders never change, so only the last day is re-read for
     // anything processed since, and the rest stands
     const stale = !!salesCache.at && Date.now() - salesCache.at > SALES_CACHE_TTL_MS;
-    if (salesCache.at && !stale && f >= salesCache.from && t <= salesCache.to) {
-      return { ok: true, lines: salesSlice(f, t), cached: true };
-    }
     if (salesCache.at && t >= salesCache.from && f <= salesCache.to) {
       // overlap: fetch only the missing head / tail segments
       if (f < salesCache.from) {
@@ -2407,10 +2437,44 @@ async function querySales(from, to, force, onProgress) {
       const lines = await client.listProcessedLines(new Date(f).toISOString(), new Date(t).toISOString(), onProgress);
       salesCache = { from: f, to: t, at: Date.now(), lines };
     }
+    salesCacheSave();
     return { ok: true, lines: salesSlice(f, t) };
   } catch (e) {
     return { ok: false, error: e.message };
   }
+}
+
+// The cache is kept in sales-cache.json in the data folder, so a restart
+// re-reads only the days since the app last ran, not 30 days of orders.
+// Lines older than 120 days are dropped when it is written (the longest
+// reader, the reorder alarm, looks back 90).
+const SALES_KEEP_MS = 120 * 86400000;
+const salesCachePath = () => path.join(app.getPath('userData'), 'sales-cache.json');
+let salesCacheLoaded = false;
+function salesCacheLoad() {
+  if (salesCacheLoaded) return;
+  salesCacheLoaded = true;
+  try {
+    const c = JSON.parse(fs.readFileSync(salesCachePath(), 'utf8'));
+    if (c && c.v === 1 && Number(c.from) && Number(c.to) && Array.isArray(c.lines) && !salesCache.at) {
+      // an old "at" makes the first read re-check from the last day it held
+      salesCache = { from: Number(c.from), to: Number(c.to), at: 1, lines: c.lines };
+    }
+  } catch { /* no file yet, or a bad one: the next walk writes it */ }
+}
+let salesSaveTimer = null;
+function salesCacheSave() {
+  clearTimeout(salesSaveTimer);
+  salesSaveTimer = setTimeout(() => {
+    try {
+      const cut = Date.now() - SALES_KEEP_MS;
+      const from = Math.max(salesCache.from, cut);
+      const lines = salesCache.lines.filter(l => { const ts = Date.parse(l.processedOn); return !Number.isNaN(ts) && ts >= from; });
+      const tmp = `${salesCachePath()}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ v: 1, from, to: salesCache.to, lines }));
+      fs.renameSync(tmp, salesCachePath());
+    } catch { /* the memory cache still serves this run */ }
+  }, 2000);
 }
 
 /* ---------- IPC ---------- */
@@ -6789,6 +6853,51 @@ exit 1
   });
   // force = the page's Refresh button: bust the cache and re-page
   ipcMain.handle('sales:query', (_e, { from, to, force }) => querySales(from, to, !!force));
+  // what the sales cache already holds for a window, however old, without
+  // reading Linnworks: Stock history shows it at once while the full read
+  // catches up (owner 2026-12-08: "it takes time to load")
+  ipcMain.handle('sales:cached', (_e, { from, to } = {}) => {
+    salesCacheLoad();
+    const f = Date.parse(`${from}T00:00:00`), t = Date.parse(`${to}T23:59:59.999`);
+    if (!salesCache.at || Number.isNaN(f) || Number.isNaN(t) || f < salesCache.from) return { ok: false };
+    return { ok: true, lines: salesSlice(f, t), upTo: new Date(Math.min(t, salesCache.to)).toISOString() };
+  });
+  // one SKU's order lines from its own stock history in Linnworks: a page or
+  // two per location instead of every order of the month, so a first open
+  // after a restart shows the sales in seconds. The lines carry Linnworks'
+  // order number but not the marketplace or its PO; the full read adds those.
+  ipcMain.handle('sales:forItem', async (_e, { sku, stockItemId, locationIds, from } = {}) => {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    try {
+      const client = new LinnworksClient(cfg.linnworks);
+      const id = stockItemId || await client.findStockItemIdBySku(String(sku || ''));
+      if (!id) return { ok: false, error: 'Not in Linnworks.' };
+      const locs = (Array.isArray(locationIds) && locationIds.length ? locationIds : [cfg.linnworks.locationId]).filter(Boolean);
+      const since = Date.parse(`${from}T00:00:00`);
+      const lines = [];
+      for (const locationId of locs) {
+        for (let page = 1; page <= 10; page++) {
+          const r = await client.call('Stock/GetItemChangesHistory', { stockItemId: id, locationId, entriesPerPage: 200, pageNumber: page });
+          const rows = (r && r.Data) || [];
+          let older = false;
+          for (const x of rows) {
+            const str = String(x.Date || '');
+            const at = Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(str) ? str : `${str}Z`);
+            if (Number.isNaN(at) || at < since) { older = true; continue; }
+            const m = /^Order (\d+)/.exec(String(x.Note || ''));
+            const qty = -Number(x.ChangeQty);
+            if (!m || !(qty > 0)) continue;
+            lines.push({ orderNum: m[1], sku: String(sku || '').toUpperCase(), qty, processedOn: new Date(at).toISOString(), locationId });
+          }
+          if (rows.length < 200 || older) break;
+        }
+      }
+      return { ok: true, lines };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   // with the shared folder on, every desktop sees every station's WFS
   // shipments, each row wearing the station that logged it (owner
   // 2026-09-16: "see which user did what"); local SQLite stays this

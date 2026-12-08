@@ -148,6 +148,8 @@ class LinnworksClient {
         ApplicationSecret: applicationSecret,
         Token: token,
       }),
+      // a stalled sign-in must end in an error too, never a wait forever
+      signal: AbortSignal.timeout(45000),
     });
     const body = await res.text();
     if (!res.ok) {

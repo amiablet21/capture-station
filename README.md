@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.161 highlights
+
+- **Stock history shows sales again** (owner: "Is there a glitch? Why don't I see sales?"). The Overview, Stock history and the exports each read 30 days of orders from Linnworks on their own. Opened together, they read side by side, ran into Linnworks' limit on how fast it answers, and Stock history sat on "reading 30 days of sales…" for minutes. Now there is one read at a time: a window that is already read answers at once, and any other waits for the read in progress and then uses what it got.
+- **One SKU's sales show in seconds** (owner: "it works now but it takes time to load"). Stock history no longer waits for the 30-day read. It shows at once what the app already read (with the marketplace and PO), and when it has nothing yet, it reads that one SKU's own stock history in Linnworks, a page or two, and lists its orders by Linnworks number. When the full read lands, those lines get their marketplace and PO.
+- **The read is kept between starts.** The orders read are saved in `sales-cache.json` in the data folder, so after a restart only the days since the app last ran are read, not 30 days of orders.
+- **The dialog says how far it is** ("reading 30 days of sales (order 1,200 of 6,000)…"), says so plainly when Linnworks can't be read ("couldn't read sales from Linnworks: …") instead of showing nothing, and says "no sales in the last 30 days" when that is the answer.
+- **No more "−0".** Out · 7 days (and In · 7 days) show a plain 0 when nothing moved.
+- **Tried, and not yet tried.** The end-to-end suite (640 checks) passes, and the dialog was checked in a browser copy with a slow read, a finished read, a failed read, a read from the saved copy and a read of one SKU's history. Not yet tried: real reads from Linnworks on a PC, since this session has no Linnworks sign-in; one SKU's order lines are matched by their "Order 12345" note in Linnworks' stock history, as `npm run lw -- history` does.
+
 ## v1.32.160 highlights
 
 - **Every SKU shows in full in the Buy labels pop-up** (owner: "I can't see the SKUS"). The Item column is wider, a long SKU goes onto a second line instead of being cut off, and an order with several items lists each one under the other. A long PO# (Temu's) is shown whole as well.
