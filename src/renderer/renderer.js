@@ -74,6 +74,8 @@ if (!window.api) {
     setStockLevel: async () => ({ ok: false, error: 'Preview mode' }),
     setStockMin: async () => ({ ok: false, error: 'Preview mode' }),
     salesQuery: async () => ({ ok: false, error: 'Preview mode' }),
+    salesCached: async () => ({ ok: false }),
+    salesForItem: async () => ({ ok: false, error: 'Preview mode' }),
     stockHistory: async () => ({ ok: false, error: 'Preview mode' }),
     stockHistoryToday: async () => ({ ok: false, error: 'Preview mode' }),
     stockHistoryRange: async () => ({ ok: false, error: 'Preview mode' }),
@@ -9624,6 +9626,28 @@ async function shSalesEvents(from, to, sku) {
   }
 }
 
+// the sales to show before the full read lands: the cache's copy of the
+// window when it holds it (with marketplace and PO), else the SKU's order
+// lines from its Linnworks stock history (order number only). null = none.
+async function shQuickSales(from, to, sku) {
+  const want = String(sku).toUpperCase();
+  const cached = await api.salesCached(from, to).catch(() => null);
+  if (cached && cached.ok) {
+    try {
+      return (cached.lines || []).filter(l => l.sku && String(l.sku).toUpperCase() === want)
+        .map(shSaleEvent).filter(e => e.day >= from && e.day <= to);
+    } catch { /* fall through to the item's own history */ }
+  }
+  const item = stockCache && (stockCache.items || []).find(i => String(i.sku).toUpperCase() === want);
+  const locationIds = item ? (item.levels || []).map(l => l.locationId).filter(Boolean) : [];
+  const res = await api.salesForItem({ sku: want, stockItemId: item ? item.stockItemId : '', locationIds, from }).catch(() => null);
+  if (!res || !res.ok) return null;
+  return (res.lines || []).map(l => ({
+    id: `sale:#${l.orderNum}:${l.locationId}`, created_at: l.processedOn, day: salesDayKey(l.processedOn), sku: want,
+    delta: -l.qty, level_after: null, reason: 'sale', ref: `Linnworks ${l.orderNum}`, note: '', computer: '', by: '', market: '', orderedAt: '',
+  })).filter(e => e.day >= from && e.day <= to);
+}
+
 // how far the 30-day walk has got: "order 1,200 of 6,000", "page 3 of 12"
 function shSalesProgressText(p) {
   if (!p) return '';
@@ -9664,6 +9688,11 @@ async function openStockHistory(sku) {
   // cold cache — so the dialog shows the log at once and the sales join
   // when they arrive (owner 2026-10-08: "why does it take so long")
   const salesP = shSalesEvents(from, to, sku);
+  // two quick sources show sales while that read runs (owner 2026-12-08:
+  // "it works now but it takes time to load"): what the sales cache already
+  // holds, kept between starts, and else this one SKU's own stock history
+  // in Linnworks, a page or two instead of every order of the month
+  const quickP = shQuickSales(from, to, sku);
   const res = await api.stockHistory(sku);
   if (shDlg.seq !== seq || !$('stockHistDialog').open) return;
   if (!res.ok) {
@@ -9680,7 +9709,13 @@ async function openStockHistory(sku) {
   shDlg.salesProgress = '';
   shDlg.salesError = '';
   show([]);
+  let full = false;
+  quickP.then((quick) => {
+    if (full || !quick || shDlg.seq !== seq || !$('stockHistDialog').open) return;
+    show(quick);
+  });
   const sales = await salesP;
+  full = true;
   if (shDlg.seq !== seq || !$('stockHistDialog').open) return;
   shDlg.salesPending = false;
   shDlg.salesError = sales.error;
