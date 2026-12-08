@@ -3483,7 +3483,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 out.nums = !document.querySelector('#rowsTable .cell-tick, #rowsTable .th-tick') && !$('rowsTable').classList.contains('is-picking')
                   && ${JSON.stringify(ids)}.every(id => cellOf(id).classList.contains('can-tick') && /^\\d+$/.test(cellOf(id).querySelector('.gn').textContent) && ck(id).closest('td') === cellOf(id) && getComputedStyle(ck(id)).opacity === '0')
                   && tracked.every(r => !cellOf(r.id).classList.contains('can-tick')) && $('rowsTable').querySelector('th.th-gutter .gn').textContent === '#';
-                $('blAll').click(); out.headOff = blSel().size === 0; // the # ticks nothing until an order is ticked
+                // the # ticks every order at any time, and a second press unticks them
+                const th = $('rowsTable').querySelector('th.th-gutter');
+                th.click(); out.headAll = th.classList.contains('can-tick') && blShown.length > 0 && blSel().size === blShown.length && $('rowsTable').classList.contains('is-picking');
+                th.click(); out.headOff = blSel().size === 0 && !$('rowsTable').classList.contains('is-picking');
                 // a line the supplier ships, and one a label was already made for
                 state.orderMeta['31-13542-00003'] = { source: 'EBAY', dropship: true, despatchBy: '', items: [] };
                 state.tabLabels = { ...(state.tabLabels || {}), [${n1.id}]: { id: 1, tracking: '1ZHAVE000000000001', service: 'UPS Ground', account: 'Company Two', cost: 9.1, at: new Date().toISOString(), weight: 1.1, dims: '', station: '', kind: 'tab', processed: false, more: 0 } };
@@ -3493,8 +3496,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 render();
                 out.back = !!ck(${b3.id}) && !!ck(${n1.id});
                 return out; })()`);
-              check('bulk labels: the number of every order that still needs a label is its tick box, with no column of squares; not on one with tracking, one the supplier ships, or one that already has a label',
-                t.col && t.mine && t.tracked > 0 && !t.trackedTick && t.bar && !t.ds && !t.have && t.back && t.nums && t.headOff, t);
+              check('bulk labels: the number of every order that still needs a label is its tick box, with no column of squares; the # ticks them all and unticks them; not on one with tracking, one the supplier ships, or one that already has a label',
+                t.col && t.mine && t.tracked > 0 && !t.trackedTick && t.bar && !t.ds && !t.have && t.back && t.nums && t.headAll && t.headOff, t);
               t = await exec(`(async () => { const ck = ${ck}; const out = {};
                 ck(${b1.id}).closest('td').click(); // a press on the number itself
                 out.one = { bar: !$('blBar').hidden, count: $('blBarCount').textContent, buy: $('blBarBuy').textContent, tint: ck(${b1.id}).closest('tr').classList.contains('is-ticked'), some: $('blAll').indeterminate };
@@ -3650,6 +3653,25 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 return { a: { st: a.st, pick: a.pick, pkg: a.pkg }, b: { st: b.st, pick: b.pick, pkg: b.pkg }, txt: ${cell(n2.id, 'box')}.textContent.trim(), item: document.querySelector('#blBody tr[data-row="${n2.id}"] .bl-item').textContent.trim(),
                   title: $('blTitle').textContent, tot: $('blTot').textContent, note: $('blNote').textContent, buy: $('blBuy').textContent }; })()`);
               const wantPkg = JSON.stringify({ box: 'Bulk test box', weight: 2.5, length: 9, width: 6, height: 3 });
+              // Save in the Box menu keeps the package for the item now (owner 2026-12-07: "save dimensions
+              // for certain products"), through the Ship panel's own save. Every SKU shows whole, none cut off.
+              const t3 = await exec(`(async () => { const out = {}; const m = $('blMenu');
+                ${cell(n1.id, 'box')}.click();
+                const b = m.querySelector('[data-bl-savepkg]');
+                out.btn = !!b && !b.disabled && b.textContent.trim();
+                b.click();
+                await new Promise(r => setTimeout(r, 400));
+                out.twin = !!${ln}(${n2.id}).saved && JSON.stringify(${ln}(${n2.id}).saved) === JSON.stringify(${ln}(${n1.id}).pkg);
+                out.said = ((m.querySelector('.bl-m-saved') || {}).textContent || '').trim();
+                const back = await api.orderShipPrep(${n2.id});
+                out.saved = back.ok ? back.key + ' ' + JSON.stringify(back.saved) : back.error;
+                out.clip = [...document.querySelectorAll('#blBody .bl-sku')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+                out.cell = [...document.querySelectorAll('#blBody td.bl-item')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length;
+                document.querySelector('#blDialog .bl-h').click();
+                return out; })()`);
+              check('bulk labels: Save in the Box menu keeps the box, size and weight for the item at once, for every line with it; no SKU is cut off',
+                t3.btn === 'Save for BULKNEW-64GB-BLK×2' && t3.saved === 'BULKNEW-64GB-BLK×2 ' + wantPkg && t3.twin && /^✓ Saved for BULKNEW-64GB-BLK×2/.test(t3.said)
+                && !t3.clip.length && t3.cell === 0, t3);
               check('bulk labels: Box adds a new size from the dropdown; the line waits for its weight',
                 t.open && t.added && t.st === 'needbox' && t.menu && !t.form && t.txt === 'Add the weight', t);
               check('bulk labels: with the weight typed the line is rated, and the other line with the same item takes the same package',
