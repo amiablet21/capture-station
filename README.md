@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.160 highlights
+
+- **Every SKU shows in full in the Buy labels pop-up** (owner: "I can't see the SKUS"). The Item column is wider, a long SKU goes onto a second line instead of being cut off, and an order with several items lists each one under the other. A long PO# (Temu's) is shown whole as well.
+- **Save a box size for a product** (owner: "I also want to be able to save dimensions for certain products as well"). The Box dropdown on a line has **Save for** the SKU under the weight: the box, its size and the weight are kept for that item at once, and every order of it starts with them, in the pop-up and in the Ship panel, on every computer. New size now offers **Add to list** (a size for every order, as before) or **This item only** (not added to the box list). A bought label still saves its package as before.
+- **The # at the top left of the Orders list ticks every order** that still needs a label (owner: "I can't click on the top left corner to select all"). It works at any time, not only once one order is ticked; the pointer over it shows the square, and a second press unticks them all.
+- **Tried, and not yet tried.** The end-to-end suite (640 checks, 1 new and 1 changed) and the server checks (28) pass, and the pop-up was clicked through in a browser copy of the list. Not yet tried: the pop-up on a Windows PC.
+
 ## v1.32.159 highlights
 
 - **No column of tick boxes on the Orders list** (owner: "I don't like the squares, remove this. Instead of that click on the number"). The list looks as it did before labels could be bought together: a number on every line.

@@ -17647,7 +17647,11 @@ function blBarSync() {
   all.disabled = !blShown.length;
   // one order ticked: every number that can be ticked shows as a square
   $('rowsTable').classList.toggle('is-picking', n > 0);
-  $('rowsTable').querySelector('th.th-gutter').title = n > 0 ? (all.checked ? 'Untick every order' : 'Tick every order that still needs a label') : '';
+  // the corner ticks them all at any time, not only once one order is ticked
+  // (owner 2026-12-07: "I can't click on the top left corner to select all")
+  const corner = $('rowsTable').querySelector('th.th-gutter');
+  corner.classList.toggle('can-tick', blShown.length > 0);
+  corner.title = !blShown.length ? '' : all.checked ? 'Untick every order' : 'Tick every order that still needs a label';
   $('blBar').hidden = !n || activePage !== 'capture';
   $('blBarCount').textContent = `${n} order${n === 1 ? '' : 's'} ticked`;
   $('blBarBuy').textContent = `Buy ${n} label${n === 1 ? '' : 's'}`;
@@ -17674,10 +17678,10 @@ $('rowsBody').addEventListener('click', (e) => {
   }
   focusScan(); // the tick does not keep the keyboard from the scanner
 });
-// the # in the heading is the box that ticks them all, once one order is ticked
+// the # in the heading is the box that ticks them all
 $('rowsTable').querySelector('th.th-gutter').addEventListener('click', () => {
   const sel = blSel();
-  if (!sel.size) return;
+  if (!blShown.length) return;
   const on = sel.size < blShown.length;
   sel.clear();
   if (on) for (const id of blShown) sel.add(id);
@@ -17811,6 +17815,7 @@ function blRepick(L) {
 function blPicked(L) { return L.pick ? blRates(L).find(r => r.key === L.pick) || null : null; }
 function blReady(L) { return !L.out && !L.buy && L.st === 'ready' && !!blPicked(L); }
 function blBusy(L) { return !L.out && (L.st === 'loading' || L.st === 'rating'); }
+function blSameSize(a, b) { return !!a && !!b && ['length', 'width', 'height'].every(k => Number(a[k]) === Number(b[k])); }
 function blSamePkg(a, b) { return !!a && !!b && ['box', 'weight', 'length', 'width', 'height'].every(k => String(a[k]) === String(b[k])); }
 function blCost(L) {
   // a bought label: what it really cost, Walmart's extras included
@@ -17856,9 +17861,9 @@ function blSvcHtml(sel) { return `<b>${esc(sel.name)}</b><span class="os-via os-
 function blLineHtml(L) {
   const lock = bl.buying || bl.done;
   const sel = blPicked(L);
-  const it = L.items[0];
-  const item = it
-    ? `<span class="mono">${esc(it.sku)}</span>${it.qty > 1 ? `<span class="qty-chip">×${it.qty}</span>` : ''}${L.items.length > 1 ? `<span class="bl-dim"> +${L.items.length - 1} more</span>` : ''}`
+  // every SKU in full, one under the other (owner 2026-12-07: "I can't see the SKUS")
+  const item = L.items.length
+    ? L.items.map(it => `<div class="bl-sku"><span class="mono">${esc(it.sku)}</span>${it.qty > 1 ? `<span class="qty-chip">×${it.qty}</span>` : ''}</div>`).join('')
     : '<span class="bl-dim">—</span>';
   // a narrow window has no Item column: the item sits under the PO#
   const head = `<td><span class="bl-mk bl-mk-${esc(L.channel)}">${esc(channelLabel(L.channel))}</span><span class="mono bl-po">${esc(L.po)}</span><div class="bl-po-item">${item}</div></td>`
@@ -17941,17 +17946,30 @@ function blMenuBox(L) {
   const cur = p ? boxes.findIndex(b => b.name === p.box) : -1;
   const k = (on) => `<span class="k">${on ? '✓' : ''}</span>`;
   const rows = boxes.map((b, i) => `<button type="button" class="bl-mi${i === cur ? ' is-on' : ''}" data-bl-box="${i}">${k(i === cur)}<b>${esc(b.name)}</b>${b.name === boxSize(b) ? '' : `<span class="d">${esc(boxSize(b))}</span>`}</button>`);
-  if (p && cur < 0 && p.length && p.width && p.height) rows.push(`<div class="bl-mi is-on">${k(true)}<b>${p.length} × ${p.width} × ${p.height}</b><span class="d">this item's own size</span></div>`);
+  if (p && cur < 0 && p.length && p.width && p.height) rows.push(`<div class="bl-mi is-on">${k(true)}<b>${p.length} × ${p.width} × ${p.height}</b><span class="d">${L.saved && blSameSize(L.saved, p) ? 'saved for this item' : 'this item\'s own size'}</span></div>`);
   const add = m.adding
-    ? `<div class="bl-m-new"><input class="input" data-bl-in="bn" placeholder="Name, e.g. Phone box" maxlength="30" value="${esc(m.bn || '')}">
+    ? `<div class="bl-m-new"><input class="input" data-bl-in="bn" placeholder="Name for the list, e.g. Phone box" maxlength="30" value="${esc(m.bn || '')}">
         <div class="bl-m-dims"><input class="input mono" data-bl-in="bl" inputmode="decimal" placeholder="L" value="${esc(m.bl || '')}"><i>×</i><input class="input mono" data-bl-in="bw" inputmode="decimal" placeholder="W" value="${esc(m.bw || '')}"><i>×</i><input class="input mono" data-bl-in="bh" inputmode="decimal" placeholder="H" value="${esc(m.bh || '')}"><span>in</span></div>
-        <div class="bl-m-acts"><button type="button" class="btn btn-primary" data-bl-newbox="add">Add size</button><button type="button" class="btn btn-ghost" data-bl-newbox="cancel">Cancel</button></div>
+        <div class="bl-m-acts"><button type="button" class="btn btn-primary" data-bl-newbox="add" title="Adds it to the box list for every order">Add to list</button>${L.key ? '<button type="button" class="btn btn-secondary" data-bl-newbox="own" title="Not added to the box list: only this item ships in it">This item only</button>' : ''}<button type="button" class="btn btn-ghost" data-bl-newbox="cancel">Cancel</button></div>
         <div class="bl-m-err">${esc(m.err || '')}</div></div>`
     : '<button type="button" class="bl-mi is-new" data-bl-box="new"><span class="k">+</span>New size</button>';
-  const what = !L.key ? '' : L.key.length > 30 ? 'these items' : L.key;
   return `<div class="bl-m-list">${rows.join('')}${add}</div>
     <label class="bl-m-row">Weight<i class="bl-sp"></i><input class="input mono" data-bl-in="wt" inputmode="decimal" placeholder="0.0" value="${p && p.weight > 0 ? p.weight : ''}"><span>lb</span></label>
-    ${what ? `<div class="bl-m-note">Remembered for ${esc(what)} once the label is bought</div>` : ''}`;
+    <div class="bl-m-savebox">${blSaveHtml(L)}</div>`;
+}
+function blSaveHtml(L) {
+  const m = bl.menu;
+  const p = L.pkg;
+  const what = !L.key ? '' : L.key.length > 40 ? 'these items' : L.key;
+  // Save: the box, its size and the weight are kept for this item now, and
+  // every order of it starts with them (owner 2026-12-07: "I also want to be
+  // able to save dimensions for certain products")
+  const saved = !!(L.saved && p && blSamePkg(L.saved, p));
+  const save = !what ? ''
+    : saved ? `<div class="bl-m-saved">✓ Saved for <span class="mono">${esc(what)}</span>. Every order of it starts with this box and weight.</div>`
+      : `<div class="bl-m-save"><button type="button" class="btn btn-secondary" data-bl-savepkg${p && p.weight > 0 ? '' : ' disabled'}>Save for <span class="mono">${esc(what)}</span></button>
+        <div class="bl-m-note">${p && p.weight > 0 ? 'Every order of it then starts with this box, size and weight. A label bought from here saves it too.' : 'Enter the weight to save the box for this item.'}</div>${m.saveErr ? `<div class="bl-m-err">${esc(m.saveErr)}</div>` : ''}</div>`;
+  return save;
 }
 function blMenuSvc(L) {
   const m = bl.menu;
@@ -18057,7 +18075,7 @@ function blMenuOpen(kind, rowId) {
 }
 function blMenuShut() { if (bl && bl.menu) { bl.menu = null; blRender(); } }
 
-async function blBoxAdd() {
+async function blBoxAdd(own = false) {
   const m = bl && bl.menu;
   const L = blMenuLine();
   if (!m || !L || m.busy) return;
@@ -18065,6 +18083,13 @@ async function blBoxAdd() {
   const [length, width, height] = [num(m.bl), num(m.bw), num(m.bh)];
   const fail = (msg) => { m.err = msg; m.busy = false; if (bl && bl.menu === m) blMenuDraw(); };
   if (!(length > 0 && width > 0 && height > 0)) { fail('Enter all three sizes.'); return; }
+  if (own) {
+    // a size for this item alone: not in the box list; Save keeps it for the item
+    Object.assign(m, { adding: false, err: '', bn: '', bl: '', bw: '', bh: '' });
+    blSetPkg(L, { box: 'custom', weight: (L.pkg && L.pkg.weight) || 0, length, width, height });
+    if (bl && bl.menu === m) { blMenuDraw(); const f = $('blMenu').querySelector('[data-bl-in="wt"]'); if (f && !(L.pkg.weight > 0)) f.focus(); }
+    return;
+  }
   m.busy = true;
   const res = await api.shipBoxSave({ name: String(m.bn || '').trim() || `${length} × ${width} × ${height}`, length, width, height }).catch(e => ({ ok: false, error: e.message }));
   if (!bl || bl.menu !== m) return;
@@ -18074,6 +18099,20 @@ async function blBoxAdd() {
   blSetPkg(L, { box: res.name, weight: (L.pkg && L.pkg.weight) || 0, length, width, height });
   // the form goes; with no weight yet, the weight is the next thing to type
   if (bl && bl.menu === m) { blMenuDraw(); const f = $('blMenu').querySelector('[data-bl-in="wt"]'); if (f && !(L.pkg.weight > 0)) f.focus(); }
+}
+// Save in the Box menu: the Ship panel's own Save (orderShip:savePkg), so the
+// Ship panel, this pop-up and every desktop read the same saved package
+async function blPkgSave(L) {
+  const m = bl && bl.menu;
+  if (!m || m.saving || !L.key || !L.pkg || !(L.pkg.weight > 0)) return;
+  m.saving = true; m.saveErr = '';
+  const key = L.key;
+  const res = await api.orderShipSavePkg(key, { ...L.pkg }).catch(e => ({ ok: false, error: e.message }));
+  m.saving = false;
+  if (!bl) return;
+  if (!res || !res.ok) { m.saveErr = (res && res.error) || 'Could not save it.'; if (bl.menu === m) blMenuDraw(); return; }
+  for (const o of bl.lines) if (o.key === key) o.saved = { ...res.saved };
+  blRender();
 }
 function blMenuClick(e) {
   const m = bl.menu;
@@ -18109,9 +18148,11 @@ function blMenuClick(e) {
   const nb = t.closest('[data-bl-newbox]');
   if (nb) {
     if (nb.dataset.blNewbox === 'add') blBoxAdd();
+    else if (nb.dataset.blNewbox === 'own') blBoxAdd(true);
     else { m.adding = false; m.err = ''; blMenuDraw(); }
     return;
   }
+  if (t.closest('[data-bl-savepkg]')) { blPkgSave(L); return; }
   const via = t.closest('[data-bl-via]');
   if (via) { m.via = via.dataset.blVia; blMenuDraw(); return; }
   const rate = t.closest('[data-bl-rate]');
@@ -18168,7 +18209,12 @@ $('blMenu').addEventListener('input', (e) => {
   const L = blMenuLine();
   if (!L) return;
   const v = Math.round((parseFloat(e.target.value) || 0) * 100) / 100;
-  if (k === 'wt') blSetPkg(L, { ...(L.pkg || { box: 'custom', length: 0, width: 0, height: 0 }), weight: v > 0 ? v : 0 }, 700);
+  if (k === 'wt') {
+    blSetPkg(L, { ...(L.pkg || { box: 'custom', length: 0, width: 0, height: 0 }), weight: v > 0 ? v : 0 }, 700);
+    // the menu is not redrawn under the typing: its Save follows the weight
+    const box = $('blMenu').querySelector('.bl-m-savebox');
+    if (box && bl.menu) box.innerHTML = blSaveHtml(L);
+  }
   if (k === 'val') {
     L.value = v > 0 ? v : 0;
     clearTimeout(L.timer);
