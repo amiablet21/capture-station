@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Walmart tab · Repricer (suggestions only) — mockup</title>
+<!--
+  Owner 2026-12-09: "build something within the software ... like the
+  repricing side" of Base.com. Picked "Suggestions only for now": the app
+  works out a price per listing and never sends it to Walmart; Imran makes
+  the change himself. Modelled on Base's repricer table (competitor, your
+  price, floor, Winning / Losing) and activity log (Matched, Outbid, Paused
+  at floor, Scanning).
+  Floor = cost + Walmart fee (4% phones, 2% tablets) + $10 shipping + the
+  minimum margin. Ceiling = the repricer max, never changed.
+  Clickable: the filter chips, the rule bar, Done / Skip on each row.
+  Built on the real styles.css. Not wired: the numbers are made up.
+-->
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; background: #E9E8E4; height: auto; }
+  .win { width: 1480px; margin: 26px auto; background: var(--canvas); border: 1px solid #D9D8D3; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(47,52,55,.12); }
+  .win .topbar { padding: 14px 24px 6px; }
+  .win .wlp { padding: 8px 24px 18px; }
+  .win .wlp-card { max-width: none; }
+
+  .rp-wrap { display: grid; grid-template-columns: 1fr 300px; gap: 0; }
+  .rp-main { min-width: 0; border-right: 1px solid var(--border); }
+
+  /* rule bar: one line, the few numbers that set the floor */
+  .rule { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 12px 20px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .rule b { color: var(--text); font-weight: 600; }
+  .rule select, .rule input { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+  .rule input { width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+  .rule .sp { margin-left: auto; font-size: 12px; }
+  .rule .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--badge-green-text); margin-right: 6px; vertical-align: 1px; }
+
+  .ps-bar { display: flex; gap: 8px; align-items: center; padding: 14px 20px; }
+  .ps-bar .chip-filter.is-active { background: var(--accent-soft); color: var(--accent-soft-text); border-color: transparent; }
+  .ps-bar .n { font-weight: 700; margin-left: 5px; }
+  .ps-bar .input { margin-left: auto; width: 220px; }
+
+  .ps { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ps th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+  .ps th.num, .ps td.num { text-align: right; }
+  .ps td { padding: 11px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); vertical-align: middle; }
+  .ps td:first-child, .ps th:first-child { padding-left: 20px; }
+  .ps .sku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .ps .sku small { display: block; font-family: var(--font, system-ui, sans-serif); font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .ps .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ps .seller { display: block; color: var(--muted); font-size: 12px; }
+  .ps .dash { color: var(--faint); }
+  .ps tr.is-done td { opacity: .45; }
+
+  .st { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .st-win { color: var(--badge-green-text); background: var(--badge-green-bg, rgba(46,125,50,.1)); }
+  .st-lose { color: var(--badge-red-text); background: var(--badge-red-bg, rgba(198,40,40,.1)); }
+  .st-floor { color: var(--badge-amber-text, #8a5a00); background: var(--badge-amber-bg, rgba(240,170,0,.14)); }
+  .st-none { color: var(--muted); background: var(--surface-2); }
+
+  .mg { font-size: 12.5px; }
+  .mg.bad { color: var(--badge-red-text); font-weight: 600; }
+
+  .sug { font-weight: 700; }
+  .sug small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .btn-s { font: inherit; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 12px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .btn-s.go { background: var(--accent); color: #fff; border-color: transparent; }
+  .done-tag { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  /* activity log */
+  .log { padding: 14px 16px; font-size: 12.5px; }
+  .log h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 0 0 10px; }
+  .log ul { list-style: none; margin: 0; padding: 0; }
+  .log li { display: grid; grid-template-columns: 64px 1fr; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .log .t { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .log .k { font-weight: 700; }
+  .log .k.k-lose { color: var(--badge-red-text); }
+  .log .k.k-win { color: var(--badge-green-text); }
+  .log .k.k-floor { color: var(--badge-amber-text, #8a5a00); }
+  .log .k.k-scan { color: var(--muted); }
+  .log .d { grid-column: 2; color: var(--muted); }
+  .log .d .mono { font-family: var(--mono); color: var(--text); }
+  .note { padding: 10px 20px 14px; font-size: 12px; color: var(--muted); }
+</style></head>
+<body>
+
+<div class="win">
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="" width="30" height="30" /></div>
+    <nav class="tabs"><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab is-active">Walmart</button><button class="tab">Returns <span class="tab-caret">▾</span></button><button class="tab">Recovery</button></nav>
+  </header>
+  <section class="wlp"><div class="wlp-card">
+    <div class="wl-head">
+      <h2 class="dlg-title">Walmart</h2>
+      <div class="wlp-tabs"><button class="wlp-tab">List</button><button class="wlp-tab">Uploads</button><button class="wlp-tab">Pricing</button><button class="wlp-tab is-on">Repricer</button></div>
+    </div>
+
+    <div class="rule">
+      <span>Suggest: <select id="mode"><option value="match">Match the Buy Box</option><option value="beat1">Beat it by $1</option><option value="beatpct">Beat it by 1%</option></select></span>
+      <span>Lowest margin <input id="minMargin" value="5" />%</span>
+      <span>Shipping <input id="ship" value="10" />$</span>
+      <span>Fee <b>4%</b> phones · <b>2%</b> tablets</span>
+      <span class="sp"><span class="dot"></span>Checked 1:42 PM · next 2:12 PM</span>
+    </div>
+
+    <div class="rp-wrap">
+      <div class="rp-main">
+        <div class="ps-bar" id="chips"></div>
+        <table class="ps">
+          <thead><tr><th>SKU</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Floor</th><th class="num">Max</th><th>Status</th><th class="num">Margin now</th><th class="num">Suggested</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="note">Nothing here changes Walmart. Make the change in Seller Center, then press Done.</div>
+      </div>
+      <aside class="log">
+        <h3>Activity</h3>
+        <ul id="log"></ul>
+      </aside>
+    </div>
+  </div></section>
+</div>
+
+<script>
+// made-up sample data: price, Buy Box, seller, cost, max, kind (phone / tablet)
+const ITEMS = [
+  { sku: 'S25-256GB-NAVY-US', name: 'Galaxy S25 256GB Navy', price: 699.00, bb: 684.99, seller: 'PhoneDepot', cost: 590, max: 749, kind: 'phone' },
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', price: 219.00, bb: 219.00, seller: 'HotDeals', cost: 168, max: 239, kind: 'tablet' },
+  { sku: 'S26-ULTRA-512GB-VIOLET-US', name: 'Galaxy S26 Ultra 512GB Violet', price: 1189.00, bb: 1129.00, seller: 'WirelessHub', cost: 1080, max: 1249, kind: 'phone' },
+  { sku: 'OPEN-BOX-X210-128GB-GRAY-CASE', name: 'Tab X210 128GB, open box', price: 129.99, bb: 124.50, seller: 'TabletsNow', cost: 92, max: 149, kind: 'tablet' },
+  { sku: 'X135-64GB-GRAY', name: 'Tab X135 64GB Gray', price: 99.00, bb: 99.00, seller: 'HotDeals', cost: 71, max: 109, kind: 'tablet' },
+  { sku: 'S25-FE-256GB-NAVY-US', name: 'Galaxy S25 FE 256GB Navy', price: 499.00, bb: 489.00, seller: 'GadgetPlanet', cost: null, max: 529, kind: 'phone' },
+  { sku: 'X620-128GB-SILVER-INT', name: 'Tab X620 128GB Silver', price: 309.00, bb: 299.00, seller: 'TechCity', cost: 262, max: 329, kind: 'tablet' },
+  { sku: 'Z Fold7 256GB blue', name: 'Galaxy Z Fold7 256GB Blue', price: 1499.00, bb: 1499.00, seller: 'HotDeals', cost: 1310, max: 1599, kind: 'phone' },
+];
+const LOG = [
+  ['1:42 PM', 'scan', 'Checked', '186 listings'],
+  ['1:42 PM', 'lose', 'Outbid', '<span class="mono">S25-256GB-NAVY-US</span> PhoneDepot at $684.99'],
+  ['1:42 PM', 'floor', 'At floor', '<span class="mono">S26-ULTRA-512GB-VIOLET-US</span> can’t match $1,129.00'],
+  ['1:12 PM', 'win', 'Won back', '<span class="mono">X135-64GB-GRAY</span> at $99.00'],
+  ['1:12 PM', 'win', 'Price changed', '<span class="mono">X230-256GB-GRAY</span> $224.00 → $219.00 (Done by Imran)'],
+  ['12:42 PM', 'lose', 'Outbid', '<span class="mono">X620-128GB-SILVER-INT</span> TechCity at $299.00'],
+  ['12:42 PM', 'scan', 'Checked', '186 listings'],
+];
+const done = {};
+let filter = 'all';
+const $ = (id) => document.getElementById(id);
+const usd = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function calc(it) {
+  const fee = it.kind === 'tablet' ? 0.02 : 0.04;
+  const ship = Number($('ship').value) || 0;
+  const mm = (Number($('minMargin').value) || 0) / 100;
+  const out = { fee };
+  if (it.cost == null) return { ...out, status: 'none' };
+  // floor: the price where profit = minimum margin × price
+  out.floor = Math.ceil(((it.cost + ship) / (1 - fee - mm)) * 100) / 100;
+  const profit = (p) => p - it.cost - p * fee - ship;
+  out.mNow = profit(it.price);
+  out.mNowPct = out.mNow / it.price * 100;
+  const mode = $('mode').value;
+  const target = it.seller === 'HotDeals' ? null
+    : mode === 'beat1' ? it.bb - 1 : mode === 'beatpct' ? Math.floor(it.bb * 0.99 * 100) / 100 : it.bb;
+  if (it.seller === 'HotDeals') { out.status = 'win'; return out; }
+  if (target < out.floor) { out.status = 'floor'; out.sug = null; return out; }
+  out.status = 'lose';
+  out.sug = Math.min(target, it.max);
+  out.mSug = profit(out.sug);
+  out.mSugPct = out.mSug / out.sug * 100;
+  return out;
+}
+
+const LABEL = { win: ['st-win', 'Winning'], lose: ['st-lose', 'Losing on price'], floor: ['st-floor', 'At floor'], none: ['st-none', 'No cost'] };
+
+function render() {
+  const rows = ITEMS.map(it => ({ it, c: calc(it) }));
+  const n = (s) => rows.filter(r => r.c.status === s).length;
+  $('chips').innerHTML = [['all', 'All', rows.length], ['lose', 'Losing on price', n('lose')], ['win', 'Winning', n('win')], ['floor', 'At floor', n('floor')], ['none', 'No cost', n('none')]]
+    .map(([k, t, c]) => `<button class="chip-filter${filter === k ? ' is-active' : ''}" data-f="${k}">${t}<span class="n">${c}</span></button>`).join('')
+    + '<input class="input" placeholder="Search SKU" />';
+  const order = { lose: 0, floor: 1, none: 2, win: 3 };
+  $('rows').innerHTML = rows
+    .filter(r => filter === 'all' || r.c.status === filter)
+    .sort((a, b) => order[a.c.status] - order[b.c.status])
+    .map(({ it, c }) => {
+      const [cls, lbl] = LABEL[c.status];
+      const isDone = done[it.sku];
+      const mg = c.mNow == null ? '<span class="dash">—</span>'
+        : `<span class="mg${c.mNowPct < 0 ? ' bad' : ''}">${Math.round(c.mNowPct)}% | ${usd(c.mNow)}</span>`;
+      let sug = '<span class="dash">—</span>', acts = '';
+      if (c.status === 'lose') {
+        sug = `<span class="sug">${usd(c.sug)}<small>${Math.round(c.mSugPct)}% | ${usd(c.mSug)}</small></span>`;
+        acts = isDone ? `<span class="done-tag">${isDone}</span>`
+          : `<div class="acts"><button class="btn-s go" data-done="${it.sku}">Done</button><button class="btn-s" data-skip="${it.sku}">Skip</button></div>`;
+      } else if (c.status === 'floor') {
+        sug = '<span class="sug"><small>Below floor, hold</small></span>';
+      } else if (c.status === 'none') {
+        sug = '<span class="sug"><small>Add a cost first</small></span>';
+      }
+      return `<tr class="${isDone ? 'is-done' : ''}">
+        <td class="sku">${it.sku}<small>${it.name}</small></td>
+        <td class="num">${usd(it.bb)}<span class="seller">${it.seller}</span></td>
+        <td class="num">${usd(it.price)}</td>
+        <td class="num">${c.floor ? usd(c.floor) : '<span class="dash">—</span>'}</td>
+        <td class="num">${usd(it.max)}</td>
+        <td><span class="st ${cls}">${lbl}</span></td>
+        <td class="num">${mg}</td>
+        <td class="num">${sug}</td>
+        <td>${acts}</td></tr>`;
+    }).join('');
+  $('log').innerHTML = LOG.map(([t, k, w, d]) => `<li><span class="t">${t}</span><span class="k k-${k}">${w}</span><span class="d">${d}</span></li>`).join('');
+}
+
+document.addEventListener('click', (e) => {
+  const f = e.target.closest('[data-f]');
+  if (f) { filter = f.dataset.f; render(); return; }
+  const d = e.target.closest('[data-done]');
+  if (d) { done[d.dataset.done] = 'Done 1:50 PM'; LOG.unshift(['1:50 PM', 'win', 'Marked done', `<span class="mono">${d.dataset.done}</span> (checked again at 2:12 PM)`]); render(); return; }
+  const s = e.target.closest('[data-skip]');
+  if (s) { done[s.dataset.skip] = 'Skipped'; LOG.unshift(['1:50 PM', 'scan', 'Skipped', `<span class="mono">${s.dataset.skip}</span>`]); render(); }
+});
+['mode', 'minMargin', 'ship'].forEach(id => $(id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
