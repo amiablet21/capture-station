@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Orders History with delivery tracking (three ways)</title>
+<!--
+  Owner 2026-12-09: "rework how the history page looks, where you can track
+  how each of these orders are being delivered" (reference: Base's order list,
+  carrier logo + progress bar + "On the way" / delivered tick). Also: "I don't
+  like how the history page looks overall". Three directions, sample data
+  only: nothing calls UPS, FedEx or Walmart.
+-->
+<style>
+  :root { color-scheme: only light;
+    --canvas:#F7F6F3; --surface:#fff; --surface-2:#F9F9F8; --border:#EAEAEA; --line:#F0EFEC;
+    --text:#2F3437; --muted:#787774; --faint:#A5A29C;
+    --green:#2F7D4F; --green-soft:#E8F3EC; --blue:#2463A6; --blue-soft:#E6F0FA;
+    --amber:#A26A00; --amber-soft:#FBF1DA; --red:#B3372F; --red-soft:#FCEAE8; --track:#ECEBE7;
+    --font:'Geist','Inter','Segoe UI',system-ui,sans-serif; --mono:'Geist Mono','Cascadia Mono',ui-monospace,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  body { font-family:var(--font); font-size:13px; color:var(--text); background:var(--surface); }
+  .ver { width:1320px; margin:0 auto; padding:34px 30px 40px; border-bottom:8px solid var(--canvas); }
+  .ver-top { display:flex; align-items:center; gap:12px; margin-bottom:6px }
+  .ver-k { font:700 14px var(--mono); background:var(--text); color:#fff; border-radius:6px; padding:4px 10px }
+  .ver h1 { font-size:21px; font-weight:650; letter-spacing:-.01em }
+  .ver-sub { font-size:14px; color:var(--muted); line-height:1.5; max-width:940px; margin-bottom:16px }
+  .ver-foot { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px }
+  .ver-foot div { font-size:13.5px; line-height:1.45; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:10px 14px }
+  .ver-foot b { display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--faint); margin-bottom:3px }
+  .app { background:var(--canvas); border-radius:12px; padding:18px 20px 22px; border:1px solid var(--border) }
+  .bar { display:flex; align-items:center; gap:10px; margin-bottom:14px }
+  .bar h2 { font-size:19px; font-weight:650; margin-right:6px }
+  .seg { display:flex; background:#EFEEEA; border-radius:9px; padding:3px }
+  .seg span { padding:5px 12px; border-radius:7px; font-weight:500; color:var(--muted) }
+  .seg span.on { background:#fff; color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.06) }
+  .seg i { font-style:normal; font-family:var(--mono); font-size:12px; margin-left:5px; color:var(--faint) }
+  .sp { flex:1 }
+  .search { width:300px; background:#fff; border:1px solid var(--border); border-radius:9px; padding:7px 12px; color:var(--faint); font-family:var(--mono); font-size:12.5px }
+  .dd { background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-weight:500 }
+  .card { background:#fff; border:1px solid var(--border); border-radius:10px; overflow:hidden }
+  .day { display:flex; gap:10px; align-items:baseline; padding:9px 16px; background:var(--surface-2); border-bottom:1px solid var(--line); font-size:11.5px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; color:var(--muted) }
+  .day em { font-style:normal; text-transform:none; letter-spacing:0; font-weight:500; color:var(--faint) }
+  .mono { font-family:var(--mono); font-variant-numeric:tabular-nums }
+  .dim { color:var(--muted) } .faint { color:var(--faint) }
+  /* carrier marks: plain wordmarks in carrier colours, stand-ins for real logos */
+  .cx { display:inline-flex; align-items:center; justify-content:center; height:22px; min-width:46px; padding:0 6px; border-radius:5px; font-weight:800; font-size:11.5px; letter-spacing:-.02em }
+  .cx-ups { background:#3B2314; color:#FFB500 }
+  .cx-fedex { background:#fff; border:1px solid var(--border); color:#4D148C } .cx-fedex b { color:#FF6200 }
+  .cx-usps { background:#fff; border:1px solid var(--border); color:#333366; font-size:10.5px }
+  .cx-none { background:var(--surface-2); border:1px dashed var(--border); color:var(--faint); font-weight:500; font-size:11px }
+  /* progress */
+  .pg { display:flex; gap:3px; width:170px }
+  .pg s { flex:1; height:6px; border-radius:3px; background:var(--track) }
+  .pg.st-go s.f { background:var(--blue) } .pg.st-done s.f { background:var(--green) }
+  .pg.st-late s.f { background:var(--amber) } .pg.st-bad s.f { background:var(--red) }
+  .pg.st-label s.f { background:#B9B6AE }
+  .stx { font-weight:550 } .stx.go { color:var(--blue) } .stx.done { color:var(--green) } .stx.late { color:var(--amber) } .stx.bad { color:var(--red) } .stx.label { color:var(--muted) }
+  .tick { display:inline-flex; width:18px; height:18px; border-radius:50%; border:1.6px solid var(--green); color:var(--green); align-items:center; justify-content:center; font-size:10px; font-weight:800; margin-right:6px; vertical-align:-4px }
+  .chip { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:550 }
+  .c-green { background:var(--green-soft); color:var(--green) } .c-blue { background:var(--blue-soft); color:var(--blue) }
+  .c-amber { background:var(--amber-soft); color:var(--amber) } .c-red { background:var(--red-soft); color:var(--red) } .c-grey { background:#F1F0ED; color:var(--muted) }
+  .ch { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; vertical-align:1px }
+  .ch-walmart { background:#2B6CD9 } .ch-temu { background:#F27A1A } .ch-ebay { background:#86B817 }
+
+  /* A */
+  table { width:100%; border-collapse:collapse }
+  th { text-align:left; font-size:10.5px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--faint); padding:9px 16px; border-bottom:1px solid var(--line) }
+  td { padding:11px 16px; border-bottom:1px solid var(--line); vertical-align:middle }
+  tr:last-child td { border-bottom:none }
+  .po { font-family:var(--mono); font-weight:600; font-size:13px }
+  .sub { font-size:12px; color:var(--muted); margin-top:2px }
+  .num { font-family:var(--mono); color:var(--faint); font-size:12px; width:52px }
+  .sku { font-family:var(--mono); font-size:12.5px }
+  .deliv { display:flex; align-items:center; gap:14px }
+  .when { font-size:12.5px } .when .dim { font-size:11.5px; display:block }
+
+  /* B */
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:14px }
+  .tile { background:#fff; border:1px solid var(--border); border-radius:10px; padding:10px 14px; position:relative }
+  .tile b { display:block; font:650 22px var(--mono); letter-spacing:-.02em }
+  .tile span { font-size:12px; color:var(--muted); font-weight:500 }
+  .tile.on { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft) }
+  .tile .bar2 { position:absolute; left:14px; right:14px; bottom:0; height:3px; border-radius:3px 3px 0 0 }
+  .rowb { display:grid; grid-template-columns:52px 1.25fr 1fr 66px 1.6fr 150px; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line) }
+  .rowb:last-child { border-bottom:none }
+  .rowb.hd { font-size:10.5px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--faint); padding:9px 16px }
+  .linebar { position:relative; height:6px; border-radius:3px; background:var(--track) }
+  .linebar i { position:absolute; left:0; top:0; bottom:0; border-radius:3px }
+  .linebar u { position:absolute; top:-3px; width:2px; height:12px; background:var(--text); opacity:.35; text-decoration:none }
+
+  /* C */
+  .cgrid { display:grid; grid-template-columns:1fr 400px; gap:14px }
+  .rowc { display:grid; grid-template-columns:1.2fr 1fr 260px; align-items:center; gap:14px; padding:11px 16px; border-bottom:1px solid var(--line) }
+  .rowc.sel { background:#F3F7FC; box-shadow:inset 3px 0 0 var(--blue) }
+  .rowc:last-child { border-bottom:none }
+  .mini { display:flex; align-items:center; gap:8px; font-size:12.5px }
+  .dot5 { display:flex; gap:4px } .dot5 s { width:8px; height:8px; border-radius:50%; background:var(--track) }
+  .panel { background:#fff; border:1px solid var(--border); border-radius:10px; padding:18px 20px }
+  .panel h3 { font:650 16px var(--mono) }
+  .big { display:flex; align-items:center; gap:10px; margin:14px 0 4px; font-size:20px; font-weight:650; color:var(--blue) }
+  .steps { display:flex; justify-content:space-between; margin:14px 0 4px; font-size:11px; color:var(--muted) }
+  .tl { margin-top:16px; border-top:1px solid var(--line); padding-top:12px }
+  .tl div { display:grid; grid-template-columns:16px 1fr; gap:10px; padding:6px 0; position:relative }
+  .tl div::before { content:''; width:9px; height:9px; border-radius:50%; background:#D5D3CD; margin-top:5px }
+  .tl div.now::before { background:var(--blue); box-shadow:0 0 0 3px var(--blue-soft) }
+  .tl p { font-weight:550 } .tl small { display:block; color:var(--muted); font-size:12px }
+  .kv { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; font-size:12.5px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line) }
+  .kv span:nth-child(odd) { color:var(--muted) }
+  .btns { display:flex; gap:8px; margin-top:16px }
+  .btn { border:1px solid var(--border); background:#fff; border-radius:7px; padding:6px 12px; font-weight:550; font-size:12.5px }
+</style></head><body>
+
+<script>
+// sample orders: stage 0 label made, 1 picked up, 2 in transit, 3 out for delivery, 4 delivered
+const O = [
+  { n:1315, po:'129134356718677', ch:'walmart', sku:'X620-128GB-GRAY', t:'1:21 PM', c:'ups', tr:'1Z271G870331044120', st:0, txt:'Label made', due:'Thu Dec 11', eta:'Thu Dec 11', link:'Processed 1:21 PM' },
+  { n:1312, po:'129134462692333', ch:'walmart', sku:'X230-128GB-GRAY', t:'12:25 PM', c:'fedex', tr:'553924429179', st:1, txt:'Picked up', due:'Fri Dec 12', eta:'Thu Dec 11', link:'Captured, not processed', warn:1 },
+  { n:1311, po:'129134462768431', ch:'walmart', sku:'X210-64GB-GRAY', t:'12:25 PM', c:'ups', tr:'1Z271G870330962094', st:1, txt:'Picked up', due:'Fri Dec 12', eta:'Fri Dec 12', link:'Captured, not processed', warn:1 },
+  { n:1306, po:'129134462610263', ch:'walmart', sku:'X230-128GB-GRAY', t:'11:50 AM', c:'ups', tr:'1Z271G870323390859', st:1, txt:'Picked up', due:'Fri Dec 12', eta:'Thu Dec 11', link:'Processed 12:05 PM' },
+  { n:1308, po:'PO-211-02103933266552146', ch:'temu', sku:'X133-128GB-SILVER', t:'12:09 PM', c:'none', tr:'', st:-1, txt:'No tracking yet', due:'Sat Dec 13', eta:'', link:'Open, not captured' },
+  { n:1201, po:'129134101558221', ch:'walmart', sku:'X400-128GB-GRAY', t:'Dec 8', c:'fedex', tr:'553901172240', st:2, txt:'In transit', due:'Thu Dec 11', eta:'Wed Dec 10', link:'Processed Dec 8', where:'Memphis, TN' },
+  { n:1188, po:'129134099820114', ch:'ebay', sku:'R640-BLACK', t:'Dec 8', c:'ups', tr:'1Z271G870319908871', st:3, txt:'Out for delivery', due:'Wed Dec 10', eta:'Today by 7 PM', link:'Processed Dec 8', where:'Houston, TX' },
+  { n:1170, po:'129134087711420', ch:'walmart', sku:'X230-128GB-GRAY-GLOBAL', t:'Dec 8', c:'ups', tr:'1Z271G870318820431', st:2, txt:'Running late', late:1, due:'Tue Dec 9', eta:'Thu Dec 11', link:'Processed Dec 8', where:'Hodgkins, IL' },
+  { n:1102, po:'129134011903388', ch:'walmart', sku:'X610-128GB-BLACK', t:'Dec 7', c:'fedex', tr:'553887019925', st:2, txt:'Delivery exception', bad:1, due:'Tue Dec 9', eta:'', link:'Processed Dec 7', where:'Address problem, Tucson, AZ' },
+  { n:1099, po:'129134008812201', ch:'walmart', sku:'X135-64GB-GRAY', t:'Dec 7', c:'ups', tr:'1Z271G870301129980', st:4, txt:'Delivered', due:'Tue Dec 9', eta:'Tue Dec 9, 2:14 PM', link:'Processed Dec 7', where:'Front door' },
+  { n:1090, po:'129134006622781', ch:'temu', sku:'X400-128GB-GRAY', t:'Dec 7', c:'usps', tr:'9400111899223344556677', st:4, txt:'Delivered', due:'Wed Dec 10', eta:'Mon Dec 8, 11:02 AM', link:'Processed Dec 7', where:'Mailbox' },
+];
+const CX = c => c==='ups' ? '<span class="cx cx-ups">UPS</span>' : c==='fedex' ? '<span class="cx cx-fedex">Fed<b>Ex</b></span>' : c==='usps' ? '<span class="cx cx-usps">USPS</span>' : '<span class="cx cx-none">none</span>';
+const kind = o => o.st<0 ? 'none' : o.bad ? 'bad' : o.late ? 'late' : o.st===4 ? 'done' : o.st===0 ? 'label' : 'go';
+const PG = o => { const k=kind(o); const f=o.st<0?0:o.st+1; return `<span class="pg st-${k}">${[0,1,2,3,4].map(i=>`<s class="${i<f?'f':''}"></s>`).join('')}</span>`; };
+const STX = o => { const k=kind(o); if (k==='done') return `<span class="stx done"><span class="tick">✓</span>Delivered</span>`; if (k==='none') return `<span class="stx faint">No tracking yet</span>`; return `<span class="stx ${k}">${o.txt}</span>`; };
+const CH = o => `<span class="ch ch-${o.ch}"></span>${o.ch[0].toUpperCase()+o.ch.slice(1)}`;
+const today = O.filter(o=>!/Dec/.test(o.t)), earlier = O.filter(o=>/Dec/.test(o.t));
+</script>
+
+<!-- ============================== A ============================== -->
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">A</span><h1>Same list, with a Delivery column</h1></div>
+  <p class="ver-sub">Closest to Base and to today's page. Each line gets the carrier, a five-step bar (label made, picked up, in transit, out for delivery, delivered) and a status, with a tick once it's delivered. The Linnworks status shrinks to a small grey line under the order, so the colour on the page is only about delivery. Items and tracking number get narrower and quieter.</p>
+  <div class="app">
+    <div class="bar"><h2>Orders</h2><div class="seg"><span class="on">All<i>1315</i></span><span>Walmart<i>1277</i></span><span>Temu<i>23</i></span><span>eBay<i>15</i></span></div><span class="sp"></span><span class="search">Search PO#, SKU or tracking</span><span class="dd">Last 7 days ▾</span></div>
+    <div class="card"><table id="tA"><thead><tr><th>#</th><th>Order</th><th>Item</th><th>Delivery</th><th>Arrives</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="ver-foot"><div><b>Good for</b>Changing the least. Packers who know the page find everything where it was.</div><div><b>Trade-off</b>You still read line by line to spot the late or stuck ones; nothing pulls them to the top.</div></div>
+</section>
+<script>
+(() => { const tb=document.querySelector('#tA tbody'); const row=o=>`<tr><td class="num">${o.n}</td><td><div class="po">${o.po}</div><div class="sub">${CH(o)} · ${o.t} · ${o.link}</div></td><td class="sku">${o.sku}</td><td><div class="deliv">${CX(o.c)}${PG(o)}${STX(o)}</div><div class="sub mono" style="margin-left:60px">${o.tr}</div></td><td class="when">${o.st===4?o.eta:o.eta||'<span class="faint">—</span>'}<span class="dim">${o.st===4?(o.where||''):'due '+o.due}</span></td></tr>`;
+tb.innerHTML = `<tr><td colspan="5" style="padding:0"><div class="day">Today · Tue Dec 9 <em>118 orders</em></div></td></tr>` + today.map(row).join('') + `<tr><td colspan="5" style="padding:0"><div class="day">Yesterday & Sun <em>196 orders</em></div></td></tr>` + earlier.map(row).join(''); })();
+</script>
+
+<!-- ============================== B ============================== -->
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">B</span><h1>Delivery summary on top, tidy rows below</h1></div>
+  <p class="ver-sub">A row of counts across the top: Label made, On the way, Out for delivery, Delivered, Late, Problem. Click one to see only those orders (here "Late or problem" is picked). Each row's bar shows where the parcel is, with a mark for the day it's due, so a bar that runs past its mark turns amber. Rows are one line high, so twice as many fit on screen.</p>
+  <div class="app">
+    <div class="bar"><h2>Orders</h2><div class="seg"><span class="on">All<i>1315</i></span><span>Walmart<i>1277</i></span><span>Temu<i>23</i></span><span>eBay<i>15</i></span></div><span class="sp"></span><span class="search">Search PO#, SKU or tracking</span><span class="dd">Last 7 days ▾</span></div>
+    <div class="tiles">
+      <div class="tile"><b>38</b><span>Label made</span><i class="bar2" style="background:#B9B6AE"></i></div>
+      <div class="tile"><b>142</b><span>On the way</span><i class="bar2" style="background:var(--blue)"></i></div>
+      <div class="tile"><b>21</b><span>Out for delivery</span><i class="bar2" style="background:var(--blue)"></i></div>
+      <div class="tile"><b>1,094</b><span>Delivered</span><i class="bar2" style="background:var(--green)"></i></div>
+      <div class="tile on"><b style="color:var(--amber)">6</b><span>Late or problem</span><i class="bar2" style="background:var(--amber)"></i></div>
+      <div class="tile"><b class="faint">14</b><span>No tracking</span><i class="bar2" style="background:var(--border)"></i></div>
+    </div>
+    <div class="card" id="cB"></div>
+  </div>
+  <div class="ver-foot"><div><b>Good for</b>Seeing in one glance what needs you: late parcels and address problems sit behind one number, ready to open a Walmart case or message the buyer.</div><div><b>Trade-off</b>The biggest change of the three. The counts need tracking checked for every order in the range, so the first load of a long range takes a moment.</div></div>
+</section>
+<script>
+(() => { const el=document.getElementById('cB');
+const bar=o=>{ const k=kind(o); const w=o.st<0?0:[12,32,58,82,100][o.st]; const col={go:'var(--blue)',done:'var(--green)',late:'var(--amber)',bad:'var(--red)',label:'#B9B6AE',none:'transparent'}[k]; return `<div class="linebar"><i style="width:${w}%;background:${col}"></i>${o.st>=0&&o.st<4?'<u style="left:78%"></u>':''}</div>`; };
+const rows=[...O.filter(o=>o.late||o.bad), ...O.filter(o=>!o.late&&!o.bad)];
+el.innerHTML = `<div class="rowb hd"><span>#</span><span>Order</span><span>Item</span><span>Carrier</span><span>Where it is</span><span>Arrives</span></div>` +
+ `<div class="day">Late or problem <em>6 orders · showing 2 here, then the rest for comparison</em></div>` +
+ rows.map((o,i)=>`${i===2?'<div class="day">Everything else <em>(shown when no count is picked)</em></div>':''}<div class="rowb"><span class="num">${o.n}</span><span><span class="po">${o.po}</span><div class="sub">${CH(o)} · ${o.t}</div></span><span class="sku">${o.sku}</span><span>${CX(o.c)}</span><span>${bar(o)}<div class="sub">${STX(o)}${o.where?' · '+o.where:''}</div></span><span class="when">${o.st===4?o.eta:(o.eta||'<span class="faint">—</span>')}<span class="dim">${o.st===4?'':'due '+o.due}</span></span></div>`).join(''); })();
+</script>
+
+<!-- ============================== C ============================== -->
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">C</span><h1>Compact list with a tracking panel</h1></div>
+  <p class="ver-sub">The list stays short and calm: order, item, and a small dot trail with the status. Click any order and a panel on the right shows the whole journey, every scan with place and time, the promised date, the Linnworks state, and buttons to open the carrier page or copy the tracking number.</p>
+  <div class="app">
+    <div class="bar"><h2>Orders</h2><div class="seg"><span class="on">All<i>1315</i></span><span>Walmart<i>1277</i></span><span>Temu<i>23</i></span><span>eBay<i>15</i></span></div><span class="sp"></span><span class="search">Search PO#, SKU or tracking</span><span class="dd">Last 7 days ▾</span></div>
+    <div class="cgrid"><div class="card" id="cC"></div>
+      <div class="panel">
+        <div class="dim" style="font-size:12px">Walmart · #1201 · X400-128GB-GRAY</div>
+        <h3>129134101558221</h3>
+        <div class="big"><span class="cx cx-fedex">Fed<b>Ex</b></span>In transit</div>
+        <div class="dim">Arrives <b style="color:var(--text)">Wed Dec 10</b>, a day before it's due (Thu Dec 11)</div>
+        <div class="pg st-go" style="width:100%;margin-top:14px"><s class="f"></s><s class="f"></s><s class="f"></s><s></s><s></s></div>
+        <div class="steps"><span>Label</span><span>Picked up</span><span>In transit</span><span>Out for delivery</span><span>Delivered</span></div>
+        <div class="tl">
+          <div class="now"><span><p>Arrived at FedEx hub</p><small>Memphis, TN · Today 6:12 AM</small></span></div>
+          <div><span><p>Departed FedEx location</p><small>Newark, NJ · Mon Dec 8, 11:40 PM</small></span></div>
+          <div><span><p>Picked up</p><small>Newark, NJ · Mon Dec 8, 5:58 PM</small></span></div>
+          <div><span><p>Label created</p><small>Mon Dec 8, 1:02 PM</small></span></div>
+        </div>
+        <div class="kv"><span>Tracking</span><span class="mono">553901172240</span><span>Service</span><span>FedEx 2Day</span><span>Linnworks</span><span>Processed Mon Dec 8, 1:05 PM</span><span>Checked</span><span>12 min ago</span></div>
+        <div class="btns"><span class="btn">Open on FedEx ↗</span><span class="btn">Copy tracking</span><span class="btn">Refresh</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ver-foot"><div><b>Good for</b>Answering a buyer's "where is my order?" in one click, with the full scan history in front of you.</div><div><b>Trade-off</b>The list itself tells you less at a glance than A or B; the detail lives in the panel.</div></div>
+</section>
+<script>
+(() => { const el=document.getElementById('cC');
+const dots=o=>{ const k=kind(o); const col={go:'var(--blue)',done:'var(--green)',late:'var(--amber)',bad:'var(--red)',label:'#B9B6AE',none:''}[k]; return `<span class="dot5">${[0,1,2,3,4].map(i=>`<s style="${i<=o.st?'background:'+col:''}"></s>`).join('')}</span>`; };
+el.innerHTML = `<div class="day">Today · Tue Dec 9 <em>118 orders</em></div>` + O.map((o,i)=>`${i===5?'<div class="day">Yesterday & Sun <em>196 orders</em></div>':''}<div class="rowc ${o.n===1201?'sel':''}"><span><span class="po">${o.po}</span><div class="sub">${CH(o)} · ${o.t}</div></span><span class="sku">${o.sku}</span><span class="mini">${CX(o.c)}${dots(o)}${STX(o)}</span></div>`).join(''); })();
+</script>
+</body></html>
