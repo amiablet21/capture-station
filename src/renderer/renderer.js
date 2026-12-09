@@ -4300,7 +4300,10 @@ function applyBrowserPane() {
   // one native pane, three homes: the dock element relocates between the
   // Capture list, the Returns sheets and the Overview (owner 2026-10-28:
   // Sent to WFS links open inside the app) depending on the active page
-  const onPage = activePage === 'capture' || activePage === 'returns' || activePage === 'overview';
+  // Orders no longer hosts it (owner 2026-12-09: "we don't need the split
+  // screen order thing anymore because we are using the API"); its globe
+  // button is gone too. Returns and Overview keep the pane.
+  const onPage = activePage === 'returns' || activePage === 'overview';
   const show = bReady && browserAllowed() && bPane.visible && onPage;
   // Returns and Overview dock the pane at PAGE level so it spans the full
   // window height; Capture keeps it inside the list row.
@@ -4318,7 +4321,6 @@ function applyBrowserPane() {
   $('overviewPage').classList.toggle('has-browser', show && activePage === 'overview');
   // compact columns while the sheets share the window with the pane
   document.body.classList.toggle('ret-compact', show && activePage === 'returns');
-  $('bExpand').hidden = !(bReady && browserAllowed() && activePage === 'capture' && !bPane.visible);
   // a visible pane with NOTHING loaded (a restart restored it open) used to
   // attach the native view blank — the black rectangle at boot (owner
   // 2026-10-28). Load the Walmart home behind the loading screen instead;
@@ -4354,25 +4356,6 @@ function applyBrowserPane() {
   }
   if (activePage === 'returns') renderRetLog(); // colspan follows the column count
   syncBrowserBounds();
-}
-
-// a freshly opened pane has NO page yet — a bare white rectangle that reads
-// as a broken screen. Expanding with nothing loaded starts on Walmart
-// Seller Center (the platform chips switch from there).
-function bExpandPane() {
-  bPane.visible = true;
-  api.setConfig({ browserPane: { visible: true } });
-  applyBrowserPane();
-  const dom = $('bDomain').textContent;
-  if (!dom || dom === '—') {
-    bShowLoading(`Opening ${channelLabel('walmart')}`);
-    api.browserOpenUrl(MARKET_HOME.walmart).then(res => {
-      if (!res.ok) {
-        bHideLoading();
-        if (res.error) toast(res.error);
-      }
-    });
-  }
 }
 
 /* ---------- whole-app zoom: Ctrl+scroll, persisted ---------- */
@@ -4495,7 +4478,6 @@ window.addEventListener('resize', () => {
   else syncBrowserBounds();
 });
 
-$('bExpand').addEventListener('click', bExpandPane);
 
 $('bCollapse').addEventListener('click', () => {
   bPane.visible = false;
