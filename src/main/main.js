@@ -19,6 +19,7 @@ const { LinnworksClient, setStockLogHook } = require('./linnworks');
 const { buildBuyPlan } = require('./buyplan');
 const { wfsByItem, applyWfs } = require('./wfscount');
 const ups = require('./ups');
+const tracking = require('./tracking');
 const walmart = require('./walmart');
 const webserve = require('./webserve');
 const officeserver = require('./officeserver');
@@ -3466,6 +3467,22 @@ exit 1
   ipcMain.handle('debug:get', () => ignoredLog.slice().reverse());
   ipcMain.handle('history:get', () => db.historyRows());
   ipcMain.handle('history:range', (_e, { from, to } = {}) => captureHistoryRange(from, to));
+  // where each History parcel is (owner 2026-12-09; src/main/tracking.js):
+  // the cache answers at once, the rest arrive as tracking:update
+  let tracker = null;
+  ipcMain.handle('tracking:get', (_e, list) => {
+    if (!tracker) {
+      tracker = new tracking.Tracker({
+        file: path.join(app.getPath('userData'), 'tracking-status.json'),
+        upsClient: () => {
+          const a = ((config.load().ups || {}).accounts || []).find(x => x && x.clientId && x.clientSecret && x.accountNumber);
+          return a ? new ups.UpsClient(a) : null;
+        },
+        send: (u) => { try { if (win && !win.isDestroyed()) win.webContents.send('tracking:update', u); } catch { /* window closing */ } },
+      });
+    }
+    return tracker.get(list);
+  });
   // Condition SKUs inherit the New listing's photo (owner 2026-09-15):
   // whenever the stock loads, any OPEN-BOX-/USED-/SCRAP- Linnworks item with
   // NO image whose base SKU (the name after the prefix, exact match) has one
