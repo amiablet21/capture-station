@@ -542,6 +542,23 @@ body {
 #thTracking, .cell-tracking { width: 264px; min-width: 264px; max-width: 264px; box-sizing: border-box; }
 @media (max-width: 1000px) { #thTracking, .cell-tracking { width: 190px; min-width: 190px; max-width: 190px; } }
 .cell-tracking { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* History: where the parcel is, under its tracking number (owner 2026-12-09, look 2) */
+.trk-two { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; }
+.trk-line { display: flex; align-items: center; gap: 8px; font-family: var(--font); }
+.trk-bar { display: inline-flex; gap: 2px; width: 70px; flex: 0 0 70px; }
+.trk-bar s { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+.trk-bar.k-label s.f { background: var(--faint); }
+.trk-bar.k-go s.f { background: var(--badge-blue-text); }
+.trk-bar.k-late s.f { background: var(--badge-yellow-text); }
+.trk-bar.k-bad s.f { background: var(--neg-text); }
+.trk-bar.k-done s.f { background: var(--pos-text); }
+.trk-word { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.trk-word.k-label { color: var(--muted); }
+.trk-word.k-go { color: var(--badge-blue-text); }
+.trk-word.k-late { color: var(--badge-yellow-text); }
+.trk-word.k-bad { color: var(--neg-text); }
+.trk-word.k-done { color: var(--pos-text); }
+.trk-tick { display: inline-flex; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; align-items: center; justify-content: center; font-size: 8px; margin-right: 5px; vertical-align: -2px; }
 .cell-notes { font-size: 12.5px; color: var(--muted); max-width: 200px; }
 
 .cell-missing { color: var(--faint); font-family: var(--font); font-size: 12px; }

@@ -797,6 +797,64 @@ function setCapHist(on) {
 
 // processed rows in the capture table's row shape: green gutter, PO with
 // its processed time, the item snapshot, tracking, notes — no actions
+// where each parcel is (owner 2026-12-09, approved look 2 of
+// variants/orders-history-tracking.html): a small bar and a word under the
+// tracking number. Answers come from tracking:get / tracking:update
+// (src/main/tracking.js); UPS only for now.
+const trk = { map: {}, asked: new Map(), timer: 0 };
+function trkDay(d) {
+  if (!d) return '';
+  const day = String(d).slice(0, 10);
+  const today = salesDayKey(new Date().toISOString());
+  if (day === today) return 'today';
+  const tmr = salesDayKey(new Date(Date.now() + 86400000).toISOString());
+  if (day === tmr) return 'tomorrow';
+  const [y, m, dd] = day.split('-').map(Number);
+  const dt = new Date(y, m - 1, dd);
+  return Math.abs(dt - Date.now()) > 6 * 86400000 ? retDateUS(day) : dt.toLocaleDateString('en-US', { weekday: 'short' });
+}
+function trkLineHtml(tracking) {
+  const c = trk.map[String(tracking || '').trim().toUpperCase()];
+  if (!c || c.unsupported || c.error || !c.kind) {
+    if (c && c.notFound) return `<div class="trk-line"><span class="trk-word k-label">Not scanned yet</span></div>`;
+    return '';
+  }
+  const f = Math.min(5, (Number(c.stage) || 0) + 1);
+  const bar = `<span class="trk-bar k-${esc(c.kind)}">${[0, 1, 2, 3, 4].map(i => `<s${i < f ? ' class="f"' : ''}></s>`).join('')}</span>`;
+  const eta = trkDay(c.eta);
+  const word = c.kind === 'done' ? `<span class="trk-tick">✓</span>Delivered ${esc(trkDay(c.deliveredAt))}`
+    : c.kind === 'bad' ? esc(c.problem || 'Problem')
+    : c.kind === 'late' ? `Late${eta ? ` · now ${esc(eta)}` : ''}`
+    : c.stage === 3 ? 'Out for delivery'
+    : c.stage === 0 ? 'Label made'
+    : `${c.stage === 1 ? 'Picked up' : 'On the way'}${eta ? ` · ${esc(eta)}` : ''}`;
+  const tip = [c.statusText, c.where, c.checkedAt ? `checked ${new Date(c.checkedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''].filter(Boolean).join(' · ');
+  return `<div class="trk-line" title="${esc(tip)}">${bar}<span class="trk-word k-${esc(c.kind)}">${word}</span></div>`;
+}
+// ask once per render for the rows on screen; the main process queues the rest
+function trkAsk(rows) {
+  const list = [];
+  for (const r of rows) {
+    const t = String(r.tracking || '').trim().toUpperCase();
+    // asked again after two hours, so the main process can refresh it
+    if (!t || Date.now() - (trk.asked.get(t) || 0) < 2 * 3600 * 1000) continue;
+    trk.asked.set(t, Date.now());
+    list.push({ tracking: t, carrier: r.carrier || '' });
+  }
+  if (!list.length || !api.trackingGet) return;
+  api.trackingGet(list).then(got => {
+    if (got && Object.keys(got).length) { Object.assign(trk.map, got); trkRedraw(); }
+  }).catch(() => { /* the line just stays off */ });
+}
+function trkRedraw() {
+  clearTimeout(trk.timer);
+  trk.timer = setTimeout(() => { if (capHist.on && activePage === 'capture') renderCapHist(); }, 300);
+}
+api.on('tracking:update', (u) => { Object.assign(trk.map, u || {}); trkRedraw(); });
+
+// a History row looks like a row of the live list (owner 2026-12-09: "the
+// same as the regular order page, nothing new"): one line, the gutter colour
+// for processed or not, the note as a chip, the delivery line under tracking
 function capHistRowHtml(row, num) {
   const items = (Array.isArray(row.items) ? row.items : []).slice(0, 4);
   const more = (Array.isArray(row.items) ? row.items : []).slice(4);
@@ -807,30 +865,27 @@ function capHistRowHtml(row, num) {
   const itemsHtml = items.map(i => `<span class="item-entry">${img(i.sku)}${esc(i.sku)}${i.qty > 1 ? `<span class="qty-chip" title="${i.qty} units of this item on the order">×${i.qty}</span>` : ''}</span>`).join('')
     + (more.length ? `<span class="item-more" data-tip="${esc(more.map(i => `${i.sku} ×${i.qty}`).join(', '))}">+${more.length} more</span>` : '');
   const when = row.synced_at ? fmtTime(row.synced_at) : '';
-  // every station's captures (owner 2026-09-25): processed rows green,
-  // captured-but-not-processed amber-ish, failed red; the station tag says
-  // which computer captured it
-  // plus every Linnworks order nobody captured (owner 2026-09-25: "I just
-  // want to see all orders, processed or not")
   const done = row.status === 'synced' || row.status === 'lw-processed';
   const st = done ? 'st-synced' : row.status === 'failed' ? 'st-failed' : row.status === 'open' ? 'st-pending' : 'st-captured';
-  const stWord = row.status === 'synced'
-    ? `<span class="history-status st-synced" title="Pushed to Linnworks at ${when}">Processed ${when}</span>`
-    : row.status === 'lw-processed'
-      ? `<span class="history-status st-synced" title="Processed in Linnworks at ${when}, not through DWS Stock (label bought on the channel, or processed elsewhere)">Processed in Linnworks ${when}</span>`
-    : row.status === 'open'
-      ? '<span class="history-status st-pending" title="Still in Linnworks open orders, nobody captured it yet">Open · not captured</span>'
-    : row.status === 'failed'
-      ? `<span class="history-status st-failed" title="${esc(row.fail_reason || 'The last sync failed')}">Not processed · failed</span>`
-      : '<span class="history-status st-captured" title="Captured, not pushed to Linnworks yet — Sync on the computer that captured it">Captured · not processed</span>';
-  const pc = row.station ? `<span class="cap-station" title="Captured on ${esc(row.station)}">${esc(row.station)}</span>` : '';
+  // what the old line under the order number said now rides on the gutter's tooltip
+  const stWord = row.status === 'synced' ? `Processed ${when}`
+    : row.status === 'lw-processed' ? `Processed in Linnworks ${when}`
+    : row.status === 'open' ? 'Open · not captured'
+    : row.status === 'failed' ? `Not processed · failed${row.fail_reason ? ` (${row.fail_reason})` : ''}`
+    : 'Captured · not processed';
+  const day = row.created_at ? retDateUS(salesDayKey(row.created_at)) : '';
+  const gutTip = `${stWord} · ${channelLabel(row.channel)} · captured ${day} ${fmtTime(row.created_at)}${row.station ? ` on ${row.station}` : ''}`;
+  const sub = row.sub_sku ? ` <span class="sub-pill" title="${esc(row.sub_note || `Shipped ${row.sub_sku} instead of ${row.sub_for || 'the listed item'}`)}">SUB ${row.sub_for ? `${esc(row.sub_for)} ` : ''}→ ${esc(row.sub_sku)}${row.sub_qty > 1 ? ` ×${row.sub_qty}` : ''}</span>` : '';
+  const note = row.notes ? ` <button type="button" class="cap-note" data-act="note" title="${esc(row.notes)}&#10;Click to edit">${esc(row.notes)}</button>` : '';
+  const trkHtml = row.tracking
+    ? `<div class="trk-two"><span class="copyable" data-copy="${esc(row.tracking)}" title="Click to copy ${esc(row.tracking)}">${row.carrier ? `${esc(row.carrier)} ` : ''}${esc(row.tracking)}</span>${trkLineHtml(row.tracking)}</div>`
+    : '';
   return `<tr data-id="${row.id}" class="is-hist${done ? '' : ' is-unproc'}">
-      <td class="cell-gutter ${st}" title="${done ? `Processed ${when}` : 'Not processed yet'} · captured ${fmtTime(row.created_at)}${row.station ? ` on ${esc(row.station)}` : ''}">${num}</td>
-      <td class="cell-order" title="Captured ${fmtTime(row.created_at)} · ${esc(channelLabel(row.channel))}${when ? ` · processed ${when}` : ''}"><span class="order-num copyable" data-copy="${esc(row.order_number)}" title="Click to copy">${esc(row.order_number)}</span>
-        <div class="cap-sub">${esc(channelLabel(row.channel))} · captured ${esc(fmtTime(row.created_at))}${pc ? ` · ${pc}` : ''} · ${stWord}${row.sub_sku ? ` · <span class="sub-pill" title="${esc(row.sub_note || `Shipped ${row.sub_sku} instead of ${row.sub_for || 'the listed item'}`)}">SUB ${row.sub_for ? `${esc(row.sub_for)} ` : ''}→ ${esc(row.sub_sku)}${row.sub_qty > 1 ? ` ×${row.sub_qty}` : ''}</span>` : ''}<span class="cap-sub-sep${row.notes ? '' : ' is-quiet'}"> · </span><button type="button" class="cap-sub-note ${row.notes ? 'has-note' : ''}" data-act="note" title="${row.notes ? `${esc(row.notes)}&#10;Click to edit` : 'Add a note'}">${row.notes ? esc(row.notes) : '+ Note'}</button></div></td>
+      <td class="cell-gutter ${st}" title="${esc(gutTip)}"><span class="gn">${num}</span></td>
+      <td class="cell-order" title="${esc(gutTip)}"><span class="order-num copyable" data-copy="${esc(row.order_number)}" title="Click to copy">${esc(row.order_number)}</span>${sub}${note}</td>
       <td class="cell-items"><div class="items-stack">${itemsHtml}</div></td>
-      <td class="cell-tracking">${row.tracking ? `<span class="copyable" data-copy="${esc(row.tracking)}" title="Click to copy ${esc(row.tracking)}">${row.carrier ? `${esc(row.carrier)} ` : ''}${esc(row.tracking)}</span>` : ''}</td>
-      <td class="cell-actions"></td>
+      <td class="cell-tracking">${trkHtml}</td>
+      <td class="cell-actions">${row.remote ? '' : `<span class="row-actions"><button class="btn-icon" data-act="note" title="${row.notes ? 'Edit the note' : 'Add a note'}">${ICONS.pencil}</button></span>`}</td>
     </tr>`;
 }
 
@@ -872,17 +927,12 @@ function renderCapHist() {
   $('rowsEmpty').hidden = !empty;
   $('rowsEmpty').querySelector('.rows-empty-title').textContent = capHist.busy ? 'Loading…' : (findQuery ? 'No matches' : 'No orders in this period');
   $('rowsEmpty').querySelector('.rows-empty-hint').textContent = capHist.busy ? '' : 'Pick a wider date range above, or press Back to today.';
-  const today = salesDayKey(new Date().toISOString());
-  const yesterday = salesDayKey(new Date(Date.now() - 86400000).toISOString());
-  const dayLabel = (d) => d === today ? `Today · ${retDateUS(d)}` : d === yesterday ? `Yesterday · ${retDateUS(d)}` : retDateUS(d);
-  const perDay = {};
-  for (const r of all) perDay[r.day] = (perDay[r.day] || 0) + 1;
-  let out = '', day = '', n = rows.length;
-  for (const r of rows) {
-    if (r.day !== day) { day = r.day; out += `<tr class="cap-day"><td colspan="6">${dayLabel(day)}<span class="sh-dim">${perDay[day]} order${perDay[day] === 1 ? '' : 's'}</span></td></tr>`; }
-    out += capHistRowHtml(r, n--);
-  }
+  // one list for the whole range, no day breaks (owner 2026-12-09: "if we
+  // say last 7 days, you don't have the break it down in terms of the day")
+  let out = '', n = rows.length;
+  for (const r of rows) out += capHistRowHtml(r, n--);
   $('rowsBody').innerHTML = out;
+  trkAsk(rows);
 }
 
 $('capHistBtn').addEventListener('click', () => setCapHist(!capHist.on));
@@ -4300,7 +4350,10 @@ function applyBrowserPane() {
   // one native pane, three homes: the dock element relocates between the
   // Capture list, the Returns sheets and the Overview (owner 2026-10-28:
   // Sent to WFS links open inside the app) depending on the active page
-  const onPage = activePage === 'capture' || activePage === 'returns' || activePage === 'overview';
+  // Orders no longer hosts it (owner 2026-12-09: "we don't need the split
+  // screen order thing anymore because we are using the API"); its globe
+  // button is gone too. Returns and Overview keep the pane.
+  const onPage = activePage === 'returns' || activePage === 'overview';
   const show = bReady && browserAllowed() && bPane.visible && onPage;
   // Returns and Overview dock the pane at PAGE level so it spans the full
   // window height; Capture keeps it inside the list row.
@@ -4318,7 +4371,6 @@ function applyBrowserPane() {
   $('overviewPage').classList.toggle('has-browser', show && activePage === 'overview');
   // compact columns while the sheets share the window with the pane
   document.body.classList.toggle('ret-compact', show && activePage === 'returns');
-  $('bExpand').hidden = !(bReady && browserAllowed() && activePage === 'capture' && !bPane.visible);
   // a visible pane with NOTHING loaded (a restart restored it open) used to
   // attach the native view blank — the black rectangle at boot (owner
   // 2026-10-28). Load the Walmart home behind the loading screen instead;
@@ -4354,25 +4406,6 @@ function applyBrowserPane() {
   }
   if (activePage === 'returns') renderRetLog(); // colspan follows the column count
   syncBrowserBounds();
-}
-
-// a freshly opened pane has NO page yet — a bare white rectangle that reads
-// as a broken screen. Expanding with nothing loaded starts on Walmart
-// Seller Center (the platform chips switch from there).
-function bExpandPane() {
-  bPane.visible = true;
-  api.setConfig({ browserPane: { visible: true } });
-  applyBrowserPane();
-  const dom = $('bDomain').textContent;
-  if (!dom || dom === '—') {
-    bShowLoading(`Opening ${channelLabel('walmart')}`);
-    api.browserOpenUrl(MARKET_HOME.walmart).then(res => {
-      if (!res.ok) {
-        bHideLoading();
-        if (res.error) toast(res.error);
-      }
-    });
-  }
 }
 
 /* ---------- whole-app zoom: Ctrl+scroll, persisted ---------- */
@@ -4495,7 +4528,6 @@ window.addEventListener('resize', () => {
   else syncBrowserBounds();
 });
 
-$('bExpand').addEventListener('click', bExpandPane);
 
 $('bCollapse').addEventListener('click', () => {
   bPane.visible = false;
