@@ -3743,8 +3743,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
               check('bulk labels: while it buys, the pop-up cannot be changed or closed',
                 locked.buying && locked.cancel && locked.dd === 0 && locked.esc, locked);
               check('bulk labels: labels are bought one after another in list order; the order UPS refuses says why, and the others still get theirs',
-                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK | 2 units sold'
-                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY | 1 unit sold' && upsBuy[3][0] === '208829451230001'
+                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK - 2 UNITS'
+                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY - 1 UNIT' && upsBuy[3][0] === '208829451230001'
                 && t.open && t.done && t.title === '4 labels bought' && /^1 could not be bought/.test(t.sub) && t.note === '1 failed' && /Missing or invalid ship to address line 1/.test(t.fail) && t.okRows === 4
                 && !t.printOpen && t.buyHidden && t.print === 'Print 4 labels' && t.cancel === 'Close', { t, buys: buys.map(x => x.url), upsBuy });
               check('bulk labels: the line set to Walmart FedEx 2Day with a signature and protection is bought exactly so, and the total is what was really paid',
