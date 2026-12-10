@@ -2972,7 +2972,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const out = { btn: true, open: d.classList.contains('is-open'), marked: !!document.querySelector('#rowsBody tr.os-open[data-id="${wRow.id}"]'),
               ref: $('osdRef').textContent === '108829451230774', cust: /Chicago/.test($('osAddr').textContent), items: /X133-128GB-GRAY/.test($('osdItems').textContent) && /×1/.test($('osdItems').textContent),
               saveBtn: !!$('osPkSave') && $('osPkSave').disabled, noValue: $('osVal').value === '', ref2: $('osRef2').value,
-              ref2Many: osRef2Default([{ sku: 'X133-128GB-GRAY', qty: 2 }, { sku: 'OPEN-BOX-S25-ULTRA-512GB-BLACK', qty: 1 }]) };
+              ref2Many: osRef2Default([{ sku: 'X133-128GB-GRAY', qty: 2 }, { sku: 'OPEN-BOX-S25-ULTRA-512GB-BLACK', qty: 1 }]),
+              ref2Two: osRef2Default([{ sku: 'X133-64GB', qty: 1 }, { sku: 'X135-64GB', qty: 2 }]) };
             render(); out.survives = d.classList.contains('is-open') && !!document.querySelector('#rowsBody tr.os-open');
             const wt = $('osWt'); wt.value = '1.3'; wt.dispatchEvent(new Event('input'));
             out.saveOn = !!$('osPkSave') && !$('osPkSave').disabled && /Save for this item/.test($('osPkSave').textContent);
@@ -3030,11 +3031,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
             pickNew(); $('osDl').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
             out.bx.esc = $('osNewSize').hidden && !!os && sizeNow();
             osClose(); return out; })()`);
+          // the Orders list already has the items (a Walmart order): the drawer
+          // fills Reference #2 from them and keeps it (it used to empty it)
+          ui.ref2Listed = await exec(`(async () => {
+            state.orderMeta['${wRow.order_number}'] = { source: 'WALMART', despatchBy: '', items: [{ sku: 'X210-64GB-GRAY', qty: 2, title: '', img: '' }] };
+            render();
+            const b = document.querySelector('#rowsBody tr[data-id="${wRow.id}"] .os-btn');
+            if (!b) return 'no button';
+            b.click(); await new Promise(r => setTimeout(r, 900));
+            const v = $('osRef2').value;
+            osClose(); delete state.orderMeta['${wRow.order_number}']; render();
+            return v; })()`);
           check('order ship: Ship opens the drawer with the customer, the item and Ref 1, and it survives a re-render',
             ui.btn && ui.open && ui.marked && ui.ref && ui.cust && ui.items && ui.saveBtn && ui.survives, ui);
           check('order ship: no declared value unless typed', ui.noValue === true, ui);
-          check('order ship: Reference #2 starts as the SKU and units sold, cut to 35 with the count kept',
-            ui.ref2 === 'X133-128GB-GRAY | 1 unit sold' && ui.ref2Many === 'X133-128GB-GRAY, OPE | 3 units sold' && ui.ref2Many.length <= 35, ui);
+          check('order ship: Reference #2 starts as each SKU and its units, in 35 characters, naming how many more do not fit',
+            ui.ref2 === 'X133-128GB-GRAY - 1 UNIT' && ui.ref2Two === 'X133-64GB-1 UNIT, X135-64GB-2 UNITS'
+              && ui.ref2Many === 'X133-128GB-GRAY-2 UNITS +1 MORE' && ui.ref2Many.length <= 35, ui);
+          check('order ship: Reference #2 stays filled on an order the Orders list already has items for', ui.ref2Listed === 'X210-64GB-GRAY - 2 UNITS', ui.ref2Listed);
           check('order ship: a package saved for the item fills in next time', ui.saveOn && ui.savedTag && ui.refilled, ui);
           check('order ship: Esc cancels the open drawer', ui.escClosed === true, ui);
           const x = ui.x || {};
@@ -3729,8 +3743,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
               check('bulk labels: while it buys, the pop-up cannot be changed or closed',
                 locked.buying && locked.cancel && locked.dd === 0 && locked.esc, locked);
               check('bulk labels: labels are bought one after another in list order; the order UPS refuses says why, and the others still get theirs',
-                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK | 2 units sold'
-                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY | 1 unit sold' && upsBuy[3][0] === '208829451230001'
+                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK - 2 UNITS'
+                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY - 1 UNIT' && upsBuy[3][0] === '208829451230001'
                 && t.open && t.done && t.title === '4 labels bought' && /^1 could not be bought/.test(t.sub) && t.note === '1 failed' && /Missing or invalid ship to address line 1/.test(t.fail) && t.okRows === 4
                 && !t.printOpen && t.buyHidden && t.print === 'Print 4 labels' && t.cancel === 'Close', { t, buys: buys.map(x => x.url), upsBuy });
               check('bulk labels: the line set to Walmart FedEx 2Day with a signature and protection is bought exactly so, and the total is what was really paid',

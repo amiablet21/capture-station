@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.163 highlights
+
+- **Reference #2 fills in on every order again** (owner: "I want reference 2 to always autofill to the SKU - (units sold)"). On an order the Orders list already had items for, a Walmart order among them, the drawer filled Reference #2 and then emptied it, so it read "Optional". It now stays filled.
+- **The SKU line reads the way the packer says it:** `X230-128GB-GRAY - 1 UNIT` (`- 2 UNITS` for more), each SKU with its own count. Several SKUs are written tighter on the one line, `X133-64GB-1 UNIT, X135-64GB-2 UNITS`. A UPS label prints one Reference #2 line of 35 characters (Reference #1 is the order number), so a list that still does not fit names the SKUs that fit and how many more there are: `X230-128GB-GRAY-1 UNIT +1 MORE`. Typing over it still wins. Labels bought through Walmart do not carry Reference #2: the app's Walmart label request has no reference field.
+- **Tried, and not yet tried.** The end-to-end suite passes (642 checks, 1 new, 3 changed). The new check opens the drawer on a Walmart order whose items the Orders list already has, and Reference #2 stays filled. Not yet tried: a real label printed with the new wording.
+
 ## v1.32.162 highlights
 
 - **History shows where each parcel is** (owner: "rework how the history page looks, where you can track how each of these orders are being delivered"). Under each tracking number there is now a small five-step bar and a word: Label made, Picked up · Fri, On the way · Sat, Out for delivery, Late · now Fri, the carrier's problem (such as an address problem), or ✓ Delivered Tue. Hover over it for UPS's own words, the last scan's town and when it was checked. Only UPS for now: UPS numbers are read from UPS's Track API with the first UPS account under Settings › Shipping. FedEx and USPS lines show the number alone until those carriers are connected.
@@ -321,7 +327,7 @@ The Walmart tab is rebuilt from the approved clickable mockup (`variants/walmart
 
 ## v1.32.107 highlights
 
-- **Reference #2 fills itself on the order line's Ship drawer** (owner: "so when my employee prints it, it will be easier"): it starts as the order's SKU and how many units sold, e.g. `X133-128GB-GRAY | 1 unit sold` (`| 3 units sold` for more). Several SKUs are listed comma-separated; UPS prints 35 characters, so a long list is cut and the count is always kept. Typing over it wins, and the field stays editable.
+- **Reference #2 fills itself on the order line's Ship drawer** (owner: "so when my employee prints it, it will be easier"): it starts as the order's SKU and how many units sold, e.g. `X133-128GB-GRAY | 1 unit sold` (`| 3 units sold` for more; since v1.32.163 `X133-128GB-GRAY - 1 UNIT`). Several SKUs are listed comma-separated; UPS prints 35 characters, so a long list is cut and the count is always kept. Typing over it wins, and the field stays editable.
 
 ## v1.32.106 highlights
 
