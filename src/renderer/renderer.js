@@ -17129,6 +17129,10 @@ function osFillDrawer(row) {
   if (dsp && !Number.isNaN(dsp.getTime()) && dsp.getFullYear() > 2010) os.shipBy = `${dsp.getFullYear()}-${String(dsp.getMonth() + 1).padStart(2, '0')}-${String(dsp.getDate()).padStart(2, '0')}`;
   osShowDeliver();
   osRenderCustomer(meta.customer ? { name: meta.customer.name, company: meta.customer.company, lines: meta.customer.address || [], phone: meta.customer.phone } : null);
+  // emptied before the items fill it: emptied after, it wiped the SKU line
+  // on every order the Orders list already had items for
+  $('osRef2').value = '';
+  os.ref2Auto = '';
   osRenderItems((meta.items || []).map(i => ({ sku: i.sku || i.channelSku || '', title: i.title || '', qty: i.qty || 1, total: Number(i.lineTotal) || 0, img: i.img || '' })));
   // starts on the size used last, else the first on the list
   let lastBox = '';
@@ -17140,12 +17144,10 @@ function osFillDrawer(row) {
   osApplyBox();
   $('osWt').value = '';
   $('osVal').value = '';
-  $('osRef2').value = '';
   // the extras start off on every order: nothing is bought by habit
   $('osSig').checked = false;
   $('osProt').checked = false;
   $('osProtWrap').hidden = true;
-  os.ref2Auto = '';
   $('osPkTag').innerHTML = '';
   $('osdSum').innerHTML = '';
   osRenderHave();
@@ -17162,17 +17164,31 @@ function osRenderCustomer(c) {
     + (c.phone ? `<div class="osd-ln">${OSD_PHONE}<div class="v mono">${esc(c.phone)}</div>${copy(c.phone)}</div>` : '');
 }
 
-// Reference #2 starts as "SKU | 1 unit sold" so the printed label tells the
-// packer what goes in the box (owner 2026-10-22); typing over it wins. UPS
-// prints 35 characters, so a long SKU list is cut and the count kept
-// (plain ASCII: no ellipsis on a carrier label).
+// Reference #2 starts as each SKU and its units, e.g. "X230-128GB-GRAY - 1 UNIT"
+// (owner 2026-12-10; first 2026-10-22), so the printed label tells the
+// packer what goes in the box; typing over it wins. UPS prints one line of
+// 35 characters, so several SKUs are written tighter ("SKU-1 UNIT, SKU-2
+// UNITS"), and a list that still does not fit names the SKUs that fit and
+// says how many more there are (plain ASCII: no ellipsis on a carrier label).
 function osRef2Default(items) {
-  const skus = [...new Set(items.map(it => String(it.sku || '').trim()).filter(Boolean))];
-  if (!skus.length) return '';
-  const n = items.reduce((a, it) => a + (Number(it.qty) || 1), 0);
-  const tail = ` | ${n} unit${n === 1 ? '' : 's'} sold`;
-  const head = skus.join(', ');
-  return head.length + tail.length <= 35 ? head + tail : head.slice(0, 35 - tail.length).trim() + tail;
+  const per = new Map();
+  for (const it of items) {
+    const sku = String(it.sku || '').trim();
+    if (sku) per.set(sku, (per.get(sku) || 0) + (Number(it.qty) || 1));
+  }
+  if (!per.size) return '';
+  const units = (n) => `${n} UNIT${n === 1 ? '' : 'S'}`;
+  const all = [...per];
+  const wide = all.map(([sku, n]) => `${sku} - ${units(n)}`).join(', ');
+  if (wide.length <= 35) return wide;
+  const tight = all.map(([sku, n]) => `${sku}-${units(n)}`);
+  if (tight.join(', ').length <= 35) return tight.join(', ');
+  for (let k = tight.length - 1; k >= 1; k--) {
+    const line = `${tight.slice(0, k).join(', ')} +${tight.length - k} MORE`;
+    if (line.length <= 35) return line;
+  }
+  const tail = tight.length > 1 ? ` +${tight.length - 1} MORE` : '';
+  return tight[0].slice(0, 35 - tail.length).trim() + tail;
 }
 
 function osRenderItems(items) {
