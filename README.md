@@ -6,7 +6,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - **Reference #2 fills in on every order again** (owner: "I want reference 2 to always autofill to the SKU - (units sold)"). On an order the Orders list already had items for, a Walmart order among them, the drawer filled Reference #2 and then emptied it, so it read "Optional". It now stays filled.
 - **The SKU line reads the way the packer says it:** `X230-128GB-GRAY - 1 UNIT` (`- 2 UNITS` for more), each SKU with its own count. Several SKUs are written tighter on the one line, `X133-64GB-1 UNIT, X135-64GB-2 UNITS`. A UPS label prints one Reference #2 line of 35 characters (Reference #1 is the order number), so a list that still does not fit names the SKUs that fit and how many more there are: `X230-128GB-GRAY-1 UNIT +1 MORE`. Typing over it still wins. Labels bought through Walmart do not carry Reference #2: the app's Walmart label request has no reference field.
-- **Tried, and not yet tried.** The new wording was checked against single, double and long SKU lists, and the end-to-end check for it was updated. The suite was not run in this session.
+- **Tried, and not yet tried.** The end-to-end suite passes (642 checks, 1 new, 3 changed). The new check opens the drawer on a Walmart order whose items the Orders list already has, and Reference #2 stays filled. Not yet tried: a real label printed with the new wording.
 
 ## v1.32.162 highlights
 
