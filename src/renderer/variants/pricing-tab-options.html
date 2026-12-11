@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Pricing tab — two ways (mockup)</title>
+<!--
+  Owner 2026-12-11: "a pricing tab where I can control every price on every
+  marketplace. Walmart is a bit unique ... I need to be able to get the
+  items we are losing buy boxes in and adjust prices within repricers I
+  already have ... usually after doing this, I would then adjust the prices
+  on ebay and on temu and in the future, best buy and Newegg." "On Walmart,
+  I usually have 2 listings per Linnworks SKU, but on temu and ebay, we
+  usually have one listing." "Make some mock ups and I will show you what
+  I want."
+
+  Two ways to lay it out (the switch at the top is only for this mockup):
+  A. Buy Box first: a Walmart Buy Box list grouped by Linnworks SKU (each
+     with its Walmart listings), change min in the repricer, then a
+     follow-on step that carries the new price to eBay and Temu.
+  B. One grid: one row per Linnworks SKU with a column per marketplace;
+     the Walmart cell opens its listings (min / max per listing).
+  Walmart changes = min / max on the strategies he already has (repricer
+  feed). eBay / Temu = the Linnworks channel price. Max is never changed
+  without him typing it. Nothing is sent without Review.
+  Built on the real styles.css. Not wired: the numbers are made up.
+-->
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; background: #E9E8E4; height: auto; }
+  .switch { width: 1440px; margin: 18px auto 0; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #6b6b66; }
+  .switch button { font: inherit; font-weight: 600; border: 1px solid #ccc; background: #fff; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .switch button.on { background: #2f3437; color: #fff; border-color: transparent; }
+  .win { width: 1440px; margin: 12px auto 26px; background: var(--canvas); border: 1px solid #D9D8D3; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(47,52,55,.12); position: relative; }
+  .win .topbar { padding: 14px 24px 6px; }
+  .win .wlp { padding: 8px 24px 18px; }
+  .win .wlp-card { max-width: none; }
+  .opt { display: none; } .opt.on { display: block; }
+
+  .bar { display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .bar .chip-filter.is-active { background: var(--accent-soft); color: var(--accent-soft-text); border-color: transparent; }
+  .bar .n { font-weight: 700; margin-left: 5px; }
+  .bar .sp { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .btn-s { font: inherit; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 5px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); white-space: nowrap; }
+  .btn-s.go { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn-s.sm { font-size: 11.5px; padding: 3px 10px; }
+  .mono { font-family: var(--mono); }
+  .mut { color: var(--muted); } .faint { color: var(--faint); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .red { color: var(--badge-red-text); } .green { color: var(--badge-green-text); }
+  .st { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .st-win { color: var(--badge-green-text); background: var(--badge-green-bg, rgba(46,125,50,.1)); }
+  .st-lose { color: var(--badge-red-text); background: var(--badge-red-bg, rgba(198,40,40,.1)); }
+  .st-floor { color: var(--badge-amber-text, #8a5a00); background: var(--badge-amber-bg, rgba(240,170,0,.14)); }
+  input.pr { width: 80px; font: inherit; font-size: 13px; text-align: right; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+  input.pr.is-changed { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  input.pr:disabled { background: var(--surface-2); color: var(--muted); }
+  .was { font-size: 11.5px; color: var(--faint); text-decoration: line-through; margin-right: 4px; }
+
+  /* A: grouped cards */
+  .grp { margin: 14px 20px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .grp-h { display: flex; gap: 14px; align-items: baseline; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 13px; }
+  .grp-h .sku { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+  .grp-h .sp { margin-left: auto; display: flex; gap: 16px; }
+  .lt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .lt th { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); white-space: nowrap; }
+  .lt th.num { text-align: right; }
+  .lt td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .lt tr:last-child td { border-bottom: none; }
+  .lt .seller { display: block; font-size: 11.5px; color: var(--muted); }
+
+  .savebar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); font-size: 13px; }
+  .savebar .sp { margin-left: auto; display: flex; gap: 8px; }
+
+  /* follow-on step */
+  .follow { margin: 14px 20px 20px; border: 2px solid var(--accent); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .follow-h { display: flex; gap: 10px; align-items: center; padding: 12px 14px; background: var(--accent-soft); font-size: 13.5px; }
+  .follow-h b { font-size: 14px; }
+  .follow-h select, .follow-h input { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  .follow-h input { width: 46px; text-align: right; }
+  .follow-h .sp { margin-left: auto; display: flex; gap: 8px; }
+  .soon { font-size: 11.5px; color: var(--faint); font-style: italic; }
+
+  /* B: one grid */
+  .gt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .gt th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+  .gt th.num { text-align: right; } .gt th.mk { text-align: right; border-left: 1px solid var(--border); }
+  .gt td { padding: 9px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); vertical-align: middle; }
+  .gt td.mk { border-left: 1px solid var(--border-soft, #EEEDE9); text-align: right; }
+  .gt td:first-child, .gt th:first-child { padding-left: 20px; }
+  .gt .sku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .gt .sku small { display: block; font-family: var(--font, system-ui, sans-serif); font-weight: 400; color: var(--muted); font-size: 12px; }
+  .wmcell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; cursor: pointer; }
+  .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
+  .mk small { display: block; font-size: 11.5px; color: var(--faint); }
+  .gt tr.open-row td { background: var(--surface-2); padding: 0; }
+  .gt tr.open-row .inner { padding: 6px 20px 12px 44px; }
+  .gt tr.open-row .lt { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .caret { display: inline-block; width: 14px; color: var(--faint); }
+
+
+  /* C: slowing down */
+  .sl { margin: 14px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: grid; grid-template-columns: 250px 1fr 300px; }
+  .sl > div { padding: 14px 16px; }
+  .sl > div + div { border-left: 1px solid var(--border-soft, #EEEDE9); }
+  .sl .sku { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+  .sl .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sl .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .sig { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 18px; font-size: 13px; }
+  .sig .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .why span { font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 8px; background: var(--surface-2); }
+  .why span.hit { background: var(--badge-red-bg, rgba(198,40,40,.1)); color: var(--badge-red-text); }
+  .spark { display: block; margin-top: 8px; }
+  .sug-box { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .sug-box .t { font-weight: 700; font-size: 14px; }
+  .sug-box .acts { display: flex; gap: 6px; margin-top: auto; }
+  .veil { position: absolute; inset: 0; background: rgba(30,32,34,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 110px; }
+  .veil.is-on { display: flex; }
+  .dlg { width: 720px; background: var(--surface); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); overflow: hidden; }
+  .dlg h3 { margin: 0; padding: 18px 22px 4px; font-size: 17px; }
+  .dlg p { margin: 0; padding: 0 22px 12px; color: var(--muted); font-size: 13px; }
+  .dlg table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dlg th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 7px 22px; background: var(--surface-2); }
+  .dlg td { padding: 7px 22px; border-bottom: 1px solid var(--border-soft, #EEEDE9); font-variant-numeric: tabular-nums; }
+  .dlg td.num, .dlg th.num { text-align: right; }
+  .dlg .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; }
+</style></head>
+<body>
+
+<div class="switch">Mockup only: <button data-opt="A" class="on">A · Buy Box first</button><button data-opt="B">B · One grid</button><button data-opt="C">Slowing down (goes with A or B)</button></div>
+
+<div class="win">
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="" width="30" height="30" /></div>
+    <nav class="tabs"><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab is-active">Pricing</button><button class="tab">Returns <span class="tab-caret">▾</span></button><button class="tab">Recovery</button></nav>
+  </header>
+  <section class="wlp"><div class="wlp-card">
+
+    <!-- ===================== A ===================== -->
+    <div class="opt on" id="optA">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab is-on">Walmart Buy Box</button><button class="wlp-tab">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">All marketplaces</button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <button class="chip-filter is-active">Losing on price<span class="n">3</span></button>
+        <button class="chip-filter">At min<span class="n">2</span></button>
+        <button class="chip-filter">Winning<span class="n">141</span></button>
+        <button class="chip-filter">All<span class="n">193</span></button>
+        <span class="sp">Read from Walmart 1:32 PM · <button class="btn-s sm">Check now</button></span>
+      </div>
+      <div id="aGroups"></div>
+      <div id="aFollow"></div>
+      <div class="savebar" id="aSave"></div>
+    </div>
+
+    <!-- ===================== B ===================== -->
+    <div class="opt" id="optB">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab is-on">Prices</button><button class="wlp-tab">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <button class="chip-filter is-active">All<span class="n">212</span></button>
+        <button class="chip-filter">Losing Walmart Buy Box<span class="n">3</span></button>
+        <button class="chip-filter">eBay or Temu below Walmart<span class="n">4</span></button>
+        <button class="chip-filter">No cost<span class="n">6</span></button>
+        <span class="sp"><input class="input" placeholder="Search SKU" style="width:200px" /></span>
+      </div>
+      <table class="gt">
+        <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th><th class="mk">Best Buy</th><th class="mk">Newegg</th></tr></thead>
+        <tbody id="bRows"></tbody>
+      </table>
+      <div class="savebar" id="bSave"></div>
+    </div>
+
+
+    <!-- ===================== C: slowing down ===================== -->
+    <div class="opt" id="optC">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab">Walmart Buy Box</button><button class="wlp-tab is-on">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">All marketplaces</button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <span class="mut">Selling at least</span><select class="pr" style="width:auto"><option>40% slower</option><option>25% slower</option><option>60% slower</option></select>
+        <span class="mut">over the last</span><select class="pr" style="width:auto"><option>14 days</option><option>7 days</option><option>30 days</option></select>
+        <span class="mut">than the 60 days before · only SKUs with stock</span>
+        <span class="sp">Units from Linnworks · Buy Box and sellers from Walmart, read daily</span>
+      </div>
+      <div id="cCards"></div>
+    </div>
+
+  </div></section>
+
+  <div class="veil" id="veil"><div class="dlg">
+    <h3 id="dlgT"></h3><p id="dlgP"></p>
+    <table><thead><tr><th>Where</th><th>Listing</th><th class="num">Now</th><th class="num">New</th></tr></thead><tbody id="dlgRows"></tbody></table>
+    <div class="foot"><button class="btn-s" id="dlgBack">Back</button><button class="btn-s go" id="dlgSend"></button></div>
+  </div></div>
+</div>
+
+<script>
+// made-up data. Each Linnworks SKU: its Walmart listings and its one eBay / Temu listing
+const SKUS = [
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', cost: 168, ebay: 239.99, temu: 229.99, wm: [
+    { sku: 'X230-256GB-GRAY', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 224.00, bb: 214.99, seller: 'TabletsNow', min: 224.00, max: 249.00 },
+    { sku: 'X230-256GB-GRAY-GLOBAL', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 219.00, bb: 219.00, seller: 'HotDeals', min: 209.00, max: 249.00 } ] },
+  { sku: 'X620-128GB-SILVER', name: 'Tab X620 128GB Silver', cost: 240, ebay: 334.99, temu: 319.99, wm: [
+    { sku: 'X620-128GB-SILVER-INT', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 309.00, bb: 299.00, seller: 'TechCity', min: 309.00, max: 339.00 },
+    { sku: 'X620-128GB-SILVER-US', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 312.00, bb: 299.00, seller: 'TechCity', min: 312.00, max: 339.00 } ] },
+  { sku: 'S25-256GB-NAVY', name: 'Galaxy S25 256GB Navy', cost: 590, ebay: 739.99, temu: null, wm: [
+    { sku: 'S25-256GB-NAVY-US', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 699.00, bb: 684.99, seller: 'PhoneDepot', min: 699.00, max: 749.00 },
+    { sku: 'OPEN-BOX-S25-256GB-NAVY', cond: 'Open box', strat: 'IMRAN BUY BOX 2', price: 629.00, bb: 629.00, seller: 'HotDeals', min: 609.00, max: 669.00 } ] },
+  { sku: 'X135-64GB-GRAY', name: 'Tab X135 64GB Gray', cost: 71, ebay: 109.99, temu: 104.99, wm: [
+    { sku: 'X135-64GB-GRAY', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 99.00, bb: 99.00, seller: 'HotDeals', min: 95.00, max: 109.00 },
+    { sku: 'X135-64GB-GRAY-1', cond: 'New', strat: '—', price: 104.99, bb: 99.00, seller: 'HotDeals', min: null, max: null } ] },
+];
+const SHIP = 10, MM = 0.05;
+const feeOf = (ch, s) => ch === 'wm' ? (/^S2|Fold/i.test(s.sku) ? 0.04 : 0.02) : ch === 'ebay' ? 0.13 : 0;
+const floorOf = (s, ch) => Math.ceil(((s.cost + SHIP) / (1 - feeOf(ch, s) - MM)) * 100) / 100;
+const profit = (s, ch, p) => p - s.cost - p * feeOf(ch, s) - SHIP;
+const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const mg = (s, ch, p) => { const m = profit(s, ch, p); return `<span class="${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}</span>`; };
+const $ = (id) => document.getElementById(id);
+const minEdits = {};   // walmart listing sku -> new min
+const chEdits = {};    // 'SKU|ebay' -> new price
+let followOn = false, sentWm = false;
+const statusOf = (l, s) => l.seller === 'HotDeals' ? 'win' : (l.bb < floorOf(s, 'wm') ? 'floor' : 'lose');
+const ST = { win: '<span class="st st-win">Winning</span>', lose: '<span class="st st-lose">Losing on price</span>', floor: '<span class="st st-floor">Below floor</span>' };
+
+function listingRows(s, showAll) {
+  return s.wm.filter(l => showAll || true).map(l => {
+    const st = statusOf(l, s), ed = l.sku in minEdits, v = ed ? minEdits[l.sku] : l.min;
+    const onStrat = l.min != null;
+    return `<tr>
+      <td class="mono">${l.sku}<span class="seller">${l.cond} · ${l.strat}</span></td>
+      <td>${ST[st]}</td>
+      <td class="num">${usd(l.bb)}<span class="seller">${l.seller}</span></td>
+      <td class="num">${usd(l.price)}</td>
+      <td class="num">${onStrat ? `${ed ? `<span class="was">${usd(l.min)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-min="${l.sku}" value="${v.toFixed(2)}" />` : '<span class="faint">not on a strategy</span>'}</td>
+      <td class="num">${onStrat ? `<input class="pr" value="${l.max.toFixed(2)}" disabled title="Max is your commission-break price. Unlock to change." /> 🔒` : ''}</td>
+      <td class="num">${usd(floorOf(s, 'wm'))}</td>
+      <td class="num">${mg(s, 'wm', l.bb)}</td>
+      <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
+  }).join('');
+}
+const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
+
+function renderA() {
+  const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
+  $('aGroups').innerHTML = groups.map(s => `<div class="grp">
+    <div class="grp-h"><span class="sku">${s.sku}</span><span class="mut">${s.name}</span><span class="sp"><span class="mut">Cost <b>${usd(s.cost)}</b></span><span class="mut">eBay <b>${s.ebay ? usd(s.ebay) : '—'}</b></span><span class="mut">Temu <b>${s.temu ? usd(s.temu) : '—'}</b></span></span></div>
+    <table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table></div>`).join('');
+  const n = Object.keys(minEdits).length;
+  $('aSave').innerHTML = sentWm
+    ? `<span class="green"><b>✓ ${n} min change${n > 1 ? 's' : ''} sent to IMRAN BUY BOX 2.</b> Walmart's repricer will move the prices within minutes.</span>`
+    : `<span class="mut">${n ? `${n} min change${n > 1 ? 's' : ''} ready` : 'Press Min → to match a Buy Box, or type a min.'}</span><span class="sp"><button class="btn-s" data-clear="1">Clear</button><button class="btn-s go" data-review="wm" ${n ? '' : 'disabled'}>Review Walmart changes</button></span>`;
+  // the follow-on step
+  if (!followOn) { $('aFollow').innerHTML = ''; return; }
+  const touched = SKUS.filter(s => s.wm.some(l => l.sku in minEdits));
+  $('aFollow').innerHTML = `<div class="follow">
+    <div class="follow-h"><b>Next: eBay & Temu for these ${touched.length} SKUs</b>
+      <span class="mut">Set to the new Walmart price</span><select><option>+</option><option>−</option></select><input value="5" /><select><option>%</option><option>$</option></select><label class="mut"><input type="checkbox" checked /> end in .99</label>
+      <span class="sp"><button class="btn-s" data-skipfollow="1">Skip</button><button class="btn-s go" data-review="ch">Review eBay & Temu</button></span></div>
+    <table class="lt"><thead><tr><th>Linnworks SKU</th><th class="num">New Walmart</th><th class="num">eBay</th><th class="num">Margin</th><th class="num">Temu</th><th class="num">Margin</th><th class="num">Best Buy</th><th class="num">Newegg</th></tr></thead><tbody>
+    ${touched.map(s => {
+      const wmNew = Math.min(...s.wm.filter(l => l.sku in minEdits).map(l => minEdits[l.sku]));
+      const cell = (ch) => { if (s[ch] == null) return '<td class="num faint">not listed</td><td></td>'; const k = s.sku + '|' + ch; const v = chEdits[k]; return `<td class="num"><span class="was">${usd(s[ch])}</span><input class="pr is-changed" data-ch="${k}" value="${v.toFixed(2)}" /></td><td class="num">${mg(s, ch, v)}</td>`; };
+      return `<tr><td class="mono">${s.sku}</td><td class="num"><b>${usd(wmNew)}</b></td>${cell('ebay')}${cell('temu')}<td class="num"><span class="soon">later</span></td><td class="num"><span class="soon">later</span></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function renderB() {
+  $('bRows').innerHTML = SKUS.map(s => {
+    const lose = s.wm.filter(l => statusOf(l, s) === 'lose').length;
+    const lo = Math.min(...s.wm.map(l => l.price));
+    const open = openB.has(s.sku);
+    const mk = (ch) => { if (s[ch] == null) return '<td class="mk faint">not listed</td>'; const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch]; return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${mg(s, ch, v)}</small></td>`; };
+    return `<tr>
+      <td class="sku"><span class="caret">${open ? '▾' : '▸'}</span>${s.sku}<small style="padding-left:14px">${s.name}</small></td>
+      <td class="num">${usd(s.cost)}</td>
+      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${s.wm.length} listings ${open ? '▴' : '▾'}</span></span></td>
+      ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
+      ${open ? `<tr class="open-row"><td colspan="7"><div class="inner"><table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table></div></td></tr>` : ''}`;
+  }).join('');
+  const n = Object.keys(minEdits).length + Object.keys(chEdits).length;
+  $('bSave').innerHTML = `<span class="mut">${n ? `${n} change${n > 1 ? 's' : ''}: ${Object.keys(minEdits).length} Walmart min, ${Object.keys(chEdits).length} eBay / Temu` : 'Type a price in any column, or open a Walmart cell to change its listings’ min.'}</span><span class="sp"><button class="btn-s" data-clear="1">Clear</button><button class="btn-s go" data-review="all" ${n ? '' : 'disabled'}>Review all changes</button></span>`;
+}
+const openB = new Set(['X230-256GB-GRAY']);
+
+function review(kind) {
+  const rows = [];
+  if (kind !== 'ch') for (const [k, v] of Object.entries(minEdits)) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === k); rows.push(`<tr><td>Walmart min · ${l.strat}</td><td class="mono">${k}</td><td class="num">${usd(l.min)}</td><td class="num"><b>${usd(v)}</b></td></tr>`); }
+  if (kind !== 'wm') for (const [k, v] of Object.entries(chEdits)) { const [sku, ch] = k.split('|'); const s = SKUS.find(x => x.sku === sku); rows.push(`<tr><td>${ch === 'ebay' ? 'eBay' : 'Temu'} · Linnworks</td><td class="mono">${sku}</td><td class="num">${usd(s[ch])}</td><td class="num"><b>${usd(v)}</b></td></tr>`); }
+  $('dlgT').textContent = `Send ${rows.length} change${rows.length > 1 ? 's' : ''}?`;
+  $('dlgP').textContent = kind === 'wm' ? 'Min goes to your existing strategy as a repricer feed. Max is not touched.' : kind === 'ch' ? 'Linnworks sends these to eBay and Temu within a few minutes.' : 'Walmart min goes to your strategy; eBay and Temu go through Linnworks. Max is not touched.';
+  $('dlgRows').innerHTML = rows.join('');
+  $('dlgSend').textContent = `Send ${rows.length}`;
+  $('dlgSend').dataset.kind = kind;
+  $('veil').classList.add('is-on');
+}
+function seedFollow() {
+  for (const s of SKUS) {
+    const mins = s.wm.filter(l => l.sku in minEdits).map(l => minEdits[l.sku]);
+    if (!mins.length) continue;
+    for (const ch of ['ebay', 'temu']) if (s[ch] != null) chEdits[s.sku + '|' + ch] = Math.floor(Math.min(...mins) * 1.05) + 0.99;
+  }
+}
+
+const SLOW = [
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', was: 9.1, now: 3.0, stock: 64, cover: 149, units: [9,10,8,9,11,9,8,10,9,4,3,2], bb: [96, 41], sellers: [3, 5], low: [219, 214.99], ours: 224, why: ['Lost the Buy Box', 'Cheaper seller arrived'], miss: ['Price unchanged'],
+    t: 'Lower Walmart min to $214.99', d: 'Matches TabletsNow, who took the Buy Box on Dec 3. Margin 13% | $27.58. eBay & Temu follow at $225.99.', go: 'Add to changes' },
+  { sku: 'S25-256GB-NAVY', name: 'Galaxy S25 256GB Navy', was: 5.2, now: 2.1, stock: 22, cover: 73, units: [5,6,5,5,4,6,5,5,4,3,2,2], bb: [88, 35], sellers: [4, 4], low: [699, 684.99], ours: 699, why: ['Lost the Buy Box'], miss: ['No new sellers', 'Price unchanged'],
+    t: 'Lower Walmart min to $684.99', d: 'PhoneDepot dropped to $684.99. Margin 8% | $57.59, above your 5% lowest margin.', go: 'Add to changes' },
+  { sku: 'X620-128GB-SILVER', name: 'Tab X620 128GB Silver', was: 6.0, now: 2.4, stock: 31, cover: 90, units: [6,6,7,5,6,6,6,5,4,3,2,2], bb: [94, 92], sellers: [3, 3], low: [309, 309], ours: 309, why: ['Sales down for every seller'], miss: ['Still win the Buy Box', 'No new sellers'],
+    t: 'Hold, or try $299 for a week', d: 'You still win 92% of the Buy Box and nobody is cheaper, so price is not why. The whole listing is quieter (season / new model).', go: 'Try $299 for 7 days' },
+  { sku: 'OPEN-BOX-X135-64GB-GRAY', name: 'Tab X135 64GB, open box', was: 3.5, now: 0.5, stock: 18, cover: 252, units: [3,4,3,4,3,3,4,3,2,1,0,0], bb: [90, 0], sellers: [2, 2], low: [84.99, 84.99], ours: 94.99, why: ['Our price went up', 'Lost the Buy Box'], miss: ['No new sellers'],
+    t: 'Put the price back to $84.99', d: 'Price moved from $84.99 to $94.99 on Nov 28 (repricer max). Since then no Buy Box. Margin at $84.99: 9% | $7.33.', go: 'Add to changes' },
+];
+function spark(u) {
+  const w = 220, h = 40, m = Math.max(...u), step = w / (u.length - 1);
+  const pts = u.map((v, i) => `${(i * step).toFixed(1)},${(h - 4 - v / m * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="${8.5 * step}" x2="${8.5 * step}" y1="0" y2="${h}" stroke="var(--border)" stroke-dasharray="3 3"/></svg>`;
+}
+function renderC() {
+  $('cCards').innerHTML = SLOW.map(s => `<div class="sl">
+    <div><div class="sku">${s.sku}</div><div class="mut" style="font-size:12px">${s.name}</div>
+      <div style="margin-top:10px"><span class="big red">−${Math.round((1 - s.now / s.was) * 100)}%</span></div>
+      <div class="mut" style="font-size:12.5px">${s.now.toFixed(1)} a week now, was ${s.was.toFixed(1)}</div>${spark(s.units)}
+      <div class="faint" style="font-size:11.5px">units a week, last 12 weeks</div></div>
+    <div><div class="sig">
+      <div><div class="k">Walmart Buy Box</div><div class="v ${s.bb[1] < 60 ? 'red' : ''}">${s.bb[0]}% → ${s.bb[1]}%</div></div>
+      <div><div class="k">Sellers on listing</div><div class="v ${s.sellers[1] > s.sellers[0] ? 'red' : ''}">${s.sellers[0]} → ${s.sellers[1]}</div></div>
+      <div><div class="k">Lowest other price</div><div class="v ${s.low[1] < s.low[0] ? 'red' : ''}">${usd(s.low[0])} → ${usd(s.low[1])}</div></div>
+      <div><div class="k">Stock · cover</div><div class="v">${s.stock} · ${s.cover} days</div></div>
+      </div>
+      <div class="why">${s.why.map(w => `<span class="hit">${w}</span>`).join('')}${s.miss.map(w => `<span>${w}</span>`).join('')}</div></div>
+    <div class="sug-box"><div class="k">Suggestion</div><div class="t">${s.t}</div><div class="mut">${s.d}</div>
+      <div class="acts"><button class="btn-s go">${s.go}</button><button class="btn-s">Not now (7 days)</button></div></div>
+  </div>`).join('');
+}
+let opt = 'A';
+const render = () => (opt === 'A' ? renderA() : opt === 'B' ? renderB() : renderC());
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-open]');
+  if (!t) return;
+  if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); render(); }
+  else if (t.dataset.match) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === t.dataset.match); minEdits[l.sku] = l.bb; render(); }
+  else if (t.dataset.open) { openB.has(t.dataset.open) ? openB.delete(t.dataset.open) : openB.add(t.dataset.open); renderB(); }
+  else if (t.dataset.clear) { for (const k in minEdits) delete minEdits[k]; for (const k in chEdits) delete chEdits[k]; followOn = sentWm = false; render(); }
+  else if (t.dataset.review) review(t.dataset.review);
+  else if (t.dataset.skipfollow) { followOn = false; render(); }
+  else if (t.id === 'dlgBack') $('veil').classList.remove('is-on');
+  else if (t.id === 'dlgSend') { $('veil').classList.remove('is-on'); if (t.dataset.kind === 'wm') { sentWm = true; followOn = true; seedFollow(); } else { followOn = false; } render(); }
+});
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset, v = Math.round(Number(e.target.value) * 100) / 100;
+  if (d.min) { minEdits[d.min] = v; render(); }
+  if (d.ch) { chEdits[d.ch] = v; render(); }
+});
+renderA();
+</script>
+</body>
+</html>
