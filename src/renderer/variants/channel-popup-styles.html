@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>eBay / Temu pop-up: three looks (mockup)</title>
+<!--
+  Owner 2026-12-11: "For each channel, I want to be able to click into each
+  of them, see the channels skus, their pricing, their incentives, any data
+  on them." The wide table was "super complicated and congested"; the plain
+  list "looks ugly as well". Three looks side by side to pick from.
+  Same made-up numbers in each (eBay, S25-256GB-NAVY).
+-->
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; background: #E9E8E4; height: auto; padding: 24px; font-size: 13.5px; }
+  .row { display: flex; gap: 28px; justify-content: center; align-items: flex-start; }
+  .lbl { font-weight: 700; font-size: 14px; margin: 0 0 10px 4px; color: #4a4a46; }
+  .card { width: 440px; background: var(--surface, #fff); border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.14); padding: 20px 22px; }
+  .hd { display: flex; align-items: center; gap: 10px; }
+  .mk { font-size: 11px; font-weight: 800; color: #fff; background: #3665f3; border-radius: 6px; padding: 3px 7px; }
+  .sku { font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: 15px; }
+  .sub { color: var(--muted, #77766f); font-size: 12px; margin-top: 3px; }
+  .x { margin-left: auto; color: var(--faint, #aaa); font-size: 18px; }
+  .pin { font-size: 22px; font-weight: 700; width: 120px; padding: 6px 10px; border: 1px solid var(--border, #ddd); border-radius: 9px; text-align: right; font-family: inherit; }
+  .red { color: #b42318; } .green { color: #1a7f37; } .mut { color: var(--muted, #77766f); }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 9px; padding: 8px 16px; background: #1f3a5f; color: #fff; }
+  .btn.ghost { background: transparent; color: var(--text, #222); border: 1px solid var(--border, #ddd); }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  /* 1 tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .tile { background: #f6f5f2; border-radius: 10px; padding: 10px 12px; }
+  .tile .k { font-size: 11.5px; color: var(--muted, #77766f); } .tile .v { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 16px 0 8px; }
+  .leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted, #77766f); }
+  .leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chip { text-transform: none; letter-spacing: 0; background: #eef2ff; color: #2d3f8f; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  /* 2 receipt */
+  .rc { margin-top: 14px; }
+  .rc div { display: flex; justify-content: space-between; padding: 3px 0; }
+  .rc .tot { border-top: 1px solid var(--border, #ddd); margin-top: 6px; padding-top: 8px; font-weight: 800; font-size: 15px; }
+  .rc input:not(.pin) { width: 38px; border: 1px solid var(--border, #ddd); border-radius: 6px; padding: 1px 4px; text-align: right; font: inherit; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border, #ddd); }
+  .stats .v { font-weight: 800; font-size: 16px; } .stats .k { font-size: 11.5px; color: var(--muted, #77766f); }
+  /* 3 minimal */
+  .one { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .pill { border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; }
+  .pill.bad { background: #fde8e6; color: #b42318; } .pill.n { background: #f1f0ec; color: #4a4a46; }
+  .warn { margin-top: 12px; font-size: 12.5px; background: #fff7e6; color: #8a5a00; border-radius: 8px; padding: 8px 10px; }
+  .more { margin-top: 14px; font-weight: 700; color: #1f3a5f; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="row">
+<div><div class="lbl">1 · Tiles</div><div class="card">
+  <div class="hd"><span class="mk">eBay</span><span><div class="sku">S25-256GB-NAVY</div><div class="sub">Item 226399218804 · Active</div></span><span class="x">×</span></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Price</div><input class="pin" value="739.99" style="margin-top:4px" /></div>
+    <div class="tile"><div class="k">You keep</div><div class="v red">$3.99 <span style="font-size:13px">1%</span></div></div>
+    <div class="tile"><div class="k">Sold in 30 days</div><div class="v">3</div><div class="k">1 this week</div></div>
+    <div class="tile"><div class="k">Lowest safe price</div><div class="v">$782.86</div></div>
+  </div>
+  <div class="bar"><span style="flex:590;background:#9aa4b2"></span><span style="flex:96;background:#e0a23b"></span><span style="flex:37;background:#d46b6b"></span><span style="flex:13;background:#7aa7d9"></span><span style="flex:4;background:#1a7f37"></span></div>
+  <div class="leg"><span><i style="background:#9aa4b2"></i>Cost $590</span><span><i style="background:#e0a23b"></i>Commission 13% $96</span><span><i style="background:#d46b6b"></i>Ads 5% $37</span><span><i style="background:#7aa7d9"></i>Shipping $13</span><span><i style="background:#1a7f37"></i>Keep $4</span></div>
+  <div class="chips"><span class="chip">Promoted 5%</span><span class="chip">10% off 2+</span><span class="chip" style="background:#f1f0ec;color:#4a4a46">22 watchers</span><span class="chip" style="background:#f1f0ec;color:#4a4a46">6 listed</span></div>
+  <div class="foot"><button class="btn ghost">Edit commission</button><button class="btn">Done</button></div>
+</div></div>
+
+<div><div class="lbl">2 · Receipt</div><div class="card">
+  <div class="hd"><span class="mk">eBay</span><span><div class="sku">S25-256GB-NAVY</div><div class="sub">Item 226399218804 · Active</div></span><span class="x">×</span></div>
+  <div class="rc">
+    <div style="align-items:center"><b>Price</b><input class="pin" value="739.99" /></div>
+    <div class="mut"><span>Commission <input value="13" />%</span><span>−$96.20</span></div>
+    <div class="mut"><span>Ads <input value="5" />%</span><span>−$37.00</span></div>
+    <div class="mut"><span>Shipping</span><span>−$12.80</span></div>
+    <div class="mut"><span>Cost</span><span>−$590.00</span></div>
+    <div class="tot"><span>You keep</span><span class="red">$3.99 · 1%</span></div>
+  </div>
+  <div class="stats">
+    <div><div class="v">3</div><div class="k">sold, 30 days</div></div>
+    <div><div class="v">$729.99</div><div class="k">avg sold price</div></div>
+    <div><div class="v">22</div><div class="k">watchers</div></div>
+    <div><div class="v">6</div><div class="k">listed</div></div>
+    <div><div class="v">5% + 10% off 2+</div><div class="k">promotions</div></div>
+    <div><div class="v">Nov 28</div><div class="k">last change</div></div>
+  </div>
+  <div class="foot"><button class="btn">Done</button></div>
+</div></div>
+
+<div><div class="lbl">3 · Just the answer</div><div class="card">
+  <div class="hd"><span class="mk">eBay</span><span><div class="sku">S25-256GB-NAVY</div><div class="sub">Item 226399218804 · Active</div></span><span class="x">×</span></div>
+  <div class="one"><input class="pin" value="739.99" /><span class="pill bad">Keep $3.99 · 1%</span><span class="pill n">3 sold / 30d</span></div>
+  <div class="warn">Below your lowest safe price, <b>$782.86</b>. Commission 13% and ads 5% take $133.</div>
+  <div class="more">Show details ▾</div>
+  <div class="foot"><button class="btn">Done</button></div>
+</div></div>
+</div>
+</body>
+</html>
