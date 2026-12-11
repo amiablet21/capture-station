@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.165 highlights
+
+- **Stock is one line in the left menu** (owner: "I dont want this, these are unncessary"). Stock levels, Mappings, WFS Shipments, Bulk import and Export no longer list under it; they stay under Actions on the Stock page, as before.
+- **Tried, and not yet tried.** The left menu was clicked through in a browser copy of the app. Not yet tried: on a Windows PC.
+
 ## v1.32.164 highlights
 
 - **The menu can sit on the left** (owner: "I like how C looks, but I want to make this as an option, like a box tick"). Settings › General › Appearance has **Menu on the left side**. Ticked, the tabs leave the top and run down the left, each page with its screens under it (Orders: Open orders, History; Stock: Stock levels, Mappings, WFS Shipments, Bulk import, Export; Returns: Returns log, Shelf; Recovery: Import, Reconcile, WFS Inventory, Profit; Overview and Walmart likewise). Only the open page unfolds. The page's own row of sub-tabs goes, since the menu has them, and "captured today" and Settings move into the menu. Like Light / Dark, it applies on the tick, without Save, and each computer keeps its own choice. Unticked (the default), nothing changes.
