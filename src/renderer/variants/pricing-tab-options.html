@@ -65,6 +65,10 @@
   .lt td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
   .lt tr:last-child td { border-bottom: none; }
   #wmBody .lt td:first-child { white-space: nowrap; }
+  #wmBody { overflow-x: auto; }
+  #wmBody .lt th, #wmBody .lt td { padding-left: 8px; padding-right: 8px; }
+  #wmBody .lt th { letter-spacing: .02em; }
+  #wmBody .lt .seller.lc { white-space: normal; max-width: 230px; }
   .lt .seller { display: block; font-size: 11.5px; color: var(--muted); }
 
   .savebar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); font-size: 13px; }
@@ -89,6 +93,10 @@
   .gt .sku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
   .gt .sku small { display: block; font-family: var(--font, system-ui, sans-serif); font-weight: 400; color: var(--muted); font-size: 12px; }
   .wmcell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; cursor: pointer; }
+  .chlink { display: block; margin-top: 3px; font-size: 11.5px; color: var(--accent); font-weight: 600; cursor: pointer; }
+  .strip { display: flex; gap: 22px; flex-wrap: wrap; margin: 6px 10px 12px; padding: 10px 14px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 9px; font-size: 12.5px; }
+  .strip div { display: flex; flex-direction: column; } .strip .k { color: var(--text-faint, #888); font-size: 11px; } .strip .v { font-weight: 700; font-size: 14px; }
+  .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
   .mk small { display: block; font-size: 11.5px; color: var(--faint); }
   .gt tr.open-row td { background: var(--surface-2); padding: 0; }
@@ -242,7 +250,7 @@
   </div></section>
 
   <div class="veil" id="wmVeil"><div class="dlg" style="width:1300px;max-width:calc(100% - 40px)">
-    <h3 id="wmT"></h3><p>Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.</p>
+    <h3 id="wmT"></h3><p id="wmP"></p>
     <div id="wmBody" style="padding:0 10px"></div>
     <div class="foot"><button class="btn-s go" data-popclose="1">Done</button></div>
   </div></div>
@@ -285,6 +293,23 @@ const INC = {
   'X135-64GB-GRAY': { tag: '5% typed', fee: 0.05, src: 'typed', note: 'Typed on the line by Imran, Dec 11' },
 };
 SKUS.forEach(s => Object.assign(s, EXTRA[s.sku] || {}));
+// per channel listing data (Linnworks Channel Mapping gives the listing SKU and
+// eBay item number; units and average price from Linnworks orders by source)
+const WMX = { 'X230-256GB-GRAY': [41, 4, 9], 'X230-256GB-GRAY-GLOBAL': [92, 7, 14], 'X620-128GB-SILVER-INT': [38, 2, 6], 'X620-128GB-SILVER-US': [22, 1, 3],
+  'S25-256GB-NAVY-US': [35, 2, 5], 'OPEN-BOX-S25-256GB-NAVY': [96, 3, 8], 'X135-64GB-GRAY': [90, 6, 21], 'X135-64GB-GRAY-1': [0, 0, 1] };
+SKUS.forEach(s => s.wm.forEach(l => { const x = WMX[l.sku] || [0, 0, 0]; l.win = x[0]; l.sold7 = x[1]; l.sold30 = x[2]; }));
+const STOCK = { 'X230-256GB-GRAY': [64, 21], 'X620-128GB-SILVER': [31, 0], 'S25-256GB-NAVY': [22, 6], 'X135-64GB-GRAY': [48, 12] };
+const EBL = {
+  'X230-256GB-GRAY': { item: '226481930415', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 5, avg: 236.80, watch: 14, promo: 'Promoted listing 3%', last: 'Dec 2 · $244.99 → $239.99' },
+  'X620-128GB-SILVER': { item: '226512007733', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 2, avg: 334.99, watch: 6, promo: 'Promoted listing 3%', last: 'Nov 20 · $329.99 → $334.99' },
+  'S25-256GB-NAVY': { item: '226399218804', lsku: 'S25-256GB-NAVY-EB', qty: 6, sold7: 1, sold30: 3, avg: 729.99, watch: 22, promo: 'Promoted listing 5% · 10% off 2+ (sale event)', last: 'Nov 28 · $749.99 → $739.99' },
+  'X135-64GB-GRAY': { item: '226100447102', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 2, sold30: 9, avg: 108.40, watch: 9, promo: 'Promoted listing 2%', last: 'Oct 30 · $114.99 → $109.99' },
+};
+const TML = {
+  'X230-256GB-GRAY': { gid: '601099518342117', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 4, avg: 229.99, shopper: 259.99, last: 'Dec 10 · $234.99 → $229.99, Temu reviewing' },
+  'X620-128GB-SILVER': { gid: '601099523990451', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 1, avg: 319.99, shopper: 349.99, last: 'Nov 14 · listed at $319.99' },
+  'X135-64GB-GRAY': { gid: '601099501207786', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 3, sold30: 11, avg: 104.99, shopper: 119.99, last: 'Nov 2 · $109.99 → $104.99' },
+};
 const MM = 0.05;
 const baseWmFee = (s) => (/^S2|Fold|^A\d/i.test(s.sku) ? 0.08 : /^X\d/i.test(s.sku) ? 0.06 : 0.08);
 const brk = (l, p) => { const b = l && INC[l.sku]; return b && b.fee && !(b.cap && p > b.cap + 0.005) ? b : null; };
@@ -326,6 +351,8 @@ function listingRows(s, showAll) {
       <td class="mono">${l.sku}<span class="seller">${l.cond} · ${l.strat}${INC[l.sku] ? ` <span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>` : ''}</span></td>
       <td>${ST[st]}</td>
       <td class="num">${usd(l.bb)}<span class="seller">${l.seller}</span></td>
+      <td class="num ${l.win < 50 ? 'red' : ''}">${l.win}%</td>
+      <td class="num">${l.sold7} / ${l.sold30}</td>
       <td class="num">${usd(l.price)}</td>
       <td class="num">${feeCell(s, l)}</td>
       <td class="num">${onStrat ? `${ed ? `<span class="was">${usd(l.min)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-min="${l.sku}" value="${v.toFixed(2)}" />` : '<span class="faint">not on a strategy</span>'}</td>
@@ -335,7 +362,7 @@ function listingRows(s, showAll) {
       <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
   }).join('');
 }
-const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
+const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Win rate</th><th class="num">Sold 7d/30d</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
 
 function renderA() {
   const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
@@ -370,21 +397,21 @@ function renderB() {
       if (s[ch] == null) return '<td class="mk faint">not listed</td>';
       const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch];
       let extra = '';
-      if (ch === 'ebay') extra = `<span class="inc ebfee${s.ebayFee != null ? ' typed' : ''}" data-ebfee="${s.sku}">Commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayAd ? ' · Ad ' + s.ebayAd + '%' : ''} ✎</span>${ebOpen === s.sku ? ebEditor(s) : ''}`;
+      if (ch === 'ebay') extra = `<span class="inc ebfee${s.ebayFee != null ? ' typed' : ''}" data-open="${s.sku}" data-pch="ebay">Commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayAd ? ' · Ad ' + s.ebayAd + '%' : ''}</span>`;
       if (ch === 'temu') {
         extra = '<span class="faint" style="font-size:11px">pays you</span>';
       }
       let st = '';
       if (ch === 'temu' && s.temuSt && s.temuSt.state === 'review') st = '<span class="st st-floor">Waiting on Temu review</span>';
       if (ch === 'temu' && s.temuSt && s.temuSt.state === 'suggest') st = `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>`;
-      return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${extra ? extra + ' · ' : ''}${mg(s, ch, v)}</small>${st ? `<div style="margin-top:4px;white-space:nowrap">${st}</div>` : ''}</td>`;
+      return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${extra ? extra + ' · ' : ''}${mg(s, ch, v)}</small>${st ? `<div style="margin-top:4px;white-space:nowrap">${st}</div>` : ''}<span class="chlink" data-open="${s.sku}" data-pch="${ch}">1 listing ›</span></td>`;
     };
     const incs = s.wm.filter(l => INC[l.sku]).map(l => `<span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>`).join(' ');
     return `<tr>
       <td class="sku">${s.sku}</td>
       <td class="num">${usd(s.cost)}</td>
       <td class="num">${usd(shipOf(s))}<small class="faint" style="display:block;font-size:11px">${s.shipN ? s.shipN + ' labels' : 'model default'}</small></td>
-      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${incs ? incs + ' ' : ''}${s.wm.length} listings ›</span></span></td>
+      <td class="mk"><span class="wmcell" data-open="${s.sku}" data-pch="wm"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${incs ? incs + ' ' : ''}${s.wm.length} listings ›</span></span></td>
       ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
 `;
   }).join('');
@@ -398,11 +425,53 @@ function ebEditor(s) {
     <span>Ads</span><input class="pr" data-eba="${s.sku}" value="${s.ebayAd || 0}" /><span>%</span></span>
     <span style="display:flex;gap:6px;align-items:center"><button class="btn-s sm" data-ebreset="${s.sku}">Reset to ${EBAY_FEE}%</button><button class="btn-s sm go" style="margin-left:auto" data-ebdone="1">Done</button></span></span>`;
 }
+const CHN = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
+function strip(s) {
+  const st = STOCK[s.sku] || [0, 0];
+  const sold = (s.wm.reduce((a, l) => a + l.sold30, 0)) + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0);
+  return `<div class="strip"><div><span class="k">Cost</span><span class="v">${usd(s.cost)}</span></div>
+    <div><span class="k">Shipping estimate</span><span class="v">${usd(shipOf(s))}</span><span class="k">${s.shipN ? 'median of ' + s.shipN + ' labels' : 'model default'}</span></div>
+    <div><span class="k">On hand</span><span class="v">${st[0] + st[1]}</span><span class="k">${st[0]} warehouse · ${st[1]} WFS</span></div>
+    <div><span class="k">Sold 30 days, every channel</span><span class="v">${sold}</span></div>
+    <div><span class="k">Lowest price now</span><span class="v">${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</span></div></div>`;
+}
+function ebPop(s) {
+  const e = EBL[s.sku], k = s.sku + '|ebay', ed = k in chEdits, v = ed ? chEdits[k] : s.ebay;
+  return `<table class="lt"><thead><tr><th>eBay listing</th><th>Status</th><th class="num">Listed qty</th><th class="num">Sold 7d/30d</th><th class="num">Avg sold 30d</th><th class="num">Watchers</th><th class="num">Price</th><th class="num">Commission</th><th class="num">Ads</th><th>Promotions</th><th class="num">Floor</th><th class="num">Margin</th></tr></thead><tbody><tr>
+    <td class="mono">${e.lsku}<span class="seller">Item ${e.item}</span><span class="seller lc">Last change ${e.last}</span></td>
+    <td><span class="st st-win">Active</span></td>
+    <td class="num">${e.qty}</td><td class="num">${e.sold7} / ${e.sold30}</td><td class="num">${usd(e.avg)}</td><td class="num">${e.watch}</td>
+    <td class="num">${ed ? `<span class="was">${usd(s.ebay)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></td>
+    <td class="num"><input class="pr" style="width:44px" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%<span class="seller">${s.ebayFee != null ? `typed · <a href="#" data-ebreset="${s.sku}">reset to ${EBAY_FEE}%</a>` : 'default'}</span></td>
+    <td class="num"><input class="pr" style="width:44px" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%</td>
+    <td><span class="inc">${e.promo}</span></td>
+    <td class="num">${usd(floorOf(s, 'ebay'))}</td>
+    <td class="num">${mg(s, 'ebay', v)}</td></tr></tbody></table>`;
+}
+function tmPop(s) {
+  const t = TML[s.sku], k = s.sku + '|temu', ed = k in chEdits, v = ed ? chEdits[k] : s.temu;
+  const rv = s.temuSt && s.temuSt.state === 'review' ? '<span class="st st-floor">Waiting on Temu review</span>' : s.temuSt && s.temuSt.state === 'suggest' ? `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>` : '<span class="st st-win">Active</span>';
+  return `<table class="lt"><thead><tr><th>Temu listing</th><th>Status</th><th class="num">Listed qty</th><th class="num">Sold 7d/30d</th><th class="num">Avg paid 30d</th><th class="num">Shopper sees</th><th class="num">Base price (pays you)</th><th class="num">Commission</th><th class="num">Floor</th><th class="num">Margin</th></tr></thead><tbody><tr>
+    <td class="mono">${t.lsku}<span class="seller">Goods ${t.gid}</span><span class="seller lc">Last change ${t.last}</span></td>
+    <td style="white-space:nowrap">${rv}</td>
+    <td class="num">${t.qty}</td><td class="num">${t.sold7} / ${t.sold30}</td><td class="num">${usd(t.avg)}</td><td class="num">${usd(t.shopper)}<span class="seller">Temu sets this</span></td>
+    <td class="num">${ed ? `<span class="was">${usd(s.temu)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></td>
+    <td class="num faint">none</td>
+    <td class="num">${usd(floorOf(s, 'temu'))}</td>
+    <td class="num">${mg(s, 'temu', v)}</td></tr></tbody></table>`;
+}
+const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
+  ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
+  temu: 'The Temu listing linked to this SKU in Linnworks. You set the base price (what Temu pays you); Temu sets what the shopper sees.' };
+const POP_SRC = { wm: 'From Walmart: Buy Box, win rate, strategy, min and max. From Linnworks: sold and cost.',
+  ebay: 'From Linnworks: listing SKU, item number, listed qty, price, sold. From eBay (needs the eBay connection): watchers and promotions.',
+  temu: 'From Linnworks: listing SKU, listed qty, price, sold. From Temu (needs the Temu connection): shopper price and review state.' };
 function renderPop() {
   if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
-  const s = SKUS.find(x => x.sku === wmPop);
-  $('wmT').innerHTML = `<span class="mono">${s.sku}</span> <span class="mut" style="font-weight:400">· cost ${usd(s.cost)}</span>`;
-  $('wmBody').innerHTML = `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table>`;
+  const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
+  $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
+  $('wmP').textContent = POP_P[ch];
+  $('wmBody').innerHTML = strip(s) + (ch === 'wm' ? `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table>` : ch === 'ebay' ? ebPop(s) : tmPop(s)) + `<div class="src">${POP_SRC[ch]}</div>`;
   $('wmVeil').classList.add('is-on');
 }
 
@@ -461,14 +530,14 @@ let opt = 'A';
 const render = () => { (opt === 'A' ? renderA() : opt === 'B' ? renderB() : opt === 'C' ? renderC() : null); if (wmPop) renderPop(); };
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('button, [data-open], [data-ebfee]');
+  const t = e.target.closest('button, [data-open], [data-ebreset]');
   if (!t) return;
   if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); $('optD').classList.toggle('on', opt === 'D'); render(); }
   else if (t.dataset.match) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === t.dataset.match); minEdits[l.sku] = l.bb; render(); }
   else if (t.dataset.ebfee) { ebOpen = ebOpen === t.dataset.ebfee ? null : t.dataset.ebfee; renderB(); }
   else if (t.dataset.ebdone) { ebOpen = null; renderB(); }
-  else if (t.dataset.ebreset) { const s = SKUS.find(x => x.sku === t.dataset.ebreset); delete s.ebayFee; renderB(); }
-  else if (t.dataset.open) { wmPop = t.dataset.open; renderPop(); }
+  else if (t.dataset.ebreset) { e.preventDefault(); const s = SKUS.find(x => x.sku === t.dataset.ebreset); delete s.ebayFee; render(); }
+  else if (t.dataset.open) { wmPop = { sku: t.dataset.open, ch: t.dataset.pch || 'wm' }; renderPop(); }
   else if (t.dataset.popclose) { wmPop = null; renderPop(); renderB(); }
   else if (t.dataset.clear) { for (const k in minEdits) delete minEdits[k]; for (const k in chEdits) delete chEdits[k]; followOn = sentWm = false; render(); }
   else if (t.dataset.review) review(t.dataset.review);
@@ -478,8 +547,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   const d = e.target.dataset, v = Math.round(Number(e.target.value) * 100) / 100;
-  if (d.ebf) { SKUS.find(x => x.sku === d.ebf).ebayFee = v; renderB(); return; }
-  if (d.eba) { SKUS.find(x => x.sku === d.eba).ebayAd = v; renderB(); return; }
+  if (d.ebf) { SKUS.find(x => x.sku === d.ebf).ebayFee = v; renderB(); render(); return; }
+  if (d.eba) { SKUS.find(x => x.sku === d.eba).ebayAd = v; renderB(); render(); return; }
   if (d.min) { minEdits[d.min] = v; render(); }
   if (d.ch) { chEdits[d.ch] = v; render(); }
 });
