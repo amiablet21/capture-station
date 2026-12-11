@@ -24,4 +24,16 @@
   };
   sys.addEventListener('change', apply);
   apply();
+
+  // Menu on the left side (owner 2026-12-11): also per computer, and set
+  // here in <head> so the window never paints with the wrong menu first.
+  // styles.css keys the layout on html[data-menu="left"] (sidenav block)
+  const MKEY = 'uiMenu';
+  const getMenu = () => { try { return localStorage.getItem(MKEY) === 'left' ? 'left' : 'top'; } catch { return 'top'; } };
+  const applyMenu = () => { document.documentElement.dataset.menu = getMenu(); };
+  window.uiMenu = {
+    get: getMenu,
+    set(v) { try { localStorage.setItem(MKEY, v === 'left' ? 'left' : 'top'); } catch { /* private mode: this window only */ } applyMenu(); },
+  };
+  applyMenu();
 })();

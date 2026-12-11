@@ -6944,3 +6944,56 @@ div.bl-mi { cursor: default; }
   .bl-po, .bl-arr { font-size: 12px; }
 }
 @media (max-width: 760px) { .bl-bar-note { display: none; } }
+
+/* ---------- menu on the left side (owner 2026-12-11) ----------
+   Design C of variants/sidebar-menu.html, behind Settings › General ›
+   Appearance › Menu on the left side (per computer, theme.js sets
+   html[data-menu]). The sidebar is fixed down the left and the body makes
+   room beside it; the top bar keeps its dialogs but shows nothing. Each
+   page's own sub-tab row hides, since the menu lists those screens. */
+.sidenav { display: none; }
+html[data-menu="left"] body:has(> #sideNav) { padding-left: 232px; }
+html[data-menu="left"] .sidenav {
+  display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; width: 232px; z-index: 5;
+  background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 10px 12px; overflow-y: auto;
+}
+html[data-menu="left"] .topbar { padding: 0; }
+html[data-menu="left"] .topbar > .brand,
+html[data-menu="left"] .topbar > .tabs,
+html[data-menu="left"] .topbar > .topbar-right { display: none; }
+html[data-menu="left"] .ov-menuhead .rc-subtabs,
+html[data-menu="left"] #recoveryPage .rc-subtabs,
+html[data-menu="left"] #walmartPage .wlp-tabs,
+html[data-menu="left"] #settingsBtn { display: none; }
+.sn-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; }
+.sn-name { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.sn-today { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sn-groups { display: flex; flex-direction: column; }
+.sn-groups[hidden] { display: none; }
+.sn-grp {
+  display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: none; border-radius: 7px; background: none;
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; text-align: left; width: 100%;
+}
+.sn-grp:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-grp.is-on { color: var(--text); font-weight: 600; }
+.sn-grp.is-on:hover { background: none; }
+.sn-grp svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.sn-car { margin-left: auto; color: var(--faint); font-size: 11px; }
+.sn-grp.is-on .sn-car { display: none; }
+.sn-sub { display: flex; flex-direction: column; margin: 0 0 6px 17px; padding-left: 10px; border-left: 1px solid var(--border); }
+.sn-sub[hidden] { display: none; }
+.sn-it {
+  display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 9px; border: none; border-radius: 6px; background: none;
+  font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; width: 100%;
+}
+.sn-it[hidden] { display: none; }
+.sn-it:hover { color: var(--text); }
+.sn-it.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+.sn-n { margin-left: auto; font: 600 10.5px var(--mono); background: var(--bg-efeeea); color: var(--muted); border-radius: 999px; padding: 0 7px; line-height: 1.6; }
+.sn-n[hidden] { display: none; }
+.sn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); margin-left: auto; }
+.sn-dot[hidden] { display: none; }
+.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; }
+.sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-set svg { width: 16px; height: 16px; }
