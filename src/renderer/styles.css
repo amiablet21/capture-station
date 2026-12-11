@@ -6958,6 +6958,11 @@ html[data-menu="left"] .sidenav {
   background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 10px 12px; overflow-y: auto;
 }
 html[data-menu="left"] .topbar { padding: 0; }
+/* breathing room above the pages whose content starts at the top edge
+   (owner 2026-12-11, "for all the tabs"; "recovery tab is fine"): Orders,
+   Overview and Recovery have their own heading space, so every page's first
+   line lands at about the same height as Recovery's */
+html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 html[data-menu="left"] .topbar > .brand,
 html[data-menu="left"] .topbar > .tabs,
 html[data-menu="left"] .topbar > .topbar-right { display: none; }
