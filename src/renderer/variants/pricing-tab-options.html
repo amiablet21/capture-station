@@ -171,6 +171,11 @@
   .wt .lt td:last-child, .wt .lt th:last-child { padding-right: 14px; }
   #wmBody .wt .lt td:first-child { white-space: normal; min-width: 200px; } .wt .inc { white-space: nowrap; }
   .wt .lt th, .wt .lt td { padding-left: 8px; padding-right: 8px; }
+  .fbox { display: inline-flex; align-items: center; gap: 2px; width: 78px; height: 36px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; background: var(--surface); box-sizing: border-box; }
+  .fbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .fbox input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; text-align: right; padding: 0; }
+  .fbox i { font-style: normal; color: var(--faint); font-size: 13px; }
+  .wt .seller { margin-top: 3px; }
   .pp-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
@@ -414,10 +419,10 @@ const ST = { win: '<span class="st st-win">Winning</span>', lose: '<span class="
 
 function feeCell(s, l) {
   const b = INC[l.sku], on = brk(l, l.price), f = Math.round(feeOf('wm', s, l, l.price) * 100);
-  let sub = '<span class="faint">default</span>';
+  let sub = '';
   if (b && b.fee && on) sub = `<span class="inc" title="${b.note}">${b.src === 'typed' ? 'typed' : 'break list'}${b.end ? ' · ends ' + b.end : ''}</span>`;
   else if (b && b.cap) sub = `<span class="st st-lose" title="${b.note}">${b.tag} only ≤ ${usd(b.cap)}</span>`;
-  return `<input class="pr" style="width:48px" value="${f}" />%<span class="seller">${sub}</span>`;
+  return `<span class="fbox"><input value="${f}" /><i>%</i></span>${sub ? `<span class="seller">${sub}</span>` : ''}`;
 }
 function listingRows(s, showAll) {
   return s.wm.filter(l => showAll || true).map(l => {
@@ -532,6 +537,7 @@ function simplePop(s, ch) {
       <label class="pp-in big"><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><div><i>$</i><input data-ch="${k}" value="${v.toFixed(2)}" /></div></label>
       <label class="pp-in"><span>Commission</span><div><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><i>%</i></div></label>
       <label class="pp-in"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
+      <label class="pp-in"><span>Cost</span><div><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" /></div></label>
     </div>
     <div class="pp-keep ${low ? 'low' : ''}"><span>Profit</span><b>${usd(m)}</b><em>${pct}%</em></div>
     ${salesChart(e)}
@@ -570,7 +576,7 @@ function wmPopTable(s) {
   return `<div class="pp wt">
     <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
       <label class="pp-in wc-ship"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label><button class="pp-x" style="margin-left:14px" data-popclose="1">×</button></div>
-    <div class="wt-tiles">${tile('Cost', usd(s.cost))}${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
+    <div class="wt-tiles"><label class="wt-t"><span>Cost</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" style="font-size:16px;font-weight:800" /></div></label>${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
     <div class="wt-box"><table class="lt">${LT_HEAD.replace('Margin if match', 'Profit at Buy Box')}<tbody>${listingRows(s)}</tbody></table></div>
     ${salesChart({ weeks: wk, sold30: s.wm.reduce((a, l) => a + l.sold30, 0) }, 1170)}
     <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
@@ -667,6 +673,7 @@ document.addEventListener('change', (e) => {
   const d = e.target.dataset, v = Math.round(Number(e.target.value) * 100) / 100;
   if (d.ebf) { SKUS.find(x => x.sku === d.ebf).ebayFee = v; renderB(); render(); return; }
   if (d.tmf) { SKUS.find(x => x.sku === d.tmf).temuFee = v; render(); return; }
+  if (d.cost) { SKUS.find(y => y.sku === d.cost).cost = v; render(); return; }
   if (d.shp) { const x = SKUS.find(y => y.sku === d.shp); x.ship = v; x.shipN = 0; render(); return; }
   if (d.eba) { SKUS.find(x => x.sku === d.eba).ebayAd = v; renderB(); render(); return; }
   if (d.min) { minEdits[d.min] = v; render(); }
