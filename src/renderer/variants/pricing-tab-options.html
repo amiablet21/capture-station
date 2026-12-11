@@ -112,6 +112,15 @@
   .rp .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
   .rp .stats .v { font-weight: 800; font-size: 15px; } .rp .stats .k { font-size: 11.5px; color: var(--muted); }
   .rp .red { color: var(--red, #b42318); }
+  .f3 { padding: 6px 22px 4px; display: flex; flex-direction: column; gap: 10px; }
+  .f3 label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .f3 label span { flex: 1; color: var(--muted); }
+  .f3 input { width: 110px; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  .f3 b { width: 12px; color: var(--muted); font-weight: 400; }
+  .f3c { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .f3ch { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .f3k { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); text-align: right; color: var(--muted); }
+  .f3k b { color: var(--text); font-size: 16px; margin-left: 6px; } .f3k b.red { color: var(--red, #b42318); }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
   .mk small { display: block; font-size: 11.5px; color: var(--faint); }
@@ -316,21 +325,21 @@ const WMX = { 'X230-256GB-GRAY': [41, 4, 9], 'X230-256GB-GRAY-GLOBAL': [92, 7, 1
 SKUS.forEach(s => s.wm.forEach(l => { const x = WMX[l.sku] || [0, 0, 0]; l.win = x[0]; l.sold7 = x[1]; l.sold30 = x[2]; }));
 const STOCK = { 'X230-256GB-GRAY': [64, 21], 'X620-128GB-SILVER': [31, 0], 'S25-256GB-NAVY': [22, 6], 'X135-64GB-GRAY': [48, 12] };
 const EBL = {
-  'X230-256GB-GRAY': { item: '226481930415', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 5, avg: 236.80, watch: 14, promo: 'Promoted listing 3%', last: 'Dec 2 · $244.99 → $239.99' },
-  'X620-128GB-SILVER': { item: '226512007733', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 2, avg: 334.99, watch: 6, promo: 'Promoted listing 3%', last: 'Nov 20 · $329.99 → $334.99' },
-  'S25-256GB-NAVY': { item: '226399218804', lsku: 'S25-256GB-NAVY-EB', qty: 6, sold7: 1, sold30: 3, avg: 729.99, watch: 22, promo: 'Promoted listing 5% · 10% off 2+ (sale event)', last: 'Nov 28 · $749.99 → $739.99' },
-  'X135-64GB-GRAY': { item: '226100447102', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 2, sold30: 9, avg: 108.40, watch: 9, promo: 'Promoted listing 2%', last: 'Oct 30 · $114.99 → $109.99' },
+  'X230-256GB-GRAY': { item: '226481930415', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 5, avg: 236.80, weeks: [2,1,2,3,1,2,1,2,1,1,2,1], watch: 14, promo: 'Promoted listing 3%', last: 'Dec 2 · $244.99 → $239.99' },
+  'X620-128GB-SILVER': { item: '226512007733', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 2, avg: 334.99, weeks: [1,0,1,1,0,1,0,0,1,1,0,0], watch: 6, promo: 'Promoted listing 3%', last: 'Nov 20 · $329.99 → $334.99' },
+  'S25-256GB-NAVY': { item: '226399218804', lsku: 'S25-256GB-NAVY-EB', qty: 6, sold7: 1, sold30: 3, avg: 729.99, weeks: [3,2,2,3,2,1,2,1,1,1,1,1], watch: 22, promo: 'Promoted listing 5% · 10% off 2+ (sale event)', last: 'Nov 28 · $749.99 → $739.99' },
+  'X135-64GB-GRAY': { item: '226100447102', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 2, sold30: 9, avg: 108.40, weeks: [1,2,2,1,2,3,2,2,2,2,3,2], watch: 9, promo: 'Promoted listing 2%', last: 'Oct 30 · $114.99 → $109.99' },
 };
 const TML = {
-  'X230-256GB-GRAY': { gid: '601099518342117', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 4, avg: 229.99, shopper: 259.99, last: 'Dec 10 · $234.99 → $229.99, Temu reviewing' },
-  'X620-128GB-SILVER': { gid: '601099523990451', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 1, avg: 319.99, shopper: 349.99, last: 'Nov 14 · listed at $319.99' },
-  'X135-64GB-GRAY': { gid: '601099501207786', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 3, sold30: 11, avg: 104.99, shopper: 119.99, last: 'Nov 2 · $109.99 → $104.99' },
+  'X230-256GB-GRAY': { gid: '601099518342117', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 4, avg: 229.99, weeks: [0,0,0,0,1,1,0,1,1,1,1,1], shopper: 259.99, last: 'Dec 10 · $234.99 → $229.99, Temu reviewing' },
+  'X620-128GB-SILVER': { gid: '601099523990451', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 1, avg: 319.99, weeks: [0,0,0,0,0,0,0,0,0,1,0,0], shopper: 349.99, last: 'Nov 14 · listed at $319.99' },
+  'X135-64GB-GRAY': { gid: '601099501207786', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 3, sold30: 11, avg: 104.99, weeks: [2,3,2,3,2,2,3,3,2,3,3,3], shopper: 119.99, last: 'Nov 2 · $109.99 → $104.99' },
 };
 const MM = 0.05;
 const baseWmFee = (s) => (/^S2|Fold|^A\d/i.test(s.sku) ? 0.08 : /^X\d/i.test(s.sku) ? 0.06 : 0.08);
 const brk = (l, p) => { const b = l && INC[l.sku]; return b && b.fee && !(b.cap && p > b.cap + 0.005) ? b : null; };
 const EBAY_FEE = 13;
-const feeOf = (ch, s, l, p) => ch === 'wm' ? ((brk(l, p ?? (l && l.price)) || {}).fee || baseWmFee(s)) : ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) / 100 : 0;
+const feeOf = (ch, s, l, p) => ch === 'wm' ? ((brk(l, p ?? (l && l.price)) || {}).fee || baseWmFee(s)) : ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) / 100 : (s.temuFee || 0) / 100;
 const adOf = (ch, s) => ch === 'ebay' ? (s.ebayAd || 0) / 100 : 0;
 const shipOf = (s) => s.ship ?? 10;
 const floorOf = (s, ch, l) => Math.ceil(((s.cost + shipOf(s)) / (1 - feeOf(ch, s, l, 0) - adOf(ch, s) - MM)) * 100) / 100;
@@ -452,28 +461,23 @@ function strip(s) {
     <div><span class="k">Lowest price now</span><span class="v">${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</span></div></div>`;
 }
 const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
+function salesChart(e) {
+  const u = e.weeks, w = 300, h = 90, bw = w / u.length, mx = Math.max(...u, 1);
+  const bars = u.map((v, i) => { const bh = Math.max(v / mx * (h - 30), v ? 3 : 1); return `<rect x="${i * bw + 3}" y="${h - 14 - bh}" width="${bw - 6}" height="${bh}" rx="2" fill="${i === u.length - 1 ? 'var(--accent)' : 'var(--accent-soft-text, #8aa)'}" opacity="${i === u.length - 1 ? 1 : .45}"><title>${v} sold</title></rect>${v ? `<text x="${i * bw + bw / 2}" y="${h - 17 - bh}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${v}</text>` : ''}`; }).join('');
+  return `<div class="f3c"><div class="f3ch"><span>Sold per week</span><span>${e.sold30} in 30 days</span></div>
+    <svg width="${w}" height="${h}" style="display:block">${bars}<text x="0" y="${h - 2}" font-size="9.5" fill="var(--faint)">12 weeks ago</text><text x="${w}" y="${h - 2}" font-size="9.5" fill="var(--faint)" text-anchor="end">this week</text></svg></div>`;
+}
 function simplePop(s, ch) {
   const k = s.sku + '|' + ch, ed = k in chEdits, v = ed ? chEdits[k] : s[ch];
-  const m = profit(s, ch, v), fl = floorOf(s, ch);
-  const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
-  const fee = v * feeOf(ch, s, null, v), ad = v * adOf(ch, s);
-  const temuNote = s.temuSt && s.temuSt.state === 'review' ? '<span class="st st-floor">Waiting on Temu review</span>' : s.temuSt && s.temuSt.state === 'suggest' ? `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>` : '';
-  const row = (l, v, c = 'mut') => `<div class="${c}"><span>${l}</span><span>${v}</span></div>`;
-  const stat = (v, l) => `<div><div class="v">${v}</div><div class="k">${l}</div></div>`;
-  return `<div class="rp">
-    <div class="sub">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid} · Active</div>
-    <div class="rc">
-      <div style="align-items:center"><b>${ch === 'temu' ? 'Base price' : 'Price'}</b>${ed ? `<span class="was" style="margin-left:auto;margin-right:8px">${usd(s[ch])}</span>` : ''}<input class="pin${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></div>
-      ${ch === 'ebay' ? row(`Commission <input data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%`, '−' + usd(fee)) + row(`Ads <input data-eba="${s.sku}" value="${s.ebayAd || 0}" />%`, '−' + usd(ad)) : row('Commission', 'none')}
-      ${row('Shipping', '−' + usd(shipOf(s)))}${row('Cost', '−' + usd(s.cost))}
-      <div class="tot"><span>You keep</span><span class="${m / v < MM ? 'red' : ''}">${usd(m)} · ${Math.round(m / v * 100)}%</span></div>
-      <div class="mut" style="font-size:12px">Lowest safe price ${usd(fl)}${ch === 'temu' ? ` · shopper sees ${usd(e.shopper)} (Temu sets it)` : ''}</div>
-    </div>
-    ${temuNote ? `<div style="margin-top:10px">${temuNote}</div>` : ''}
-    <div class="stats">
-      ${stat(e.sold30, 'sold, 30 days')}${stat(usd(e.avg), ch === 'temu' ? 'avg paid' : 'avg sold price')}${ch === 'ebay' ? stat(e.watch, 'watchers') : stat(e.sold7, 'sold this week')}
-      ${stat(e.qty, 'listed')}${ch === 'ebay' ? stat(e.promo.replace('Promoted listing ', '').replace(' (sale event)', ''), 'promotions') : stat(usd(e.shopper), 'shopper sees')}${stat(e.last.split(' · ')[0], 'last change')}
-    </div></div>`;
+  const m = profit(s, ch, v);
+  const com = ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) : (s.temuFee || 0);
+  return `<div class="f3">
+    <label><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><b>$</b><input data-ch="${k}" value="${v.toFixed(2)}" /><b></b></label>
+    <label><span>Commission</span><b></b><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><b>%</b></label>
+    <label><span>Shipping</span><b>$</b><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /><b></b></label>
+    ${salesChart(ch === 'ebay' ? EBL[s.sku] : TML[s.sku])}
+    <div class="f3k">You keep <b class="${m / v < MM ? 'red' : ''}">${usd(m)}</b></div>
+  </div>`;
 }
 const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
   ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
@@ -486,7 +490,7 @@ function renderPop() {
   const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
   $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
-  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '460px';
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '360px';
   $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
 }
@@ -564,6 +568,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const d = e.target.dataset, v = Math.round(Number(e.target.value) * 100) / 100;
   if (d.ebf) { SKUS.find(x => x.sku === d.ebf).ebayFee = v; renderB(); render(); return; }
+  if (d.tmf) { SKUS.find(x => x.sku === d.tmf).temuFee = v; render(); return; }
+  if (d.shp) { const x = SKUS.find(y => y.sku === d.shp); x.ship = v; x.shipN = 0; render(); return; }
   if (d.eba) { SKUS.find(x => x.sku === d.eba).ebayAd = v; renderB(); render(); return; }
   if (d.min) { minEdits[d.min] = v; render(); }
   if (d.ch) { chEdits[d.ch] = v; render(); }
