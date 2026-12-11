@@ -1405,20 +1405,29 @@ module.exports = async function run({ app, win, db, clipboard }) {
     res = await exec(`({ on: capHist.on, lit: $('capHistBtn').classList.contains('is-on'), range: !$('capHistRange').hidden, importHidden: $('shipImportBtn').hidden,
       dayHeads: document.querySelectorAll('#rowsBody tr.cap-day').length, rows: [...document.querySelectorAll('#rowsBody tr.is-hist')].map(tr => tr.querySelector('.order-num').textContent),
       gutter: document.querySelector('#rowsBody tr.is-hist .cell-gutter').className, items: document.querySelector('#rowsBody tr.is-hist .items-stack').textContent.trim(),
-      trk: document.querySelector('#rowsBody tr.is-hist .cell-tracking').textContent.trim(), notes: document.querySelector('#rowsBody tr.is-hist .cap-sub').textContent.trim(), poCell: document.querySelector('#rowsBody tr.is-hist .cell-order .order-num').textContent.trim() })`);
-    // the Notes column left with the Orders restyle (owner 2026-10-14): the processed word, station and note ride under the order number
-    check('Capture history mode: the table shows processed orders by day with a green gutter, items, tracking and the processed time under the order number; the band swaps to the range and the History icon lights up',
+      trk: document.querySelector('#rowsBody tr.is-hist .cell-tracking').textContent.trim(), sub: !!document.querySelector('#rowsBody tr.is-hist .cap-sub'), gutTip: document.querySelector('#rowsBody tr.is-hist .cell-gutter').title, poCell: document.querySelector('#rowsBody tr.is-hist .cell-order .order-num').textContent.trim() })`);
+    // History rows look like the live list (owner 2026-12-09): one list with no day breaks, no line under the order number; the processed word rides on the gutter's tooltip
+    check('Capture history mode: the table shows processed orders in one list (no day breaks) with a green gutter, items and tracking, the processed time on the gutter tooltip; the band swaps to the range and the History icon lights up',
       res && res.on === true && res.lit === true && res.range === true && res.importHidden === true
-        && res.dayHeads >= 1 && res.rows.includes('HIST-ORDER-1') && /st-synced/.test(res.gutter)
-        && /SH-TEST-SKU×2/.test(res.items) && res.trk === 'UPS 1Z999HIST' && /Processed \d\d:\d\d/.test(res.notes) && res.poCell === 'HIST-ORDER-1',
+        && res.dayHeads === 0 && res.sub === false && res.rows.includes('HIST-ORDER-1') && /st-synced/.test(res.gutter)
+        && /SH-TEST-SKU×2/.test(res.items) && res.trk === 'UPS 1Z999HIST' && /^Processed \d\d:\d\d/.test(res.gutTip) && res.poCell === 'HIST-ORDER-1',
       res);
+    // where the parcel is: a bar and a word under the tracking number (tracking:update from src/main/tracking.js)
+    res = await exec(`(() => { const fire = (window.__apiHandlers || {})['tracking:update']; Object.assign(trk.map, { '1Z999HIST': { carrier: 'ups', stage: 2, kind: 'go', eta: '' } }); renderCapHist();
+      const tr = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1')); const a = { word: (tr.querySelector('.trk-word') || {}).textContent || '', filled: tr.querySelectorAll('.trk-bar s.f').length };
+      Object.assign(trk.map, { '1Z999HIST': { carrier: 'ups', stage: 4, kind: 'done', deliveredAt: '2026-01-05 14:14' } }); renderCapHist();
+      const tr2 = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1'));
+      const b = { word: (tr2.querySelector('.trk-word') || {}).textContent || '', filled: tr2.querySelectorAll('.trk-bar s.f').length, done: !!tr2.querySelector('.trk-word.k-done') };
+      delete trk.map['1Z999HIST']; renderCapHist(); return { a, b }; })()`);
+    check('Capture history mode: a parcel on its way shows three of five steps and "On the way"; a delivered one fills the bar green with "Delivered"',
+      res && res.a.word === 'On the way' && res.a.filled === 3 && /Delivered/.test(res.b.word) && res.b.filled === 5 && res.b.done === true, res);
     // the note on a history row is still editable, through the same dialog, onto the same row
     res = await exec(`(() => { const tr = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1')); const b = tr.querySelector('[data-act="note"]'); if (!b) return { btn: false }; b.click(); return { btn: true, open: $('notesDialog').open, title: $('notesTitle').textContent }; })()`);
     check('Capture history mode: the note control renders and opens the notes dialog for that order', res && res.btn === true && res.open === true && /HIST-ORDER-1/.test(res.title), res);
     await exec(`$('notesText').value = 'left at side door'; $('notesForm').requestSubmit();`);
     await new Promise(r => setTimeout(r, 500));
-    res = await exec(`(() => { const tr = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1')); return { saved: (tr.querySelector('.cap-sub-note') || {}).textContent || '', pill: (tr.querySelector('.history-status') || {}).textContent || '' }; })()`);
-    check('Capture history mode: the saved note shows on the history row and the Processed pill is untouched', res && res.saved === 'left at side door' && /^Processed \d\d:\d\d$/.test(res.pill) && db.getRow(histRowId).notes === 'left at side door', res);
+    res = await exec(`(() => { const tr = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1')); return { saved: (tr.querySelector('.cap-note') || {}).textContent || '', tip: tr.querySelector('.cell-gutter').title }; })()`);
+    check('Capture history mode: the saved note shows on the history row as a chip and the processed time is untouched', res && res.saved === 'left at side door' && /^Processed \d\d:\d\d/.test(res.tip) && db.getRow(histRowId).notes === 'left at side door', res);
     res = await exec(`(() => { $('capHistBtn').click(); return { on: capHist.on, lit: $('capHistBtn').classList.contains('is-on'), importShown: !$('shipImportBtn').hidden, hist: document.querySelectorAll('#rowsBody tr.is-hist').length }; })()`);
     check('Capture history mode: clicking the History icon again restores the live list', res && res.on === false && res.lit === false && res.importShown === true && res.hist === 0, res);
     db.deleteRow(histRowId);
@@ -2963,7 +2972,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const out = { btn: true, open: d.classList.contains('is-open'), marked: !!document.querySelector('#rowsBody tr.os-open[data-id="${wRow.id}"]'),
               ref: $('osdRef').textContent === '108829451230774', cust: /Chicago/.test($('osAddr').textContent), items: /X133-128GB-GRAY/.test($('osdItems').textContent) && /×1/.test($('osdItems').textContent),
               saveBtn: !!$('osPkSave') && $('osPkSave').disabled, noValue: $('osVal').value === '', ref2: $('osRef2').value,
-              ref2Many: osRef2Default([{ sku: 'X133-128GB-GRAY', qty: 2 }, { sku: 'OPEN-BOX-S25-ULTRA-512GB-BLACK', qty: 1 }]) };
+              ref2Many: osRef2Default([{ sku: 'X133-128GB-GRAY', qty: 2 }, { sku: 'OPEN-BOX-S25-ULTRA-512GB-BLACK', qty: 1 }]),
+              ref2Two: osRef2Default([{ sku: 'X133-64GB', qty: 1 }, { sku: 'X135-64GB', qty: 2 }]) };
             render(); out.survives = d.classList.contains('is-open') && !!document.querySelector('#rowsBody tr.os-open');
             const wt = $('osWt'); wt.value = '1.3'; wt.dispatchEvent(new Event('input'));
             out.saveOn = !!$('osPkSave') && !$('osPkSave').disabled && /Save for this item/.test($('osPkSave').textContent);
@@ -3021,11 +3031,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
             pickNew(); $('osDl').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
             out.bx.esc = $('osNewSize').hidden && !!os && sizeNow();
             osClose(); return out; })()`);
+          // the Orders list already has the items (a Walmart order): the drawer
+          // fills Reference #2 from them and keeps it (it used to empty it)
+          ui.ref2Listed = await exec(`(async () => {
+            state.orderMeta['${wRow.order_number}'] = { source: 'WALMART', despatchBy: '', items: [{ sku: 'X210-64GB-GRAY', qty: 2, title: '', img: '' }] };
+            render();
+            const b = document.querySelector('#rowsBody tr[data-id="${wRow.id}"] .os-btn');
+            if (!b) return 'no button';
+            b.click(); await new Promise(r => setTimeout(r, 900));
+            const v = $('osRef2').value;
+            osClose(); delete state.orderMeta['${wRow.order_number}']; render();
+            return v; })()`);
           check('order ship: Ship opens the drawer with the customer, the item and Ref 1, and it survives a re-render',
             ui.btn && ui.open && ui.marked && ui.ref && ui.cust && ui.items && ui.saveBtn && ui.survives, ui);
           check('order ship: no declared value unless typed', ui.noValue === true, ui);
-          check('order ship: Reference #2 starts as the SKU and units sold, cut to 35 with the count kept',
-            ui.ref2 === 'X133-128GB-GRAY | 1 unit sold' && ui.ref2Many === 'X133-128GB-GRAY, OPE | 3 units sold' && ui.ref2Many.length <= 35, ui);
+          check('order ship: Reference #2 starts as each SKU and its units, in 35 characters, naming how many more do not fit',
+            ui.ref2 === 'X133-128GB-GRAY - 1 UNIT' && ui.ref2Two === 'X133-64GB-1 UNIT, X135-64GB-2 UNITS'
+              && ui.ref2Many === 'X133-128GB-GRAY-2 UNITS +1 MORE' && ui.ref2Many.length <= 35, ui);
+          check('order ship: Reference #2 stays filled on an order the Orders list already has items for', ui.ref2Listed === 'X210-64GB-GRAY - 2 UNITS', ui.ref2Listed);
           check('order ship: a package saved for the item fills in next time', ui.saveOn && ui.savedTag && ui.refilled, ui);
           check('order ship: Esc cancels the open drawer', ui.escClosed === true, ui);
           const x = ui.x || {};
@@ -3720,8 +3743,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
               check('bulk labels: while it buys, the pop-up cannot be changed or closed',
                 locked.buying && locked.cancel && locked.dd === 0 && locked.esc, locked);
               check('bulk labels: labels are bought one after another in list order; the order UPS refuses says why, and the others still get theirs',
-                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK | 2 units sold'
-                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY | 1 unit sold' && upsBuy[3][0] === '208829451230001'
+                buys.map(x => x.url.replace(/^.*\//, '')).join() === 'ship,ship,ship,labels,ship' && upsBuy[0][0] === 'NB-31-00005' && upsBuy[1].join('|') === 'NB-31-00004|BULKNEW-64GB-BLK - 2 UNITS'
+                && upsBuy[2].join('|') === '31-13542-00003|X133-128GB-GRAY - 1 UNIT' && upsBuy[3][0] === '208829451230001'
                 && t.open && t.done && t.title === '4 labels bought' && /^1 could not be bought/.test(t.sub) && t.note === '1 failed' && /Missing or invalid ship to address line 1/.test(t.fail) && t.okRows === 4
                 && !t.printOpen && t.buyHidden && t.print === 'Print 4 labels' && t.cancel === 'Close', { t, buys: buys.map(x => x.url), upsBuy });
               check('bulk labels: the line set to Walmart FedEx 2Day with a signature and protection is bought exactly so, and the total is what was really paid',

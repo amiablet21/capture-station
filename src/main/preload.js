@@ -45,6 +45,7 @@ const EVENTS = [
   'browser:resync',
   'export:progress',
   'sales:progress',
+  'tracking:update',
   'recovery:progress',
   'wmmissed:done',
 ];
@@ -81,6 +82,7 @@ contextBridge.exposeInMainWorld('api', {
   getDebugLog: () => ipcRenderer.invoke('debug:get'),
   getHistory: () => ipcRenderer.invoke('history:get'),
   getHistoryRange: (from, to) => ipcRenderer.invoke('history:range', { from, to }),
+  trackingGet: (list) => ipcRenderer.invoke('tracking:get', list),
   getStock: (opts) => ipcRenderer.invoke('stock:get', opts || {}),
   getStockOpenOrders: (sku) => ipcRenderer.invoke('stock:openOrders', { sku }),
   setStockLevel: (sku, level, prev) => ipcRenderer.invoke('stock:set', { sku, level, prev }),

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Menu on the left side (three ways)</title>
+<!--
+  Owner 2026-12-11: "instead of the tabs being on the top, make a view for the
+  left side." Three ways the page menu could sit down the left. Sample data
+  only. The tab list is the app's today (index.html #pageTabs, v1.32.163),
+  except that Walmart shows as Pricing: the owner decided on 2026-12-09 that
+  one Pricing tab replaces the Walmart tab (a separate thread is designing it).
+  Settings, History, the version and "Captured today" move out of the top bar
+  and footer into the menu in all three.
+-->
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<style>
+  html, body { height: auto; }
+  body { display: block; overflow: auto; background: var(--surface); }
+  .ver { width: 1300px; margin: 0 auto; padding: 30px 30px 34px; }
+  .ver-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .ver-k { font: 700 14px var(--mono); background: var(--accent-fill); color: #fff; border-radius: 6px; padding: 4px 10px; }
+  .ver h1 { font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
+  .ver-sub { font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 980px; margin-bottom: 14px; }
+  .ver-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .ver-foot div { font-size: 13.5px; line-height: 1.45; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+  .ver-foot b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin-bottom: 3px; }
+
+  /* the app window */
+  .win { display: flex; height: 640px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--canvas); box-shadow: 0 8px 30px rgba(0,0,0,.08); position: relative; }
+  .main { flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* sample Orders page */
+  .pg-head { display: flex; align-items: center; gap: 16px; }
+  .pg-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+  .pg-sp { flex: 1; }
+  .pg-search { width: 260px; height: 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12.5px; color: var(--faint); display: flex; align-items: center; padding: 0 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+  td.n { color: var(--faint); font-family: var(--mono); width: 34px; }
+  .chip { display: inline-block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 2px 9px; border-radius: 999px; }
+  .ch-w { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .ch-e { background: var(--badge-green-bg); color: var(--badge-green-text); }
+  .ch-t { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .trk { color: var(--faint); }
+
+  /* shared menu bits */
+  .ico { width: 18px; height: 18px; flex: 0 0 18px; }
+  .ico svg { width: 18px; height: 18px; display: block; }
+  .cnt { margin-left: auto; font: 600 10.5px var(--mono); background: var(--bg-efeeea); color: var(--muted); border-radius: 999px; padding: 1px 7px; }
+  .cnt.hot { background: var(--accent-fill); color: #fff; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); display: block; }
+
+  /* ---------- A: full sidebar ---------- */
+  .sa { width: 216px; flex: 0 0 216px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px 12px; }
+  .sa-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 16px; font-weight: 650; font-size: 15px; letter-spacing: -.02em; }
+  .sa-item { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+  .sa-item.on { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
+  .sa-sp { flex: 1; }
+  .sa-today { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .sa-today .num { font: 600 21px var(--mono); letter-spacing: -.02em; line-height: 1.2; }
+  .sa-today .lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .sa-foot { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--border); padding: 10px 4px 0; font-size: 12px; color: var(--muted); }
+  .sa-foot .v { font-family: var(--mono); color: var(--faint); margin-right: auto; }
+
+  /* ---------- B: icon rail ---------- */
+  .rb { width: 72px; flex: 0 0 72px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px; gap: 4px; }
+  .rb .logo { margin-bottom: 12px; }
+  .rb-item { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 6px; border-radius: 10px; font-size: 10.5px; font-weight: 500; color: var(--muted); position: relative; }
+  .rb-item.on { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 650; }
+  .rb-item.hov { background: var(--bg-efeeea); color: var(--text); }
+  .rb-dot { position: absolute; top: 4px; right: 10px; font: 600 9.5px var(--mono); background: var(--accent-fill); color: #fff; border-radius: 999px; padding: 0 5px; }
+  .rb-sp { flex: 1; }
+  .rb-today { text-align: center; margin-bottom: 8px; }
+  .rb-today .num { font: 600 17px var(--mono); }
+  .rb-today .lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); line-height: 1.2; }
+  .rb-fly { position: absolute; left: 76px; top: 214px; width: 210px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.12); padding: 6px; z-index: 2; }
+  .rb-fly h4 { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 6px 10px 4px; }
+  .rb-fly div.it { font-size: 13px; padding: 7px 10px; border-radius: 6px; }
+  .rb-fly div.it.on { background: var(--bg-efeeea); font-weight: 600; }
+  .rb-fly .sep { height: 1px; background: var(--border); margin: 5px 4px; }
+  .rb-pin { font-size: 11px; color: var(--faint); text-align: center; margin-top: 4px; }
+
+  /* ---------- C: grouped with sub-pages ---------- */
+  .sc { width: 232px; flex: 0 0 232px; background: var(--surface-2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 10px 12px; overflow: hidden; }
+  .sc-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 12px; }
+  .sc-brand .t { font-weight: 650; font-size: 15px; letter-spacing: -.02em; line-height: 1.15; }
+  .sc-brand .s { font-size: 11px; color: var(--faint); }
+  .sc-grp { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--text); border-radius: 7px; }
+  .sc-grp .car { margin-left: auto; color: var(--faint); font-size: 10px; }
+  .sc-grp.closed { color: var(--muted); font-weight: 500; }
+  .sc-sub { margin: 0 0 6px 17px; border-left: 1px solid var(--border); padding-left: 10px; }
+  .sc-sub div { display: flex; align-items: center; height: 28px; padding: 0 9px; font-size: 12.5px; color: var(--muted); border-radius: 6px; }
+  .sc-sub div.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .sc-sp { flex: 1; }
+  .sc-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding: 10px 6px 0; font-size: 12px; color: var(--muted); }
+  .sc-foot .v { font-family: var(--mono); color: var(--faint); margin-right: auto; }
+  .crumb { font-size: 12px; color: var(--faint); margin-bottom: -10px; }
+</style></head>
+<body>
+
+<section class="ver" id="vA">
+  <div class="ver-top"><span class="ver-k">A</span><h1>Full sidebar: icons and names</h1></div>
+  <p class="ver-sub">The tabs become a list down the left, each with an icon and its name. Pages keep their own sub-tabs as today (Walmart / eBay / Temu on Orders, Reconcile / Profit on Recovery). Today's count, Settings and the version move to the bottom of the menu, so the top bar and footer go and every page gets the full height.</p>
+  <div class="win"><nav class="sa" id="menuA"></nav><div class="main" data-page></div></div>
+  <div class="ver-foot">
+    <div><b>Good for</b>Easiest to read at a glance. Room for counts beside each page (orders waiting, returns to check). Room for more pages later.</div>
+    <div><b>Costs</b>Takes about 216 px of width from every page. Stock and Orders tables lose a column or two of room on a small screen.</div>
+  </div>
+</section>
+
+<section class="ver" id="vB">
+  <div class="ver-top"><span class="ver-k">B</span><h1>Slim icon rail, sub-pages on hover</h1></div>
+  <p class="ver-sub">A narrow strip of icons with a short name under each. Resting the mouse on one opens a small panel with that page's parts, so Stock › Mappings or Returns › Shelf is one move away instead of hidden under Actions ▾. Shown here with the mouse on Stock.</p>
+  <div class="win"><nav class="rb" id="menuB"></nav><div class="main" data-page></div>
+    <div class="rb-fly">
+      <h4>Stock</h4>
+      <div class="it on">Stock levels</div><div class="it">Shelf</div><div class="it">Mappings</div><div class="it">WFS Shipments</div><div class="it">Wholesale invoices</div>
+      <div class="sep"></div><div class="it">Bulk import</div><div class="it">Export…</div>
+    </div>
+  </div>
+  <div class="ver-foot">
+    <div><b>Good for</b>Takes the least room (72 px), so tables stay as wide as today. Still has names, so nobody guesses what an icon means.</div>
+    <div><b>Costs</b>The sub-page panel needs a hover, which is slower on a touch screen. Fewer words fit than in A.</div>
+  </div>
+</section>
+
+<section class="ver" id="vC">
+  <div class="ver-top"><span class="ver-k">C</span><h1>Grouped: every sub-page in the menu</h1></div>
+  <p class="ver-sub">Each tab opens into its parts right in the menu, the way Settings already lists its sections. The sub-tabs and drop-downs inside pages (Returns ▾, Stock's Actions ▾, Recovery's Import / Reconcile / WFS / Profit, Overview's What to buy / Sent to WFS) move here, so a page only shows its own content. Only the open section expands; the others fold to one line.</p>
+  <div class="win"><nav class="sc" id="menuC"></nav><div class="main" data-page data-crumb="Orders › Open orders"></div></div>
+  <div class="ver-foot">
+    <div><b>Good for</b>Everything is one click away and you always see where you are. Pages get simpler because their own tab rows go.</div>
+    <div><b>Costs</b>Widest of the three (232 px) and the biggest change to build, since each page's own sub-tabs have to move out.</div>
+  </div>
+</section>
+
+<script>
+const I = {
+  overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>',
+  orders:   '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  ship:     '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  stock:    '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>',
+  pricing:  '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  returns:  '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  history:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+const ico = k => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg></span>`;
+const TABS = [
+  ['overview','Overview'], ['orders','Orders', 14], ['ship','Ship'], ['stock','Stock'],
+  ['pricing','Pricing'], ['returns','Returns', 3], ['recovery','Recovery'],
+];
+const LOGO = '<img class="logo" src="../phone-icon.png" alt="">';
+
+// A
+document.getElementById('menuA').innerHTML =
+  `<div class="sa-brand">${LOGO}DWS Stock</div>` +
+  TABS.map(([k, n, c]) => `<div class="sa-item${k==='orders'?' on':''}">${ico(k)}${n}${c?`<span class="cnt${k==='orders'?' hot':''}">${c}</span>`:''}</div>`).join('') +
+  `<div class="sa-sp"></div>
+   <div class="sa-today"><div class="num">27</div><div class="lbl">Captured today</div></div>
+   <div class="sa-item">${ico('history')}History</div>
+   <div class="sa-foot"><span class="v">v1.32.163</span>${ico('settings')}Settings</div>`;
+
+// B
+document.getElementById('menuB').innerHTML = LOGO +
+  TABS.map(([k, n, c]) => `<div class="rb-item${k==='orders'?' on':''}${k==='stock'?' hov':''}">${ico(k)}${n}${c?`<span class="rb-dot">${c}</span>`:''}</div>`).join('') +
+  `<div class="rb-sp"></div>
+   <div class="rb-today"><div class="num">27</div><div class="lbl">today</div></div>
+   <div class="rb-item">${ico('history')}History</div>
+   <div class="rb-item">${ico('settings')}Settings</div>`;
+
+// C
+const GROUPS = [
+  ['overview','Overview', ['What to buy','Sent to WFS']],
+  ['orders','Orders', ['Open orders','History','Bulk labels']],
+  ['ship','Ship', ['New label','Labels']],
+  ['stock','Stock', ['Stock levels','Shelf','Mappings','WFS Shipments','Bulk import','Export']],
+  ['pricing','Pricing', ['eBay & Temu','Walmart repricer']],
+  ['returns','Returns', ['Returns log','Shelf']],
+  ['recovery','Recovery', ['Import','Reconcile','WFS Inventory','Profit']],
+];
+document.getElementById('menuC').innerHTML =
+  `<div class="sc-brand">${LOGO}<div><div class="t">DWS Stock</div><div class="s">27 captured today</div></div></div>` +
+  GROUPS.map(([k, n, subs]) => k === 'orders'
+    ? `<div class="sc-grp">${ico(k)}${n}<span class="cnt hot">14</span></div><div class="sc-sub">${subs.map((s,i)=>`<div class="${i===0?'on':''}">${s}</div>`).join('')}</div>`
+    : `<div class="sc-grp closed">${ico(k)}${n}${k==='returns'?'<span class="cnt">3</span>':'<span class="car">›</span>'}</div>`).join('') +
+  `<div class="sc-sp"></div>
+   <div class="sc-foot"><span class="v">v1.32.163</span>${ico('settings')}Settings</div>`;
+
+// the sample Orders page in each window
+const ROWS = [
+  ['W','108829471625393','X135-64GB-GRAY','1','1Z9X8V420392847561'],
+  ['W','108829471611208','OPEN-BOX-T220-32GB-BLACK','1',''],
+  ['E','14-12046-88213','X230-256GB-GRAY','2','9400111206213843310'],
+  ['T','PO-211-0838219','A15-128GB-BLUE','1',''],
+  ['W','108829471598764','X135-64GB-SILVER','1',''],
+  ['W','108829471580031','USED-X230-128GB-GRAY','1','1Z9X8V420392847588'],
+  ['E','27-12051-41190','X135-64GB-GRAY','1',''],
+  ['T','PO-211-0838440','T220-32GB-BLACK','3',''],
+  ['W','108829471571129','X230-256GB-GRAY','1',''],
+  ['W','108829471563377','OPEN-BOX-X135-64GB-GRAY','1',''],
+  ['E','11-12060-55721','X230-128GB-GRAY','1',''],
+  ['W','108829471552906','X135-64GB-GRAY','1',''],
+];
+const chip = c => c==='W'?'<span class="chip ch-w">Walmart</span>':c==='E'?'<span class="chip ch-e">eBay</span>':'<span class="chip ch-t">Temu</span>';
+document.querySelectorAll('[data-page]').forEach(el => {
+  const crumb = el.dataset.crumb;
+  el.innerHTML = (crumb ? `<div class="crumb">${crumb}</div>` : '') +
+   `<div class="pg-head"><h2>Orders</h2>
+     <nav class="rc-seg"><button class="is-on">All 14</button><button>Walmart 8</button><button>eBay 3</button><button>Temu 3</button></nav>
+     <span class="pg-sp"></span><div class="pg-search">Search PO#, SKU or tracking</div></div>
+   <div class="card"><table><thead><tr><th></th><th>Channel</th><th>PO#</th><th>SKU</th><th>Qty</th><th>Tracking</th></tr></thead><tbody>` +
+   ROWS.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${chip(r[0])}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td class="mono ${r[4]?'':'trk'}">${r[4]||'scan or paste'}</td></tr>`).join('') +
+   `</tbody></table></div>`;
+});
+</script>
+</body></html>

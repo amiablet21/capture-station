@@ -2,6 +2,32 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.165 highlights
+
+- **Stock is one line in the left menu** (owner: "I dont want this, these are unncessary"). Stock levels, Mappings, WFS Shipments, Bulk import and Export no longer list under it; they stay under Actions on the Stock page, as before.
+- **The left menu moves smoothly** (owner: "I dont like how when you press in between tabs, it jumps too much"). A page's screens slide open and the last page's slide shut, the arrow turns, and the highlight fades across, each in about a fifth of a second.
+- **Tried, and not yet tried.** The left menu was clicked through in a browser copy of the app. Not yet tried: on a Windows PC.
+
+## v1.32.164 highlights
+
+- **The menu can sit on the left** (owner: "I like how C looks, but I want to make this as an option, like a box tick"). Settings › General › Appearance has **Menu on the left side**. Ticked, the tabs leave the top and run down the left, each page with its screens under it (Orders: Open orders, History; Stock: Stock levels, Mappings, WFS Shipments, Bulk import, Export; Returns: Returns log, Shelf; Recovery: Import, Reconcile, WFS Inventory, Profit; Overview and Walmart likewise). Only the open page unfolds. The page's own row of sub-tabs goes, since the menu has them, and "captured today" and Settings move into the menu. Like Light / Dark, it applies on the tick, without Save, and each computer keeps its own choice. Unticked (the default), nothing changes.
+- **Same doors as before.** A screen in the menu presses the page's own tab or sub-tab, so the Recovery PIN, the Profit tick and every page's loading work as they do from the top.
+- **Tried, and not yet tried.** Every page and screen was clicked through from the left menu in a browser copy of the app, in light and dark. Not yet tried: the menu on a Windows PC, with the Returns marketplace pane beside it.
+
+## v1.32.163 highlights
+
+- **Reference #2 fills in on every order again** (owner: "I want reference 2 to always autofill to the SKU - (units sold)"). On an order the Orders list already had items for, a Walmart order among them, the drawer filled Reference #2 and then emptied it, so it read "Optional". It now stays filled.
+- **The SKU line reads the way the packer says it:** `X230-128GB-GRAY - 1 UNIT` (`- 2 UNITS` for more), each SKU with its own count. Several SKUs are written tighter on the one line, `X133-64GB-1 UNIT, X135-64GB-2 UNITS`. A UPS label prints one Reference #2 line of 35 characters (Reference #1 is the order number), so a list that still does not fit names the SKUs that fit and how many more there are: `X230-128GB-GRAY-1 UNIT +1 MORE`. Typing over it still wins. Labels bought through Walmart do not carry Reference #2: the app's Walmart label request has no reference field.
+- **Tried, and not yet tried.** The end-to-end suite passes (642 checks, 1 new, 3 changed). The new check opens the drawer on a Walmart order whose items the Orders list already has, and Reference #2 stays filled. Not yet tried: a real label printed with the new wording.
+
+## v1.32.162 highlights
+
+- **History shows where each parcel is** (owner: "rework how the history page looks, where you can track how each of these orders are being delivered"). Under each tracking number there is now a small five-step bar and a word: Label made, Picked up · Fri, On the way · Sat, Out for delivery, Late · now Fri, the carrier's problem (such as an address problem), or ✓ Delivered Tue. Hover over it for UPS's own words, the last scan's town and when it was checked. Only UPS for now: UPS numbers are read from UPS's Track API with the first UPS account under Settings › Shipping. FedEx and USPS lines show the number alone until those carriers are connected.
+- **Checked without slowing anything.** Answers are kept in `tracking-status.json` in the data folder. A parcel is checked again only after two hours, never once delivered, and not after 30 days, one at a time, and each answer appears as it lands.
+- **History looks like the regular Orders list** (owner: "I want it to look the same as the regular order page, nothing new"). One line per order, no line under the order number (processed or not, the marketplace and the capture time are on the coloured number's tooltip), a note shows as the same chip, and the pencil edits it. No more day breaks (owner: "if we say last 7 days, you don't have the break it down in terms of the day").
+- **The globe is gone from Orders** (owner: "we don't need the split screen order thing anymore because we are using the API"). The marketplace browser no longer opens beside the Orders list. Returns and Overview keep theirs.
+- **Tried, and not yet tried.** The end-to-end suite (639 checks, 1 new, 3 changed) passes apart from three Recovery undo checks, which fail or pass on the same unchanged Recovery code from one run to the next (they pass on their own now). History was checked in a browser copy with every delivery state. Not yet tried: real UPS answers, since this session has no UPS keys. If UPS says the app is not allowed to track, add the **Tracking** product to the UPS developer app (developer.ups.com, My Apps) for that account.
+
 ## v1.32.161 highlights
 
 - **Stock history shows sales again** (owner: "Is there a glitch? Why don't I see sales?"). The Overview, Stock history and the exports each read 30 days of orders from Linnworks on their own. Opened together, they read side by side, ran into Linnworks' limit on how fast it answers, and Stock history sat on "reading 30 days of sales…" for minutes. Now there is one read at a time: a window that is already read answers at once, and any other waits for the read in progress and then uses what it got.
@@ -313,7 +339,7 @@ The Walmart tab is rebuilt from the approved clickable mockup (`variants/walmart
 
 ## v1.32.107 highlights
 
-- **Reference #2 fills itself on the order line's Ship drawer** (owner: "so when my employee prints it, it will be easier"): it starts as the order's SKU and how many units sold, e.g. `X133-128GB-GRAY | 1 unit sold` (`| 3 units sold` for more). Several SKUs are listed comma-separated; UPS prints 35 characters, so a long list is cut and the count is always kept. Typing over it wins, and the field stays editable.
+- **Reference #2 fills itself on the order line's Ship drawer** (owner: "so when my employee prints it, it will be easier"): it starts as the order's SKU and how many units sold, e.g. `X133-128GB-GRAY | 1 unit sold` (`| 3 units sold` for more; since v1.32.163 `X133-128GB-GRAY - 1 UNIT`). Several SKUs are listed comma-separated; UPS prints 35 characters, so a long list is cut and the count is always kept. Typing over it wins, and the field stays editable.
 
 ## v1.32.106 highlights
 

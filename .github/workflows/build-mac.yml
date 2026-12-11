@@ -29,13 +29,20 @@ on:
         description: 'Also publish a GitHub Release under this tag (e.g. v1.27.4); empty = artifact only'
         required: false
         default: ''
+      runner:
+        # GitHub's Apple Silicon machines ran out on 2026-12-09 (v1.32.162's
+        # build waited, then was cancelled twice); the universal DMG builds
+        # the same on an Intel machine
+        description: 'Machine to build on: macos-latest, or macos-15-intel when the Apple Silicon queue is stuck'
+        required: false
+        default: 'macos-latest'
 
 permissions:
   contents: write # attach installers to the tag's GitHub Release
 
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
 

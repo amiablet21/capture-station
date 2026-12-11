@@ -542,6 +542,23 @@ body {
 #thTracking, .cell-tracking { width: 264px; min-width: 264px; max-width: 264px; box-sizing: border-box; }
 @media (max-width: 1000px) { #thTracking, .cell-tracking { width: 190px; min-width: 190px; max-width: 190px; } }
 .cell-tracking { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* History: where the parcel is, under its tracking number (owner 2026-12-09, look 2) */
+.trk-two { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; }
+.trk-line { display: flex; align-items: center; gap: 8px; font-family: var(--font); }
+.trk-bar { display: inline-flex; gap: 2px; width: 70px; flex: 0 0 70px; }
+.trk-bar s { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+.trk-bar.k-label s.f { background: var(--faint); }
+.trk-bar.k-go s.f { background: var(--badge-blue-text); }
+.trk-bar.k-late s.f { background: var(--badge-yellow-text); }
+.trk-bar.k-bad s.f { background: var(--neg-text); }
+.trk-bar.k-done s.f { background: var(--pos-text); }
+.trk-word { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.trk-word.k-label { color: var(--muted); }
+.trk-word.k-go { color: var(--badge-blue-text); }
+.trk-word.k-late { color: var(--badge-yellow-text); }
+.trk-word.k-bad { color: var(--neg-text); }
+.trk-word.k-done { color: var(--pos-text); }
+.trk-tick { display: inline-flex; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; align-items: center; justify-content: center; font-size: 8px; margin-right: 5px; vertical-align: -2px; }
 .cell-notes { font-size: 12.5px; color: var(--muted); max-width: 200px; }
 
 .cell-missing { color: var(--faint); font-family: var(--font); font-size: 12px; }
@@ -6927,3 +6944,63 @@ div.bl-mi { cursor: default; }
   .bl-po, .bl-arr { font-size: 12px; }
 }
 @media (max-width: 760px) { .bl-bar-note { display: none; } }
+
+/* ---------- menu on the left side (owner 2026-12-11) ----------
+   Design C of variants/sidebar-menu.html, behind Settings › General ›
+   Appearance › Menu on the left side (per computer, theme.js sets
+   html[data-menu]). The sidebar is fixed down the left and the body makes
+   room beside it; the top bar keeps its dialogs but shows nothing. Each
+   page's own sub-tab row hides, since the menu lists those screens. */
+.sidenav { display: none; }
+html[data-menu="left"] body:has(> #sideNav) { padding-left: 232px; }
+html[data-menu="left"] .sidenav {
+  display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; width: 232px; z-index: 5;
+  background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 10px 12px; overflow-y: auto;
+}
+html[data-menu="left"] .topbar { padding: 0; }
+html[data-menu="left"] .topbar > .brand,
+html[data-menu="left"] .topbar > .tabs,
+html[data-menu="left"] .topbar > .topbar-right { display: none; }
+html[data-menu="left"] .ov-menuhead .rc-subtabs,
+html[data-menu="left"] #recoveryPage .rc-subtabs,
+html[data-menu="left"] #walmartPage .wlp-tabs,
+html[data-menu="left"] #settingsBtn { display: none; }
+.sn-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; }
+.sn-name { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.sn-today { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sn-groups { display: flex; flex-direction: column; }
+.sn-groups[hidden] { display: none; }
+.sn-grp {
+  display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: none; border-radius: 7px; background: none;
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; text-align: left; width: 100%;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.sn-grp:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-grp.is-on { color: var(--text); font-weight: 600; }
+.sn-grp.is-on:hover { background: none; }
+.sn-grp svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.sn-car { margin-left: auto; color: var(--faint); font-size: 11px; }
+.sn-car { transition: transform 220ms var(--ease); }
+.sn-grp.is-on .sn-car { transform: rotate(90deg); }
+.sn-sub { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease), opacity 180ms var(--ease); }
+.sn-sub.is-open { grid-template-rows: 1fr; opacity: 1; }
+.sn-sub[hidden] { display: none; }
+.sn-sub-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; margin-left: 17px; padding: 0 3px 0 10px; border-left: 1px solid var(--border); }
+.sn-sub-in > :last-child { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .sn-sub, .sn-it, .sn-grp, .sn-car { transition: none !important; } }
+.sn-it {
+  display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 9px; border: none; border-radius: 6px; background: none;
+  font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; width: 100%;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.sn-it[hidden] { display: none; }
+.sn-it:hover { color: var(--text); }
+.sn-it.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+.sn-n { margin-left: auto; font: 600 10.5px var(--mono); background: var(--bg-efeeea); color: var(--muted); border-radius: 999px; padding: 0 7px; line-height: 1.6; }
+.sn-n[hidden] { display: none; }
+.sn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); margin-left: auto; }
+.sn-dot[hidden] { display: none; }
+.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; }
+.sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-set svg { width: 16px; height: 16px; }

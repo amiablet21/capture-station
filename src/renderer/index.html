@@ -9,6 +9,15 @@
   <script src="theme.js"></script>
 </head>
 <body>
+  <!-- the page menu down the left (owner 2026-12-11, design C of
+       variants/sidebar-menu.html): Settings › General › Appearance › Menu on
+       the left side, per computer (theme.js). It drives the same tab and
+       sub-tab buttons as the top menu; renderer.js builds it (sn…) -->
+  <aside class="sidenav" id="sideNav" aria-label="Pages">
+    <div class="sn-brand"><img class="brand-mark" src="phone-icon.png" alt="" width="30" height="30" /><div><div class="sn-name">DWS Stock</div><div class="sn-today" id="snToday"></div></div></div>
+    <nav class="sn-groups" id="snGroups"></nav>
+    <div class="sn-foot"><button type="button" class="sn-set" id="snSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></div>
+  </aside>
   <header class="topbar">
     <div class="brand"><img class="brand-mark" src="phone-icon.png" alt="DWS Stock" title="DWS Stock" width="30" height="30" /></div>
     <nav class="tabs" id="pageTabs" hidden>
@@ -135,9 +144,6 @@
         <button id="capHistBtn" class="cap-ico" title="History — every processed order, in this same table; click again for today's live list" aria-label="History">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
         </button>
-        <button id="bExpand" class="cap-ico" hidden title="Browser — open the marketplace browser pane beside the list" aria-label="Browser">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" aria-hidden="true"><circle cx="128" cy="128" r="94"/><ellipse cx="128" cy="128" rx="42" ry="94"/><path d="M40 100h176M40 156h176"/></svg>
-        </button>
       </div>
     </div>
   </div>
@@ -166,7 +172,8 @@
 
     <!-- the word buttons became plain icons, then lost their button chrome
          (owner 2026-09-16: "closer... no borders, cleaner") — one quiet
-         cluster: tray = import shipped, arrow = refresh, globe = browser;
+         cluster: tray = import shipped, arrow = refresh (the globe = browser
+         was removed 2026-12-09: Orders no longer opens the side browser);
          the titles carry the words -->
   </div>
   <main class="rows" id="rowsMain" aria-live="polite">
@@ -1203,6 +1210,9 @@
           <button type="button" role="radio" data-v="dark">Dark</button>
           <button type="button" role="radio" data-v="system">System</button>
         </div>
+      </div>
+      <div class="settings-row">
+        <label class="check"><input id="setMenuLeft" type="checkbox" /> Menu on the left side</label>
       </div>
 
       <h3 class="dlg-section">Mode</h3>
