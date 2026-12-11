@@ -176,6 +176,12 @@
   .fbox input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; text-align: right; padding: 0; }
   .fbox i { font-style: normal; color: var(--faint); font-size: 13px; }
   .wt .seller { margin-top: 3px; }
+  .wt-bar { display: flex; align-items: center; gap: 22px; margin-top: 16px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .wt-bar label, .wt-bar > div { display: flex; align-items: center; gap: 8px; }
+  .wt-bar span { font-size: 12.5px; color: var(--muted); }
+  .wt-bar b { font-size: 14px; }
+  .wt-bar .fbox { width: 104px; height: 34px; } .wt-bar .fbox input { font-size: 14px; font-weight: 700; }
+  .wt-sep { width: 1px; height: 22px; background: var(--border); }
   .pp-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
@@ -576,7 +582,14 @@ function wmPopTable(s) {
   return `<div class="pp wt">
     <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
       <button class="pp-x" data-popclose="1">×</button></div>
-    <div class="wt-tiles"><label class="wt-t"><span>Cost</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" style="font-size:16px;font-weight:800" /></div></label><label class="wt-t"><span>Shipping</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" style="font-size:16px;font-weight:800" /></div><em>${s.shipN ? 'median of ' + s.shipN + ' labels' : 'model default'}</em></label>${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
+    <div class="wt-bar">
+      <label><span>Cost</span><div class="fbox"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" /></div></label>
+      <label><span>Shipping</span><div class="fbox"><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
+      <i class="wt-sep"></i>
+      <div><span>On hand</span><b>${st[0] + st[1]}</b></div>
+      <div><span>Sold 30d</span><b>${sold}</b></div>
+      <div><span>Lowest price</span><b>${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</b></div>
+    </div>
     <div class="wt-box"><table class="lt">${LT_HEAD.replace('Margin if match', 'Profit at Buy Box')}<tbody>${listingRows(s)}</tbody></table></div>
     ${salesChart({ weeks: wk, sold30: s.wm.reduce((a, l) => a + l.sold30, 0) }, 1170)}
     <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
