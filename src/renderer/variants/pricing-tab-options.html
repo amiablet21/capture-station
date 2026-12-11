@@ -96,6 +96,14 @@
   .chlink { display: block; margin-top: 3px; font-size: 11.5px; color: var(--accent); font-weight: 600; cursor: pointer; }
   .strip { display: flex; gap: 22px; flex-wrap: wrap; margin: 6px 10px 12px; padding: 10px 14px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 9px; font-size: 12.5px; }
   .strip div { display: flex; flex-direction: column; } .strip .k { color: var(--text-faint, #888); font-size: 11px; } .strip .v { font-weight: 700; font-size: 14px; }
+  .sp1 { padding: 4px 22px 6px; }
+  .sp1 .big { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; }
+  .sp1 .big input { font-size: 20px; font-weight: 700; width: 130px; padding: 6px 10px; }
+  .sp1 .keep { font-size: 15px; font-weight: 700; } .sp1 .keep.red { color: var(--red, #b42318); }
+  .sp1 h4 { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13.5px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .kv:last-child { border-bottom: none; } .kv .l { color: var(--muted); } .kv input { width: 46px; }
+  #wmVeil { padding-top: 24px; } #wmDlg { max-height: calc(100% - 40px); overflow: auto; }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
   .mk small { display: block; font-size: 11.5px; color: var(--faint); }
@@ -249,7 +257,7 @@
 
   </div></section>
 
-  <div class="veil" id="wmVeil"><div class="dlg" style="width:1300px;max-width:calc(100% - 40px)">
+  <div class="veil" id="wmVeil"><div class="dlg" id="wmDlg" style="width:1300px;max-width:calc(100% - 40px)">
     <h3 id="wmT"></h3><p id="wmP"></p>
     <div id="wmBody" style="padding:0 10px"></div>
     <div class="foot"><button class="btn-s go" data-popclose="1">Done</button></div>
@@ -435,30 +443,27 @@ function strip(s) {
     <div><span class="k">Sold 30 days, every channel</span><span class="v">${sold}</span></div>
     <div><span class="k">Lowest price now</span><span class="v">${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</span></div></div>`;
 }
-function ebPop(s) {
-  const e = EBL[s.sku], k = s.sku + '|ebay', ed = k in chEdits, v = ed ? chEdits[k] : s.ebay;
-  return `<table class="lt"><thead><tr><th>eBay listing</th><th>Status</th><th class="num">Listed qty</th><th class="num">Sold 7d/30d</th><th class="num">Avg sold 30d</th><th class="num">Watchers</th><th class="num">Price</th><th class="num">Commission</th><th class="num">Ads</th><th>Promotions</th><th class="num">Floor</th><th class="num">Margin</th></tr></thead><tbody><tr>
-    <td class="mono">${e.lsku}<span class="seller">Item ${e.item}</span><span class="seller lc">Last change ${e.last}</span></td>
-    <td><span class="st st-win">Active</span></td>
-    <td class="num">${e.qty}</td><td class="num">${e.sold7} / ${e.sold30}</td><td class="num">${usd(e.avg)}</td><td class="num">${e.watch}</td>
-    <td class="num">${ed ? `<span class="was">${usd(s.ebay)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></td>
-    <td class="num"><input class="pr" style="width:44px" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%<span class="seller">${s.ebayFee != null ? `typed · <a href="#" data-ebreset="${s.sku}">reset to ${EBAY_FEE}%</a>` : 'default'}</span></td>
-    <td class="num"><input class="pr" style="width:44px" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%</td>
-    <td><span class="inc">${e.promo}</span></td>
-    <td class="num">${usd(floorOf(s, 'ebay'))}</td>
-    <td class="num">${mg(s, 'ebay', v)}</td></tr></tbody></table>`;
-}
-function tmPop(s) {
-  const t = TML[s.sku], k = s.sku + '|temu', ed = k in chEdits, v = ed ? chEdits[k] : s.temu;
-  const rv = s.temuSt && s.temuSt.state === 'review' ? '<span class="st st-floor">Waiting on Temu review</span>' : s.temuSt && s.temuSt.state === 'suggest' ? `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>` : '<span class="st st-win">Active</span>';
-  return `<table class="lt"><thead><tr><th>Temu listing</th><th>Status</th><th class="num">Listed qty</th><th class="num">Sold 7d/30d</th><th class="num">Avg paid 30d</th><th class="num">Shopper sees</th><th class="num">Base price (pays you)</th><th class="num">Commission</th><th class="num">Floor</th><th class="num">Margin</th></tr></thead><tbody><tr>
-    <td class="mono">${t.lsku}<span class="seller">Goods ${t.gid}</span><span class="seller lc">Last change ${t.last}</span></td>
-    <td style="white-space:nowrap">${rv}</td>
-    <td class="num">${t.qty}</td><td class="num">${t.sold7} / ${t.sold30}</td><td class="num">${usd(t.avg)}</td><td class="num">${usd(t.shopper)}<span class="seller">Temu sets this</span></td>
-    <td class="num">${ed ? `<span class="was">${usd(s.temu)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></td>
-    <td class="num faint">none</td>
-    <td class="num">${usd(floorOf(s, 'temu'))}</td>
-    <td class="num">${mg(s, 'temu', v)}</td></tr></tbody></table>`;
+const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
+function simplePop(s, ch) {
+  const k = s.sku + '|' + ch, ed = k in chEdits, v = ed ? chEdits[k] : s[ch];
+  const m = profit(s, ch, v), fl = floorOf(s, ch);
+  const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
+  const fee = v * feeOf(ch, s, null, v), ad = v * adOf(ch, s);
+  const temuNote = s.temuSt && s.temuSt.state === 'review' ? '<span class="st st-floor">Waiting on Temu review</span>' : s.temuSt && s.temuSt.state === 'suggest' ? `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>` : '';
+  return `<div class="sp1">
+    <div class="mut" style="font-size:12.5px">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid} · <span class="st st-win">Active</span></div>
+    <h4>${ch === 'temu' ? 'Base price (Temu pays you)' : 'Price'}</h4>
+    <div class="big"><input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" />
+      <span class="keep ${m / v < MM ? 'red' : ''}">You keep ${usd(m)} (${Math.round(m / v * 100)}%)</span></div>
+    <div class="mut" style="font-size:12.5px">Lowest safe price ${usd(fl)}${ch === 'temu' ? ` · shopper sees ${usd(e.shopper)}` : ''}</div>
+    ${temuNote ? `<div style="margin-top:8px">${temuNote}</div>` : ''}
+    <h4>What comes off</h4>
+    ${ch === 'ebay' ? kv(`Commission <input class="pr" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%`, '−' + usd(fee)) + kv(`Ads <input class="pr" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%`, '−' + usd(ad)) : kv('Commission', 'none')}
+    ${kv('Shipping', '−' + usd(shipOf(s)))}${kv('Cost', '−' + usd(s.cost))}
+    <h4>How it's selling</h4>
+    ${kv('Sold', `${e.sold7} this week · ${e.sold30} in 30 days`)}${kv('Average price', usd(e.avg))}${kv('Listed', e.qty)}
+    ${ch === 'ebay' ? kv('Watchers', e.watch) + kv('Promotions', e.promo) : ''}${kv('Last change', e.last)}
+  </div>`;
 }
 const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
   ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
@@ -470,8 +475,9 @@ function renderPop() {
   if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
   const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
-  $('wmP').textContent = POP_P[ch];
-  $('wmBody').innerHTML = strip(s) + (ch === 'wm' ? `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table>` : ch === 'ebay' ? ebPop(s) : tmPop(s)) + `<div class="src">${POP_SRC[ch]}</div>`;
+  $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '460px';
+  $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
 }
 
