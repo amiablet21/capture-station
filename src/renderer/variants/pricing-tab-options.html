@@ -501,7 +501,7 @@ function simplePop(s, ch) {
   const com = ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) : (s.temuFee || 0);
   const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
   return `<div class="pp">
-    <div class="pp-hd"><span class="pp-mk ${ch}">${CHN[ch]}</span><div><div class="pp-sku">${s.sku}</div><div class="pp-id">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid}</div></div><button class="pp-x" data-popclose="1">×</button></div>
+    <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">${CHN[ch]} · ${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid}</div></div><button class="pp-x" data-popclose="1">×</button></div>
     <div class="pp-f">
       <label class="pp-in big"><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><div><i>$</i><input data-ch="${k}" value="${v.toFixed(2)}" /></div></label>
       <label class="pp-in"><span>Commission</span><div><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><i>%</i></div></label>
