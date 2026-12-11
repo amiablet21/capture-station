@@ -115,7 +115,7 @@
   .sug-box .acts { display: flex; gap: 6px; margin-top: auto; }
   .inc { font-family: var(--font, system-ui, sans-serif); font-size: 11px; font-weight: 700; color: var(--accent-soft-text); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; letter-spacing: 0; }
   .mgw { position: relative; cursor: help; border-bottom: 1px dotted var(--faint); }
-  .mgw .bd { display: none; position: absolute; right: 0; top: 18px; z-index: 5; width: 270px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; color: var(--text); text-align: left; font-weight: 400; }
+  .mgw .bd { display: none; position: absolute; right: 0; top: 18px; z-index: 5; width: 340px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; color: var(--text); text-align: left; font-weight: 400; }
   .mgw .bd b { border-top: 1px solid var(--border); padding-top: 4px; }
   .mgw:hover .bd, .mgw.pin .bd { display: grid; }
   .set { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -205,12 +205,18 @@
       <div class="wl-head"><h2 class="dlg-title">Settings › Pricing</h2></div>
       <div class="set">
         <div class="box"><h4>Fees</h4>
-          <div class="row"><span>Walmart phones</span><input class="pr" value="4" />%</div>
-          <div class="row"><span>Walmart tablets</span><input class="pr" value="2" />%</div>
+          <div class="row"><span>Walmart phones (default)</span><input class="pr" value="8" />%</div>
+          <div class="row"><span>Walmart tablets (default)</span><input class="pr" value="6" />%</div>
+          <div class="row"><span>Walmart everything else (default)</span><input class="pr" value="8" />%</div>
           <div class="row"><span>eBay final value fee</span><input class="pr" value="13" />%</div>
           <div class="row"><span>eBay ad rate (default)</span><input class="pr" value="3" />%</div>
           <div class="row"><span>Temu</span><span class="faint">none: the base price is your payout</span></div>
-          <div class="hint">Walmart incentives (Reduced referral fee, Walmart-funded) are read from Walmart per listing and replace the fee above where they apply.</div></div>
+          <div class="hint">A commission break, a fee typed on a line, or Walmart's own Reduced Referral replaces the default for that listing.</div></div>
+        <div class="box" style="grid-column: 1 / -1"><h4>Walmart commission breaks</h4>
+          <div class="row"><span>Source: <b>Commission Breaks - Hot Deals November (UPDATED ON 11.26.2026)</b> · Google Sheet · read Dec 11, 3:15 PM</span><button class="btn-s sm">Read again</button><button class="btn-s sm">Pick another sheet or file</button></div>
+          <div class="row"><span><b class="green">217</b> breaks running Nov 5 to Dec 31: 8% → 4% on 99 phones, 6% → 2% on 118 tablets. Matched to listings by Item ID + condition (1 new, 9 open box).</span></div>
+          <div class="row"><span><b class="red">8</b> rows have no start or end date. Karl's Dec 9 email says 8 of them ended Dec 5, so they're treated as ended until you say otherwise.</span><button class="btn-s sm">Show the 8</button></div>
+          <div class="hint">Matches Walmart's own layout (Status, Item ID, Item Condition Code, Regular / Incentive Commission Rate, Start / End date, Price During Incentive), so the file Karl or Rhythm emails can be dropped in as it is. Price During Incentive is the cap: above it the regular rate applies.</div></div>
         <div class="box"><h4>Shipping estimate</h4>
           <div class="row"><span>Use the median label cost of the last</span><input class="pr" value="60" />days</div>
           <div class="row"><span>Needs at least</span><input class="pr" value="3" />labels, else the model default</div>
@@ -265,20 +271,27 @@ const EXTRA = {
   'S25-256GB-NAVY': { ship: 12.80, shipN: 17, ebayAd: 5 },
   'X135-64GB-GRAY': { ship: 7.50, shipN: 0, ebayAd: 2 },
 };
-const INC = { 'X230-256GB-GRAY-GLOBAL': { tag: 'W-funded', note: 'Walmart-funded 5% off: shopper pays less, Walmart covers it' }, 'S25-256GB-NAVY-US': { tag: 'Fee 3%', fee: 0.03, note: 'Reduced referral fee 3% (normally 4%)' } };
+// from the commission-break sheet (Walmart's own layout): rate, price cap, end
+const INC = {
+  'X230-256GB-GRAY-GLOBAL': { tag: 'W-funded', note: 'Walmart-funded 5% off: shopper pays less, Walmart covers it' },
+  'S25-256GB-NAVY-US': { tag: 'CB 4%', fee: 0.04, cap: 694.99, end: 'Dec 31', src: 'break list', note: 'Commission break 4% (regular 8%) at $694.99 or less, Nov 5 to Dec 31' },
+  'X620-128GB-SILVER-INT': { tag: 'CB 2%', fee: 0.02, cap: 599.99, end: 'Dec 31', src: 'break list', note: 'Commission break 2% (regular 6%) at $599.99 or less, Nov 5 to Dec 31' },
+  'X135-64GB-GRAY': { tag: '5% typed', fee: 0.05, src: 'typed', note: 'Typed on the line by Imran, Dec 11' },
+};
 SKUS.forEach(s => Object.assign(s, EXTRA[s.sku] || {}));
 const MM = 0.05;
-const baseWmFee = (s) => (/^S2|Fold/i.test(s.sku) ? 0.04 : 0.02);
-const feeOf = (ch, s, l) => ch === 'wm' ? ((l && INC[l.sku] && INC[l.sku].fee) || baseWmFee(s)) : ch === 'ebay' ? 0.13 : 0;
+const baseWmFee = (s) => (/^S2|Fold|^A\d/i.test(s.sku) ? 0.08 : /^X\d/i.test(s.sku) ? 0.06 : 0.08);
+const brk = (l, p) => { const b = l && INC[l.sku]; return b && b.fee && !(b.cap && p > b.cap + 0.005) ? b : null; };
+const feeOf = (ch, s, l, p) => ch === 'wm' ? ((brk(l, p ?? (l && l.price)) || {}).fee || baseWmFee(s)) : ch === 'ebay' ? 0.13 : 0;
 const adOf = (ch, s) => ch === 'ebay' ? (s.ebayAd || 0) / 100 : 0;
 const shipOf = (s) => s.ship ?? 10;
-const floorOf = (s, ch, l) => Math.ceil(((s.cost + shipOf(s)) / (1 - feeOf(ch, s, l) - adOf(ch, s) - MM)) * 100) / 100;
-const profit = (s, ch, p, l) => p - s.cost - p * feeOf(ch, s, l) - p * adOf(ch, s) - shipOf(s);
+const floorOf = (s, ch, l) => Math.ceil(((s.cost + shipOf(s)) / (1 - feeOf(ch, s, l, 0) - adOf(ch, s) - MM)) * 100) / 100;
+const profit = (s, ch, p, l) => p - s.cost - p * feeOf(ch, s, l, p) - p * adOf(ch, s) - shipOf(s);
 const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const mg = (s, ch, p, l) => {
-  const m = profit(s, ch, p, l), fee = p * feeOf(ch, s, l), ad = p * adOf(ch, s);
+  const m = profit(s, ch, p, l), fee = p * feeOf(ch, s, l, p), ad = p * adOf(ch, s), b = ch === 'wm' ? brk(l, p) : null, lost = ch === 'wm' && l && INC[l.sku] && INC[l.sku].cap && !b;
   const lines = [[ch === 'temu' ? 'Base price (Temu pays you)' : 'Price', usd(p)],
-    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart fee ${Math.round(feeOf(ch, s, l) * 100)}%${l && INC[l.sku] && INC[l.sku].fee ? ' (reduced)' : ''}` : 'eBay fee 13%', '−' + usd(fee)]]),
+    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart fee ${Math.round(feeOf(ch, s, l, p) * 100)}%${b ? ` (${b.src}${b.end ? ', ends ' + b.end : ''})` : lost ? ` (break only at ${usd(INC[l.sku].cap)} or less)` : ' (default)'}` : 'eBay fee 13%', '−' + usd(fee)]]),
     ...(ad ? [[`eBay ad ${s.ebayAd}%`, '−' + usd(ad)]] : []),
     [`Shipping ${s.shipN ? `(median of ${s.shipN} labels)` : '(model default)'}`, '−' + usd(shipOf(s))],
     ['Cost', '−' + usd(s.cost)]];
@@ -291,6 +304,13 @@ let followOn = false, sentWm = false;
 const statusOf = (l, s) => l.seller === 'HotDeals' ? 'win' : (l.bb < floorOf(s, 'wm', l) ? 'floor' : 'lose');
 const ST = { win: '<span class="st st-win">Winning</span>', lose: '<span class="st st-lose">Losing on price</span>', floor: '<span class="st st-floor">Below floor</span>' };
 
+function feeCell(s, l) {
+  const b = INC[l.sku], on = brk(l, l.price), f = Math.round(feeOf('wm', s, l, l.price) * 100);
+  let sub = '<span class="faint">default</span>';
+  if (b && b.fee && on) sub = `<span class="inc" title="${b.note}">${b.src === 'typed' ? 'typed' : 'break list'}${b.end ? ' · ends ' + b.end : ''}</span>`;
+  else if (b && b.cap) sub = `<span class="st st-lose" title="${b.note}">${b.tag} only ≤ ${usd(b.cap)}</span>`;
+  return `<input class="pr" style="width:48px" value="${f}" />%<span class="seller">${sub}</span>`;
+}
 function listingRows(s, showAll) {
   return s.wm.filter(l => showAll || true).map(l => {
     const st = statusOf(l, s), ed = l.sku in minEdits, v = ed ? minEdits[l.sku] : l.min;
@@ -300,6 +320,7 @@ function listingRows(s, showAll) {
       <td>${ST[st]}</td>
       <td class="num">${usd(l.bb)}<span class="seller">${l.seller}</span></td>
       <td class="num">${usd(l.price)}</td>
+      <td class="num">${feeCell(s, l)}</td>
       <td class="num">${onStrat ? `${ed ? `<span class="was">${usd(l.min)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-min="${l.sku}" value="${v.toFixed(2)}" />` : '<span class="faint">not on a strategy</span>'}</td>
       <td class="num">${onStrat ? `<input class="pr" value="${l.max.toFixed(2)}" disabled title="Max is your commission-break price. Unlock to change." /> 🔒` : ''}</td>
       <td class="num">${usd(floorOf(s, 'wm', l))}</td>
@@ -307,7 +328,7 @@ function listingRows(s, showAll) {
       <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
   }).join('');
 }
-const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
+const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Fee</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
 
 function renderA() {
   const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
