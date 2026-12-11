@@ -1191,6 +1191,22 @@ function costUpsert(rec) {
     .run(row.sku, row.cost, row.updated_at, row.station, row.by);
   return row;
 }
+// Pricing tab shipping estimate: label costs per SKU since a day, from
+// labels taken by an order line that holds one SKU (a label for two items
+// says nothing about one)
+function labelCostsBySku(sinceDay) {
+  const out = {};
+  const rows = open().prepare(`SELECT l.cost AS cost, r.items AS items FROM ship_labels l JOIN rows r ON r.id = l.row_id
+    WHERE l.row_id > 0 AND l.cost > 0 AND l.voided_at = '' AND l.test = 0 AND l.kind = 'ship' AND l.day >= ?`).all(String(sinceDay || ''));
+  for (const x of rows) {
+    let items = [];
+    try { items = JSON.parse(x.items || '[]'); } catch { /* bad row */ }
+    const skus = [...new Set(items.map(i => String(i && i.sku || '').toUpperCase()).filter(Boolean))];
+    if (skus.length !== 1) continue;
+    (out[skus[0]] = out[skus[0]] || []).push(Number(x.cost));
+  }
+  return out;
+}
 function costsAll() {
   const out = {};
   for (const r of open().prepare('SELECT * FROM item_costs').all()) out[r.sku] = r;
@@ -1406,6 +1422,6 @@ module.exports = {
   overviewToday, overviewSeriesDay, overviewSeriesMonth, overviewSeriesYear, overviewRecent,
   wsGid, wsUpsertCustomer, wsListCustomers, wsGetCustomer, wsUpsertInvoice, wsListInvoices, wsGetInvoice, wsNextNumber, wsCleanLines,
   wsUpsertSerial, wsListSerials, wsGetSerial, wsSerialCounts, wsOwnRows,
-  costUpsert, costsAll, costGet, costOwnRows, costLogRows,
+  costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows,
   shipLabelAdd, shipLabelList, shipLabelGet, shipLabelFind, shipLabelsForRows, shipLabelsMadeInTab, shipLabelsLive, shipLabelsForShare, shipLabelSetRow, shipLabelVoid, shipLabelSetImage, shipAddrList, shipAddrSave, shipAddrTouch, shipAddrDelete,
 };

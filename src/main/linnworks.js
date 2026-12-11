@@ -1000,6 +1000,35 @@ class LinnworksClient {
     })).filter(p => Number.isFinite(p.price));
   }
 
+  // Set the Linnworks channel price for one Source/SubSource: the price
+  // Linnworks pushes to that marketplace (the Pricing tab, eBay and Temu).
+  // Updates the existing row; with no exact row, the channel's default row
+  // (empty SubSource); with neither, adds one. Brought back from v1.32.156;
+  // the add path follows Linnworks' documented shape and was never run live.
+  async setChannelPrice(stockItemId, source, subSource, price) {
+    const rows = await this.call(`Inventory/GetInventoryItemPrices?inventoryItemId=${encodeURIComponent(stockItemId)}`, undefined, { method: 'GET' }) || [];
+    const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
+    const hit = rows.find(p => same(p.Source, source) && same(p.SubSource, subSource))
+      || rows.find(p => same(p.Source, source) && !String(p.SubSource || '').trim());
+    if (hit) {
+      const was = Number(hit.Price);
+      hit.Price = Number(price);
+      await this.call('Inventory/UpdateInventoryItemPrices', { inventoryItemPrices: [hit] });
+      return { updated: true, was: Number.isFinite(was) ? was : null };
+    }
+    await this.call('Inventory/AddInventoryItemPrices', {
+      inventoryItemPrices: [{
+        pkRowId: '00000000-0000-0000-0000-000000000000',
+        StockItemId: stockItemId,
+        Source: source,
+        SubSource: subSource || '',
+        Price: Number(price),
+        Tag: '',
+      }],
+    });
+    return { created: true, was: null };
+  }
+
   // Adjust stock levels by a delta per SKU at one location (negative = deduct).
   async changeStockLevels(entries, locationId, changeSource, meta) {
     const res = await this.call('Stock/UpdateStockLevelsBySKU', {

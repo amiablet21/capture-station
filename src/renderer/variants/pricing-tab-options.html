@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Pricing tab — two ways (mockup)</title>
+<!--
+  Owner 2026-12-11: "a pricing tab where I can control every price on every
+  marketplace. Walmart is a bit unique ... I need to be able to get the
+  items we are losing buy boxes in and adjust prices within repricers I
+  already have ... usually after doing this, I would then adjust the prices
+  on ebay and on temu and in the future, best buy and Newegg." "On Walmart,
+  I usually have 2 listings per Linnworks SKU, but on temu and ebay, we
+  usually have one listing." "Make some mock ups and I will show you what
+  I want."
+
+  Two ways to lay it out (the switch at the top is only for this mockup):
+  A. Buy Box first: a Walmart Buy Box list grouped by Linnworks SKU (each
+     with its Walmart listings), change min in the repricer, then a
+     follow-on step that carries the new price to eBay and Temu.
+  B. One grid: one row per Linnworks SKU with a column per marketplace;
+     the Walmart cell opens its listings (min / max per listing).
+  Walmart changes = min / max on the strategies he already has (repricer
+  feed). eBay / Temu = the Linnworks channel price. Max is never changed
+  without him typing it. Nothing is sent without Review.
+  Built on the real styles.css. Not wired: the numbers are made up.
+-->
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; background: #E9E8E4; height: auto; }
+  .switch { width: 1440px; margin: 18px auto 0; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #6b6b66; }
+  .switch button { font: inherit; font-weight: 600; border: 1px solid #ccc; background: #fff; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .switch button.on { background: #2f3437; color: #fff; border-color: transparent; }
+  .win { width: 1440px; margin: 12px auto 26px; background: var(--canvas); border: 1px solid #D9D8D3; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(47,52,55,.12); position: relative; }
+  .win .topbar { padding: 14px 24px 6px; }
+  .win .wlp { padding: 8px 24px 18px; }
+  .win .wlp-card { max-width: none; }
+  .opt { display: none; } .opt.on { display: block; }
+
+  .bar { display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .bar .chip-filter.is-active { background: var(--accent-soft); color: var(--accent-soft-text); border-color: transparent; }
+  .bar .n { font-weight: 700; margin-left: 5px; }
+  .bar .sp { margin-left: auto; display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .btn-s { font: inherit; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 5px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); white-space: nowrap; }
+  .btn-s.go { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn-s.sm { font-size: 11.5px; padding: 3px 10px; }
+  .mono { font-family: var(--mono); }
+  .mut { color: var(--muted); } .faint { color: var(--faint); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .red { color: var(--badge-red-text); } .green { color: var(--badge-green-text); }
+  .st { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .st-win { color: var(--badge-green-text); background: var(--badge-green-bg, rgba(46,125,50,.1)); }
+  .st-lose { color: var(--badge-red-text); background: var(--badge-red-bg, rgba(198,40,40,.1)); }
+  .st-floor { color: var(--badge-amber-text, #8a5a00); background: var(--badge-amber-bg, rgba(240,170,0,.14)); }
+  input.pr { width: 80px; font: inherit; font-size: 13px; text-align: right; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+  input.pr.is-changed { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  input.pr:disabled { background: var(--surface-2); color: var(--muted); }
+  .was { font-size: 11.5px; color: var(--faint); text-decoration: line-through; margin-right: 4px; }
+
+  /* A: grouped cards */
+  .grp { margin: 14px 20px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .grp-h { display: flex; gap: 14px; align-items: baseline; padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 13px; }
+  .grp-h .sku { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+  .grp-h .sp { margin-left: auto; display: flex; gap: 16px; }
+  .lt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .lt th { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); white-space: nowrap; }
+  .lt th.num { text-align: right; }
+  .lt td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .lt tr:last-child td { border-bottom: none; }
+  #wmBody .lt td:first-child { white-space: nowrap; }
+  #wmBody { overflow-x: auto; }
+  #wmBody .lt th, #wmBody .lt td { padding-left: 8px; padding-right: 8px; }
+  #wmBody .lt th { letter-spacing: .02em; }
+  #wmBody .lt .seller.lc { white-space: normal; max-width: 230px; }
+  .lt .seller { display: block; font-size: 11.5px; color: var(--muted); }
+
+  .savebar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); font-size: 13px; }
+  .savebar .sp { margin-left: auto; display: flex; gap: 8px; }
+
+  /* follow-on step */
+  .follow { margin: 14px 20px 20px; border: 2px solid var(--accent); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .follow-h { display: flex; gap: 10px; align-items: center; padding: 12px 14px; background: var(--accent-soft); font-size: 13.5px; }
+  .follow-h b { font-size: 14px; }
+  .follow-h select, .follow-h input { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  .follow-h input { width: 46px; text-align: right; }
+  .follow-h .sp { margin-left: auto; display: flex; gap: 8px; }
+  .soon { font-size: 11.5px; color: var(--faint); font-style: italic; }
+
+  /* B: one grid */
+  .gt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .gt th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+  .gt th.num { text-align: right; } .gt th.mk { text-align: right; border-left: 1px solid var(--border); }
+  .gt td { padding: 9px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); vertical-align: middle; }
+  .gt td.mk { border-left: 1px solid var(--border-soft, #EEEDE9); text-align: right; }
+  .gt td:first-child, .gt th:first-child { padding-left: 20px; }
+  .gt .sku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .gt .sku small { display: block; font-family: var(--font, system-ui, sans-serif); font-weight: 400; color: var(--muted); font-size: 12px; }
+  .wmcell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; cursor: pointer; }
+  .chlink { display: block; margin-top: 3px; font-size: 11.5px; color: var(--accent); font-weight: 600; cursor: pointer; }
+  .strip { display: flex; gap: 22px; flex-wrap: wrap; margin: 6px 10px 12px; padding: 10px 14px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 9px; font-size: 12.5px; }
+  .strip div { display: flex; flex-direction: column; } .strip .k { color: var(--text-faint, #888); font-size: 11px; } .strip .v { font-weight: 700; font-size: 14px; }
+  .sp1 { padding: 4px 22px 6px; }
+  .sp1 .big { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; }
+  .sp1 .big input { font-size: 20px; font-weight: 700; width: 130px; padding: 6px 10px; }
+  .sp1 .keep { font-size: 15px; font-weight: 700; } .sp1 .keep.red { color: var(--red, #b42318); }
+  .sp1 h4 { margin: 16px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13.5px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .kv:last-child { border-bottom: none; } .kv .l { color: var(--muted); } .kv input { width: 46px; }
+  #wmVeil { padding-top: 24px; } #wmDlg { max-height: calc(100% - 40px); overflow: auto; }
+  .rp { padding: 0 22px 4px; } .rp .sub { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .rp .rc div { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13.5px; }
+  .rp .rc .tot { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 9px; font-weight: 800; font-size: 15px; }
+  .rp .rc input:not(.pin) { width: 40px; border: 1px solid var(--border); border-radius: 6px; padding: 1px 4px; text-align: right; font: inherit; margin: 0 2px; }
+  .rp .pin { font-size: 20px; font-weight: 700; width: 120px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; text-align: right; font-family: inherit; }
+  .rp .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .rp .stats .v { font-weight: 800; font-size: 15px; } .rp .stats .k { font-size: 11.5px; color: var(--muted); }
+  .rp .red { color: var(--red, #b42318); }
+  .f3 { padding: 6px 22px 4px; display: flex; flex-direction: column; gap: 10px; }
+  .f3 label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .f3 label span { flex: 1; color: var(--muted); }
+  .f3 input { width: 110px; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  .f3 b { width: 12px; color: var(--muted); font-weight: 400; }
+  .f3c { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .f3ch { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .f3k { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); text-align: right; color: var(--muted); }
+  .f3k b { color: var(--text); font-size: 16px; margin-left: 6px; } .f3k b.red { color: var(--red, #b42318); }
+  #wmDlg.simple > h3, #wmDlg.simple > p, #wmDlg.simple > .foot { display: none; }
+  #wmDlg.simple #wmBody { padding: 0 !important; }
+  .pp { padding: 20px 22px 18px; }
+  .pp-hd { display: flex; align-items: center; gap: 12px; }
+  .pp-mk { color: #fff; font-weight: 800; font-size: 12px; border-radius: 8px; padding: 6px 9px; }
+  .pp-mk.ebay { background: #3665f3; } .pp-mk.temu { background: #fb7701; }
+  .pp-sku { font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: 15px; }
+  .pp-id { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .pp-x { margin-left: auto; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--faint); cursor: pointer; }
+  .pp-f { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .pp-in { display: flex; flex-direction: column; gap: 5px; }
+  .pp-in span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+  .pp-in div { display: flex; align-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; height: 44px; background: var(--surface); }
+  .pp-in div:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pp-in i { font-style: normal; color: var(--faint); font-size: 14px; }
+  .pp-in input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 0; }
+  .pp-in.big input { font-size: 18px; font-weight: 800; }
+  .pp-in input { text-align: left; } .pp-in div { height: 42px; }
+  .pp-keep { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(26,127,55,.08); color: #1a7f37; }
+  .pp-keep span { font-size: 13px; font-weight: 600; } .pp-keep b { font-size: 22px; margin-left: auto; } .pp-keep em { font-style: normal; font-weight: 700; font-size: 13px; opacity: .8; }
+  .pp-keep.low { background: rgba(180,35,24,.08); color: #b42318; }
+  .pp-chart { margin-top: 16px; }
+  .pp-ch { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .pp-ch b { color: var(--text); font-size: 15px; }
+  .pp-tr { font-size: 11.5px; font-weight: 700; } .pp-tr.up { color: #1a7f37; } .pp-tr.dn { color: #b42318; }
+  .wcs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .wc { border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .wc .pp-f { margin-top: 0 !important; gap: 10px; } .wc .pp-keep { margin-top: 0; }
+  .wc-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .wc-bb { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 8px; padding: 7px 10px; }
+  .wc-bb b { color: var(--text); }
+  .wc-n { font-style: normal; font-size: 11.5px; color: var(--muted); }
+  .wc-max { font-size: 12px; color: var(--faint); }
+  .wc-ship { margin-left: auto; flex-direction: row !important; align-items: center; gap: 8px !important; } .wc-ship div { width: 110px; height: 36px !important; }
+  .wc-go { width: 100%; justify-content: center; }
+  .wt-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
+  .wt-t { display: flex; flex-direction: column; gap: 2px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 12px; padding: 11px 14px; }
+  .wt-t span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+  .wt-t b { font-size: 18px; } .wt-t em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+  .wt-box { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .wt .lt th { font-size: 10.5px; background: var(--surface-2, rgba(0,0,0,.03)); padding: 10px 10px; }
+  .wt .lt td { padding: 12px 10px; vertical-align: middle; }
+  .wt input.pr { height: 36px; width: 78px; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 0 10px; }
+  .wt input.pr:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .wt .mgw { border: 0; display: inline-block; padding: 5px 10px; border-radius: 9px; background: rgba(26,127,55,.08); color: #1a7f37; font-weight: 700; white-space: nowrap; }
+  .wt .mgw.red { background: rgba(180,35,24,.08); color: #b42318; }
+  .wt .btn-s.go { border-radius: 10px; padding: 6px 10px; font-size: 12px; }
+  .wt .lt td:last-child, .wt .lt th:last-child { padding-right: 14px; }
+  #wmBody .wt .lt td:first-child { white-space: normal; min-width: 200px; } .wt .inc { white-space: nowrap; }
+  .wt .lt th, .wt .lt td { padding-left: 8px; padding-right: 8px; }
+  .fbox { display: inline-flex; align-items: center; gap: 2px; width: 78px; height: 36px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; background: var(--surface); box-sizing: border-box; }
+  .fbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .fbox input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; text-align: right; padding: 0; }
+  .fbox i { font-style: normal; color: var(--faint); font-size: 13px; }
+  .wt .seller { margin-top: 3px; }
+  .wt-bar { display: flex; align-items: center; gap: 22px; margin-top: 16px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .wt-bar label, .wt-bar > div { display: flex; align-items: center; gap: 8px; }
+  .wt-bar span { font-size: 12.5px; color: var(--muted); }
+  .wt-bar b { font-size: 14px; }
+  .wt-bar .fbox { width: 104px; height: 34px; } .wt-bar .fbox input { font-size: 14px; font-weight: 700; }
+  .wt-sep { width: 1px; height: 22px; background: var(--border); }
+  .pp-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
+  .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
+  .mk small { display: block; font-size: 11.5px; color: var(--faint); }
+  .gt tr.open-row td { background: var(--surface-2); padding: 0; }
+  .gt tr.open-row .inner { padding: 6px 20px 12px 44px; }
+  .gt tr.open-row .lt { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .caret { display: inline-block; width: 14px; color: var(--faint); }
+
+
+  /* C: slowing down */
+  .sl { margin: 14px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: grid; grid-template-columns: 250px 1fr 300px; }
+  .sl > div { padding: 14px 16px; }
+  .sl > div + div { border-left: 1px solid var(--border-soft, #EEEDE9); }
+  .sl .sku { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+  .sl .big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sl .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .sig { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 18px; font-size: 13px; }
+  .sig .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .why span { font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 8px; background: var(--surface-2); }
+  .why span.hit { background: var(--badge-red-bg, rgba(198,40,40,.1)); color: var(--badge-red-text); }
+  .spark { display: block; margin-top: 8px; }
+  .sug-box { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .sug-box .t { font-weight: 700; font-size: 14px; }
+  .sug-box .acts { display: flex; gap: 6px; margin-top: auto; }
+  .inc { font-family: var(--font, system-ui, sans-serif); font-size: 11px; font-weight: 700; color: var(--accent-soft-text); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; letter-spacing: 0; }
+  .mgw { position: relative; cursor: help; border-bottom: 1px dotted var(--faint); }
+  .mgw .bd { display: none; position: absolute; right: 0; top: 18px; z-index: 5; width: 340px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; color: var(--text); text-align: left; font-weight: 400; }
+  .mgw .bd b { border-top: 1px solid var(--border); padding-top: 4px; }
+  .mgw:hover .bd, .mgw.pin .bd { display: grid; }
+  .set { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .set .box { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); font-size: 13px; }
+  .set h4 { margin: 0 0 10px; font-size: 13px; }
+  .set .row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .set .row span:first-child { flex: 1; color: var(--muted); }
+  .set .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .ebfee { cursor: pointer; } .ebfee.typed { background: var(--badge-amber-bg, rgba(240,170,0,.14)); color: var(--badge-amber-text, #8a5a00); }
+  .mk { position: relative; }
+  .ebed { position: absolute; right: 8px; top: 100%; z-index: 6; width: 230px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); text-align: left; font-size: 12.5px; color: var(--text); white-space: normal; }
+  .ebg { display: grid; grid-template-columns: 1fr 64px 14px; gap: 8px; align-items: center; }
+  .ebg input { width: 64px; }
+  .ebed label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .veil { position: absolute; inset: 0; background: rgba(30,32,34,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 110px; }
+  .veil.is-on { display: flex; }
+  .dlg { width: 720px; background: var(--surface); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); overflow: hidden; }
+  .dlg h3 { margin: 0; padding: 18px 22px 4px; font-size: 17px; }
+  .dlg p { margin: 0; padding: 0 22px 12px; color: var(--muted); font-size: 13px; }
+  .dlg table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dlg th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 7px 22px; background: var(--surface-2); }
+  .dlg td { padding: 7px 22px; border-bottom: 1px solid var(--border-soft, #EEEDE9); font-variant-numeric: tabular-nums; }
+  .dlg td.num, .dlg th.num { text-align: right; }
+  .dlg .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; }
+</style></head>
+<body>
+
+<div class="switch">Mockup only: <button data-opt="A" class="on">A · Buy Box first</button><button data-opt="B">B · One grid</button><button data-opt="C">Slowing down (goes with A or B)</button><button data-opt="D">Settings › Pricing</button></div>
+
+<div class="win">
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="" width="30" height="30" /></div>
+    <nav class="tabs"><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab is-active">Pricing</button><button class="tab">Returns <span class="tab-caret">▾</span></button><button class="tab">Recovery</button></nav>
+  </header>
+  <section class="wlp"><div class="wlp-card">
+
+    <!-- ===================== A ===================== -->
+    <div class="opt on" id="optA">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab is-on">Walmart Buy Box</button><button class="wlp-tab">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">All marketplaces</button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <button class="chip-filter is-active">Losing on price<span class="n">3</span></button>
+        <button class="chip-filter">At min<span class="n">2</span></button>
+        <button class="chip-filter">Winning<span class="n">141</span></button>
+        <button class="chip-filter">All<span class="n">193</span></button>
+        <span class="sp">Read from Walmart 1:32 PM · <button class="btn-s sm">Check now</button></span>
+      </div>
+      <div id="aGroups"></div>
+      <div id="aFollow"></div>
+      <div class="savebar" id="aSave"></div>
+    </div>
+
+    <!-- ===================== B ===================== -->
+    <div class="opt" id="optB">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab is-on">Prices</button><button class="wlp-tab">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <button class="chip-filter is-active">All<span class="n">212</span></button>
+        <button class="chip-filter">Losing Walmart Buy Box<span class="n">3</span></button>
+        <button class="chip-filter">eBay or Temu below Walmart<span class="n">4</span></button>
+        <button class="chip-filter">No cost<span class="n">6</span></button>
+        <span class="sp"><input class="input" placeholder="Search SKU" style="width:200px" /></span>
+      </div>
+      <table class="gt">
+        <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="num">Ship ~</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th><th class="mk">Best Buy</th><th class="mk">Newegg</th></tr></thead>
+        <tbody id="bRows"></tbody>
+      </table>
+      <div class="savebar" id="bSave"></div>
+    </div>
+
+
+    <!-- ===================== C: slowing down ===================== -->
+    <div class="opt" id="optC">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs"><button class="wlp-tab">Walmart Buy Box</button><button class="wlp-tab is-on">Slowing down <span class="st st-lose">4</span></button><button class="wlp-tab">All marketplaces</button><button class="wlp-tab">History</button></div>
+      </div>
+      <div class="bar">
+        <span class="mut">Selling at least</span><select class="pr" style="width:auto"><option>40% slower</option><option>25% slower</option><option>60% slower</option></select>
+        <span class="mut">over the last</span><select class="pr" style="width:auto"><option>14 days</option><option>7 days</option><option>30 days</option></select>
+        <span class="mut">than the 60 days before · only SKUs with stock</span>
+        <span class="sp">Units from Linnworks · Buy Box and sellers from Walmart, read daily</span>
+      </div>
+      <div id="cCards"></div>
+    </div>
+
+    <!-- ===================== D: settings ===================== -->
+    <div class="opt" id="optD">
+      <div class="wl-head"><h2 class="dlg-title">Settings › Pricing</h2></div>
+      <div class="set">
+        <div class="box"><h4>Commission</h4>
+          <div class="row"><span>Walmart phones (default)</span><input class="pr" value="8" />%</div>
+          <div class="row"><span>Walmart tablets (default)</span><input class="pr" value="6" />%</div>
+          <div class="row"><span>Walmart everything else (default)</span><input class="pr" value="8" />%</div>
+          <div class="row"><span>eBay commission (default, change per SKU on its row)</span><input class="pr" value="13" />%</div>
+          <div class="row"><span>eBay ad rate (default)</span><input class="pr" value="3" />%</div>
+          <div class="row"><span>Temu</span><span class="faint">none: the base price is your payout</span></div>
+          <div class="hint">A commission break, a fee typed on a line, or Walmart's own Reduced Referral replaces the default for that listing.</div></div>
+        <div class="box" style="grid-column: 1 / -1"><h4>Walmart commission breaks</h4>
+          <div class="row"><span>Source: <b>Commission Breaks - Hot Deals November (UPDATED ON 11.26.2026)</b> · Google Sheet · read Dec 11, 3:15 PM</span><button class="btn-s sm">Read again</button><button class="btn-s sm">Pick another sheet or file</button></div>
+          <div class="row"><span><b class="green">217</b> breaks running Nov 5 to Dec 31: 8% → 4% on 99 phones, 6% → 2% on 118 tablets. Matched to listings by Item ID + condition (1 new, 9 open box).</span></div>
+          <div class="row"><span><b class="red">8</b> rows have no start or end date. Karl's Dec 9 email says 8 of them ended Dec 5, so they're treated as ended until you say otherwise.</span><button class="btn-s sm">Show the 8</button></div>
+          <div class="hint">Matches Walmart's own layout (Status, Item ID, Item Condition Code, Regular / Incentive Commission Rate, Start / End date, Price During Incentive), so the file Karl or Rhythm emails can be dropped in as it is. Price During Incentive is the cap: above it the regular rate applies.</div></div>
+        <div class="box"><h4>Shipping estimate</h4>
+          <div class="row"><span>Use the median label cost of the last</span><input class="pr" value="60" />days</div>
+          <div class="row"><span>Needs at least</span><input class="pr" value="3" />labels, else the model default</div>
+          <div class="row"><span>Default: tablets (X1xx, X2xx, X6xx)</span><input class="pr" value="8.50" />$</div>
+          <div class="row"><span>Default: phones (S2x, A1x)</span><input class="pr" value="11.00" />$</div>
+          <div class="row"><span>Default: folds</span><input class="pr" value="14.00" />$</div>
+          <div class="hint">WFS listings use Walmart's WFS fee instead. Any SKU can be overridden from its row.</div></div>
+        <div class="box"><h4>Floor</h4>
+          <div class="row"><span>Lowest margin</span><input class="pr" value="5" />%</div>
+          <div class="hint">Floor = cost + fee + incentive + shipping + lowest margin. A price under it can't be sent.</div></div>
+        <div class="box"><h4>Temu</h4>
+          <div class="row"><span>"Same as Walmart" rule sets the base price to</span><select class="pr" style="width:auto"><option>Walmart take-home (price − fee)</option><option>Walmart price</option></select></div>
+          <div class="hint">Temu reviews base price changes once a day and may suggest another price.</div></div>
+      </div>
+    </div>
+
+  </div></section>
+
+  <div class="veil" id="wmVeil"><div class="dlg" id="wmDlg" style="width:1300px;max-width:calc(100% - 40px)">
+    <h3 id="wmT"></h3><p id="wmP"></p>
+    <div id="wmBody" style="padding:0 10px"></div>
+    <div class="foot"><button class="btn-s go" data-popclose="1">Done</button></div>
+  </div></div>
+  <div class="veil" id="veil"><div class="dlg">
+    <h3 id="dlgT"></h3><p id="dlgP"></p>
+    <table><thead><tr><th>Where</th><th>Listing</th><th class="num">Now</th><th class="num">New</th></tr></thead><tbody id="dlgRows"></tbody></table>
+    <div class="foot"><button class="btn-s" id="dlgBack">Back</button><button class="btn-s go" id="dlgSend"></button></div>
+  </div></div>
+</div>
+
+<script>
+// made-up data. Each Linnworks SKU: its Walmart listings and its one eBay / Temu listing
+const SKUS = [
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', cost: 168, ebay: 239.99, temu: 229.99, wm: [
+    { sku: 'X230-256GB-GRAY', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 224.00, bb: 214.99, seller: 'TabletsNow', min: 224.00, max: 249.00 },
+    { sku: 'X230-256GB-GRAY-GLOBAL', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 219.00, bb: 219.00, seller: 'HotDeals', min: 209.00, max: 249.00 } ] },
+  { sku: 'X620-128GB-SILVER', name: 'Tab X620 128GB Silver', cost: 240, ebay: 334.99, temu: 319.99, wm: [
+    { sku: 'X620-128GB-SILVER-INT', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 309.00, bb: 299.00, seller: 'TechCity', min: 309.00, max: 339.00 },
+    { sku: 'X620-128GB-SILVER-US', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 312.00, bb: 299.00, seller: 'TechCity', min: 312.00, max: 339.00 } ] },
+  { sku: 'S25-256GB-NAVY', name: 'Galaxy S25 256GB Navy', cost: 590, ebay: 739.99, temu: null, wm: [
+    { sku: 'S25-256GB-NAVY-US', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 699.00, bb: 684.99, seller: 'PhoneDepot', min: 699.00, max: 749.00 },
+    { sku: 'OPEN-BOX-S25-256GB-NAVY', cond: 'Open box', strat: 'IMRAN BUY BOX 2', price: 629.00, bb: 629.00, seller: 'HotDeals', min: 609.00, max: 669.00 } ] },
+  { sku: 'X135-64GB-GRAY', name: 'Tab X135 64GB Gray', cost: 71, ebay: 109.99, temu: 104.99, wm: [
+    { sku: 'X135-64GB-GRAY', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 99.00, bb: 99.00, seller: 'HotDeals', min: 95.00, max: 109.00 },
+    { sku: 'X135-64GB-GRAY-1', cond: 'New', strat: '—', price: 104.99, bb: 99.00, seller: 'HotDeals', min: null, max: null } ] },
+];
+// per Linnworks SKU: estimated shipping (median label cost, last 60 days, or the
+// model default), eBay ad rate, Temu review state; per Walmart listing: incentive
+const EXTRA = {
+  'X230-256GB-GRAY': { ship: 8.40, shipN: 23, ebayAd: 3, temuSt: { state: 'review' } },
+  'X620-128GB-SILVER': { ship: 9.10, shipN: 11, ebayAd: 3, temuSt: { state: 'suggest', price: 289.99 } },
+  'S25-256GB-NAVY': { ship: 12.80, shipN: 17, ebayAd: 5 },
+  'X135-64GB-GRAY': { ship: 7.50, shipN: 0, ebayAd: 2 },
+};
+// from the commission-break sheet (Walmart's own layout): rate, price cap, end
+const INC = {
+  'X230-256GB-GRAY-GLOBAL': { tag: 'W-funded', note: 'Walmart-funded 5% off: shopper pays less, Walmart covers it' },
+  'S25-256GB-NAVY-US': { tag: 'CB 4%', fee: 0.04, cap: 694.99, end: 'Dec 31', src: 'break list', note: 'Commission break 4% (regular 8%) at $694.99 or less, Nov 5 to Dec 31' },
+  'X620-128GB-SILVER-INT': { tag: 'CB 2%', fee: 0.02, cap: 599.99, end: 'Dec 31', src: 'break list', note: 'Commission break 2% (regular 6%) at $599.99 or less, Nov 5 to Dec 31' },
+  'X135-64GB-GRAY': { tag: '5% typed', fee: 0.05, src: 'typed', note: 'Typed on the line by Imran, Dec 11' },
+};
+SKUS.forEach(s => Object.assign(s, EXTRA[s.sku] || {}));
+// per channel listing data (Linnworks Channel Mapping gives the listing SKU and
+// eBay item number; units and average price from Linnworks orders by source)
+const WMX = { 'X230-256GB-GRAY': [41, 4, 9], 'X230-256GB-GRAY-GLOBAL': [92, 7, 14], 'X620-128GB-SILVER-INT': [38, 2, 6], 'X620-128GB-SILVER-US': [22, 1, 3],
+  'S25-256GB-NAVY-US': [35, 2, 5], 'OPEN-BOX-S25-256GB-NAVY': [96, 3, 8], 'X135-64GB-GRAY': [90, 6, 21], 'X135-64GB-GRAY-1': [0, 0, 1] };
+SKUS.forEach(s => s.wm.forEach(l => { const x = WMX[l.sku] || [0, 0, 0]; l.win = x[0]; l.sold7 = x[1]; l.sold30 = x[2]; }));
+const STOCK = { 'X230-256GB-GRAY': [64, 21], 'X620-128GB-SILVER': [31, 0], 'S25-256GB-NAVY': [22, 6], 'X135-64GB-GRAY': [48, 12] };
+const EBL = {
+  'X230-256GB-GRAY': { item: '226481930415', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 5, avg: 236.80, weeks: [2,1,2,3,1,2,1,2,1,1,2,1], watch: 14, promo: 'Promoted listing 3%', last: 'Dec 2 · $244.99 → $239.99' },
+  'X620-128GB-SILVER': { item: '226512007733', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 2, avg: 334.99, weeks: [1,0,1,1,0,1,0,0,1,1,0,0], watch: 6, promo: 'Promoted listing 3%', last: 'Nov 20 · $329.99 → $334.99' },
+  'S25-256GB-NAVY': { item: '226399218804', lsku: 'S25-256GB-NAVY-EB', qty: 6, sold7: 1, sold30: 3, avg: 729.99, weeks: [3,2,2,3,2,1,2,1,1,1,1,1], watch: 22, promo: 'Promoted listing 5% · 10% off 2+ (sale event)', last: 'Nov 28 · $749.99 → $739.99' },
+  'X135-64GB-GRAY': { item: '226100447102', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 2, sold30: 9, avg: 108.40, weeks: [1,2,2,1,2,3,2,2,2,2,3,2], watch: 9, promo: 'Promoted listing 2%', last: 'Oct 30 · $114.99 → $109.99' },
+};
+const TML = {
+  'X230-256GB-GRAY': { gid: '601099518342117', lsku: 'X230-256GB-GRAY', qty: 10, sold7: 1, sold30: 4, avg: 229.99, weeks: [0,0,0,0,1,1,0,1,1,1,1,1], shopper: 259.99, last: 'Dec 10 · $234.99 → $229.99, Temu reviewing' },
+  'X620-128GB-SILVER': { gid: '601099523990451', lsku: 'X620-128GB-SILVER', qty: 10, sold7: 0, sold30: 1, avg: 319.99, weeks: [0,0,0,0,0,0,0,0,0,1,0,0], shopper: 349.99, last: 'Nov 14 · listed at $319.99' },
+  'X135-64GB-GRAY': { gid: '601099501207786', lsku: 'X135-64GB-GRAY', qty: 10, sold7: 3, sold30: 11, avg: 104.99, weeks: [2,3,2,3,2,2,3,3,2,3,3,3], shopper: 119.99, last: 'Nov 2 · $109.99 → $104.99' },
+};
+const MM = 0.05;
+const baseWmFee = (s) => (/^S2|Fold|^A\d/i.test(s.sku) ? 0.08 : /^X\d/i.test(s.sku) ? 0.06 : 0.08);
+const brk = (l, p) => { const b = l && INC[l.sku]; return b && b.fee && !(b.cap && p > b.cap + 0.005) ? b : null; };
+const EBAY_FEE = 13;
+const feeOf = (ch, s, l, p) => ch === 'wm' ? ((brk(l, p ?? (l && l.price)) || {}).fee || baseWmFee(s)) : ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) / 100 : (s.temuFee || 0) / 100;
+const adOf = (ch, s) => ch === 'ebay' ? (s.ebayAd || 0) / 100 : 0;
+const shipOf = (s) => s.ship ?? 10;
+const floorOf = (s, ch, l) => Math.ceil(((s.cost + shipOf(s)) / (1 - feeOf(ch, s, l, 0) - adOf(ch, s) - MM)) * 100) / 100;
+const profit = (s, ch, p, l) => p - s.cost - p * feeOf(ch, s, l, p) - p * adOf(ch, s) - shipOf(s);
+const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const mg = (s, ch, p, l) => {
+  const m = profit(s, ch, p, l), fee = p * feeOf(ch, s, l, p), ad = p * adOf(ch, s), b = ch === 'wm' ? brk(l, p) : null, lost = ch === 'wm' && l && INC[l.sku] && INC[l.sku].cap && !b;
+  const lines = [[ch === 'temu' ? 'Base price (Temu pays you)' : 'Price', usd(p)],
+    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart commission ${Math.round(feeOf(ch, s, l, p) * 100)}%${b ? ` (${b.src}${b.end ? ', ends ' + b.end : ''})` : lost ? ` (break only at ${usd(INC[l.sku].cap)} or less)` : ' (default)'}` : `eBay commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayFee != null ? ' (typed)' : ' (default)'}`, '−' + usd(fee)]]),
+    ...(ad ? [[`eBay ad ${s.ebayAd}%`, '−' + usd(ad)]] : []),
+    [`Shipping ${s.shipN ? `(median of ${s.shipN} labels)` : '(model default)'}`, '−' + usd(shipOf(s))],
+    ['Cost', '−' + usd(s.cost)]];
+  return `<span class="mgw ${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}<span class="bd">${lines.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}<b>Profit</b><b>${usd(m)}</b></span></span>`;
+};
+const $ = (id) => document.getElementById(id);
+const minEdits = {};   // walmart listing sku -> new min
+const chEdits = {};    // 'SKU|ebay' -> new price
+let followOn = false, sentWm = false;
+const statusOf = (l, s) => l.seller === 'HotDeals' ? 'win' : (l.bb < floorOf(s, 'wm', l) ? 'floor' : 'lose');
+const ST = { win: '<span class="st st-win">Winning</span>', lose: '<span class="st st-lose">Losing on price</span>', floor: '<span class="st st-floor">Below floor</span>' };
+
+function feeCell(s, l) {
+  const b = INC[l.sku], on = brk(l, l.price), f = Math.round(feeOf('wm', s, l, l.price) * 100);
+  let sub = '';
+  if (b && b.fee && on) sub = `<span class="inc" title="${b.note}">${b.src === 'typed' ? 'typed' : 'break list'}${b.end ? ' · ends ' + b.end : ''}</span>`;
+  else if (b && b.cap) sub = `<span class="st st-lose" title="${b.note}">${b.tag} only ≤ ${usd(b.cap)}</span>`;
+  return `<span class="fbox"><input value="${f}" /><i>%</i></span>${sub ? `<span class="seller">${sub}</span>` : ''}`;
+}
+function listingRows(s, showAll) {
+  return s.wm.filter(l => showAll || true).map(l => {
+    const st = statusOf(l, s), ed = l.sku in minEdits, v = ed ? minEdits[l.sku] : l.min;
+    const onStrat = l.min != null;
+    return `<tr>
+      <td class="mono">${l.sku}<span class="seller">${l.cond} · ${l.strat}${INC[l.sku] ? ` <span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>` : ''}</span></td>
+      <td>${ST[st]}</td>
+      <td class="num">${usd(l.bb)}<span class="seller">${l.seller}</span></td>
+      <td class="num ${l.win < 50 ? 'red' : ''}">${l.win}%</td>
+      <td class="num">${l.sold7} / ${l.sold30}</td>
+      <td class="num">${usd(l.price)}</td>
+      <td class="num">${feeCell(s, l)}</td>
+      <td class="num">${onStrat ? `${ed ? `<span class="was">${usd(l.min)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-min="${l.sku}" value="${v.toFixed(2)}" />` : '<span class="faint">not on a strategy</span>'}</td>
+      <td class="num">${onStrat ? `<input class="pr" value="${l.max.toFixed(2)}" disabled title="Max is your commission-break price. Unlock to change." /> 🔒` : ''}</td>
+      <td class="num">${usd(floorOf(s, 'wm', l))}</td>
+      <td class="num">${mg(s, 'wm', l.bb, l)}</td>
+      <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
+  }).join('');
+}
+const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Win rate</th><th class="num">Sold 7d/30d</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
+
+function renderA() {
+  const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
+  $('aGroups').innerHTML = groups.map(s => `<div class="grp">
+    <div class="grp-h"><span class="sku">${s.sku}</span><span class="sp"><span class="mut">Cost <b>${usd(s.cost)}</b></span><span class="mut">eBay <b>${s.ebay ? usd(s.ebay) : '—'}</b></span><span class="mut">Temu <b>${s.temu ? usd(s.temu) : '—'}</b></span></span></div>
+    <table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table></div>`).join('');
+  const n = Object.keys(minEdits).length;
+  $('aSave').innerHTML = sentWm
+    ? `<span class="green"><b>✓ ${n} min change${n > 1 ? 's' : ''} sent to IMRAN BUY BOX 2.</b> Walmart's repricer will move the prices within minutes.</span>`
+    : `<span class="mut">${n ? `${n} min change${n > 1 ? 's' : ''} ready` : 'Press Min → to match a Buy Box, or type a min.'}</span><span class="sp"><button class="btn-s" data-clear="1">Clear</button><button class="btn-s go" data-review="wm" ${n ? '' : 'disabled'}>Review Walmart changes</button></span>`;
+  // the follow-on step
+  if (!followOn) { $('aFollow').innerHTML = ''; return; }
+  const touched = SKUS.filter(s => s.wm.some(l => l.sku in minEdits));
+  $('aFollow').innerHTML = `<div class="follow">
+    <div class="follow-h"><b>Next: eBay & Temu for these ${touched.length} SKUs</b>
+      <span class="mut">Set to the new Walmart price</span><select><option>+</option><option>−</option></select><input value="5" /><select><option>%</option><option>$</option></select><label class="mut"><input type="checkbox" checked /> end in .99</label>
+      <span class="sp"><button class="btn-s" data-skipfollow="1">Skip</button><button class="btn-s go" data-review="ch">Review eBay & Temu</button></span></div>
+    <table class="lt"><thead><tr><th>Linnworks SKU</th><th class="num">New Walmart</th><th class="num">eBay</th><th class="num">Margin</th><th class="num">Temu</th><th class="num">Margin</th><th class="num">Best Buy</th><th class="num">Newegg</th></tr></thead><tbody>
+    ${touched.map(s => {
+      const wmNew = Math.min(...s.wm.filter(l => l.sku in minEdits).map(l => minEdits[l.sku]));
+      const cell = (ch) => { if (s[ch] == null) return '<td class="num faint">not listed</td><td></td>'; const k = s.sku + '|' + ch; const v = chEdits[k]; return `<td class="num"><span class="was">${usd(s[ch])}</span><input class="pr is-changed" data-ch="${k}" value="${v.toFixed(2)}" /></td><td class="num">${mg(s, ch, v)}</td>`; };
+      return `<tr><td class="mono">${s.sku}</td><td class="num"><b>${usd(wmNew)}</b></td>${cell('ebay')}${cell('temu')}<td class="num"><span class="soon">later</span></td><td class="num"><span class="soon">later</span></td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function renderB() {
+  $('bRows').innerHTML = SKUS.map(s => {
+    const lose = s.wm.filter(l => statusOf(l, s) === 'lose').length;
+    const lo = Math.min(...s.wm.map(l => l.price));
+    const pend = s.wm.filter(l => l.sku in minEdits).length;
+    const mk = (ch) => {
+      if (s[ch] == null) return '<td class="mk faint">not listed</td>';
+      const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch];
+      let extra = '';
+      if (ch === 'ebay') extra = `<span class="inc ebfee${s.ebayFee != null ? ' typed' : ''}" data-open="${s.sku}" data-pch="ebay">Commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayAd ? ' · Ad ' + s.ebayAd + '%' : ''}</span>`;
+      if (ch === 'temu') {
+        extra = '<span class="faint" style="font-size:11px">pays you</span>';
+      }
+      let st = '';
+      if (ch === 'temu' && s.temuSt && s.temuSt.state === 'review') st = '<span class="st st-floor">Waiting on Temu review</span>';
+      if (ch === 'temu' && s.temuSt && s.temuSt.state === 'suggest') st = `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>`;
+      return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${extra ? extra + ' · ' : ''}${mg(s, ch, v)}</small>${st ? `<div style="margin-top:4px;white-space:nowrap">${st}</div>` : ''}<span class="chlink" data-open="${s.sku}" data-pch="${ch}">1 listing ›</span></td>`;
+    };
+    const incs = s.wm.filter(l => INC[l.sku]).map(l => `<span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>`).join(' ');
+    return `<tr>
+      <td class="sku">${s.sku}</td>
+      <td class="num">${usd(s.cost)}</td>
+      <td class="num">${usd(shipOf(s))}<small class="faint" style="display:block;font-size:11px">${s.shipN ? s.shipN + ' labels' : 'model default'}</small></td>
+      <td class="mk"><span class="wmcell" data-open="${s.sku}" data-pch="wm"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${incs ? incs + ' ' : ''}${s.wm.length} listings ›</span></span></td>
+      ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
+`;
+  }).join('');
+  const n = Object.keys(minEdits).length + Object.keys(chEdits).length;
+  $('bSave').innerHTML = `<span class="mut">${n ? `${n} change${n > 1 ? 's' : ''}: ${Object.keys(minEdits).length} Walmart min, ${Object.keys(chEdits).length} eBay / Temu` : 'Type a price in any column, or open a Walmart cell to change its listings’ min.'}</span><span class="sp"><button class="btn-s" data-clear="1">Clear</button><button class="btn-s go" data-review="all" ${n ? '' : 'disabled'}>Review all changes</button></span>`;
+}
+let wmPop = null, ebOpen = null;
+function ebEditor(s) {
+  return `<span class="ebed"><b>eBay · ${s.sku}</b>
+    <span class="ebg"><span>Commission</span><input class="pr" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" /><span>%</span>
+    <span>Ads</span><input class="pr" data-eba="${s.sku}" value="${s.ebayAd || 0}" /><span>%</span></span>
+    <span style="display:flex;gap:6px;align-items:center"><button class="btn-s sm" data-ebreset="${s.sku}">Reset to ${EBAY_FEE}%</button><button class="btn-s sm go" style="margin-left:auto" data-ebdone="1">Done</button></span></span>`;
+}
+const CHN = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
+function strip(s) {
+  const st = STOCK[s.sku] || [0, 0];
+  const sold = (s.wm.reduce((a, l) => a + l.sold30, 0)) + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0);
+  return `<div class="strip"><div><span class="k">Cost</span><span class="v">${usd(s.cost)}</span></div>
+    <div><span class="k">Shipping estimate</span><span class="v">${usd(shipOf(s))}</span><span class="k">${s.shipN ? 'median of ' + s.shipN + ' labels' : 'model default'}</span></div>
+    <div><span class="k">On hand</span><span class="v">${st[0] + st[1]}</span><span class="k">${st[0]} warehouse · ${st[1]} WFS</span></div>
+    <div><span class="k">Sold 30 days, every channel</span><span class="v">${sold}</span></div>
+    <div><span class="k">Lowest price now</span><span class="v">${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</span></div></div>`;
+}
+const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
+function salesChart(e, W) {
+  const u = e.weeks, w = W || 344, h = W ? 100 : 96, bw = w / u.length, mx = Math.max(...u, 1);
+  const bars = u.map((v, i) => { const bh = v ? Math.max(v / mx * (h - 34), 4) : 2, last = i === u.length - 1;
+    const bwi = Math.min(bw - 8, 44); return `<rect x="${i * bw + (bw - bwi) / 2}" y="${h - 16 - bh}" width="${bwi}" height="${bh}" rx="4" fill="${last ? 'var(--accent)' : 'var(--accent)'}" opacity="${last ? 1 : v ? .28 : .12}"><title>${v} sold</title></rect>${last || v === mx ? `<text x="${i * bw + bw / 2}" y="${h - 21 - bh}" text-anchor="middle" font-size="11" font-weight="700" fill="${last ? 'var(--accent)' : 'var(--muted)'}">${v}</text>` : ''}`; }).join('');
+  const up = u.slice(-4).reduce((a, b) => a + b, 0), was = u.slice(-8, -4).reduce((a, b) => a + b, 0);
+  const tr = up > was ? `<span class="pp-tr up">▲ ${up - was} vs last month</span>` : up < was ? `<span class="pp-tr dn">▼ ${was - up} vs last month</span>` : '<span class="pp-tr">same as last month</span>';
+  return `<div class="pp-chart"><div class="pp-ch"><span><b>${e.sold30}</b> sold in 30 days</span>${tr}</div>
+    <svg width="${w}" height="${h}" style="display:block;overflow:visible">${bars}<text x="2" y="${h - 1}" font-size="10.5" fill="var(--faint)">12 weeks ago</text><text x="${w - 2}" y="${h - 1}" font-size="10.5" fill="var(--faint)" text-anchor="end">This week</text></svg></div>`;
+}
+function simplePop(s, ch) {
+  const k = s.sku + '|' + ch, ed = k in chEdits, v = ed ? chEdits[k] : s[ch];
+  const m = profit(s, ch, v), pct = Math.round(m / v * 100), low = m / v < MM;
+  const com = ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) : (s.temuFee || 0);
+  const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
+  return `<div class="pp">
+    <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">${CHN[ch]} · ${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid}</div></div><button class="pp-x" data-popclose="1">×</button></div>
+    <div class="pp-f">
+      <label class="pp-in big"><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><div><i>$</i><input data-ch="${k}" value="${v.toFixed(2)}" /></div></label>
+      <label class="pp-in"><span>Commission</span><div><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><i>%</i></div></label>
+      <label class="pp-in"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
+      <label class="pp-in"><span>Cost</span><div><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" /></div></label>
+    </div>
+    <div class="pp-keep ${low ? 'low' : ''}"><span>Profit</span><b>${usd(m)}</b><em>${pct}%</em></div>
+    ${salesChart(e)}
+    <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
+  </div>`;
+}
+const WMW = { 'X230-256GB-GRAY': [5,6,5,7,6,5,6,4,3,3,2,2], 'X620-128GB-SILVER': [3,2,3,2,2,3,2,2,2,1,1,1], 'S25-256GB-NAVY': [3,3,2,3,3,2,3,2,2,1,1,1], 'X135-64GB-GRAY': [5,6,5,6,5,6,5,5,5,6,5,6] };
+function wmCard(s, l) {
+  const st = statusOf(l, s), on = l.min != null, ed = l.sku in minEdits, mn = ed ? minEdits[l.sku] : l.min;
+  const b = INC[l.sku], f = Math.round(feeOf('wm', s, l, l.price) * 100), brkOn = brk(l, l.price);
+  const at = st === 'win' ? l.price : l.bb, m = profit(s, 'wm', at, l), low = m / at < MM;
+  const note = b && b.fee && brkOn ? `${b.tag}${b.end ? ' until ' + b.end : ''}` : b && b.cap ? `${b.tag} only at ${usd(b.cap)} or less` : b && b.tag ? b.tag : 'Default';
+  return `<div class="wc">
+    <div class="wc-hd"><div><div class="pp-sku" style="font-size:13.5px">${l.sku}</div><div class="pp-id">${l.cond} · ${l.strat}</div></div>${ST[st]}</div>
+    <div class="wc-bb"><span>Buy Box <b>${usd(l.bb)}</b> ${l.seller}</span><span>You <b>${usd(l.price)}</b></span></div>
+    <div class="pp-f" style="margin-top:12px">
+      ${on ? `<label class="pp-in big"><span>Min price</span><div><i>$</i><input data-min="${l.sku}" value="${mn.toFixed(2)}" /></div></label>` : '<div class="pp-id" style="padding:10px 0">Not on a repricer strategy</div>'}
+      <label class="pp-in"><span>Commission</span><div><input value="${f}" /><i>%</i></div><em class="wc-n">${note}${on ? ` · Max ${usd(l.max)} 🔒` : ''}</em></label>
+    </div>
+    <div class="pp-keep ${low ? 'low' : ''}" style="padding:10px 14px"><span>Profit ${st === 'win' ? 'now' : 'at Buy Box'}</span><b style="font-size:19px">${usd(m)}</b><em>${Math.round(m / at * 100)}%</em></div>
+    ${st === 'lose' && on && !ed ? `<button class="btn-s go wc-go" data-match="${l.sku}">Set min to ${usd(l.bb)}</button>` : ''}
+  </div>`;
+}
+function wmPopSimple(s) {
+  const wk = WMW[s.sku], sold = s.wm.reduce((a, l) => a + l.sold30, 0);
+  return `<div class="pp">
+    <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
+      <label class="pp-in wc-ship"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label><button class="pp-x" style="margin-left:14px" data-popclose="1">×</button></div>
+    <div class="wcs">${s.wm.map(l => wmCard(s, l)).join('')}</div>
+    ${salesChart({ weeks: wk, sold30: sold }, 660)}
+  </div>`;
+}
+function wmPopTable(s) {
+  const wk = WMW[s.sku], sold = s.wm.reduce((a, l) => a + l.sold30, 0), st = STOCK[s.sku] || [0, 0];
+  const tile = (k, v, n) => `<div class="wt-t"><span>${k}</span><b>${v}</b>${n ? `<em>${n}</em>` : ''}</div>`;
+  return `<div class="pp wt">
+    <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
+      <button class="pp-x" data-popclose="1">×</button></div>
+    <div class="wt-bar">
+      <label><span>Cost</span><div class="fbox"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" /></div></label>
+      <label><span>Shipping</span><div class="fbox"><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
+      <i class="wt-sep"></i>
+      <div><span>On hand</span><b>${st[0] + st[1]}</b></div>
+      <div><span>Sold 30d</span><b>${sold}</b></div>
+      <div><span>Lowest price</span><b>${usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9))}</b></div>
+    </div>
+    <div class="wt-box"><table class="lt">${LT_HEAD.replace('Margin if match', 'Profit at Buy Box')}<tbody>${listingRows(s)}</tbody></table></div>
+    ${salesChart({ weeks: wk, sold30: s.wm.reduce((a, l) => a + l.sold30, 0) }, 1170)}
+    <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
+  </div>`;
+}
+const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
+  ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
+  temu: 'The Temu listing linked to this SKU in Linnworks. You set the base price (what Temu pays you); Temu sets what the shopper sees.' };
+const POP_SRC = { wm: 'From Walmart: Buy Box, win rate, strategy, min and max. From Linnworks: sold and cost.',
+  ebay: 'From Linnworks: listing SKU, item number, listed qty, price, sold. From eBay (needs the eBay connection): watchers and promotions.',
+  temu: 'From Linnworks: listing SKU, listed qty, price, sold. From Temu (needs the Temu connection): shopper price and review state.' };
+function renderPop() {
+  if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
+  const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
+  $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
+  $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '400px';
+  $('wmDlg').classList.add('simple');
+  $('wmBody').innerHTML = (ch === 'wm' ? wmPopTable(s) : simplePop(s, ch));
+  $('wmVeil').classList.add('is-on');
+}
+
+function review(kind) {
+  const rows = [];
+  if (kind !== 'ch') for (const [k, v] of Object.entries(minEdits)) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === k); rows.push(`<tr><td>Walmart min · ${l.strat}</td><td class="mono">${k}</td><td class="num">${usd(l.min)}</td><td class="num"><b>${usd(v)}</b></td></tr>`); }
+  if (kind !== 'wm') for (const [k, v] of Object.entries(chEdits)) { const [sku, ch] = k.split('|'); const s = SKUS.find(x => x.sku === sku); rows.push(`<tr><td>${ch === 'ebay' ? 'eBay' : 'Temu'} · Linnworks</td><td class="mono">${sku}</td><td class="num">${usd(s[ch])}</td><td class="num"><b>${usd(v)}</b></td></tr>`); }
+  $('dlgT').textContent = `Send ${rows.length} change${rows.length > 1 ? 's' : ''}?`;
+  $('dlgP').textContent = kind === 'wm' ? 'Min goes to your existing strategy as a repricer feed. Max is not touched.' : kind === 'ch' ? 'Linnworks sends these to eBay and Temu within a few minutes.' : 'Walmart min goes to your strategy; eBay and Temu go through Linnworks. Max is not touched.';
+  $('dlgRows').innerHTML = rows.join('');
+  $('dlgSend').textContent = `Send ${rows.length}`;
+  $('dlgSend').dataset.kind = kind;
+  $('veil').classList.add('is-on');
+}
+function seedFollow() {
+  for (const s of SKUS) {
+    const mins = s.wm.filter(l => l.sku in minEdits).map(l => minEdits[l.sku]);
+    if (!mins.length) continue;
+    for (const ch of ['ebay', 'temu']) if (s[ch] != null) chEdits[s.sku + '|' + ch] = Math.floor(Math.min(...mins) * 1.05) + 0.99;
+  }
+}
+
+const SLOW = [
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', was: 9.1, now: 3.0, stock: 64, cover: 149, units: [9,10,8,9,11,9,8,10,9,4,3,2], bb: [96, 41], sellers: [3, 5], low: [219, 214.99], ours: 224, why: ['Lost the Buy Box', 'Cheaper seller arrived'], miss: ['Price unchanged'],
+    t: 'Lower Walmart min to $214.99', d: 'Matches TabletsNow, who took the Buy Box on Dec 3. Margin 13% | $27.58. eBay & Temu follow at $225.99.', go: 'Add to changes' },
+  { sku: 'S25-256GB-NAVY', name: 'Galaxy S25 256GB Navy', was: 5.2, now: 2.1, stock: 22, cover: 73, units: [5,6,5,5,4,6,5,5,4,3,2,2], bb: [88, 35], sellers: [4, 4], low: [699, 684.99], ours: 699, why: ['Lost the Buy Box'], miss: ['No new sellers', 'Price unchanged'],
+    t: 'Lower Walmart min to $684.99', d: 'PhoneDepot dropped to $684.99. Margin 8% | $57.59, above your 5% lowest margin.', go: 'Add to changes' },
+  { sku: 'X620-128GB-SILVER', name: 'Tab X620 128GB Silver', was: 6.0, now: 2.4, stock: 31, cover: 90, units: [6,6,7,5,6,6,6,5,4,3,2,2], bb: [94, 92], sellers: [3, 3], low: [309, 309], ours: 309, why: ['Sales down for every seller'], miss: ['Still win the Buy Box', 'No new sellers'],
+    t: 'Hold, or try $299 for a week', d: 'You still win 92% of the Buy Box and nobody is cheaper, so price is not why. The whole listing is quieter (season / new model).', go: 'Try $299 for 7 days' },
+  { sku: 'OPEN-BOX-X135-64GB-GRAY', name: 'Tab X135 64GB, open box', was: 3.5, now: 0.5, stock: 18, cover: 252, units: [3,4,3,4,3,3,4,3,2,1,0,0], bb: [90, 0], sellers: [2, 2], low: [84.99, 84.99], ours: 94.99, why: ['Our price went up', 'Lost the Buy Box'], miss: ['No new sellers'],
+    t: 'Put the price back to $84.99', d: 'Price moved from $84.99 to $94.99 on Nov 28 (repricer max). Since then no Buy Box. Margin at $84.99: 9% | $7.33.', go: 'Add to changes' },
+];
+function spark(u) {
+  const w = 220, h = 40, m = Math.max(...u), step = w / (u.length - 1);
+  const pts = u.map((v, i) => `${(i * step).toFixed(1)},${(h - 4 - v / m * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="${8.5 * step}" x2="${8.5 * step}" y1="0" y2="${h}" stroke="var(--border)" stroke-dasharray="3 3"/></svg>`;
+}
+function renderC() {
+  $('cCards').innerHTML = SLOW.map(s => `<div class="sl">
+    <div><div class="sku">${s.sku}</div>
+      <div style="margin-top:10px"><span class="big red">−${Math.round((1 - s.now / s.was) * 100)}%</span></div>
+      <div class="mut" style="font-size:12.5px">${s.now.toFixed(1)} a week now, was ${s.was.toFixed(1)}</div>${spark(s.units)}
+      <div class="faint" style="font-size:11.5px">units a week, last 12 weeks</div></div>
+    <div><div class="sig">
+      <div><div class="k">Walmart Buy Box</div><div class="v ${s.bb[1] < 60 ? 'red' : ''}">${s.bb[0]}% → ${s.bb[1]}%</div></div>
+      <div><div class="k">Sellers on listing</div><div class="v ${s.sellers[1] > s.sellers[0] ? 'red' : ''}">${s.sellers[0]} → ${s.sellers[1]}</div></div>
+      <div><div class="k">Lowest other price</div><div class="v ${s.low[1] < s.low[0] ? 'red' : ''}">${usd(s.low[0])} → ${usd(s.low[1])}</div></div>
+      <div><div class="k">Stock · cover</div><div class="v">${s.stock} · ${s.cover} days</div></div>
+      </div>
+      <div class="why">${s.why.map(w => `<span class="hit">${w}</span>`).join('')}${s.miss.map(w => `<span>${w}</span>`).join('')}</div></div>
+    <div class="sug-box"><div class="k">Suggestion</div><div class="t">${s.t}</div><div class="mut">${s.d}</div>
+      <div class="acts"><button class="btn-s go">${s.go}</button><button class="btn-s">Not now (7 days)</button></div></div>
+  </div>`).join('');
+}
+let opt = 'A';
+const render = () => { (opt === 'A' ? renderA() : opt === 'B' ? renderB() : opt === 'C' ? renderC() : null); if (wmPop) renderPop(); };
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-open], [data-ebreset]');
+  if (!t) return;
+  if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); $('optD').classList.toggle('on', opt === 'D'); render(); }
+  else if (t.dataset.match) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === t.dataset.match); minEdits[l.sku] = l.bb; render(); }
+  else if (t.dataset.ebfee) { ebOpen = ebOpen === t.dataset.ebfee ? null : t.dataset.ebfee; renderB(); }
+  else if (t.dataset.ebdone) { ebOpen = null; renderB(); }
+  else if (t.dataset.ebreset) { e.preventDefault(); const s = SKUS.find(x => x.sku === t.dataset.ebreset); delete s.ebayFee; render(); }
+  else if (t.dataset.open) { wmPop = { sku: t.dataset.open, ch: t.dataset.pch || 'wm' }; renderPop(); }
+  else if (t.dataset.popclose) { wmPop = null; renderPop(); renderB(); }
+  else if (t.dataset.clear) { for (const k in minEdits) delete minEdits[k]; for (const k in chEdits) delete chEdits[k]; followOn = sentWm = false; render(); }
+  else if (t.dataset.review) review(t.dataset.review);
+  else if (t.dataset.skipfollow) { followOn = false; render(); }
+  else if (t.id === 'dlgBack') $('veil').classList.remove('is-on');
+  else if (t.id === 'dlgSend') { $('veil').classList.remove('is-on'); if (t.dataset.kind === 'wm') { sentWm = true; followOn = true; seedFollow(); } else { followOn = false; } render(); }
+});
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset, v = Math.round(Number(e.target.value) * 100) / 100;
+  if (d.ebf) { SKUS.find(x => x.sku === d.ebf).ebayFee = v; renderB(); render(); return; }
+  if (d.tmf) { SKUS.find(x => x.sku === d.tmf).temuFee = v; render(); return; }
+  if (d.cost) { SKUS.find(y => y.sku === d.cost).cost = v; render(); return; }
+  if (d.shp) { const x = SKUS.find(y => y.sku === d.shp); x.ship = v; x.shipN = 0; render(); return; }
+  if (d.eba) { SKUS.find(x => x.sku === d.eba).ebayAd = v; renderB(); render(); return; }
+  if (d.min) { minEdits[d.min] = v; render(); }
+  if (d.ch) { chEdits[d.ch] = v; render(); }
+});
+renderA();
+</script>
+</body>
+</html>
