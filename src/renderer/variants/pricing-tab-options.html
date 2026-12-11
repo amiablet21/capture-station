@@ -113,6 +113,17 @@
   .sug-box { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
   .sug-box .t { font-weight: 700; font-size: 14px; }
   .sug-box .acts { display: flex; gap: 6px; margin-top: auto; }
+  .inc { font-family: var(--font, system-ui, sans-serif); font-size: 11px; font-weight: 700; color: var(--accent-soft-text); background: var(--accent-soft); border-radius: 5px; padding: 1px 6px; letter-spacing: 0; }
+  .mgw { position: relative; cursor: help; border-bottom: 1px dotted var(--faint); }
+  .mgw .bd { display: none; position: absolute; right: 0; top: 18px; z-index: 5; width: 270px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; color: var(--text); text-align: left; font-weight: 400; }
+  .mgw .bd b { border-top: 1px solid var(--border); padding-top: 4px; }
+  .mgw:hover .bd, .mgw.pin .bd { display: grid; }
+  .set { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .set .box { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); font-size: 13px; }
+  .set h4 { margin: 0 0 10px; font-size: 13px; }
+  .set .row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .set .row span:first-child { flex: 1; color: var(--muted); }
+  .set .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
   .veil { position: absolute; inset: 0; background: rgba(30,32,34,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 110px; }
   .veil.is-on { display: flex; }
   .dlg { width: 720px; background: var(--surface); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); overflow: hidden; }
@@ -126,7 +137,7 @@
 </style></head>
 <body>
 
-<div class="switch">Mockup only: <button data-opt="A" class="on">A · Buy Box first</button><button data-opt="B">B · One grid</button><button data-opt="C">Slowing down (goes with A or B)</button></div>
+<div class="switch">Mockup only: <button data-opt="A" class="on">A · Buy Box first</button><button data-opt="B">B · One grid</button><button data-opt="C">Slowing down (goes with A or B)</button><button data-opt="D">Settings › Pricing</button></div>
 
 <div class="win">
   <header class="topbar">
@@ -167,7 +178,7 @@
         <span class="sp"><input class="input" placeholder="Search SKU" style="width:200px" /></span>
       </div>
       <table class="gt">
-        <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th><th class="mk">Best Buy</th><th class="mk">Newegg</th></tr></thead>
+        <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="num">Ship ~</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th><th class="mk">Best Buy</th><th class="mk">Newegg</th></tr></thead>
         <tbody id="bRows"></tbody>
       </table>
       <div class="savebar" id="bSave"></div>
@@ -189,8 +200,34 @@
       <div id="cCards"></div>
     </div>
 
-  </div></section>
+    <!-- ===================== D: settings ===================== -->
+    <div class="opt" id="optD">
+      <div class="wl-head"><h2 class="dlg-title">Settings › Pricing</h2></div>
+      <div class="set">
+        <div class="box"><h4>Fees</h4>
+          <div class="row"><span>Walmart phones</span><input class="pr" value="4" />%</div>
+          <div class="row"><span>Walmart tablets</span><input class="pr" value="2" />%</div>
+          <div class="row"><span>eBay final value fee</span><input class="pr" value="13" />%</div>
+          <div class="row"><span>eBay ad rate (default)</span><input class="pr" value="3" />%</div>
+          <div class="row"><span>Temu</span><span class="faint">none: the base price is your payout</span></div>
+          <div class="hint">Walmart incentives (Reduced referral fee, Walmart-funded) are read from Walmart per listing and replace the fee above where they apply.</div></div>
+        <div class="box"><h4>Shipping estimate</h4>
+          <div class="row"><span>Use the median label cost of the last</span><input class="pr" value="60" />days</div>
+          <div class="row"><span>Needs at least</span><input class="pr" value="3" />labels, else the model default</div>
+          <div class="row"><span>Default: tablets (X1xx, X2xx, X6xx)</span><input class="pr" value="8.50" />$</div>
+          <div class="row"><span>Default: phones (S2x, A1x)</span><input class="pr" value="11.00" />$</div>
+          <div class="row"><span>Default: folds</span><input class="pr" value="14.00" />$</div>
+          <div class="hint">WFS listings use Walmart's WFS fee instead. Any SKU can be overridden from its row.</div></div>
+        <div class="box"><h4>Floor</h4>
+          <div class="row"><span>Lowest margin</span><input class="pr" value="5" />%</div>
+          <div class="hint">Floor = cost + fee + incentive + shipping + lowest margin. A price under it can't be sent.</div></div>
+        <div class="box"><h4>Temu</h4>
+          <div class="row"><span>"Same as Walmart" rule sets the base price to</span><select class="pr" style="width:auto"><option>Walmart take-home (price − fee)</option><option>Walmart price</option></select></div>
+          <div class="hint">Temu reviews base price changes once a day and may suggest another price.</div></div>
+      </div>
+    </div>
 
+  </div></section>
 
   <div class="veil" id="wmVeil"><div class="dlg" style="width:1300px;max-width:calc(100% - 40px)">
     <h3 id="wmT"></h3><p>Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.</p>
@@ -220,17 +257,38 @@ const SKUS = [
     { sku: 'X135-64GB-GRAY', cond: 'New', strat: 'IMRAN BUY BOX 2', price: 99.00, bb: 99.00, seller: 'HotDeals', min: 95.00, max: 109.00 },
     { sku: 'X135-64GB-GRAY-1', cond: 'New', strat: '—', price: 104.99, bb: 99.00, seller: 'HotDeals', min: null, max: null } ] },
 ];
-const SHIP = 10, MM = 0.05;
-const feeOf = (ch, s) => ch === 'wm' ? (/^S2|Fold/i.test(s.sku) ? 0.04 : 0.02) : ch === 'ebay' ? 0.13 : 0;
-const floorOf = (s, ch) => Math.ceil(((s.cost + SHIP) / (1 - feeOf(ch, s) - MM)) * 100) / 100;
-const profit = (s, ch, p) => p - s.cost - p * feeOf(ch, s) - SHIP;
+// per Linnworks SKU: estimated shipping (median label cost, last 60 days, or the
+// model default), eBay ad rate, Temu review state; per Walmart listing: incentive
+const EXTRA = {
+  'X230-256GB-GRAY': { ship: 8.40, shipN: 23, ebayAd: 3, temuSt: { state: 'review' } },
+  'X620-128GB-SILVER': { ship: 9.10, shipN: 11, ebayAd: 3, temuSt: { state: 'suggest', price: 289.99 } },
+  'S25-256GB-NAVY': { ship: 12.80, shipN: 17, ebayAd: 5 },
+  'X135-64GB-GRAY': { ship: 7.50, shipN: 0, ebayAd: 2 },
+};
+const INC = { 'X230-256GB-GRAY-GLOBAL': { tag: 'W-funded', note: 'Walmart-funded 5% off: shopper pays less, Walmart covers it' }, 'S25-256GB-NAVY-US': { tag: 'Fee 3%', fee: 0.03, note: 'Reduced referral fee 3% (normally 4%)' } };
+SKUS.forEach(s => Object.assign(s, EXTRA[s.sku] || {}));
+const MM = 0.05;
+const baseWmFee = (s) => (/^S2|Fold/i.test(s.sku) ? 0.04 : 0.02);
+const feeOf = (ch, s, l) => ch === 'wm' ? ((l && INC[l.sku] && INC[l.sku].fee) || baseWmFee(s)) : ch === 'ebay' ? 0.13 : 0;
+const adOf = (ch, s) => ch === 'ebay' ? (s.ebayAd || 0) / 100 : 0;
+const shipOf = (s) => s.ship ?? 10;
+const floorOf = (s, ch, l) => Math.ceil(((s.cost + shipOf(s)) / (1 - feeOf(ch, s, l) - adOf(ch, s) - MM)) * 100) / 100;
+const profit = (s, ch, p, l) => p - s.cost - p * feeOf(ch, s, l) - p * adOf(ch, s) - shipOf(s);
 const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const mg = (s, ch, p) => { const m = profit(s, ch, p); return `<span class="${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}</span>`; };
+const mg = (s, ch, p, l) => {
+  const m = profit(s, ch, p, l), fee = p * feeOf(ch, s, l), ad = p * adOf(ch, s);
+  const lines = [[ch === 'temu' ? 'Base price (Temu pays you)' : 'Price', usd(p)],
+    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart fee ${Math.round(feeOf(ch, s, l) * 100)}%${l && INC[l.sku] && INC[l.sku].fee ? ' (reduced)' : ''}` : 'eBay fee 13%', '−' + usd(fee)]]),
+    ...(ad ? [[`eBay ad ${s.ebayAd}%`, '−' + usd(ad)]] : []),
+    [`Shipping ${s.shipN ? `(median of ${s.shipN} labels)` : '(model default)'}`, '−' + usd(shipOf(s))],
+    ['Cost', '−' + usd(s.cost)]];
+  return `<span class="mgw ${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}<span class="bd">${lines.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}<b>You keep</b><b>${usd(m)}</b></span></span>`;
+};
 const $ = (id) => document.getElementById(id);
 const minEdits = {};   // walmart listing sku -> new min
 const chEdits = {};    // 'SKU|ebay' -> new price
 let followOn = false, sentWm = false;
-const statusOf = (l, s) => l.seller === 'HotDeals' ? 'win' : (l.bb < floorOf(s, 'wm') ? 'floor' : 'lose');
+const statusOf = (l, s) => l.seller === 'HotDeals' ? 'win' : (l.bb < floorOf(s, 'wm', l) ? 'floor' : 'lose');
 const ST = { win: '<span class="st st-win">Winning</span>', lose: '<span class="st st-lose">Losing on price</span>', floor: '<span class="st st-floor">Below floor</span>' };
 
 function listingRows(s, showAll) {
@@ -238,14 +296,14 @@ function listingRows(s, showAll) {
     const st = statusOf(l, s), ed = l.sku in minEdits, v = ed ? minEdits[l.sku] : l.min;
     const onStrat = l.min != null;
     return `<tr>
-      <td class="mono">${l.sku}<span class="seller">${l.cond} · ${l.strat}</span></td>
+      <td class="mono">${l.sku}<span class="seller">${l.cond} · ${l.strat}${INC[l.sku] ? ` <span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>` : ''}</span></td>
       <td>${ST[st]}</td>
       <td class="num">${usd(l.bb)}<span class="seller">${l.seller}</span></td>
       <td class="num">${usd(l.price)}</td>
       <td class="num">${onStrat ? `${ed ? `<span class="was">${usd(l.min)}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-min="${l.sku}" value="${v.toFixed(2)}" />` : '<span class="faint">not on a strategy</span>'}</td>
       <td class="num">${onStrat ? `<input class="pr" value="${l.max.toFixed(2)}" disabled title="Max is your commission-break price. Unlock to change." /> 🔒` : ''}</td>
-      <td class="num">${usd(floorOf(s, 'wm'))}</td>
-      <td class="num">${mg(s, 'wm', l.bb)}</td>
+      <td class="num">${usd(floorOf(s, 'wm', l))}</td>
+      <td class="num">${mg(s, 'wm', l.bb, l)}</td>
       <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
   }).join('');
 }
@@ -280,11 +338,25 @@ function renderB() {
     const lose = s.wm.filter(l => statusOf(l, s) === 'lose').length;
     const lo = Math.min(...s.wm.map(l => l.price));
     const pend = s.wm.filter(l => l.sku in minEdits).length;
-    const mk = (ch) => { if (s[ch] == null) return '<td class="mk faint">not listed</td>'; const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch]; return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${mg(s, ch, v)}</small></td>`; };
+    const mk = (ch) => {
+      if (s[ch] == null) return '<td class="mk faint">not listed</td>';
+      const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch];
+      let extra = '';
+      if (ch === 'ebay' && s.ebayAd) extra = `<span class="inc">Ad ${s.ebayAd}%</span>`;
+      if (ch === 'temu') {
+        extra = '<span class="faint" style="font-size:11px">pays you</span>';
+      }
+      let st = '';
+      if (ch === 'temu' && s.temuSt && s.temuSt.state === 'review') st = '<span class="st st-floor">Waiting on Temu review</span>';
+      if (ch === 'temu' && s.temuSt && s.temuSt.state === 'suggest') st = `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>`;
+      return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${extra ? extra + ' · ' : ''}${mg(s, ch, v)}</small>${st ? `<div style="margin-top:4px;white-space:nowrap">${st}</div>` : ''}</td>`;
+    };
+    const incs = s.wm.filter(l => INC[l.sku]).map(l => `<span class="inc" title="${INC[l.sku].note}">${INC[l.sku].tag}</span>`).join(' ');
     return `<tr>
       <td class="sku">${s.sku}</td>
       <td class="num">${usd(s.cost)}</td>
-      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${s.wm.length} listings ›</span></span></td>
+      <td class="num">${usd(shipOf(s))}<small class="faint" style="display:block;font-size:11px">${s.shipN ? s.shipN + ' labels' : 'model default'}</small></td>
+      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${incs ? incs + ' ' : ''}${s.wm.length} listings ›</span></span></td>
       ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
 `;
   }).join('');
@@ -352,12 +424,12 @@ function renderC() {
   </div>`).join('');
 }
 let opt = 'A';
-const render = () => { (opt === 'A' ? renderA() : opt === 'B' ? renderB() : renderC()); if (wmPop) renderPop(); };
+const render = () => { (opt === 'A' ? renderA() : opt === 'B' ? renderB() : opt === 'C' ? renderC() : null); if (wmPop) renderPop(); };
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-open]');
   if (!t) return;
-  if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); render(); }
+  if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); $('optD').classList.toggle('on', opt === 'D'); render(); }
   else if (t.dataset.match) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === t.dataset.match); minEdits[l.sku] = l.bb; render(); }
   else if (t.dataset.open) { wmPop = t.dataset.open; renderPop(); }
   else if (t.dataset.popclose) { wmPop = null; renderPop(); renderB(); }
