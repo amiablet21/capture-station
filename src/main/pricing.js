@@ -1,0 +1,171 @@
+// The Pricing tab's sums (owner 2026-12-11, approved mockup
+// src/renderer/variants/pricing-tab-options.html, B one grid): commission,
+// profit, floor, the weekly sales of a SKU, the shipping estimate and the
+// Walmart commission-break list. No Electron here, so it can be tested on
+// its own; main.js gathers the data and calls these.
+
+// Defaults, changed under Settings › Pricing (owner 2026-12-11: "the base of
+// phones is typically 8% for Walmart, and 6% for tablets, and other is
+// around 8% as well")
+const DEFAULTS = {
+  wmPhone: 8, wmTablet: 6, wmOther: 8, // Walmart commission %
+  ebay: 13, ebayAd: 3, // eBay commission % and promoted-listing ad %
+  temu: 0, // Temu pays the base price; no commission
+  minMargin: 5, // the floor: the lowest profit, % of the price
+  shipPhone: 8.5, shipTablet: 11, shipOther: 14, // shipping when a SKU has under 3 labels
+};
+
+const num = (v) => { const t = String(v == null ? '' : v).replace(/[$,%\s]/g, ''); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
+const r2 = (v) => Math.round(v * 100) / 100;
+
+function settings(cfgPricing) {
+  const out = { ...DEFAULTS };
+  for (const k of Object.keys(DEFAULTS)) {
+    const v = num(cfgPricing && cfgPricing[k]);
+    if (v != null && v >= 0) out[k] = v;
+  }
+  return out;
+}
+
+// phone, tablet or other, from the SKU (MODEL-STORAGE-COLOR; graded stock
+// carries an OPEN-BOX- / USED- / SCRAP- prefix)
+function kindOf(sku) {
+  const s = String(sku || '').toUpperCase().replace(/^(OPEN-BOX-|USED-|SCRAP-)+/, '');
+  if (/^(X\d|T\d|P\d|TAB|IPAD|SM-X|SM-T|SM-P)/.test(s)) return 'tablet';
+  if (/^(S\d|A\d|M\d|Z|FOLD|FLIP|IPHONE|PIXEL|G\d|SM-S|SM-A|SM-F)/.test(s)) return 'phone';
+  return 'other';
+}
+const cap = (k) => k[0].toUpperCase() + k.slice(1);
+const wmDefault = (sku, st) => st[`wm${cap(kindOf(sku))}`];
+const shipDefault = (sku, st) => st[`ship${cap(kindOf(sku))}`];
+
+// a rate written as 4, "4%", 0.04 → 4
+function pct(v) {
+  const n = num(v);
+  if (n == null) return null;
+  return n > 0 && n < 1 ? r2(n * 100) : n;
+}
+
+// a date cell: 2026-11-05, 11/05/2026, or an Excel serial number
+function dateOf(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const d = new Date(Math.round((Number(s) - 25569) * 86400000));
+    return d.toISOString().slice(0, 10);
+  }
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return '';
+}
+
+// Walmart's commission-break status file (rows of cell strings, the header
+// anywhere in the first 10 rows). Columns by name: Walmart SKU, Item ID,
+// Item Condition Code, Regular Commission Rate, Incentive Start Date,
+// Incentive End Date, Incentive Commission Rate, Price During Incentive,
+// Status. Returns { breaks: [...], skipped } or { error }.
+function parseBreaks(rows) {
+  const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
+  let hi = -1, cols = null;
+  for (let i = 0; i < Math.min(10, (rows || []).length); i++) {
+    const h = (rows[i] || []).map(norm);
+    if (h.includes('incentivecommissionrate')) { hi = i; cols = h; break; }
+  }
+  if (hi < 0) return { error: 'No "Incentive Commission Rate" column. Use Walmart\'s commission-break status file.' };
+  const at = (name) => cols.indexOf(name);
+  const c = {
+    sku: [at('walmartsku'), at('sku'), at('sellersku')].find(i => i >= 0),
+    item: at('itemid'), cond: at('itemconditioncode'), regular: at('regularcommissionrate'),
+    start: at('incentivestartdate'), end: at('incentiveenddate'), rate: at('incentivecommissionrate'),
+    capPrice: at('priceduringincentive'), status: at('status'),
+  };
+  const breaks = [];
+  let skipped = 0;
+  for (const r of rows.slice(hi + 1)) {
+    if (!r || !r.some(x => String(x || '').trim())) continue;
+    const g = (i) => (i != null && i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '');
+    const rate = pct(g(c.rate));
+    const sku = g(c.sku).toUpperCase();
+    const itemId = g(c.item);
+    if (rate == null || (!sku && !itemId)) { skipped++; continue; }
+    if (/reject|declin|cancel/i.test(g(c.status))) { skipped++; continue; }
+    breaks.push({
+      sku, itemId, cond: g(c.cond), regular: pct(g(c.regular)), rate,
+      start: dateOf(g(c.start)), end: dateOf(g(c.end)), cap: num(g(c.capPrice)) || null,
+    });
+  }
+  return { breaks, skipped };
+}
+
+// the break for one Walmart listing on a day: matched by Walmart SKU, else
+// Item ID. An undated row counts as ended (Walmart's own file leaves the
+// dates off breaks that are over).
+function breakFor(breaks, listing, day) {
+  const sku = String(listing.sku || '').toUpperCase();
+  const id = String(listing.itemId || '');
+  for (const b of breaks || []) {
+    if (!((b.sku && b.sku === sku) || (id && b.itemId && b.itemId === id))) continue;
+    if (!b.start || !b.end || day < b.start || day > b.end) continue;
+    return b;
+  }
+  return null;
+}
+
+// a Walmart listing's commission at a price, and where it came from:
+// typed on the line > the break list (only at or under its price cap) >
+// the default for phones / tablets / other
+function wmCommission({ listing, price, typed, breaks, st, day }) {
+  if (typed != null) return { pct: typed, src: 'typed' };
+  const b = breakFor(breaks, listing, day);
+  if (b && (!b.cap || price == null || price <= b.cap + 0.005)) return { pct: b.rate, src: 'break', end: b.end, cap: b.cap, regular: b.regular };
+  const out = { pct: wmDefault(listing.lwSku || listing.sku, st), src: 'default' };
+  if (b) out.missed = { rate: b.rate, cap: b.cap, end: b.end };
+  return out;
+}
+
+// what is left after commission, ads, shipping and cost
+function profit(price, { commission = 0, ad = 0, ship = 0, cost = 0 }) {
+  const p = Number(price) || 0;
+  return r2(p - p * (commission + ad) / 100 - ship - cost);
+}
+// the lowest price that still keeps the minimum margin
+function floor({ commission = 0, ad = 0, ship = 0, cost = 0, minMargin = 0 }) {
+  const k = 1 - (commission + ad + minMargin) / 100;
+  if (k <= 0) return null;
+  return Math.ceil(((cost + ship) / k) * 100) / 100;
+}
+
+// units per week for the last `weeks` weeks, oldest first; the last bucket
+// is this week so far (weeks start on the day `now` falls on, minus 7n)
+function weekly(lines, now, weeks = 12) {
+  const out = new Array(weeks).fill(0);
+  const end = Number(now) || Date.now();
+  for (const l of lines || []) {
+    const t = Date.parse(l.processedOn || l.t || '') || Number(l.t) || 0;
+    const q = Number(l.qty) || 0;
+    if (!t || q <= 0 || t > end) continue;
+    const w = Math.floor((end - t) / (7 * 86400000));
+    if (w < weeks) out[weeks - 1 - w] += q;
+  }
+  return out;
+}
+
+function median(xs) {
+  const a = (xs || []).map(Number).filter(n => Number.isFinite(n) && n > 0).sort((x, y) => x - y);
+  if (!a.length) return null;
+  const m = Math.floor(a.length / 2);
+  return r2(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2);
+}
+
+// a SKU's shipping estimate: typed > median label cost (3+ labels in 60
+// days) > the phone / tablet / other default
+function shipFor(sku, { typed, labelCosts, st }) {
+  if (typed != null) return { ship: typed, src: 'typed' };
+  const m = (labelCosts || []).length >= 3 ? median(labelCosts) : null;
+  if (m != null) return { ship: m, src: 'labels', n: labelCosts.length };
+  return { ship: shipDefault(sku, st), src: 'default' };
+}
+
+module.exports = { DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, median, shipFor };
