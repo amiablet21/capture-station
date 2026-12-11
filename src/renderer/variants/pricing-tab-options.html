@@ -130,14 +130,15 @@
   .pp-sku { font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: 15px; }
   .pp-id { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
   .pp-x { margin-left: auto; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--faint); cursor: pointer; }
-  .pp-f { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .pp-f { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
   .pp-in { display: flex; flex-direction: column; gap: 5px; }
   .pp-in span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
   .pp-in div { display: flex; align-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; height: 44px; background: var(--surface); }
   .pp-in div:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .pp-in i { font-style: normal; color: var(--faint); font-size: 14px; }
   .pp-in input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 0; }
-  .pp-in.big input { font-size: 19px; font-weight: 800; }
+  .pp-in.big input { font-size: 18px; font-weight: 800; }
+  .pp-in input { text-align: left; } .pp-in div { height: 42px; }
   .pp-keep { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(26,127,55,.08); color: #1a7f37; }
   .pp-keep span { font-size: 13px; font-weight: 600; } .pp-keep b { font-size: 22px; margin-left: auto; } .pp-keep em { font-style: normal; font-weight: 700; font-size: 13px; opacity: .8; }
   .pp-keep.low { background: rgba(180,35,24,.08); color: #b42318; }
@@ -487,7 +488,7 @@ function strip(s) {
 }
 const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
 function salesChart(e) {
-  const u = e.weeks, w = 372, h = 96, bw = w / u.length, mx = Math.max(...u, 1);
+  const u = e.weeks, w = 344, h = 96, bw = w / u.length, mx = Math.max(...u, 1);
   const bars = u.map((v, i) => { const bh = v ? Math.max(v / mx * (h - 34), 4) : 2, last = i === u.length - 1;
     return `<rect x="${i * bw + 4}" y="${h - 16 - bh}" width="${bw - 8}" height="${bh}" rx="4" fill="${last ? 'var(--accent)' : 'var(--accent)'}" opacity="${last ? 1 : v ? .28 : .12}"><title>${v} sold</title></rect>${last || v === mx ? `<text x="${i * bw + bw / 2}" y="${h - 21 - bh}" text-anchor="middle" font-size="11" font-weight="700" fill="${last ? 'var(--accent)' : 'var(--muted)'}">${v}</text>` : ''}`; }).join('');
   const up = u.slice(-4).reduce((a, b) => a + b, 0), was = u.slice(-8, -4).reduce((a, b) => a + b, 0);
@@ -523,7 +524,7 @@ function renderPop() {
   const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
   $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
-  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '420px';
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '400px';
   $('wmDlg').classList.toggle('simple', ch !== 'wm');
   $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
