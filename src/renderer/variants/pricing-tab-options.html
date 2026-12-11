@@ -104,6 +104,14 @@
   .kv { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13.5px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
   .kv:last-child { border-bottom: none; } .kv .l { color: var(--muted); } .kv input { width: 46px; }
   #wmVeil { padding-top: 24px; } #wmDlg { max-height: calc(100% - 40px); overflow: auto; }
+  .rp { padding: 0 22px 4px; } .rp .sub { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .rp .rc div { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13.5px; }
+  .rp .rc .tot { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 9px; font-weight: 800; font-size: 15px; }
+  .rp .rc input:not(.pin) { width: 40px; border: 1px solid var(--border); border-radius: 6px; padding: 1px 4px; text-align: right; font: inherit; margin: 0 2px; }
+  .rp .pin { font-size: 20px; font-weight: 700; width: 120px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; text-align: right; font-family: inherit; }
+  .rp .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .rp .stats .v { font-weight: 800; font-size: 15px; } .rp .stats .k { font-size: 11.5px; color: var(--muted); }
+  .rp .red { color: var(--red, #b42318); }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
   .mk small { display: block; font-size: 11.5px; color: var(--faint); }
@@ -450,20 +458,22 @@ function simplePop(s, ch) {
   const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
   const fee = v * feeOf(ch, s, null, v), ad = v * adOf(ch, s);
   const temuNote = s.temuSt && s.temuSt.state === 'review' ? '<span class="st st-floor">Waiting on Temu review</span>' : s.temuSt && s.temuSt.state === 'suggest' ? `<span class="st st-lose">Temu suggests ${usd(s.temuSt.price)}</span> <button class="btn-s sm">Accept</button> <button class="btn-s sm">Reject</button>` : '';
-  return `<div class="sp1">
-    <div class="mut" style="font-size:12.5px">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid} · <span class="st st-win">Active</span></div>
-    <h4>${ch === 'temu' ? 'Base price (Temu pays you)' : 'Price'}</h4>
-    <div class="big"><input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" />
-      <span class="keep ${m / v < MM ? 'red' : ''}">You keep ${usd(m)} (${Math.round(m / v * 100)}%)</span></div>
-    <div class="mut" style="font-size:12.5px">Lowest safe price ${usd(fl)}${ch === 'temu' ? ` · shopper sees ${usd(e.shopper)}` : ''}</div>
-    ${temuNote ? `<div style="margin-top:8px">${temuNote}</div>` : ''}
-    <h4>What comes off</h4>
-    ${ch === 'ebay' ? kv(`Commission <input class="pr" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%`, '−' + usd(fee)) + kv(`Ads <input class="pr" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%`, '−' + usd(ad)) : kv('Commission', 'none')}
-    ${kv('Shipping', '−' + usd(shipOf(s)))}${kv('Cost', '−' + usd(s.cost))}
-    <h4>How it's selling</h4>
-    ${kv('Sold', `${e.sold7} this week · ${e.sold30} in 30 days`)}${kv('Average price', usd(e.avg))}${kv('Listed', e.qty)}
-    ${ch === 'ebay' ? kv('Watchers', e.watch) + kv('Promotions', e.promo) : ''}${kv('Last change', e.last)}
-  </div>`;
+  const row = (l, v, c = 'mut') => `<div class="${c}"><span>${l}</span><span>${v}</span></div>`;
+  const stat = (v, l) => `<div><div class="v">${v}</div><div class="k">${l}</div></div>`;
+  return `<div class="rp">
+    <div class="sub">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid} · Active</div>
+    <div class="rc">
+      <div style="align-items:center"><b>${ch === 'temu' ? 'Base price' : 'Price'}</b>${ed ? `<span class="was" style="margin-left:auto;margin-right:8px">${usd(s[ch])}</span>` : ''}<input class="pin${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /></div>
+      ${ch === 'ebay' ? row(`Commission <input data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%`, '−' + usd(fee)) + row(`Ads <input data-eba="${s.sku}" value="${s.ebayAd || 0}" />%`, '−' + usd(ad)) : row('Commission', 'none')}
+      ${row('Shipping', '−' + usd(shipOf(s)))}${row('Cost', '−' + usd(s.cost))}
+      <div class="tot"><span>You keep</span><span class="${m / v < MM ? 'red' : ''}">${usd(m)} · ${Math.round(m / v * 100)}%</span></div>
+      <div class="mut" style="font-size:12px">Lowest safe price ${usd(fl)}${ch === 'temu' ? ` · shopper sees ${usd(e.shopper)} (Temu sets it)` : ''}</div>
+    </div>
+    ${temuNote ? `<div style="margin-top:10px">${temuNote}</div>` : ''}
+    <div class="stats">
+      ${stat(e.sold30, 'sold, 30 days')}${stat(usd(e.avg), ch === 'temu' ? 'avg paid' : 'avg sold price')}${ch === 'ebay' ? stat(e.watch, 'watchers') : stat(e.sold7, 'sold this week')}
+      ${stat(e.qty, 'listed')}${ch === 'ebay' ? stat(e.promo.replace('Promoted listing ', '').replace(' (sale event)', ''), 'promotions') : stat(usd(e.shopper), 'shopper sees')}${stat(e.last.split(' · ')[0], 'last change')}
+    </div></div>`;
 }
 const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
   ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
