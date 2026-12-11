@@ -121,6 +121,31 @@
   .f3ch { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .f3k { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border); text-align: right; color: var(--muted); }
   .f3k b { color: var(--text); font-size: 16px; margin-left: 6px; } .f3k b.red { color: var(--red, #b42318); }
+  #wmDlg.simple > h3, #wmDlg.simple > p, #wmDlg.simple > .foot { display: none; }
+  #wmDlg.simple #wmBody { padding: 0 !important; }
+  .pp { padding: 20px 22px 18px; }
+  .pp-hd { display: flex; align-items: center; gap: 12px; }
+  .pp-mk { color: #fff; font-weight: 800; font-size: 12px; border-radius: 8px; padding: 6px 9px; }
+  .pp-mk.ebay { background: #3665f3; } .pp-mk.temu { background: #fb7701; }
+  .pp-sku { font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: 15px; }
+  .pp-id { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .pp-x { margin-left: auto; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--faint); cursor: pointer; }
+  .pp-f { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .pp-in { display: flex; flex-direction: column; gap: 5px; }
+  .pp-in span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+  .pp-in div { display: flex; align-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; height: 44px; background: var(--surface); }
+  .pp-in div:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pp-in i { font-style: normal; color: var(--faint); font-size: 14px; }
+  .pp-in input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; font: inherit; font-size: 16px; font-weight: 600; text-align: right; padding: 0; }
+  .pp-in.big input { font-size: 19px; font-weight: 800; }
+  .pp-keep { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(26,127,55,.08); color: #1a7f37; }
+  .pp-keep span { font-size: 13px; font-weight: 600; } .pp-keep b { font-size: 22px; margin-left: auto; } .pp-keep em { font-style: normal; font-weight: 700; font-size: 13px; opacity: .8; }
+  .pp-keep.low { background: rgba(180,35,24,.08); color: #b42318; }
+  .pp-chart { margin-top: 16px; }
+  .pp-ch { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .pp-ch b { color: var(--text); font-size: 15px; }
+  .pp-tr { font-size: 11.5px; font-weight: 700; } .pp-tr.up { color: #1a7f37; } .pp-tr.dn { color: #b42318; }
+  .pp-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
   .mk small { display: block; font-size: 11.5px; color: var(--faint); }
@@ -462,21 +487,29 @@ function strip(s) {
 }
 const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
 function salesChart(e) {
-  const u = e.weeks, w = 300, h = 90, bw = w / u.length, mx = Math.max(...u, 1);
-  const bars = u.map((v, i) => { const bh = Math.max(v / mx * (h - 30), v ? 3 : 1); return `<rect x="${i * bw + 3}" y="${h - 14 - bh}" width="${bw - 6}" height="${bh}" rx="2" fill="${i === u.length - 1 ? 'var(--accent)' : 'var(--accent-soft-text, #8aa)'}" opacity="${i === u.length - 1 ? 1 : .45}"><title>${v} sold</title></rect>${v ? `<text x="${i * bw + bw / 2}" y="${h - 17 - bh}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${v}</text>` : ''}`; }).join('');
-  return `<div class="f3c"><div class="f3ch"><span>Sold per week</span><span>${e.sold30} in 30 days</span></div>
-    <svg width="${w}" height="${h}" style="display:block">${bars}<text x="0" y="${h - 2}" font-size="9.5" fill="var(--faint)">12 weeks ago</text><text x="${w}" y="${h - 2}" font-size="9.5" fill="var(--faint)" text-anchor="end">this week</text></svg></div>`;
+  const u = e.weeks, w = 372, h = 96, bw = w / u.length, mx = Math.max(...u, 1);
+  const bars = u.map((v, i) => { const bh = v ? Math.max(v / mx * (h - 34), 4) : 2, last = i === u.length - 1;
+    return `<rect x="${i * bw + 4}" y="${h - 16 - bh}" width="${bw - 8}" height="${bh}" rx="4" fill="${last ? 'var(--accent)' : 'var(--accent)'}" opacity="${last ? 1 : v ? .28 : .12}"><title>${v} sold</title></rect>${last || v === mx ? `<text x="${i * bw + bw / 2}" y="${h - 21 - bh}" text-anchor="middle" font-size="11" font-weight="700" fill="${last ? 'var(--accent)' : 'var(--muted)'}">${v}</text>` : ''}`; }).join('');
+  const up = u.slice(-4).reduce((a, b) => a + b, 0), was = u.slice(-8, -4).reduce((a, b) => a + b, 0);
+  const tr = up > was ? `<span class="pp-tr up">▲ ${up - was} vs last month</span>` : up < was ? `<span class="pp-tr dn">▼ ${was - up} vs last month</span>` : '<span class="pp-tr">same as last month</span>';
+  return `<div class="pp-chart"><div class="pp-ch"><span><b>${e.sold30}</b> sold in 30 days</span>${tr}</div>
+    <svg width="${w}" height="${h}" style="display:block;overflow:visible">${bars}<text x="2" y="${h - 1}" font-size="10.5" fill="var(--faint)">12 weeks ago</text><text x="${w - 2}" y="${h - 1}" font-size="10.5" fill="var(--faint)" text-anchor="end">This week</text></svg></div>`;
 }
 function simplePop(s, ch) {
   const k = s.sku + '|' + ch, ed = k in chEdits, v = ed ? chEdits[k] : s[ch];
-  const m = profit(s, ch, v);
+  const m = profit(s, ch, v), pct = Math.round(m / v * 100), low = m / v < MM;
   const com = ch === 'ebay' ? (s.ebayFee ?? EBAY_FEE) : (s.temuFee || 0);
-  return `<div class="f3">
-    <label><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><b>$</b><input data-ch="${k}" value="${v.toFixed(2)}" /><b></b></label>
-    <label><span>Commission</span><b></b><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><b>%</b></label>
-    <label><span>Shipping</span><b>$</b><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /><b></b></label>
-    ${salesChart(ch === 'ebay' ? EBL[s.sku] : TML[s.sku])}
-    <div class="f3k">You keep <b class="${m / v < MM ? 'red' : ''}">${usd(m)}</b></div>
+  const e = ch === 'ebay' ? EBL[s.sku] : TML[s.sku];
+  return `<div class="pp">
+    <div class="pp-hd"><span class="pp-mk ${ch}">${CHN[ch]}</span><div><div class="pp-sku">${s.sku}</div><div class="pp-id">${ch === 'ebay' ? 'Item ' + e.item : 'Goods ' + e.gid}</div></div><button class="pp-x" data-popclose="1">×</button></div>
+    <div class="pp-f">
+      <label class="pp-in big"><span>${ch === 'temu' ? 'Base price' : 'Price'}</span><div><i>$</i><input data-ch="${k}" value="${v.toFixed(2)}" /></div></label>
+      <label class="pp-in"><span>Commission</span><div><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><i>%</i></div></label>
+      <label class="pp-in"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
+    </div>
+    <div class="pp-keep ${low ? 'low' : ''}"><span>You keep</span><b>${usd(m)}</b><em>${pct}%</em></div>
+    ${salesChart(e)}
+    <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
   </div>`;
 }
 const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
@@ -490,7 +523,8 @@ function renderPop() {
   const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
   $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
-  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '360px';
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '420px';
+  $('wmDlg').classList.toggle('simple', ch !== 'wm');
   $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
 }
