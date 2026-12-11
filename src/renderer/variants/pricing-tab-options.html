@@ -156,6 +156,21 @@
   .wc-max { font-size: 12px; color: var(--faint); }
   .wc-ship { margin-left: auto; flex-direction: row !important; align-items: center; gap: 8px !important; } .wc-ship div { width: 110px; height: 36px !important; }
   .wc-go { width: 100%; justify-content: center; }
+  .wt-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .wt-t { display: flex; flex-direction: column; gap: 2px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 12px; padding: 11px 14px; }
+  .wt-t span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+  .wt-t b { font-size: 18px; } .wt-t em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+  .wt-box { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .wt .lt th { font-size: 10.5px; background: var(--surface-2, rgba(0,0,0,.03)); padding: 10px 10px; }
+  .wt .lt td { padding: 12px 10px; vertical-align: middle; }
+  .wt input.pr { height: 36px; width: 78px; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 0 10px; }
+  .wt input.pr:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .wt .mgw { border: 0; display: inline-block; padding: 5px 10px; border-radius: 9px; background: rgba(26,127,55,.08); color: #1a7f37; font-weight: 700; white-space: nowrap; }
+  .wt .mgw.red { background: rgba(180,35,24,.08); color: #b42318; }
+  .wt .btn-s.go { border-radius: 10px; padding: 6px 10px; font-size: 12px; }
+  .wt .lt td:last-child, .wt .lt th:last-child { padding-right: 14px; }
+  #wmBody .wt .lt td:first-child { white-space: normal; min-width: 200px; } .wt .inc { white-space: nowrap; }
+  .wt .lt th, .wt .lt td { padding-left: 8px; padding-right: 8px; }
   .pp-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
   .src { font-size: 11px; color: var(--text-faint, #888); margin: 10px 10px 0; }
   .wmcell .lst { font-size: 11.5px; color: var(--accent); font-weight: 600; }
@@ -498,9 +513,9 @@ function strip(s) {
 }
 const kv = (l, v) => `<div class="kv"><span class="l">${l}</span><span>${v}</span></div>`;
 function salesChart(e, W) {
-  const u = e.weeks, w = W || 344, h = W ? 74 : 96, bw = w / u.length, mx = Math.max(...u, 1);
+  const u = e.weeks, w = W || 344, h = W ? 100 : 96, bw = w / u.length, mx = Math.max(...u, 1);
   const bars = u.map((v, i) => { const bh = v ? Math.max(v / mx * (h - 34), 4) : 2, last = i === u.length - 1;
-    return `<rect x="${i * bw + 4}" y="${h - 16 - bh}" width="${bw - 8}" height="${bh}" rx="4" fill="${last ? 'var(--accent)' : 'var(--accent)'}" opacity="${last ? 1 : v ? .28 : .12}"><title>${v} sold</title></rect>${last || v === mx ? `<text x="${i * bw + bw / 2}" y="${h - 21 - bh}" text-anchor="middle" font-size="11" font-weight="700" fill="${last ? 'var(--accent)' : 'var(--muted)'}">${v}</text>` : ''}`; }).join('');
+    const bwi = Math.min(bw - 8, 44); return `<rect x="${i * bw + (bw - bwi) / 2}" y="${h - 16 - bh}" width="${bwi}" height="${bh}" rx="4" fill="${last ? 'var(--accent)' : 'var(--accent)'}" opacity="${last ? 1 : v ? .28 : .12}"><title>${v} sold</title></rect>${last || v === mx ? `<text x="${i * bw + bw / 2}" y="${h - 21 - bh}" text-anchor="middle" font-size="11" font-weight="700" fill="${last ? 'var(--accent)' : 'var(--muted)'}">${v}</text>` : ''}`; }).join('');
   const up = u.slice(-4).reduce((a, b) => a + b, 0), was = u.slice(-8, -4).reduce((a, b) => a + b, 0);
   const tr = up > was ? `<span class="pp-tr up">▲ ${up - was} vs last month</span>` : up < was ? `<span class="pp-tr dn">▼ ${was - up} vs last month</span>` : '<span class="pp-tr">same as last month</span>';
   return `<div class="pp-chart"><div class="pp-ch"><span><b>${e.sold30}</b> sold in 30 days</span>${tr}</div>
@@ -549,6 +564,18 @@ function wmPopSimple(s) {
     ${salesChart({ weeks: wk, sold30: sold }, 660)}
   </div>`;
 }
+function wmPopTable(s) {
+  const wk = WMW[s.sku], sold = s.wm.reduce((a, l) => a + l.sold30, 0), st = STOCK[s.sku] || [0, 0];
+  const tile = (k, v, n) => `<div class="wt-t"><span>${k}</span><b>${v}</b>${n ? `<em>${n}</em>` : ''}</div>`;
+  return `<div class="pp wt">
+    <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
+      <label class="pp-in wc-ship"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label><button class="pp-x" style="margin-left:14px" data-popclose="1">×</button></div>
+    <div class="wt-tiles">${tile('Cost', usd(s.cost))}${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
+    <div class="wt-box"><table class="lt">${LT_HEAD.replace('Margin if match', 'Profit at Buy Box')}<tbody>${listingRows(s)}</tbody></table></div>
+    ${salesChart({ weeks: wk, sold30: s.wm.reduce((a, l) => a + l.sold30, 0) }, 1170)}
+    <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
+  </div>`;
+}
 const POP_P = { wm: 'Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.',
   ebay: 'The eBay listing linked to this SKU in Linnworks. A price, commission or ad rate you change here joins the other changes.',
   temu: 'The Temu listing linked to this SKU in Linnworks. You set the base price (what Temu pays you); Temu sets what the shopper sees.' };
@@ -561,8 +588,8 @@ function renderPop() {
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
   $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
   $('wmDlg').style.width = ch === 'wm' ? '1300px' : '400px';
-  $('wmDlg').classList.toggle('simple', ch !== 'wm');
-  $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
+  $('wmDlg').classList.add('simple');
+  $('wmBody').innerHTML = (ch === 'wm' ? wmPopTable(s) : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
 }
 
