@@ -377,7 +377,7 @@ const mg = (s, ch, p, l) => {
     ...(ad ? [[`eBay ad ${s.ebayAd}%`, '−' + usd(ad)]] : []),
     [`Shipping ${s.shipN ? `(median of ${s.shipN} labels)` : '(model default)'}`, '−' + usd(shipOf(s))],
     ['Cost', '−' + usd(s.cost)]];
-  return `<span class="mgw ${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}<span class="bd">${lines.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}<b>You keep</b><b>${usd(m)}</b></span></span>`;
+  return `<span class="mgw ${m < 0 ? 'red' : ''}">${Math.round(m / p * 100)}% | ${usd(m)}<span class="bd">${lines.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}<b>Profit</b><b>${usd(m)}</b></span></span>`;
 };
 const $ = (id) => document.getElementById(id);
 const minEdits = {};   // walmart listing sku -> new min
@@ -507,7 +507,7 @@ function simplePop(s, ch) {
       <label class="pp-in"><span>Commission</span><div><input ${ch === 'ebay' ? `data-ebf="${s.sku}"` : `data-tmf="${s.sku}"`} value="${com}" /><i>%</i></div></label>
       <label class="pp-in"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label>
     </div>
-    <div class="pp-keep ${low ? 'low' : ''}"><span>You keep</span><b>${usd(m)}</b><em>${pct}%</em></div>
+    <div class="pp-keep ${low ? 'low' : ''}"><span>Profit</span><b>${usd(m)}</b><em>${pct}%</em></div>
     ${salesChart(e)}
     <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
   </div>`;
