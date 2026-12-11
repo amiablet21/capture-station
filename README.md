@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.165 highlights
 
 - **Stock is one line in the left menu** (owner: "I dont want this, these are unncessary"). Stock levels, Mappings, WFS Shipments, Bulk import and Export no longer list under it; they stay under Actions on the Stock page, as before.
+- **The left menu moves smoothly** (owner: "I dont like how when you press in between tabs, it jumps too much"). A page's screens slide open and the last page's slide shut, the arrow turns, and the highlight fades across, each in about a fifth of a second.
 - **Tried, and not yet tried.** The left menu was clicked through in a browser copy of the app. Not yet tried: on a Windows PC.
 
 ## v1.32.164 highlights

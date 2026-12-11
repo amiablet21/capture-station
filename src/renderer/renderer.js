@@ -18525,8 +18525,13 @@ function snBuild() {
       $(g.tab).click();
       snSync();
     });
+    // the screens unfold and fold with a short slide (owner 2026-12-11: "it
+    // jumps too much"): .sn-sub animates its row from 0 to full, .sn-sub-in clips
     const sub = document.createElement('div');
     sub.className = 'sn-sub';
+    const inner = document.createElement('div');
+    inner.className = 'sn-sub-in';
+    sub.appendChild(inner);
     g.el = head; g.subEl = sub;
     for (const s of g.subs) {
       const it = document.createElement('button');
@@ -18535,7 +18540,7 @@ function snBuild() {
       it.innerHTML = `<span>${s.label}</span><span class="sn-n" hidden></span>${s.dot ? '<span class="sn-dot" hidden></span>' : ''}`;
       it.addEventListener('click', () => snPick(g, s));
       s.el = it;
-      sub.appendChild(it);
+      inner.appendChild(it);
     }
     box.append(head, sub);
   }
@@ -18551,7 +18556,8 @@ function snSync() {
     const here = g.pages.includes(activePage);
     g.el.hidden = tab.hidden;
     g.el.classList.toggle('is-on', here);
-    g.subEl.hidden = tab.hidden || !here || !g.subs.length;
+    g.subEl.hidden = tab.hidden || !g.subs.length;
+    g.subEl.classList.toggle('is-open', here);
     for (const s of g.subs) {
       const src = s.src ? snQ(s.src) : null;
       s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);
