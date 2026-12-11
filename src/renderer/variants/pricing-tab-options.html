@@ -156,7 +156,7 @@
   .wc-max { font-size: 12px; color: var(--faint); }
   .wc-ship { margin-left: auto; flex-direction: row !important; align-items: center; gap: 8px !important; } .wc-ship div { width: 110px; height: 36px !important; }
   .wc-go { width: 100%; justify-content: center; }
-  .wt-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .wt-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
   .wt-t { display: flex; flex-direction: column; gap: 2px; background: var(--surface-2, rgba(0,0,0,.03)); border-radius: 12px; padding: 11px 14px; }
   .wt-t span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
   .wt-t b { font-size: 18px; } .wt-t em { font-style: normal; font-size: 11.5px; color: var(--muted); }
@@ -575,8 +575,8 @@ function wmPopTable(s) {
   const tile = (k, v, n) => `<div class="wt-t"><span>${k}</span><b>${v}</b>${n ? `<em>${n}</em>` : ''}</div>`;
   return `<div class="pp wt">
     <div class="pp-hd"><div><div class="pp-sku">${s.sku}</div><div class="pp-id">Walmart · ${s.wm.length} listings</div></div>
-      <label class="pp-in wc-ship"><span>Shipping</span><div><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" /></div></label><button class="pp-x" style="margin-left:14px" data-popclose="1">×</button></div>
-    <div class="wt-tiles"><label class="wt-t"><span>Cost</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" style="font-size:16px;font-weight:800" /></div></label>${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
+      <button class="pp-x" data-popclose="1">×</button></div>
+    <div class="wt-tiles"><label class="wt-t"><span>Cost</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-cost="${s.sku}" value="${s.cost.toFixed(2)}" style="font-size:16px;font-weight:800" /></div></label><label class="wt-t"><span>Shipping</span><div class="fbox" style="width:130px;margin-top:2px"><i>$</i><input data-shp="${s.sku}" value="${shipOf(s).toFixed(2)}" style="font-size:16px;font-weight:800" /></div><em>${s.shipN ? 'median of ' + s.shipN + ' labels' : 'model default'}</em></label>${tile('On hand', st[0] + st[1], st[0] + ' warehouse · ' + st[1] + ' WFS')}${tile('Sold, 30 days', sold, 'every channel ' + (sold + ((EBL[s.sku] || {}).sold30 || 0) + ((TML[s.sku] || {}).sold30 || 0)))}${tile('Lowest price now', usd(Math.min(...s.wm.map(l => l.price), s.ebay || 1e9, s.temu || 1e9)))}</div>
     <div class="wt-box"><table class="lt">${LT_HEAD.replace('Margin if match', 'Profit at Buy Box')}<tbody>${listingRows(s)}</tbody></table></div>
     ${salesChart({ weeks: wk, sold30: s.wm.reduce((a, l) => a + l.sold30, 0) }, 1170)}
     <div class="pp-ft"><button class="btn-s go" data-popclose="1">Done</button></div>
