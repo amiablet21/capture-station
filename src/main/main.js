@@ -5579,6 +5579,7 @@ exit 1
   ipcMain.handle('pricing:send', async (_e, { walmart = [], channels = [] } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     if (!prLast) return { ok: false, error: 'Refresh the list first.' };
     const cfg = config.load();
     const by = String(cfg.returnsReceivedBy || '').trim();
@@ -5623,7 +5624,7 @@ exit 1
       if (!(price > 0)) { out.failed.push({ sku: c.sku, error: 'Type a price above 0.' }); continue; }
       try {
         if (!cfg.dryRun) await client.setChannelPrice(r.stockItemId, li.source, li.subSource, price);
-        sent[`${String(r.sku).toUpperCase()}|${c.kind}`] = { price, at: Date.now() };
+        if (!cfg.dryRun) sent[`${String(r.sku).toUpperCase()}|${c.kind}`] = { price, at: Date.now() };
         out.channels.push({ sku: r.sku, kind: c.kind, price });
         logRows.push({ at: now, by, where: c.kind, sku: r.sku, listing: li.listingSku, field: 'price', was: li.price, now: price, dry: !!cfg.dryRun });
       } catch (e) {
