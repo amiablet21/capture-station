@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.166 highlights
+
+- **Room above the pages with the left menu** (owner: "I feel like there is not breathing room at the top", "for all the tabs", "recovery tab is fine"). Ship, Stock, Walmart, Returns and Shelf no longer start against the top edge of the window; their first line now sits at the same height as Recovery's heading. Orders, Overview and Recovery already had that room and are unchanged. With the menu on top nothing changes.
+- **Tried, and not yet tried.** Every page was checked in a browser copy of the app, light and dark. Not yet tried: on a Windows PC.
+
 ## v1.32.165 highlights
 
 - **Stock is one line in the left menu** (owner: "I dont want this, these are unncessary"). Stock levels, Mappings, WFS Shipments, Bulk import and Export no longer list under it; they stay under Actions on the Stock page, as before.
