@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>HubX tab: inventory only (mock-up, 2026-12-11)</title>
+<!--
+  Owner 2026-12-11 4:02 PM: "disregard the dropship stuff, I just want to be
+  able to see inventory for now". Replaces the dropship screens of
+  hubx-tab.html with one read-only inventory view of HubX's catalog:
+  search, category / condition / ship-from filters, price, units, lead time,
+  and a "We sell it" column (our Linnworks SKU and stock when the MPN / UPC
+  matches). Clicking a row opens the side panel: price breaks and attributes.
+  Rows are real items from the HubX sandbox feed (old test data); "our stock"
+  values are made up for the picture.
+-->
+<link rel="stylesheet" href="../theme.css" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; height: auto; min-height: 100vh; }
+  .hx-wrap { padding: 4px 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+  .hx-env { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .hx-pill { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 10px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .hx-pill.live { background: var(--pos-bg); color: var(--pos-text); }
+  .hx-upd { color: var(--faint); }
+
+  .hx-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .hx-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 11px 14px; }
+  .hx-stat b { display: block; font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+  .hx-stat span { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .hx-stat.good b { color: var(--pos-text); }
+
+  .hx-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hx-search { font: inherit; font-size: 13px; padding: 6px 11px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); width: 260px; }
+  .hx-tray { display: flex; gap: 2px; background: var(--bg-efeeea); border-radius: 10px; padding: 3px; }
+  .hx-tray button { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 11px; border-radius: 8px; border: none; background: none; color: var(--muted); }
+  .hx-tray button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+  .hx-sel { font: inherit; font-size: 12px; padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); }
+  .hx-filters .sp { margin-left: auto; font-size: 12px; color: var(--faint); }
+
+  .hx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  table.hx { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .hx th { text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 10px 12px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--surface-2); }
+  .hx td { padding: 9px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .hx tr:last-child td { border-bottom: none; }
+  .hx tr:hover td { background: var(--surface-2); }
+  .hx tr.sel td { background: var(--accent-soft); }
+  .hx .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hx .t { font-weight: 500; line-height: 1.35; }
+  .hx .s { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .hx .s .mono { font-size: 10.5px; }
+  .cnd { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; margin-right: 5px; }
+  .cnd.new { background: var(--pos-bg); color: var(--pos-text); }
+  .cnd.fr { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .cnd.tp { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .match { font-size: 11px; }
+  .match .sku { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .match .how { color: var(--faint); }
+  .match.none { color: var(--muted); font-style: italic; }
+  .pf { font-weight: 700; }
+  .pf.g { color: var(--pos-text); } .pf.a { color: var(--badge-yellow-text); } .pf.r { color: var(--neg-text); }
+  .mg { display: block; font-size: 10.5px; color: var(--faint); font-weight: 500; }
+  .bar { display: inline-block; width: 44px; height: 5px; border-radius: 99px; background: var(--bg-efeeea); vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--pos-text); border-radius: 99px; }
+  .act { white-space: nowrap; text-align: right; }
+  .act .btn { font-size: 12px; padding: 4px 10px; }
+  .foot { padding: 9px 14px; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface-2); }
+
+  /* item screen */
+  .hx-two { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; align-items: start; }
+  .hx-sec { padding: 14px 18px; }
+  .hx-sec + .hx-sec { border-top: 1px solid var(--border); }
+  .hx-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 8px; }
+  .hx-title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; row-gap: 5px; font-size: 12.5px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .tiers { display: flex; gap: 8px; }
+  .tier { flex: 1; border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 7px 10px; }
+  .tier small { display: block; font-size: 10.5px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .tier b { font-family: var(--mono); font-size: 15px; }
+  .sum { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .sum td { padding: 5px 0; }
+  .sum td:last-child { text-align: right; font-family: var(--mono); }
+  .sum .minus td:last-child { color: var(--neg-text); }
+  .sum .tot td { border-top: 1px solid var(--border); padding-top: 9px; font-weight: 700; font-size: 15px; }
+  .sum .tot td:last-child { color: var(--pos-text); }
+  .sw { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface-2); }
+  .tog { flex: none; width: 34px; height: 20px; border-radius: 99px; background: var(--pos-text); position: relative; margin-top: 2px; }
+  .tog::after { content: ''; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .tog.off { background: var(--border); } .tog.off::after { left: 2px; }
+  .sw b { font-size: 13px; } .sw p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .rules { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .rule { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .rule input { width: 70px; font: inherit; font-family: var(--mono); font-size: 12.5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: var(--r-ctl); text-align: right; }
+  .btnrow { display: flex; gap: 8px; margin-top: 14px; }
+
+  /* orders screen */
+  .steps { display: flex; align-items: center; gap: 4px; font-size: 11px; white-space: nowrap; }
+  .st { padding: 2px 8px; border-radius: 999px; background: var(--bg-efeeea); color: var(--faint); font-weight: 600; }
+  .st.done { background: var(--pos-bg); color: var(--pos-text); }
+  .st.now { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .st.bad { background: var(--neg-bg); color: var(--neg-text); }
+  .arr { color: var(--faint); }
+  .progress { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+  .progress .bigbar { flex: 1; height: 8px; border-radius: 99px; background: var(--bg-efeeea); overflow: hidden; }
+  .progress .bigbar i { display: block; height: 100%; width: 28%; background: var(--badge-yellow-text); }
+  .progress .txt { font-size: 12.5px; }
+  .progress .txt b { font-family: var(--mono); }
+  .scr { display: none; } .scr.on { display: flex; }
+
+  .inv { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; }
+  .hx-stats { grid-template-columns: repeat(4, 1fr); }
+  .side .hx-sec { padding: 13px 16px; }
+  .attrs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .attrs span { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+  .pager { display: flex; align-items: center; gap: 10px; }
+  .pager .btn { font-size: 12px; padding: 3px 10px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="DWS Stock" width="30" height="30" /></div>
+    <nav class="tabs">
+      <button class="tab">Overview</button><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab">Walmart</button>
+      <button class="tab">Returns <span class="tab-caret">▾</span></button><button class="tab">Recovery</button><button class="tab is-active">HubX</button>
+    </nav>
+    <div class="topbar-right"><div class="daycount"><span class="daycount-num">42</span><span class="daycount-label">Captured today</span></div></div>
+  </header>
+  <div class="hx-wrap">
+    <div class="rc-head">
+      <h1 class="rc-h1">HubX inventory</h1>
+      <div class="hx-env"><span class="hx-pill">Sandbox</span><span class="hx-upd">Read 3:52 PM · refreshes every 30 min</span><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">Refresh</button><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">Export CSV</button></div>
+    </div>
+    <div class="hx-stats">
+      <div class="hx-stat"><b>2,803</b><span>Items in stock</span></div>
+      <div class="hx-stat"><b>214</b><span>Phones &amp; tablets</span></div>
+      <div class="hx-stat good"><b>31</b><span>Match a SKU we sell</span></div>
+      <div class="hx-stat"><b>12</b><span>Price dropped this week</span></div>
+    </div>
+    <div class="hx-filters">
+      <input class="hx-search" placeholder="Search: iPad, Tab A7, SM-T500, MPN…" />
+      <div class="hx-tray"><button>All</button><button class="on">Phones &amp; tablets</button><button>Laptops</button><button>Other</button></div>
+      <div class="hx-tray"><button class="on">Any condition</button><button>New</button><button>Refurbished</button></div>
+      <select class="hx-sel"><option>Ships from Miami</option><option>Anywhere</option></select>
+      <select class="hx-sel"><option>In stock only</option><option>Include sold out</option></select>
+      <select class="hx-sel"><option>Sort: most units</option><option>Sort: price low–high</option><option>Sort: price drops</option></select>
+    </div>
+    <div class="inv">
+      <div class="hx-card">
+        <table class="hx">
+          <thead><tr><th style="width:36%">Item</th><th>Condition</th><th class="num">Price</th><th class="num">Units</th><th>Ships</th><th>We sell it</th></tr></thead>
+          <tbody><tr class="sel"><td><div class="t">Samsung Galaxy Tab A7 10.4" 32GB Gray</div><div class="s"><span class="mono">SM-T500NZAAXAR</span> · Samsung</div></td><td><span class="cnd new">New sealed</span><div class="s">Branded box · 3 yr warranty</div></td><td class="num">$185.00</td><td class="num">1,500</td><td class="s">Miami · 3 days</td><td class="match"><div class="sku">TABA7-32GB-GRAY</div><div class="how">our stock 4</div></td></tr><tr><td><div class="t">Samsung Galaxy Tab S6 Lite 10.4" 64GB Oxford Gray</div><div class="s"><span class="mono">SM-P610NZAAXAR</span> · Samsung</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 1 yr warranty</div></td><td class="num">$285.00</td><td class="num">1,296</td><td class="s">Miami · 7 days</td><td class="match"><div class="sku">TABS6LITE-64GB-GRAY</div><div class="how">our stock 0</div></td></tr><tr><td><div class="t">Samsung Galaxy Tab S6 Lite 10.4" 128GB Oxford Gray</div><div class="s"><span class="mono">SM-P610NZAEXAR</span> · Samsung</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 3 yr warranty</div></td><td class="num">$345.00</td><td class="num">797</td><td class="s">Miami · 7 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Amazon Fire HD 10 32GB Black (2019)</div><div class="s"><span class="mono">B07K1RZWMC</span> · Amazon</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 3 yr warranty</div></td><td class="num">$97.00</td><td class="num">831</td><td class="s">Miami · 7 days</td><td class="match"><div class="sku">FIREHD10-32GB-BLACK</div><div class="how">our stock 12</div></td></tr><tr><td><div class="t">Samsung Galaxy Tab S7 11" 128GB Mystic Bronze</div><div class="s"><span class="mono">SM-T870NZNAXAR</span> · Samsung</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 1 yr warranty</div></td><td class="num">$585.00</td><td class="num">200</td><td class="s">Miami · 7 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Google Pixel 3 64GB Unlocked Not Pink</div><div class="s"><span class="mono">GA00465-US</span> · Google</div></td><td><span class="cnd new">New sealed</span><div class="s">Branded box · 3 yr warranty</div></td><td class="num">$329.00</td><td class="num">216</td><td class="s">Miami · 7 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Samsung Galaxy Tab A 8" 32GB Wi-Fi Black</div><div class="s"><span class="mono">SAM-T290NZKAXAR-WB</span> · Samsung</div></td><td><span class="cnd tp">3rd-party refurb</span><div class="s">Generic box · 30 day warranty</div></td><td class="num">$109.00</td><td class="num">233</td><td class="s">Miami · 7 days</td><td class="match"><div class="sku">OPEN-BOX-TABA8-32GB-BLACK</div><div class="how">our stock 2</div></td></tr><tr><td><div class="t">Huawei P30 128GB Dual SIM Unlocked Black</div><div class="s"><span class="mono">ELE-L29B</span> · Huawei</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 3 yr warranty</div></td><td class="num">$117.00</td><td class="num">400</td><td class="s">Miami · 4 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Apple iPad 7th Gen 32GB 10.2" Space Gray</div><div class="s"><span class="mono">MW742LL/A</span> · Apple</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 1 yr warranty</div></td><td class="num">$285.00</td><td class="num" style="color:var(--badge-yellow-text)">22</td><td class="s">Miami · 3 days</td><td class="match"><div class="sku">IPAD7-32GB-GRAY</div><div class="how">our stock 0</div></td></tr><tr><td><div class="t">Apple iPad 7th Gen 128GB 10.2" Silver</div><div class="s"><span class="mono">MW782LL/A</span> · Apple</div></td><td><span class="cnd new">New sealed</span><div class="s">Retail box · 1 yr warranty</div></td><td class="num">$369.00</td><td class="num" style="color:var(--badge-yellow-text)">6</td><td class="s">Miami · 3 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Lenovo Smart Tab M10 Plus Gen 2 64GB Platinum Gray</div><div class="s"><span class="mono">ZA6M0009US</span> · Lenovo</div></td><td><span class="cnd fr">Factory refurb</span><div class="s">Branded box · 90 day warranty</div></td><td class="num">$179.00</td><td class="num">81</td><td class="s">Miami · 6 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Motorola Moto G7 Play 32GB Unlocked Deep Indigo</div><div class="s"><span class="mono">PAE80008US-R</span> · Motorola</div></td><td><span class="cnd tp">3rd-party refurb</span><div class="s">Generic box · 90 day warranty</div></td><td class="num">$95.00</td><td class="num">49</td><td class="s">Miami · 7 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Samsung Galaxy Z Flip 256GB Unlocked Mirror Black</div><div class="s"><span class="mono">SM-F700U1</span> · Samsung</div></td><td><span class="cnd fr">Factory refurb</span><div class="s">Retail box · 90 day warranty</div></td><td class="num">$659.00</td><td class="num" style="color:var(--badge-yellow-text)">10</td><td class="s">Miami · 7 days</td><td class="match"><span class="how">–</span></td></tr><tr><td><div class="t">Apple iPad Air 3rd Gen 64GB 10.5" Space Gray</div><div class="s"><span class="mono">MUUJ2LL/A-R</span> · Apple</div></td><td><span class="cnd tp">3rd-party refurb</span><div class="s">Generic box · 30 day warranty</div></td><td class="num">$309.00</td><td class="num" style="color:var(--badge-yellow-text)">7</td><td class="s">Miami · 5 days</td><td class="match"><span class="how">–</span></td></tr></tbody>
+        </table>
+        <div class="foot pager"><span>14 of 214 phones &amp; tablets</span><span style="margin-left:auto"></span><button class="btn btn-ghost">‹ Prev</button><span class="mono">1 / 16</span><button class="btn btn-ghost">Next ›</button></div>
+      </div>
+      <div class="hx-card side">
+        <div class="hx-sec">
+          <div class="hx-lbl">Selected</div>
+          <div class="hx-title" style="font-size:14.5px">Samsung Galaxy Tab A7 10.4" 32GB Gray</div>
+          <div style="margin-top:5px"><span class="cnd new">New factory sealed</span></div>
+        </div>
+        <div class="hx-sec">
+          <dl class="kv" style="grid-template-columns:100px 1fr">
+            <dt>MPN</dt><dd class="mono">SM-T500NZAAXAR</dd>
+            <dt>Units</dt><dd><b class="mono">1,500</b> · min order 1</dd>
+            <dt>Ships from</dt><dd>Miami · 3 days</dd>
+            <dt>Warranty</dt><dd>3 year on-site</dd>
+            <dt>Packaging</dt><dd>Branded box</dd>
+          </dl>
+        </div>
+        <div class="hx-sec">
+          <div class="hx-lbl">Price breaks</div>
+          <div class="tiers"><div class="tier"><small>1+</small><b>$185</b></div><div class="tier"><small>10+</small><b>$181</b></div><div class="tier"><small>50+</small><b>$176</b></div></div>
+          <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">Was $199 on Dec 4</div>
+        </div>
+        <div class="hx-sec">
+          <div class="hx-lbl">We sell it</div>
+          <div class="mono" style="font-weight:600">TABA7-32GB-GRAY</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">Our stock <b class="mono" style="color:var(--text)">4</b> · WFS <b class="mono" style="color:var(--text)">0</b> · sells 12 a week · avg sale $229</div>
+        </div>
+        <div class="hx-sec">
+          <div class="hx-lbl">Tags from HubX</div>
+          <div class="attrs"><span>Price Drop</span><span>Just Launched</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
