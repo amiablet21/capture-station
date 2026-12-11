@@ -254,7 +254,7 @@ const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="nu
 function renderA() {
   const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
   $('aGroups').innerHTML = groups.map(s => `<div class="grp">
-    <div class="grp-h"><span class="sku">${s.sku}</span><span class="mut">${s.name}</span><span class="sp"><span class="mut">Cost <b>${usd(s.cost)}</b></span><span class="mut">eBay <b>${s.ebay ? usd(s.ebay) : '—'}</b></span><span class="mut">Temu <b>${s.temu ? usd(s.temu) : '—'}</b></span></span></div>
+    <div class="grp-h"><span class="sku">${s.sku}</span><span class="sp"><span class="mut">Cost <b>${usd(s.cost)}</b></span><span class="mut">eBay <b>${s.ebay ? usd(s.ebay) : '—'}</b></span><span class="mut">Temu <b>${s.temu ? usd(s.temu) : '—'}</b></span></span></div>
     <table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table></div>`).join('');
   const n = Object.keys(minEdits).length;
   $('aSave').innerHTML = sentWm
@@ -282,7 +282,7 @@ function renderB() {
     const pend = s.wm.filter(l => l.sku in minEdits).length;
     const mk = (ch) => { if (s[ch] == null) return '<td class="mk faint">not listed</td>'; const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch]; return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${mg(s, ch, v)}</small></td>`; };
     return `<tr>
-      <td class="sku">${s.sku}<small>${s.name}</small></td>
+      <td class="sku">${s.sku}</td>
       <td class="num">${usd(s.cost)}</td>
       <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${s.wm.length} listings ›</span></span></td>
       ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
@@ -295,7 +295,7 @@ let wmPop = null;
 function renderPop() {
   if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
   const s = SKUS.find(x => x.sku === wmPop);
-  $('wmT').innerHTML = `<span class="mono">${s.sku}</span> <span class="mut" style="font-weight:400">· ${s.name} · cost ${usd(s.cost)}</span>`;
+  $('wmT').innerHTML = `<span class="mono">${s.sku}</span> <span class="mut" style="font-weight:400">· cost ${usd(s.cost)}</span>`;
   $('wmBody').innerHTML = `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table>`;
   $('wmVeil').classList.add('is-on');
 }
@@ -336,7 +336,7 @@ function spark(u) {
 }
 function renderC() {
   $('cCards').innerHTML = SLOW.map(s => `<div class="sl">
-    <div><div class="sku">${s.sku}</div><div class="mut" style="font-size:12px">${s.name}</div>
+    <div><div class="sku">${s.sku}</div>
       <div style="margin-top:10px"><span class="big red">−${Math.round((1 - s.now / s.was) * 100)}%</span></div>
       <div class="mut" style="font-size:12.5px">${s.now.toFixed(1)} a week now, was ${s.was.toFixed(1)}</div>${spark(s.units)}
       <div class="faint" style="font-size:11.5px">units a week, last 12 weeks</div></div>
