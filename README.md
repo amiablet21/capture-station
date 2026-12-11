@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.164 highlights
+
+- **The menu can sit on the left** (owner: "I like how C looks, but I want to make this as an option, like a box tick"). Settings › General › Appearance has **Menu on the left side**. Ticked, the tabs leave the top and run down the left, each page with its screens under it (Orders: Open orders, History; Stock: Stock levels, Mappings, WFS Shipments, Bulk import, Export; Returns: Returns log, Shelf; Recovery: Import, Reconcile, WFS Inventory, Profit; Overview and Walmart likewise). Only the open page unfolds. The page's own row of sub-tabs goes, since the menu has them, and "captured today" and Settings move into the menu. Like Light / Dark, it applies on the tick, without Save, and each computer keeps its own choice. Unticked (the default), nothing changes.
+- **Same doors as before.** A screen in the menu presses the page's own tab or sub-tab, so the Recovery PIN, the Profit tick and every page's loading work as they do from the top.
+- **Tried, and not yet tried.** Every page and screen was clicked through from the left menu in a browser copy of the app, in light and dark. Not yet tried: the menu on a Windows PC, with the Returns marketplace pane beside it.
+
 ## v1.32.163 highlights
 
 - **Reference #2 fills in on every order again** (owner: "I want reference 2 to always autofill to the SKU - (units sold)"). On an order the Orders list already had items for, a Walmart order among them, the drawer filled Reference #2 and then emptied it, so it read "Optional". It now stays filled.

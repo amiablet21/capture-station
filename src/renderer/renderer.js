@@ -1637,6 +1637,7 @@ async function openSettings(group) {
     return;
   }
   syncThemePick();
+  $('setMenuLeft').checked = !!(window.uiMenu && window.uiMenu.get() === 'left');
   $('setCaptureOnly').checked = !!cfg.captureOnly;
   $('setCsvFolder').textContent = cfg.csvFolder || 'Documents\\Capture Station';
   const pg = cfg.pages || {};
@@ -18449,4 +18450,144 @@ $('blDialog').addEventListener('close', () => {
   $('blMenu').hidden = true;
   $('blBody').innerHTML = '';
   focusScan();
+});
+
+
+/* ---------- Menu on the left side (owner 2026-12-11) ----------
+   "I like how C looks, but I want to make this as an option, like a box
+   tick." Design C of variants/sidebar-menu.html: each page with its screens
+   under it, only the open page unfolded. Per computer, applied on the tick
+   without Save (theme.js keeps it, like Light / Dark). The menu owns no
+   logic: a page is the top tab's own button, a screen is the page's own
+   sub-tab (or Actions item), so the PIN on Recovery, the Profit gate and
+   every page switch stay exactly where they are. It redraws whenever one of
+   those buttons changes (snWatch). */
+const SN_ICON = {
+  overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>',
+  orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  stock: '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>',
+  walmart: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+};
+const snQ = (sel) => document.querySelector(sel);
+const snStockAct = (act) => () => { const b = snQ(`#stockActionsDlg [data-act="${act}"]`); if (b) b.click(); };
+// the order of the top tabs
+const SN_GROUPS = [
+  { tab: 'tabOverview', label: 'Overview', icon: 'overview', pages: ['overview'], subs: [
+    { label: 'What to buy', src: '.ov-menuhead [data-ovtab="buy"]', on: () => ovTab === 'buy' },
+    { label: 'Sent to WFS', src: '.ov-menuhead [data-ovtab="wfs"]', on: () => ovTab === 'wfs' },
+  ] },
+  { tab: 'tabCapture', label: 'Orders', icon: 'orders', pages: ['capture'], subs: [
+    { label: 'Open orders', go: () => { if (capHist.on) setCapHist(false); }, on: () => !capHist.on },
+    { label: 'History', go: () => { if (!capHist.on) setCapHist(true); }, on: () => capHist.on },
+  ] },
+  { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [
+    { label: 'Stock levels', go: () => {}, on: () => activePage === 'stock' },
+    { label: 'Mappings', go: snStockAct('mappings') },
+    { label: 'WFS Shipments', go: snStockAct('wfs') },
+    { label: 'Wholesale invoices', go: snStockAct('wholesale'), hide: () => $('stockActWholesale').hidden },
+    { label: 'Bulk import', go: snStockAct('bulk') },
+    { label: 'Export…', go: () => $('stockActionsBtn').click() },
+  ] },
+  { tab: 'tabWalmart', label: 'Walmart', icon: 'walmart', pages: ['walmart'], subs: ['list', 'uploads', 'pricing', 'incentives'].map(t => ({
+    label: t[0].toUpperCase() + t.slice(1), src: `#walmartPage [data-wltab="${t}"]`, on: () => !!wl && wl.tab === t, dot: t === 'uploads' ? 'wlUpDot' : '',
+  })) },
+  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
+    { label: 'Returns log', page: 'returns' },
+    { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
+  ] },
+  { tab: 'tabRecovery', label: 'Recovery', icon: 'recovery', pages: ['recovery'], subs: ['import', 'reconcile', 'wfs', 'profit'].map(k => ({
+    label: { import: 'Import', reconcile: 'Reconcile', wfs: 'WFS Inventory', profit: 'Profit' }[k], src: `#recoveryPage [data-rcsub="${k}"]`, on: () => rc.sub === k,
+  })) },
+  { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
+];
+let snPending = null; // a screen picked before its page opened (Recovery's PIN prompt)
+
+function snRun(s) {
+  if (s.page) showPage(s.page);
+  else if (s.go) s.go();
+  else if (s.src) { const b = snQ(s.src); if (b && !b.hidden) b.click(); }
+}
+function snPick(g, s) {
+  if (!g.pages.includes(activePage) && !s.page) {
+    $(g.tab).click(); // the tab's own way in: Recovery asks for its PIN here
+    if (!g.pages.includes(activePage)) { snPending = { g, s }; return; }
+  }
+  snRun(s);
+  snSync();
+}
+function snBuild() {
+  const box = $('snGroups');
+  box.innerHTML = '';
+  for (const g of SN_GROUPS) {
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'sn-grp';
+    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car">›</span>' : ''}`;
+    head.addEventListener('click', () => {
+      if (g.pages.includes(activePage)) return; // already here (Returns' own button would open its drop-down)
+      $(g.tab).click();
+      snSync();
+    });
+    const sub = document.createElement('div');
+    sub.className = 'sn-sub';
+    g.el = head; g.subEl = sub;
+    for (const s of g.subs) {
+      const it = document.createElement('button');
+      it.type = 'button';
+      it.className = 'sn-it';
+      it.innerHTML = `<span>${s.label}</span><span class="sn-n" hidden></span>${s.dot ? '<span class="sn-dot" hidden></span>' : ''}`;
+      it.addEventListener('click', () => snPick(g, s));
+      s.el = it;
+      sub.appendChild(it);
+    }
+    box.append(head, sub);
+  }
+}
+function snSync() {
+  if (!$('snGroups').firstChild) snBuild();
+  $('snGroups').hidden = $('pageTabs').hidden;
+  const num = $('orderCount').textContent.trim();
+  $('snToday').textContent = num ? `${num} ${$('dayCountLabel').textContent.trim().toLowerCase()}` : '';
+  if (snPending && snPending.g.pages.includes(activePage)) { const p = snPending; snPending = null; snRun(p.s); }
+  for (const g of SN_GROUPS) {
+    const tab = $(g.tab);
+    const here = g.pages.includes(activePage);
+    g.el.hidden = tab.hidden;
+    g.el.classList.toggle('is-on', here);
+    g.subEl.hidden = tab.hidden || !here || !g.subs.length;
+    for (const s of g.subs) {
+      const src = s.src ? snQ(s.src) : null;
+      s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);
+      s.el.classList.toggle('is-on', here && (s.page ? activePage === s.page : !!(s.on && s.on())));
+      // counts and dots ride on the page's own sub-tab
+      const n = src && src.querySelector('.rc-subtab-count');
+      const sn = s.el.querySelector('.sn-n');
+      sn.hidden = !n || n.hidden || !n.textContent.trim();
+      if (n) sn.textContent = n.textContent.trim();
+      if (s.dot) s.el.querySelector('.sn-dot').hidden = $(s.dot).hidden;
+    }
+  }
+}
+let snQueued = false;
+function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame(() => { snQueued = false; snSync(); }); }
+(function snWatch() {
+  const mo = new MutationObserver(snSoon);
+  const deep = { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true, childList: true, characterData: true };
+  for (const el of [$('pageTabs'), snQ('.ov-menuhead .rc-subtabs'), snQ('#recoveryPage .rc-subtabs'), snQ('#walmartPage .wlp-tabs'), $('capHistBtn'), $('stockActWholesale'), $('orderCount'), $('dayCountLabel')]) {
+    if (el) mo.observe(el, deep);
+  }
+  for (const id of ['returnsPage', 'shelfPage']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  snSync();
+})();
+$('snSettings').addEventListener('click', () => $('settingsBtn').click());
+$('setMenuLeft').addEventListener('change', () => {
+  if (!window.uiMenu) return;
+  window.uiMenu.set($('setMenuLeft').checked ? 'left' : 'top');
+  snSync();
+  // every pane measured against the window (the marketplace view, the find
+  // bar, anchored menus) measures again for the new left edge
+  window.dispatchEvent(new Event('resize'));
 });
