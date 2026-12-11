@@ -560,9 +560,9 @@ function renderPop() {
   const s = SKUS.find(x => x.sku === wmPop.sku), ch = wmPop.ch;
   $('wmT').innerHTML = `${CHN[ch]} · <span class="mono">${s.sku}</span>`;
   $('wmP').textContent = ch === 'wm' ? POP_P[ch] : '';
-  $('wmDlg').style.width = ch === 'wm' ? '720px' : '400px';
-  $('wmDlg').classList.add('simple');
-  $('wmBody').innerHTML = (ch === 'wm' ? wmPopSimple(s) : simplePop(s, ch));
+  $('wmDlg').style.width = ch === 'wm' ? '1300px' : '400px';
+  $('wmDlg').classList.toggle('simple', ch !== 'wm');
+  $('wmBody').innerHTML = (ch === 'wm' ? strip(s) + `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table><div class="src">${POP_SRC[ch]}</div>` : simplePop(s, ch));
   $('wmVeil').classList.add('is-on');
 }
 
