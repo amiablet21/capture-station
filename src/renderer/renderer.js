@@ -18472,7 +18472,6 @@ const SN_ICON = {
   ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
 };
 const snQ = (sel) => document.querySelector(sel);
-const snStockAct = (act) => () => { const b = snQ(`#stockActionsDlg [data-act="${act}"]`); if (b) b.click(); };
 // the order of the top tabs
 const SN_GROUPS = [
   { tab: 'tabOverview', label: 'Overview', icon: 'overview', pages: ['overview'], subs: [
@@ -18483,14 +18482,9 @@ const SN_GROUPS = [
     { label: 'Open orders', go: () => { if (capHist.on) setCapHist(false); }, on: () => !capHist.on },
     { label: 'History', go: () => { if (!capHist.on) setCapHist(true); }, on: () => capHist.on },
   ] },
-  { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [
-    { label: 'Stock levels', go: () => {}, on: () => activePage === 'stock' },
-    { label: 'Mappings', go: snStockAct('mappings') },
-    { label: 'WFS Shipments', go: snStockAct('wfs') },
-    { label: 'Wholesale invoices', go: snStockAct('wholesale'), hide: () => $('stockActWholesale').hidden },
-    { label: 'Bulk import', go: snStockAct('bulk') },
-    { label: 'Export…', go: () => $('stockActionsBtn').click() },
-  ] },
+  // Stock is one line (owner 2026-12-11: "these are unnecessary"); Mappings,
+  // WFS Shipments, Bulk import and the exports stay under the page's Actions
+  { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [] },
   { tab: 'tabWalmart', label: 'Walmart', icon: 'walmart', pages: ['walmart'], subs: ['list', 'uploads', 'pricing', 'incentives'].map(t => ({
     label: t[0].toUpperCase() + t.slice(1), src: `#walmartPage [data-wltab="${t}"]`, on: () => !!wl && wl.tab === t, dot: t === 'uploads' ? 'wlUpDot' : '',
   })) },
