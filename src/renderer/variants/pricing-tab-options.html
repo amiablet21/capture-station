@@ -64,6 +64,7 @@
   .lt th.num { text-align: right; }
   .lt td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
   .lt tr:last-child td { border-bottom: none; }
+  #wmBody .lt td:first-child { white-space: nowrap; }
   .lt .seller { display: block; font-size: 11.5px; color: var(--muted); }
 
   .savebar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); font-size: 13px; }
@@ -190,6 +191,12 @@
 
   </div></section>
 
+
+  <div class="veil" id="wmVeil"><div class="dlg" style="width:1300px;max-width:calc(100% - 40px)">
+    <h3 id="wmT"></h3><p>Walmart listings for this SKU. A min you change here joins the other changes and goes out with Review.</p>
+    <div id="wmBody" style="padding:0 10px"></div>
+    <div class="foot"><button class="btn-s go" data-popclose="1">Done</button></div>
+  </div></div>
   <div class="veil" id="veil"><div class="dlg">
     <h3 id="dlgT"></h3><p id="dlgP"></p>
     <table><thead><tr><th>Where</th><th>Listing</th><th class="num">Now</th><th class="num">New</th></tr></thead><tbody id="dlgRows"></tbody></table>
@@ -272,19 +279,26 @@ function renderB() {
   $('bRows').innerHTML = SKUS.map(s => {
     const lose = s.wm.filter(l => statusOf(l, s) === 'lose').length;
     const lo = Math.min(...s.wm.map(l => l.price));
-    const open = openB.has(s.sku);
+    const pend = s.wm.filter(l => l.sku in minEdits).length;
     const mk = (ch) => { if (s[ch] == null) return '<td class="mk faint">not listed</td>'; const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch]; return `<td class="mk">${ed ? `<span class="was">${usd(s[ch])}</span>` : ''}<input class="pr${ed ? ' is-changed' : ''}" data-ch="${k}" value="${v.toFixed(2)}" /><small>${mg(s, ch, v)}</small></td>`; };
     return `<tr>
-      <td class="sku"><span class="caret">${open ? '▾' : '▸'}</span>${s.sku}<small style="padding-left:14px">${s.name}</small></td>
+      <td class="sku">${s.sku}<small>${s.name}</small></td>
       <td class="num">${usd(s.cost)}</td>
-      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${s.wm.length} listings ${open ? '▴' : '▾'}</span></span></td>
+      <td class="mk"><span class="wmcell" data-open="${s.sku}"><span>from <b>${usd(lo)}</b> ${lose ? '<span class="st st-lose">' + lose + ' losing</span>' : '<span class="st st-win">Winning</span>'}</span><span class="lst">${pend ? `<span class="st st-lose" style="background:var(--accent-soft);color:var(--accent-soft-text)">${pend} min changed</span> ` : ''}${s.wm.length} listings ›</span></span></td>
       ${mk('ebay')}${mk('temu')}<td class="mk"><span class="soon">later</span></td><td class="mk"><span class="soon">later</span></td></tr>
-      ${open ? `<tr class="open-row"><td colspan="7"><div class="inner"><table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table></div></td></tr>` : ''}`;
+`;
   }).join('');
   const n = Object.keys(minEdits).length + Object.keys(chEdits).length;
   $('bSave').innerHTML = `<span class="mut">${n ? `${n} change${n > 1 ? 's' : ''}: ${Object.keys(minEdits).length} Walmart min, ${Object.keys(chEdits).length} eBay / Temu` : 'Type a price in any column, or open a Walmart cell to change its listings’ min.'}</span><span class="sp"><button class="btn-s" data-clear="1">Clear</button><button class="btn-s go" data-review="all" ${n ? '' : 'disabled'}>Review all changes</button></span>`;
 }
-const openB = new Set(['X230-256GB-GRAY']);
+let wmPop = null;
+function renderPop() {
+  if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
+  const s = SKUS.find(x => x.sku === wmPop);
+  $('wmT').innerHTML = `<span class="mono">${s.sku}</span> <span class="mut" style="font-weight:400">· ${s.name} · cost ${usd(s.cost)}</span>`;
+  $('wmBody').innerHTML = `<table class="lt">${LT_HEAD}<tbody>${listingRows(s)}</tbody></table>`;
+  $('wmVeil').classList.add('is-on');
+}
 
 function review(kind) {
   const rows = [];
@@ -338,14 +352,15 @@ function renderC() {
   </div>`).join('');
 }
 let opt = 'A';
-const render = () => (opt === 'A' ? renderA() : opt === 'B' ? renderB() : renderC());
+const render = () => { (opt === 'A' ? renderA() : opt === 'B' ? renderB() : renderC()); if (wmPop) renderPop(); };
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-open]');
   if (!t) return;
   if (t.dataset.opt) { opt = t.dataset.opt; document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b === t)); $('optA').classList.toggle('on', opt === 'A'); $('optB').classList.toggle('on', opt === 'B'); $('optC').classList.toggle('on', opt === 'C'); render(); }
   else if (t.dataset.match) { const l = SKUS.flatMap(s => s.wm).find(x => x.sku === t.dataset.match); minEdits[l.sku] = l.bb; render(); }
-  else if (t.dataset.open) { openB.has(t.dataset.open) ? openB.delete(t.dataset.open) : openB.add(t.dataset.open); renderB(); }
+  else if (t.dataset.open) { wmPop = t.dataset.open; renderPop(); }
+  else if (t.dataset.popclose) { wmPop = null; renderPop(); renderB(); }
   else if (t.dataset.clear) { for (const k in minEdits) delete minEdits[k]; for (const k in chEdits) delete chEdits[k]; followOn = sentWm = false; render(); }
   else if (t.dataset.review) review(t.dataset.review);
   else if (t.dataset.skipfollow) { followOn = false; render(); }
