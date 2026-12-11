@@ -208,11 +208,11 @@
     <div class="opt" id="optD">
       <div class="wl-head"><h2 class="dlg-title">Settings › Pricing</h2></div>
       <div class="set">
-        <div class="box"><h4>Fees</h4>
+        <div class="box"><h4>Commission</h4>
           <div class="row"><span>Walmart phones (default)</span><input class="pr" value="8" />%</div>
           <div class="row"><span>Walmart tablets (default)</span><input class="pr" value="6" />%</div>
           <div class="row"><span>Walmart everything else (default)</span><input class="pr" value="8" />%</div>
-          <div class="row"><span>eBay final value fee (default, change per SKU on its row)</span><input class="pr" value="13" />%</div>
+          <div class="row"><span>eBay commission (default, change per SKU on its row)</span><input class="pr" value="13" />%</div>
           <div class="row"><span>eBay ad rate (default)</span><input class="pr" value="3" />%</div>
           <div class="row"><span>Temu</span><span class="faint">none: the base price is your payout</span></div>
           <div class="hint">A commission break, a fee typed on a line, or Walmart's own Reduced Referral replaces the default for that listing.</div></div>
@@ -296,7 +296,7 @@ const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigi
 const mg = (s, ch, p, l) => {
   const m = profit(s, ch, p, l), fee = p * feeOf(ch, s, l, p), ad = p * adOf(ch, s), b = ch === 'wm' ? brk(l, p) : null, lost = ch === 'wm' && l && INC[l.sku] && INC[l.sku].cap && !b;
   const lines = [[ch === 'temu' ? 'Base price (Temu pays you)' : 'Price', usd(p)],
-    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart fee ${Math.round(feeOf(ch, s, l, p) * 100)}%${b ? ` (${b.src}${b.end ? ', ends ' + b.end : ''})` : lost ? ` (break only at ${usd(INC[l.sku].cap)} or less)` : ' (default)'}` : `eBay fee ${s.ebayFee ?? EBAY_FEE}%${s.ebayFee != null ? ' (typed)' : ' (default)'}`, '−' + usd(fee)]]),
+    ...(ch === 'temu' ? [] : [[ch === 'wm' ? `Walmart commission ${Math.round(feeOf(ch, s, l, p) * 100)}%${b ? ` (${b.src}${b.end ? ', ends ' + b.end : ''})` : lost ? ` (break only at ${usd(INC[l.sku].cap)} or less)` : ' (default)'}` : `eBay commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayFee != null ? ' (typed)' : ' (default)'}`, '−' + usd(fee)]]),
     ...(ad ? [[`eBay ad ${s.ebayAd}%`, '−' + usd(ad)]] : []),
     [`Shipping ${s.shipN ? `(median of ${s.shipN} labels)` : '(model default)'}`, '−' + usd(shipOf(s))],
     ['Cost', '−' + usd(s.cost)]];
@@ -333,7 +333,7 @@ function listingRows(s, showAll) {
       <td class="num">${st === 'lose' && onStrat && !ed ? `<button class="btn-s sm go" data-match="${l.sku}">Min → ${usd(l.bb)}</button>` : ''}</td></tr>`;
   }).join('');
 }
-const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Fee</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
+const LT_HEAD = '<thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Margin if match</th><th></th></tr></thead>';
 
 function renderA() {
   const groups = SKUS.filter(s => s.wm.some(l => statusOf(l, s) === 'lose'));
@@ -368,7 +368,7 @@ function renderB() {
       if (s[ch] == null) return '<td class="mk faint">not listed</td>';
       const k = s.sku + '|' + ch; const ed = k in chEdits; const v = ed ? chEdits[k] : s[ch];
       let extra = '';
-      if (ch === 'ebay') extra = `<span class="inc ebfee${s.ebayFee != null ? ' typed' : ''}" data-ebfee="${s.sku}">Fee ${s.ebayFee ?? EBAY_FEE}%${s.ebayAd ? ' · Ad ' + s.ebayAd + '%' : ''} ✎</span>${ebOpen === s.sku ? ebEditor(s) : ''}`;
+      if (ch === 'ebay') extra = `<span class="inc ebfee${s.ebayFee != null ? ' typed' : ''}" data-ebfee="${s.sku}">Commission ${s.ebayFee ?? EBAY_FEE}%${s.ebayAd ? ' · Ad ' + s.ebayAd + '%' : ''} ✎</span>${ebOpen === s.sku ? ebEditor(s) : ''}`;
       if (ch === 'temu') {
         extra = '<span class="faint" style="font-size:11px">pays you</span>';
       }
@@ -391,8 +391,8 @@ function renderB() {
 }
 let wmPop = null, ebOpen = null;
 function ebEditor(s) {
-  return `<span class="ebed"><b>eBay fees for ${s.sku}</b>
-    <label>Final value fee <input class="pr" style="width:52px" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%</label>
+  return `<span class="ebed"><b>eBay commission and ads for ${s.sku}</b>
+    <label>Commission <input class="pr" style="width:52px" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%</label>
     <label>Promoted listing ad <input class="pr" style="width:52px" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%</label>
     <span class="faint">Default ${EBAY_FEE}% from Settings › Pricing. Typed here, it holds for this SKU only.</span>
     <span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn-s sm" data-ebreset="${s.sku}">Use default</button><button class="btn-s sm go" data-ebdone="1">Done</button></span></span>`;
