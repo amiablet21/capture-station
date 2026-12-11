@@ -126,7 +126,9 @@
   .set .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
   .ebfee { cursor: pointer; } .ebfee.typed { background: var(--badge-amber-bg, rgba(240,170,0,.14)); color: var(--badge-amber-text, #8a5a00); }
   .mk { position: relative; }
-  .ebed { position: absolute; right: 8px; top: 100%; z-index: 6; width: 300px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); text-align: left; font-size: 12.5px; color: var(--text); white-space: normal; }
+  .ebed { position: absolute; right: 8px; top: 100%; z-index: 6; width: 230px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.18); text-align: left; font-size: 12.5px; color: var(--text); white-space: normal; }
+  .ebg { display: grid; grid-template-columns: 1fr 64px 14px; gap: 8px; align-items: center; }
+  .ebg input { width: 64px; }
   .ebed label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
   .veil { position: absolute; inset: 0; background: rgba(30,32,34,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 110px; }
   .veil.is-on { display: flex; }
@@ -391,11 +393,10 @@ function renderB() {
 }
 let wmPop = null, ebOpen = null;
 function ebEditor(s) {
-  return `<span class="ebed"><b>eBay commission and ads for ${s.sku}</b>
-    <label>Commission <input class="pr" style="width:52px" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" />%</label>
-    <label>Promoted listing ad <input class="pr" style="width:52px" data-eba="${s.sku}" value="${s.ebayAd || 0}" />%</label>
-    <span class="faint">Default ${EBAY_FEE}% from Settings › Pricing. Typed here, it holds for this SKU only.</span>
-    <span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn-s sm" data-ebreset="${s.sku}">Use default</button><button class="btn-s sm go" data-ebdone="1">Done</button></span></span>`;
+  return `<span class="ebed"><b>eBay · ${s.sku}</b>
+    <span class="ebg"><span>Commission</span><input class="pr" data-ebf="${s.sku}" value="${s.ebayFee ?? EBAY_FEE}" /><span>%</span>
+    <span>Ads</span><input class="pr" data-eba="${s.sku}" value="${s.ebayAd || 0}" /><span>%</span></span>
+    <span style="display:flex;gap:6px;align-items:center"><button class="btn-s sm" data-ebreset="${s.sku}">Reset to ${EBAY_FEE}%</button><button class="btn-s sm go" style="margin-left:auto" data-ebdone="1">Done</button></span></span>`;
 }
 function renderPop() {
   if (!wmPop) { $('wmVeil').classList.remove('is-on'); return; }
