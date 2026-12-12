@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>HubX stock: three looks (mock-up, 2026-12-12)</title>
+<!--
+  Owner 2026-12-12 3:13 PM: "For now, i just want to test the sandbox API,
+  but I want to make it look better if possible". Still only stock + the
+  search bar (owner: "I just want to see the stock, that is all").
+  #A  Polished list: coloured condition pills, units with a bar, price bold.
+  #B  Cards: one tile per item, units and price large.
+  #C  By maker: the list grouped under each maker with its totals.
+  Rows are real items from HubX's sandbox feed. Real styles.css / theme.css.
+-->
+<link rel="stylesheet" href="../theme.css" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; height: auto; min-height: 100vh; }
+  .pg { padding: 4px 24px 30px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; }
+  .head h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  .env { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 9px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .sp { flex: 1; }
+  .upd { font-size: 12px; color: var(--faint); }
+  .searchrow { display: flex; align-items: center; gap: 12px; padding: 0 20px 14px; }
+  .sbox { position: relative; flex: 0 1 520px; }
+  .sbox svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--faint); }
+  .sbox input { width: 100%; font: inherit; font-size: 14px; padding: 9px 12px 9px 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); outline: none; }
+  .sbox input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .cnt { font-size: 12.5px; color: var(--muted); }
+  .cnt b { font-family: var(--mono); color: var(--text); }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .c-new { background: var(--pos-bg); color: var(--pos-text); }
+  .c-fr { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .c-tp { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); }
+  .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
+
+  /* A: polished list */
+  .la { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .la th { text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 9px 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .la td { padding: 11px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .la th:first-child, .la td:first-child { padding-left: 20px; } .la th:last-child, .la td:last-child { padding-right: 20px; }
+  .la tr:hover td { background: var(--surface-2); }
+  .la .r { text-align: right; }
+  .mk { width: 30px; height: 30px; border-radius: 8px; background: var(--bg-efeeea); color: var(--muted); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .item { display: flex; align-items: center; gap: 12px; }
+  .nm { font-weight: 500; line-height: 1.35; }
+  .sub { font-size: 11.5px; color: var(--muted); line-height: 1.35; margin-top: 1px; }
+  .units { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
+  .units b { font-family: var(--mono); font-size: 14px; min-width: 46px; text-align: right; }
+  .bar { width: 64px; height: 6px; border-radius: 99px; background: var(--bg-efeeea); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar.low i { background: var(--badge-yellow-text); }
+  .price { font-family: var(--mono); font-weight: 700; font-size: 14px; }
+  .ship { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  /* B: cards */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px 20px 20px; }
+  .tile { border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+  .tile:hover { border-color: var(--accent); box-shadow: 0 2px 10px var(--sh-a-2f3437-080); }
+  .tile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tile .nm { font-size: 13px; min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .mpn { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .tile .bot { display: flex; align-items: flex-end; justify-content: space-between; border-top: 1px solid var(--border-soft); padding-top: 9px; margin-top: auto; }
+  .tile .big { font-family: var(--mono); font-size: 19px; font-weight: 700; line-height: 1.1; }
+  .tile .big.low { color: var(--badge-yellow-text); }
+  .tile .pr { text-align: right; }
+  .tile .pr .big { font-size: 17px; }
+
+  /* C: by maker */
+  .grp { border-top: 1px solid var(--border); }
+  .gh { display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: var(--surface-2); }
+  .gh b { font-size: 13.5px; }
+  .gh .gs { font-size: 12px; color: var(--muted); }
+  .gh .gs .mono { color: var(--text); font-weight: 600; }
+  .gh .car { color: var(--faint); font-size: 11px; }
+  .lc { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .lc td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 14px; border-top: 1px solid var(--border-soft); }
+  .lc td:first-child { padding-left: 44px; } .lc td:last-child { padding-right: 20px; }
+  .lc .r { text-align: right; }
+  .scr { display: none; } .scr.on { display: block; }
+  .switch { display: flex; gap: 8px; padding: 0 0 10px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="" width="30" height="30" /></div>
+    <nav class="tabs"><button class="tab">Overview</button><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab">Pricing</button><button class="tab is-active">HubX</button></nav>
+    <div class="topbar-right"></div>
+  </header>
+  <div class="pg">
+    <div class="card">
+      <div class="head"><h2>HubX stock</h2><span class="env">Sandbox</span><span class="sp"></span><span class="upd">Read 3:05 PM</span><button class="btn btn-ghost" style="padding:5px 12px">Refresh</button></div>
+      <div class="searchrow">
+        <div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search HubX: iPad, Galaxy Tab, SM-T500…" /></div>
+        <span class="cnt"><b>2,803</b> items in stock · <b>1,030,368</b> units</span>
+      </div>
+      <section class="scr" id="v-A"><table class="la"><thead><tr><th>Item</th><th>Condition</th><th class="r">Units</th><th class="r">Price</th><th>Ships</th></tr></thead><tbody id="aRows"></tbody></table></section>
+      <section class="scr" id="v-B"><div class="grid" id="bGrid"></div></section>
+      <section class="scr" id="v-C"><div id="cGroups"></div></section>
+    </div>
+  </div>
+<script>
+const ITEMS = [{"maker": "Samsung", "desc": "Samsung Galaxy Tab A7 Qualcomm Snapdragon 662 2GHz 32GB 10.4\" TOUCHSCREEN BT Android 10 GRAY", "mpn": "SM-T500NZAAXAR", "cond": "New Factory Sealed", "pack": "Branded Box", "warranty": "3 Year On-Site Warranty", "price": 185, "qty": 1500, "from": "Miami", "lead": 3}, {"maker": "Samsung", "desc": "Samsung - Galaxy Tab S6 Lite - 10.4\" - 64GB - Oxford Gray", "mpn": "SM-P610NZAAXAR", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "1 Year Warranty", "price": 285, "qty": 1296, "from": "Miami", "lead": 7}, {"maker": "Amazon", "desc": "Amazon Fire HD 10 Tablet 32GB PLUM (2019)", "mpn": "B07KD8R6HD", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "1 Year Warranty", "price": 97, "qty": 865, "from": "Miami", "lead": 7}, {"maker": "Samsung", "desc": "Samsung - Galaxy Tab S6 Lite - 10.4\" - 128GB - Oxford Gray", "mpn": "SM-P610NZAEXAR", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "3 Year On-Site Warranty", "price": 345, "qty": 797, "from": "Miami", "lead": 7}, {"maker": "Amazon", "desc": "Amazon - Fire 7 2019 release - 7\" - Tablet - 16GB - BLACK", "mpn": "B07FKR6KXF", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "1 Year Warranty", "price": 52, "qty": 500, "from": "Miami", "lead": 7}, {"maker": "Huawei", "desc": "Huawei P30 ELE-L29 Dual SIM 128GB 6.1\" Unlocked Phone BLACK", "mpn": "ELE-L29B", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "3 Year On-Site Warranty", "price": 117, "qty": 400, "from": "Miami", "lead": 4}, {"maker": "Samsung", "desc": "Samsung Galaxy Tab A7 10.4\" Wi-Fi Tablet 64GB - Gray - Includes Bonus 64GB MicroSD Card", "mpn": "SM-T500NZATXAR", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "3 Year On-Site Warranty", "price": 239, "qty": 400, "from": "Miami", "lead": 7}, {"maker": "Lenovo", "desc": "Lenovo Yoga Smart Tab YT-X705F 64GB 10.1\" IRON GRAY", "mpn": "ZA3V0005US", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "3 Year On-Site Warranty", "price": 174, "qty": 302, "from": "Miami", "lead": 7}, {"maker": "Samsung", "desc": "Samsung Galaxy Tab A 8\" 32GB Wifi (2019) - Black", "mpn": "SAM-T290NZKAXAR-WB", "cond": "3rd Party Refurbished", "pack": "Generic Box", "warranty": "30 Day Warranty", "price": 109, "qty": 233, "from": "Miami", "lead": 7}, {"maker": "Google", "desc": "Google Pixel 3 64GB 5.5\" UNLOCKED (Verizon) NOT PINK", "mpn": "GA00465-US", "cond": "New Factory Sealed", "pack": "Branded Box", "warranty": "3 Year On-Site Warranty", "price": 329, "qty": 216, "from": "Miami", "lead": 7}, {"maker": "Samsung", "desc": "Samsung Galaxy Tab S7 T870N 128GB 11\" MYSTIC BRONZE S Pen", "mpn": "SM-T870NZNAXAR", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "1 Year Warranty", "price": 585, "qty": 200, "from": "Miami", "lead": 7}, {"maker": "Lenovo", "desc": "Lenovo Smart Tab M10 Plus Gen 2 64GB 10.3\" PLATINUM GRAY", "mpn": "ZA6M0009US", "cond": "Factory Refurbished", "pack": "Branded Box", "warranty": "90 Day Warranty", "price": 179, "qty": 81, "from": "Miami", "lead": 6}, {"maker": "Apple", "desc": "Apple iPad 7th Generation 32GB 10.2\" WiFi Only SPACE GRAY", "mpn": "MW742LL/A", "cond": "New Factory Sealed", "pack": "Retail Box", "warranty": "1 Year Warranty", "price": 285, "qty": 22, "from": "Miami", "lead": 3}, {"maker": "Samsung", "desc": "Samsung Galaxy Z FLIP SM-F700U1 256GB Unlocked (Mirror Black)", "mpn": "SM-F700U1", "cond": "Factory Refurbished", "pack": "Retail Box", "warranty": "90 Day Warranty", "price": 659, "qty": 10, "from": "Miami", "lead": 7}, {"maker": "Apple", "desc": "Apple iPad Air 3rd Generation 64GB 10.5\" SPACE GRAY", "mpn": "MUUJ2LL/A-R", "cond": "3rd Party Refurbished", "pack": "Generic Box", "warranty": "30 Day Warranty", "price": 309, "qty": 7, "from": "Miami", "lead": 5}];
+const condCls = c => /sealed|^new/i.test(c) ? 'c-new' : /3rd/i.test(c) ? 'c-tp' : 'c-fr';
+const condTxt = c => c.replace('New Factory Sealed', 'New sealed').replace('3rd Party Refurbished', '3rd-party refurb').replace('Factory Refurbished', 'Factory refurb');
+const short = d => d.replace(/^(Samsung|Amazon|Apple|Google|Lenovo|Huawei)\s*-?\s*/i, '').replace(/\s+-\s+/g, ' ').replace(/Qualcomm Snapdragon 662 2GHz |TOUCHSCREEN BT Android 10 /g, '');
+const money = n => '$' + n.toFixed(2);
+const max = Math.max(...ITEMS.map(i => i.qty));
+const wy = w => w.replace(' On-Site', '').replace(' Warranty', '');
+document.getElementById('aRows').innerHTML = ITEMS.map(i => `<tr><td><div class="item"><span class="mk">${i.maker[0]}</span><div><div class="nm">${short(i.desc)}</div><div class="sub"><span class="mono">${i.mpn}</span> · ${i.maker}</div></div></div></td>
+  <td><span class="pill ${condCls(i.cond)}">${condTxt(i.cond)}</span><div class="sub">${i.pack} · ${wy(i.warranty)}</div></td>
+  <td class="r"><div class="units"><span class="bar ${i.qty < 25 ? 'low' : ''}"><i style="width:${Math.max(3, Math.round(Math.sqrt(i.qty / max) * 100))}%"></i></span><b>${i.qty.toLocaleString()}</b></div></td>
+  <td class="r price">${money(i.price)}</td><td class="ship">${i.from} · ${i.lead} days</td></tr>`).join('');
+document.getElementById('bGrid').innerHTML = ITEMS.map(i => `<div class="tile"><div class="top"><span class="lbl">${i.maker}</span><span class="pill ${condCls(i.cond)}">${condTxt(i.cond)}</span></div>
+  <div class="nm">${short(i.desc)}</div><div class="mpn">${i.mpn} · ${i.from} · ${i.lead}d</div>
+  <div class="bot"><div><div class="big ${i.qty < 25 ? 'low' : ''}">${i.qty.toLocaleString()}</div><span class="lbl">units</span></div><div class="pr"><div class="big">${money(i.price)}</div><span class="lbl">each</span></div></div></div>`).join('');
+const groups = {};
+ITEMS.forEach(i => (groups[i.maker] = groups[i.maker] || []).push(i));
+document.getElementById('cGroups').innerHTML = Object.entries(groups).sort((a, b) => b[1].reduce((s, i) => s + i.qty, 0) - a[1].reduce((s, i) => s + i.qty, 0)).map(([m, l]) => `<div class="grp"><div class="gh"><span class="car">▾</span><span class="mk" style="width:24px;height:24px;font-size:11px">${m[0]}</span><b>${m}</b><span class="gs"><span class="mono">${l.length}</span> items · <span class="mono">${l.reduce((s, i) => s + i.qty, 0).toLocaleString()}</span> units · from <span class="mono">${money(Math.min(...l.map(i => i.price)))}</span></span></div>
+  <table class="lc"><colgroup><col /><col style="width:170px" /><col style="width:90px" /><col style="width:110px" /><col style="width:110px" /></colgroup>${l.map(i => `<tr><td><span class="nm">${short(i.desc)}</span> <span class="sub mono" style="margin-left:6px">${i.mpn}</span></td><td><span class="pill ${condCls(i.cond)}">${condTxt(i.cond)}</span></td><td class="r mono" style="font-weight:600${i.qty < 25 ? ';color:var(--badge-yellow-text)' : ''}">${i.qty.toLocaleString()}</td><td class="r price" style="font-size:13px">${money(i.price)}</td><td class="ship">${i.from} · ${i.lead}d</td></tr>`).join('')}</table></div>`).join('');
+const show = () => { const v = location.hash.slice(1) || 'A'; document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); };
+window.onhashchange = show; show();
+</script>
+</body>
+</html>
