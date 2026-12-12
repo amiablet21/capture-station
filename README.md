@@ -2,12 +2,18 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.173 highlights
+## v1.32.174 highlights
 
 - **Overview › What to buy, neater** (owner picked B of five mockups: "B looks good, make the download as excel a button"). Buy now, Buy next, Then and Slow sellers are tabs above one list, each with its SKU count; the list shows the group's total under it. The red header bar and the bold numbers are gone.
 - **Download Excel** is a button beside the tabs. It saves the whole buy list, as before.
 - **Slow sellers** is its own tab: SKUs that are out of stock but sell under 5 a week (Settings › Stock), kept off the main lists. Hover it for that line.
 - **Tried, and not yet tried.** The tabs, the button and the Slow sellers tab were tried in a browser copy of the app with sample data. Not yet tried: the real app with a real buy list.
+
+## v1.32.173 highlights
+
+- **Stock keeps your place** (owner: "whenever I paste a SKU in the stock tab and then i switch, it always resets it and it doesnt save where I left off"). Go to another page and back, and the Stock search box still holds what you typed or pasted, the chip you had on (Low stock, WFS, a saved view) is still on, and the sheet is scrolled where you left it. A click from another page (an Overview SKU, a Returns reminder) still opens Stock on that SKU, from the top.
+- The sort still goes back to highest stock first on each visit, as asked on 2026-11-12.
+- **Tried, and not yet tried.** Typing a search, scrolling, switching to Orders and back, and an Overview click-through were tried in the app's own check run (three new checks; all 651 checks pass). Not yet tried: the real app with live Linnworks stock.
 
 ## v1.32.169 highlights
 

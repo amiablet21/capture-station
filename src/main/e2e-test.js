@@ -3473,6 +3473,35 @@ module.exports = async function run({ app, win, db, clipboard }) {
             check('stock: a header sort lasts the visit only; the next visit opens highest stock first again',
               so.bySku === 'A15-64GB-BLK,X133-64GB-GRAY,X230-128GB-GRAY,OPEN-BOX-X133-64GB-GRAY' && so.again === want && so.sortAgain === so.fresh, so);
           }
+          // the search, the view and the scroll survive a trip to another page
+          // (owner 2026-12-12: "whenever I paste a SKU in the stock tab and
+          // then i switch, it always resets it"); a click-through still sets its own
+          {
+            const items = [];
+            for (let i = 0; i < 120; i++) items.push({ stockItemId: 'k' + i, sku: 'X135-' + (100 + i) + 'GB-GRAY', title: 'T', barcode: '', category: '', image: '',
+              levels: [{ locationId: 'L1', stockLevel: 500 - i, inOrders: 0, due: 0, minimumLevel: 0, available: 500 - i }] });
+            const seed = { ok: true, locationId: 'L1', locationName: 'Warehouse', items };
+            const kp = await exec(`(async () => {
+              const wait = (ms) => new Promise(r => setTimeout(r, ms));
+              const out = {};
+              showPage('stock'); await wait(400);
+              stockUnlistedActive = false; stockDsActive = false; stockWfsActive = false; stockLowActive = false; stockActiveView = null;
+              stockSeed(${JSON.stringify(seed)});
+              const box = $('stockSearch');
+              box.value = 'X135'; box.dispatchEvent(new Event('input'));
+              $('stockList').scrollTop = 900; out.before = $('stockList').scrollTop;
+              showPage('capture'); await wait(300); showPage('stock'); await wait(500);
+              stockSeed(${JSON.stringify(seed)});
+              out.search = box.value; out.clearShown = !$('stockSearchClear').hidden; out.after = $('stockList').scrollTop;
+              ovOpenStock('X135-105GB-GRAY'); await wait(500);
+              out.click = box.value; out.clickTop = $('stockList').scrollTop;
+              box.value = ''; box.dispatchEvent(new Event('input'));
+              showPage('capture');
+              return out; })()`);
+            check('stock: the search box keeps a pasted SKU when you switch pages and come back', kp.search === 'X135' && kp.clearShown, kp);
+            check('stock: the sheet comes back scrolled where it was left', kp.before > 0 && Math.abs(kp.after - kp.before) < 2, kp);
+            check('stock: a click-through from another page still sets its own search, from the top', kp.click === 'X135-105GB-GRAY' && kp.clickTop === 0, kp);
+          }
           if (process.env.CAPTURE_E2E_SHOT) {
             win.setSize(1360, 900);
             await exec(`(async () => { const b = document.querySelector('#rowsBody tr[data-id="${wRow.id}"] .os-btn'); b.click(); await new Promise(r => setTimeout(r, 700));
