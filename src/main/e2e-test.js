@@ -682,8 +682,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
         at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
           && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
         { a: at(749), b: at(790) });
-      check('pricing: shipping is the label median with 3+ labels, else the default',
-        P.shipFor('X230-256GB-GRAY', { labelCosts: [9, 10, 9.5, 12], st }).ship === 9.75 && P.shipFor('A16-128GB-BLACK', { labelCosts: [9, 10], st }).ship === st.shipPhone);
+      const lab = [...Array(12)].map((_, i) => ({ cost: i < 10 ? 10 : 50, channel: 'walmart' })).concat([{ cost: 7, channel: 'ebay' }]);
+      check('pricing: shipping is the average of the last 10 labels on that channel, else the default',
+        P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
+          && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'temu', st }).ship === st.shipTablet && P.shipFor('A16-128GB-BLACK', { typed: 4, labels: lab, st }).ship === 4);
     }
     await exec(`
       const m = document.querySelector('.ws-emenu'); if (m) m.remove();

@@ -18796,7 +18796,15 @@ function prPopRender() {
   $('prPopBody').innerHTML = pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
-function prChPop(r, kind) {
+// a row as one channel sees it: that channel's shipping (typed, else the
+// average of its last 10 labels there, else the default)
+function prOn(r, kind) {
+  const b = r.shipBy && r.shipBy[kind];
+  return b ? { ...r, ship: b.ship, shipSrc: b.src, shipN: b.n } : r;
+}
+const prShipNote = (r) => (r.shipSrc === 'labels' ? `average of the last ${r.shipN} order${r.shipN > 1 ? 's' : ''}` : r.shipSrc === 'typed' ? 'typed' : 'default, no orders yet');
+function prChPop(r0, kind) {
+  const r = prOn(r0, kind);
   const li = r[kind];
   const k = String(r.sku).toUpperCase();
   const v = prChPrice(r, kind);
@@ -18809,14 +18817,15 @@ function prChPop(r, kind) {
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${name}${li.refId ? ` · ${kind === 'ebay' ? 'Item' : 'Goods'} ${esc(li.refId)}` : ''} · ${esc(li.listingSku)}${li.more ? ` · ${li.more} more listing${li.more > 1 ? 's' : ''} on this SKU` : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <label class="pr-fld"><span>${kind === 'temu' ? 'Base price (Temu pays you)' : 'Price'}</span>${prBox(`data-prch="${esc(k)}|${kind}"`, v ? Number(v).toFixed(2) : '', '$', '', 'big')}</label>
     <label class="pr-fld"><span>Commission</span>${prBox(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</label>
-    <label class="pr-fld"><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label>
+    <label class="pr-fld"><span>Shipping <small class="pr-faint">${prShipNote(r)}</small></span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label>
     <label class="pr-fld"><span>Cost</span>${prBox(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label>
     <div class="pr-profit ${p == null ? '' : low ? 'bad' : 'good'}"><span>Profit${ad ? ` <small>after ${ad}% ads</small>` : ''}</span><b>${p == null ? 'type a cost' : prMoney(p)}</b>${p != null && v > 0 ? `<em>${Math.round(p / v * 100)}%</em>` : ''}</div>
     ${kind === 'temu' && r.temu && r.temu.pending ? '<div class="pr-faint">Sent; Temu reviews price changes about once a day.</div>' : ''}
     ${prChart(r.weeks && r.weeks[kind], 330)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
-function prWmPop(r) {
+function prWmPop(r0) {
+  const r = prOn(r0, 'wm');
   const k = String(r.sku).toUpperCase();
   const lowest = Math.min(...r.wm.map(l => l.price || Infinity), (r.ebay && r.ebay.price) || Infinity, (r.temu && r.temu.price) || Infinity);
   const rowsHtml = r.wm.map(l => {
@@ -18850,7 +18859,7 @@ function prWmPop(r) {
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-wmbar">
       <label><span>Cost</span>${prBox(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '', 'md')}</label>
-      <label><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '', 'md')}</label>
+      <label title="${prShipNote(r)}"><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '', 'md')}</label>
       <i class="pr-sep"></i>
       <div><span>On hand</span><b>${r.wh + r.wfs}</b><span class="pr-faint">${r.wh} warehouse · ${r.wfs} WFS</span></div>
       <div><span>Sold 30d</span><b>${sold == null ? '…' : sold}</b></div>
@@ -18932,7 +18941,7 @@ function prSettingsOpen() {
     <div class="pr-set-b"><span>${b.count ? `${b.count} breaks from <b>${esc(b.file || 'the list')}</b>` : 'No break list yet.'}</span><button type="button" class="btn btn-ghost" id="prImportBreaks">${b.count ? 'Import again' : 'Import list'}</button></div>
     <div class="pr-faint pr-set-n">Walmart's commission-break status file (Excel or CSV). A listing gets its break rate while the break runs and its price is at or under the "Price During Incentive".</div>
     <div class="pr-set-h">eBay and Temu</div><div class="pr-set-g">${f('ebay', 'eBay commission', '%')}${f('ebayAd', 'eBay ads', '%')}${f('temu', 'Temu commission', '%')}</div>
-    <div class="pr-set-h">Shipping when a SKU has under 3 labels in 60 days</div><div class="pr-set-g">${f('shipPhone', 'Phones', '$')}${f('shipTablet', 'Tablets', '$')}${f('shipOther', 'Everything else', '$')}</div>
+    <div class="pr-set-h">Shipping when a SKU has no orders on that channel yet</div><div class="pr-set-g">${f('shipPhone', 'Phones', '$')}${f('shipTablet', 'Tablets', '$')}${f('shipOther', 'Everything else', '$')}</div>
     <div class="pr-set-h">Floor</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>`;
   $('prSetDlg').showModal();
 }
@@ -18968,7 +18977,7 @@ async function prOverride(kind, key, value) {
     const k = String(r.sku).toUpperCase();
     if (kind === 'wm') for (const l of r.wm) if (String(l.sku).toUpperCase() === key) l.typed = value;
     if (k !== key) continue;
-    if (kind === 'ship') { r.ship = value == null ? r.ship : value; r.shipSrc = value == null ? r.shipSrc : 'typed'; }
+    if (kind === 'ship' && value != null) { r.ship = value; r.shipSrc = 'typed'; for (const b of Object.values(r.shipBy || {})) { b.ship = value; b.src = 'typed'; } }
     if (kind === 'ebayFee' && r.ebay) r.ebay.fee = value;
     if (kind === 'ebayAd' && r.ebay) r.ebay.ad = value;
     if (kind === 'temu' && r.temu) r.temu.fee = value;

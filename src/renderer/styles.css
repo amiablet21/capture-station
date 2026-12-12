@@ -7199,3 +7199,4 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-chline { display: flex; align-items: center; gap: 8px; }
 .pr-chline .pr-in { width: 96px; flex: none; text-align: left; }
 .pr-lnkbtn { border: none; background: none; padding: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.pr-fld > span small { font-weight: 400; margin-left: 6px; }

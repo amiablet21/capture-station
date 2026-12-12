@@ -5466,7 +5466,7 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prRead('pricing-breaks.json', { breaks: [] });
-    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 60 * 86400000)));
+    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
     const sales = await prSales(false);
@@ -5479,10 +5479,15 @@ exit 1
       const wh = lv.filter(l => l.locationId === cfg.linnworks.locationId).reduce((a, l) => a + (Number(l.stockLevel) || 0), 0);
       const wfs = lv.filter(l => /wfs/i.test(l.locationName || '')).reduce((a, l) => a + (Number(l.stockLevel) || 0), 0);
       const c = costs[k];
-      const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labelCosts: labelCosts[k], st });
+      const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], st });
+      const shipBy = {};
+      for (const [kind, ch] of [['wm', 'walmart'], ['ebay', 'ebay'], ['temu', 'temu']]) {
+        const x = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], channel: ch, st });
+        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0 };
+      }
       r = {
         sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
-        ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, wh, wfs, kind: pricing.kindOf(k),
+        ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, shipBy, wh, wfs, kind: pricing.kindOf(k),
         wmDefault: st[`wm${pricing.kindOf(k)[0].toUpperCase()}${pricing.kindOf(k).slice(1)}`],
         wm: [], ebay: null, temu: null, weeks: null, sold30: null,
       };
