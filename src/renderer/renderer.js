@@ -18528,7 +18528,7 @@ function snBuild() {
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'sn-grp';
-    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car">›</span>' : ''}`;
+    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>`;
     head.addEventListener('click', () => {
       if (g.pages.includes(activePage)) return; // already here (Returns' own button would open its drop-down)
       $(g.tab).click();
@@ -18566,7 +18566,7 @@ function snSync() {
     g.el.hidden = tab.hidden;
     g.el.classList.toggle('is-on', here);
     g.subEl.hidden = tab.hidden || !g.subs.length;
-    g.subEl.classList.toggle('is-open', here);
+    g.subEl.classList.add('is-open'); // always open, never folds (owner 2026-12-12: "not make it collapsible")
     for (const s of g.subs) {
       const src = s.src ? snQ(s.src) : null;
       s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);
