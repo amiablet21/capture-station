@@ -18748,7 +18748,6 @@ function prRowHtml(r) {
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
-    <td class="num" title="${r.shipSrc === 'labels' ? r.shipN + ' labels' : r.shipSrc === 'typed' ? 'typed' : 'default'}">${prMoney(r.ship)}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
 function prFoot() {
