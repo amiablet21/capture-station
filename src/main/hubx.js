@@ -101,6 +101,11 @@ function slim(p) {
     price: Number(p.unitPrice) || 0,
     qty: Number(p.availability) || 0,
     moq: Number(p.moq) || 0,
+    mxq: Number(p.mxq) || 0,
+    // price breaks by quantity, cheapest last
+    tiers: ((p && p.prices) || []).map(t => ({ from: Number(t.fromQty) || 0, price: Number(t.unitPrice) || 0 })).filter(t => t.from > 0 && t.price > 0).sort((x, y) => x.from - y.from),
+    // HubX's own flags on an item, shown as tags
+    tags: ['Price Drop', 'Just Launched', "Today's Deals"].filter(n => /^yes$/i.test(attr[n] || '')),
     from: String(p.exw || ''),
     lead: Number(p.leadTimeDays) || 0,
   };

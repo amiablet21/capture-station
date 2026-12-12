@@ -19029,42 +19029,91 @@ if (api.onPricingRefreshed) api.onPricingRefreshed(() => { if (activePage === 'p
 
 
 // ---------- HubX stock (owner 2026-12-12: "for hubx inventory, I just want
-// to see the stock, that is all" + "and the search bar"). Read only: the
-// main process keeps HubX's whole active catalog (hubx:list); the search
-// filters it here, every word anywhere in the name, MPN, part number or
-// maker. Most units first; in-stock items only.
-const hx = { items: [], readAt: '', live: false, loading: false, shown: 300 };
+// to see the stock, that is all" + "and the search bar"; then "make it more
+// interactive maybe? Make it look cooler"). Read only: the main process keeps
+// HubX's whole active catalog (hubx:list); the search filters it here, every
+// word anywhere in the name, MPN, part number or maker, and lights the words
+// up. Item / Units / Price headers sort; a row opens its details (price
+// breaks, order limits, lead time). In stock only. While the tab is open it
+// reads HubX again every 30 minutes, with a bar along the card's top.
+const hx = { items: [], readAt: '', live: false, loading: false, shown: 300, sort: 'qty', dir: -1, open: '', timer: 0, total: 0, read: 0 };
+const HX_EVERY = 30 * 60 * 1000;
 
 function hxMoney(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function hxEsc(t) { return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+// the search words lit up in a piece of text
+function hxMark(text, words) {
+  let out = hxEsc(text);
+  if (!words.length) return out;
+  const re = new RegExp('(' + words.map(w => hxEsc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return out.replace(re, '<mark class="hx-hit">$1</mark>');
+}
+function hxCondCls(c) { return /sealed|^new\b/i.test(c) ? 'new' : /3rd|as is|return/i.test(c) ? 'tp' : c ? 'fr' : ''; }
+
+function hxDetail(it) {
+  const tr = document.createElement('tr');
+  tr.className = 'hx-detail';
+  const tiers = it.tiers && it.tiers.length ? it.tiers : [{ from: it.moq || 1, price: it.price }];
+  const best = tiers[tiers.length - 1];
+  const save = tiers.length > 1 && it.price > best.price ? `Save ${hxMoney(it.price - best.price)} a unit at ${best.from}+` : '';
+  tr.innerHTML = `<td colspan="5"><div class="hx-dwrap">
+    <div class="hx-dblk"><div class="hx-dlbl">Price breaks</div><div class="hx-tiers">${tiers.map(t => `<div class="hx-tier"><small>${t.from}+</small><b>${hxMoney(t.price)}</b></div>`).join('')}</div>${save ? `<div class="hx-save">${save}</div>` : ''}</div>
+    <div class="hx-dblk"><div class="hx-dlbl">Order</div><dl class="hx-kv">
+      <dt>Min</dt><dd>${(it.moq || 1).toLocaleString()}</dd>
+      <dt>Max</dt><dd>${it.mxq ? it.mxq.toLocaleString() : 'No limit'}</dd>
+      <dt>Lead time</dt><dd>${it.lead ? `${it.lead} days` : 'Same day'}</dd>
+      <dt>Ships from</dt><dd>${hxEsc(it.from || '–')}</dd></dl></div>
+    <div class="hx-dblk"><div class="hx-dlbl">Item</div><dl class="hx-kv">
+      <dt>MPN</dt><dd class="pr-mono">${hxEsc(it.mpn || '–')}</dd>
+      <dt>HubX part</dt><dd class="pr-mono">${hxEsc(it.part || '–')}</dd>
+      <dt>Box</dt><dd>${hxEsc(it.pack || '–')}</dd>
+      <dt>Warranty</dt><dd>${hxEsc(it.warranty || '–')}</dd></dl></div>
+    <div class="hx-dblk hx-dcopy"><button type="button" class="btn btn-ghost hx-copy">Copy MPN</button></div>
+  </div></td>`;
+  tr.querySelector('.hx-copy').addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(it.mpn || it.part || '').catch(() => {});
+    e.currentTarget.textContent = 'Copied ✓';
+  });
+  return tr;
+}
 
 function hxRender() {
-  const words = $('hxSearch').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const raw = $('hxSearch').value.trim().toLowerCase();
+  const words = raw.split(/\s+/).filter(Boolean);
   const hits = hx.items.filter(it => it.qty > 0 && (!words.length || words.every(w => it.hay.includes(w))));
-  hits.sort((a, b) => b.qty - a.qty || a.desc.localeCompare(b.desc));
+  const k = hx.sort, d = hx.dir;
+  hits.sort((a, b) => (k === 'desc' ? a.desc.localeCompare(b.desc) * d : ((a[k] - b[k]) * d || b.qty - a.qty)));
   const shown = hits.slice(0, hx.shown);
+  const max = shown.reduce((m, it) => Math.max(m, it.qty), 1);
   const body = $('hxRows');
   body.innerHTML = '';
   for (const it of shown) {
     const tr = document.createElement('tr');
-    const cond = it.cond || '–';
-    const sub = [it.pack, it.warranty && `${it.warranty}`].filter(Boolean).join(' · ');
-    tr.innerHTML = `<td><div class="hx-name"></div><div class="hx-sub"><span class="pr-mono"></span><span class="hx-mk"></span></div></td>
-      <td><div class="hx-cond"></div><div class="hx-sub hx-pack"></div></td>
-      <td class="num hx-units"></td><td class="num pr-mono"></td><td class="hx-from"></td>`;
-    tr.querySelector('.hx-name').textContent = it.desc;
-    tr.querySelector('.hx-sub .pr-mono').textContent = it.mpn || it.part;
-    tr.querySelector('.hx-mk').textContent = it.maker ? ` · ${it.maker}` : '';
-    tr.querySelector('.hx-cond').textContent = cond;
-    tr.querySelector('.hx-pack').textContent = sub;
-    tr.querySelector('.hx-units').textContent = it.qty.toLocaleString();
-    tr.querySelectorAll('td')[3].textContent = hxMoney(it.price);
-    tr.querySelector('.hx-from').textContent = [it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · ');
+    tr.className = 'hx-row' + (hx.open === it.id ? ' is-open' : '');
+    const cc = hxCondCls(it.cond);
+    const sub = [it.pack, it.warranty].filter(Boolean).join(' · ');
+    const pct = Math.max(3, Math.round(Math.sqrt(it.qty / max) * 100));
+    const tags = (it.tags || []).map(t => `<span class="hx-tag">${hxEsc(t)}</span>`).join('');
+    tr.innerHTML = `<td><div class="hx-name"><span class="hx-car">›</span>${hxMark(it.desc, words)}${tags}</div><div class="hx-sub"><span class="pr-mono">${hxMark(it.mpn || it.part, words)}</span> · ${hxMark(it.maker, words)}</div></td>
+      <td>${it.cond ? `<span class="hx-cond ${cc}">${hxEsc(it.cond)}</span>` : '–'}<div class="hx-sub hx-pack">${hxEsc(sub)}</div></td>
+      <td class="num"><div class="hx-units"><span class="hx-bar${it.qty < 25 ? ' low' : ''}"><i></i></span><b${it.qty < 25 ? ' class="low"' : ''}>${it.qty.toLocaleString()}</b></div></td>
+      <td class="num hx-price">${hxMoney(it.price)}${it.tiers && it.tiers.length > 1 ? `<small>from ${hxMoney(it.tiers[it.tiers.length - 1].price)}</small>` : ''}</td>
+      <td class="hx-from">${hxEsc([it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · '))}</td>`;
+    tr.querySelector('.hx-bar i').style.width = `${pct}%`; // the page's CSP drops inline style attributes
+    tr.addEventListener('click', () => { hx.open = hx.open === it.id ? '' : it.id; hxRender(); });
     body.appendChild(tr);
+    if (hx.open === it.id) body.appendChild(hxDetail(it));
   }
+  document.querySelectorAll('#hubxPage th[data-hxsort]').forEach(th => {
+    const on = th.dataset.hxsort === hx.sort;
+    th.classList.toggle('is-sorted', on);
+    th.dataset.dir = on ? (hx.dir > 0 ? '↑' : '↓') : '';
+  });
   const total = hx.items.filter(it => it.qty > 0).length;
-  $('hxCount').textContent = !hx.items.length ? ''
-    : words.length ? `${hits.length.toLocaleString()} of ${total.toLocaleString()} in stock match`
-    : `${total.toLocaleString()} items in stock`;
+  const units = hits.reduce((s, it) => s + it.qty, 0);
+  $('hxCount').innerHTML = !hx.items.length ? ''
+    : `<b>${hits.length.toLocaleString()}</b>${words.length ? ` of ${total.toLocaleString()}` : ''} items · <b>${units.toLocaleString()}</b> units`;
   $('hxMore').hidden = hits.length <= shown.length;
   $('hxMore').textContent = `Show more (${(hits.length - shown.length).toLocaleString()} left)`;
   $('hxEmpty').hidden = !!shown.length || hx.loading;
@@ -19073,19 +19122,25 @@ function hxRender() {
 
 function hxStamp() {
   const t = hx.readAt ? new Date(hx.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : '';
-  $('hxUpdated').textContent = t ? `Read ${t}` : '';
+  if (!hx.loading) $('hxUpdated').textContent = t ? `Read ${t}` : '';
   $('hxEnv').hidden = hx.live || !hx.readAt;
+  const bar = $('hxProg');
+  bar.hidden = !hx.loading;
+  bar.firstElementChild.style.width = hx.total ? `${Math.round(hx.read / hx.total * 100)}%` : '8%';
 }
 
 async function hxLoad(refresh) {
   if (hx.loading) return;
-  hx.loading = true;
+  hx.loading = true; hx.read = 0; hx.total = 0;
   $('hxRefresh').disabled = true;
+  $('hxRefresh').classList.add('is-spinning');
   $('hxNote').hidden = true;
-  if (!hx.items.length || refresh) { $('hxUpdated').textContent = 'Reading HubX…'; }
+  $('hxUpdated').textContent = 'Reading HubX…';
+  hxStamp();
   const res = await api.hubxList(refresh);
   hx.loading = false;
   $('hxRefresh').disabled = false;
+  $('hxRefresh').classList.remove('is-spinning');
   if (res && res.items) {
     hx.items = res.items.map(it => ({ ...it, hay: `${it.desc} ${it.mpn} ${it.part} ${it.maker}`.toLowerCase() }));
     hx.readAt = res.readAt;
@@ -19097,6 +19152,14 @@ async function hxLoad(refresh) {
   }
   hxStamp();
   hxRender();
+  hxSchedule();
+}
+
+// while the tab is open, read again once the last read is 30 minutes old
+function hxSchedule() {
+  clearTimeout(hx.timer);
+  const age = hx.readAt ? Date.now() - Date.parse(hx.readAt) : HX_EVERY;
+  hx.timer = setTimeout(() => { if (activePage === 'hubx') hxLoad(true); }, Math.max(5000, HX_EVERY - age));
 }
 
 function hxEnter() {
@@ -19107,8 +19170,16 @@ function hxEnter() {
 }
 
 api.on('hubx:progress', ({ read, total }) => {
-  if (hx.loading) $('hxUpdated').textContent = `Reading HubX… ${Number(read).toLocaleString()} of ${Number(total).toLocaleString()}`;
+  if (!hx.loading) return;
+  hx.read = Number(read) || 0; hx.total = Number(total) || 0;
+  $('hxUpdated').textContent = `Reading HubX… ${hx.read.toLocaleString()} of ${hx.total.toLocaleString()}`;
+  hxStamp();
 });
 $('hxSearch').addEventListener('input', () => { hx.shown = 300; hxRender(); });
 $('hxRefresh').addEventListener('click', () => hxLoad(true));
 $('hxMore').addEventListener('click', () => { hx.shown += 300; hxRender(); });
+document.querySelectorAll('#hubxPage th[data-hxsort]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.hxsort;
+  if (hx.sort === k) hx.dir = -hx.dir; else { hx.sort = k; hx.dir = k === 'desc' ? 1 : -1; }
+  hxRender();
+}));
