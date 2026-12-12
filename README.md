@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.173 highlights
+
+- **Overview › What to buy, neater** (owner picked B of five mockups: "B looks good, make the download as excel a button"). Buy now, Buy next, Then and Slow sellers are tabs above one list, each with its SKU count; the list shows the group's total under it. The red header bar and the bold numbers are gone.
+- **Download Excel** is a button beside the tabs. It saves the whole buy list, as before.
+- **Slow sellers** is its own tab: SKUs that are out of stock but sell under 5 a week (Settings › Stock), kept off the main lists. Hover it for that line.
+- **Tried, and not yet tried.** The tabs, the button and the Slow sellers tab were tried in a browser copy of the app with sample data. Not yet tried: the real app with a real buy list.
+
 ## v1.32.169 highlights
 
 - **Change a cost on Recovery › Profit** (owner: "I am able to insert a cost, but not change it"). A Unit cost already set is now a button like "no cost set": click it, the cost is in the box ready to type over, Enter saves, Escape leaves it. The profit and margin work out again at once.

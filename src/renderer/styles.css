@@ -6410,31 +6410,29 @@ tr.os-open > td { background: var(--accent-soft); }
 /* What to buy (owner 2026-10-30; mock-up variants/ov-buylist.html): the
    buy-list PDF as the tab — three ranked tables, a coloured head per
    section, Left at zero in red, Buy on a grey band, a total under each */
-.ovb { padding: 4px 18px 6px; }
-.ovb-sec { padding-bottom: 14px; }
-.ovb-sec h2 { margin: 10px 0 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.ovb-sec .why { margin: 1px 0 8px; font-size: 12px; color: var(--muted); }
+/* What to buy as tabs (owner 2026-12-12, B of variants/overview-neater.html):
+   plain muted header, no bold, the Excel download a button beside the tabs */
+.ovb-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px 10px; }
+.ovb-tabs { display: flex; gap: 4px; }
+.ovb-tab { font-family: var(--font); font-size: 13px; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ovb-tab:hover { color: var(--text); }
+.ovb-tab.is-on { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+.ovb-tab small { font-size: 11px; color: var(--faint); }
+.ovb-xlsx { margin-left: auto; padding: 5px 12px; }
+.ovb { padding: 0 18px 6px; }
 .ovb-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ovb-table col.c-rank { width: 48px; } .ovb-table col.c-num { width: 110px; } .ovb-table col.c-buy { width: 100px; }
-.ovb-table thead th { background: #B00020; color: #fff; font-size: 12px; font-weight: 600; text-align: right; padding: 7px 10px; }
-.ovb-table thead th:first-child { border-radius: 6px 0 0 0; } .ovb-table thead th:last-child { border-radius: 0 6px 0 0; }
-.ovb-next .ovb-table thead th { background: var(--inverse-bg); }
-.ovb-then .ovb-table thead th { background: #5A6B7D; }
-.ovb-slow .ovb-table thead th { background: #8A8F98; }
+.ovb-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border); }
 .ovb-table th.l, .ovb-table td.l { text-align: left; }
-.ovb-table tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; }
-.ovb-table td.rank { color: var(--muted); }
+.ovb-table tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); text-align: right; }
+.ovb-table td.rank { color: var(--faint); }
 .ovb-table td.sku { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ovb-table td.sku [data-ovsku] { cursor: pointer; }
 .ovb-table td.sku [data-ovsku]:hover { text-decoration: underline; }
-.ovb-table td.is-zero { color: var(--neg-text); font-weight: 700; }
-.ovb-table td.buy { font-weight: 700; background: var(--bg-f2f4f7); }
-.ovb-table tfoot td { padding: 7px 10px; text-align: right; font-weight: 700; border-top: 1.5px solid var(--text); }
-.ovb-table tfoot td.buy { background: var(--bg-f2f4f7); }
+.ovb-table td.is-zero { color: var(--neg-text); }
+.ovb-table tfoot td { padding: 8px 10px; text-align: right; color: var(--muted); }
 .ovb-ds { font-family: var(--font); font-size: 10.5px; color: var(--badge-blue-text); background: var(--badge-blue-bg); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
-.ovb-tot { margin-left: auto; color: var(--text); }
-.ovb-tot b { font-weight: 600; }
-.ovb-how { margin: 0; padding: 0 18px 14px; font-size: 11.5px; color: var(--faint); max-width: 100ch; line-height: 1.5; }
+.ovb-how { margin: 0; padding: 4px 18px 14px; font-size: 11.5px; color: var(--faint); max-width: 100ch; line-height: 1.5; }
 @media (max-width: 720px) { .ovb { padding: 4px 10px 6px; } .ovb-table col.c-rank { width: 30px; } .ovb-table col.c-num { width: 70px; } .ovb-table col.c-buy { width: 62px; } }
 
 /* Channel SKUs popup, design B (owner 2026-10-30; variants/chs-popup-v2.html,
