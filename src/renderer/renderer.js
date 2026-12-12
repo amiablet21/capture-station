@@ -19095,8 +19095,8 @@ function hxRender() {
     const tags = (it.tags || []).map(t => `<span class="hx-tag">${hxEsc(t)}</span>`).join('');
     tr.innerHTML = `<td><div class="hx-name"><span class="hx-car">›</span>${hxMark(it.desc, words)}${tags}</div><div class="hx-sub"><span class="pr-mono">${hxMark(it.mpn || it.part, words)}</span> · ${hxMark(it.maker, words)}</div></td>
       <td>${it.cond ? `<span class="hx-cond ${cc}">${hxEsc(it.cond)}</span>` : '–'}<div class="hx-sub hx-pack">${hxEsc(sub)}</div></td>
-      <td class="num"><div class="hx-units"><b>${it.qty.toLocaleString()}</b></div></td>
-      <td class="num hx-price">${hxMoney(it.price)}${it.tiers && it.tiers.length > 1 ? `<small>from ${hxMoney(it.tiers[it.tiers.length - 1].price)}</small>` : ''}</td>
+      <td class="num hx-num">${it.qty.toLocaleString()}</td>
+      <td class="num hx-num">${hxMoney(it.price)}${it.tiers && it.tiers.length > 1 ? `<small class="hx-fromp">from ${hxMoney(it.tiers[it.tiers.length - 1].price)}</small>` : ''}</td>
       <td class="hx-from">${hxEsc([it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · '))}</td>`;
     tr.addEventListener('click', () => { hx.open = hx.open === it.id ? '' : it.id; hxRender(); });
     body.appendChild(tr);
