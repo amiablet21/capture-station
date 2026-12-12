@@ -9945,14 +9945,27 @@ function registerRecoveryIpc() {
     if (!k) return { ok: false, error: 'Missing SKU.' };
     if (!Number.isFinite(n) || n < 0) return { ok: false, error: 'Enter a cost of 0 or more.' };
     try {
-      costPut(k, n);
       const have = db.costsAll();
+      const was = (s) => { const c = have[String(s).toUpperCase()]; return c ? Math.round((Number(c.cost) || 0) * 100) / 100 : 0; };
+      // a COST line in the SKU's history, like the Stock page's Cost column
+      // writes (owner 2026-12-12: "the change will also reflect on the SKUs
+      // history right?")
+      const logged = [];
+      const put = (s) => { const from = was(s); costPut(s, n); if (from !== n) logged.push({ sku: s, from }); };
+      put(k);
       const also = [];
       for (const l of Array.isArray(listings) ? listings : []) {
         const lk = String(l || '').trim();
         if (!lk || lk.toUpperCase() === k.toUpperCase()) continue;
         const c = have[lk.toUpperCase()];
-        if (c && Number(c.cost) > 0 && Number(c.cost) !== n) { costPut(lk, n); also.push(lk); }
+        if (c && Number(c.cost) > 0 && Number(c.cost) !== n) { put(lk); also.push(lk); }
+      }
+      if (logged.length) {
+        recordStockRows(logged.map((x) => ({
+          sku: x.sku, locationId: (cfg.linnworks && cfg.linnworks.locationId) || '', delta: 0, levelAfter: null,
+          reason: 'cost', changeSource: 'Capture Station cost', ref: '', note: 'Recovery › Profit',
+          computer: stockLogComputer(), by: '', data: { from: x.from, to: n },
+        })));
       }
       return { ok: true, cost: n, also };
     } catch (e) { return { ok: false, error: e.message }; }

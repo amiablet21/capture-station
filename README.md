@@ -6,6 +6,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - **Change a cost on Recovery › Profit** (owner: "I am able to insert a cost, but not change it"). A Unit cost already set is now a button like "no cost set": click it, the cost is in the box ready to type over, Enter saves, Escape leaves it. The profit and margin work out again at once.
 - Changing a Linnworks SKU's cost also moves the cost of any Walmart listing under it that had a cost of its own, since Profit reads a listing's own cost first and the old figure would otherwise stay.
+- A cost set or changed on Profit now leaves a COST line in the SKU's Stock history (from → to), as the Stock page's Cost column does.
 - **Tried, and not yet tried.** Clicking a set cost, the box starting at that cost, and the save carrying the listings were tried in a browser copy of the app. Not yet tried: the real app with real Profit data.
 
 ## v1.32.167 highlights
