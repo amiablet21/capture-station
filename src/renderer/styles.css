@@ -7262,3 +7262,5 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-ce-ro i { color: inherit; opacity: .8; }
 .pr-ctot > b { width: auto; min-width: 86px; font-weight: 650; font-size: 15px; color: inherit; }
 .pr-ctot.pr-bad > span:first-child, .pr-ctot.pr-good > span:first-child { color: var(--text); }
+/* Walmart max is editable (owner 2026-12-12); amber when it goes over the commission-break cap */
+.pr-box.is-warn { border-color: var(--badge-yellow-text); }

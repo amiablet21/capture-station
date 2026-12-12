@@ -18642,11 +18642,11 @@ $('setMenuLeft').addEventListener('change', () => {
 /* ========== Pricing tab (owner 2026-12-11, approved mockup B of
    variants/pricing-tab-options.html, with the pop-ups he picked) ==========
    One row per Linnworks SKU. Walmart: open its listings (a wide table) to
-   move a min on the strategy the listing already has; max is never
-   touched. eBay / Temu: type the price in the grid or in their pop-up
+   move a min or max on the strategy the listing already has (max over a
+   running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', pop: null, edits: { wm: {}, ch: {} }, sending: false };
+const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -18675,7 +18675,7 @@ function prWmStatus(r, l) {
   const f = prFloor(r, prWmPct(r, l, l.buyBox), 0);
   return f != null && l.buyBox < f ? 'floor' : 'lose';
 }
-const PR_ST = { win: '<span class="pr-st win">Winning</span>', lose: '<span class="pr-st lose">Losing on price</span>', floor: '<span class="pr-st floor">Below floor</span>', none: '<span class="pr-st">No Buy Box</span>' };
+const PR_ST = { win: '<span class="pr-st win">Winning</span>', lose: '<span class="pr-st lose">Losing on price</span>', floor: '<span class="pr-st floor">Losing, under your margin</span>', none: '<span class="pr-st">No Buy Box</span>' };
 function prProfitPill(p, profit) {
   if (profit == null) return '<span class="pr-pill">no cost</span>';
   const pct = p > 0 ? Math.round(profit / p * 100) : 0;
@@ -18683,7 +18683,10 @@ function prProfitPill(p, profit) {
 }
 const prChPrice = (r, kind) => { const k = `${String(r.sku).toUpperCase()}|${kind}`; return k in pr.edits.ch ? pr.edits.ch[k] : (r[kind] && r[kind].price); };
 const prWmMin = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wm ? pr.edits.wm[k] : l.min; };
-const prNEdits = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.ch).length;
+const prWmMax = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wmx ? pr.edits.wmx[k] : l.max; };
+// a listing's commission-break cap, while the break runs (max above it loses the break)
+const prBrkCap = (l) => (l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
+const prNEdits = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length + Object.keys(pr.edits.ch).length;
 
 async function prEnter() {
   prTabShow(pr.tab);
@@ -18749,7 +18752,7 @@ function prRowHtml(r) {
   if (r.wm.length) {
     const lo = Math.min(...r.wm.map(l => l.price || Infinity));
     const lose = prLosing(r);
-    const pend = r.wm.filter(l => String(l.sku).toUpperCase() in pr.edits.wm).length;
+    const pend = r.wm.filter(l => { const u = String(l.sku).toUpperCase(); return u in pr.edits.wm || u in pr.edits.wmx; }).length;
     const st = lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
     wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span>${r.wm.length > 1 ? 'from ' : ''}<b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</span></button></td>`;
   }
@@ -18767,8 +18770,8 @@ function prRowHtml(r) {
 }
 function prFoot() {
   const n = prNEdits();
-  const nw = Object.keys(pr.edits.wm).length;
-  $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min, ${n - nw} eBay / Temu price` : 'Type a price in eBay or Temu, or open a Walmart cell to change a listing’s min.'}</span>
+  const nw = Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length;
+  $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min / max, ${n - nw} eBay / Temu price` : 'Type a price in eBay or Temu, or open a Walmart cell to change a listing’s min or max.'}</span>
     <span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-prclear ${n ? '' : 'disabled'}>Clear</button><button type="button" class="btn btn-primary" data-prreview ${n ? '' : 'disabled'}>Review ${n || ''} change${n === 1 ? '' : 's'}</button>`;
 }
 
@@ -18852,7 +18855,6 @@ function prWmPop(r0) {
     const pct = prWmPct(r, l, l.price);
     const at = st === 'win' ? l.price : l.buyBox;
     const p = at > 0 ? prProfit(r, at, prWmPct(r, l, at), 0) : null;
-    const fl = prFloor(r, prWmPct(r, l, l.buyBox || l.price), 0);
     let note = '';
     if (l.typed != null) note = `typed · <a href="#" data-prwmreset="${esc(lk)}">reset</a>`;
     else if (l.brk && (!l.brk.cap || l.price <= l.brk.cap + 0.005)) note = `break${l.brk.end ? ' until ' + esc(l.brk.end.slice(5).replace('-', '/')) : ''}`;
@@ -18865,8 +18867,8 @@ function prWmPop(r0) {
       <td class="num">${prMoney(l.price)}</td>
       <td class="num">${prBox(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%', 'sm')}${note ? `<div class="pr-faint pr-cnote">${note}</div>` : ''}</td>
       <td class="num">${onStrat ? `${ed ? `<span class="pr-was">${prMoney(l.min)}</span>` : ''}${prBox(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '', '', `md${ed ? ' is-changed' : ''}`)}` : '<span class="pr-faint">—</span>'}</td>
-      <td class="num">${onStrat ? `<span class="pr-box md is-locked" title="Max is your commission-break price. It is never changed from here."><input value="${Number(l.max).toFixed(2)}" disabled /></span> 🔒` : ''}</td>
-      <td class="num">${prMoney(fl)}</td>
+      <td class="num">${onStrat ? (() => { const edx = lk in pr.edits.wmx, mx = prWmMax(l), cap = prBrkCap(l), over = cap != null && mx > cap + 0.005;
+        return `${edx ? `<span class="pr-was">${prMoney(l.max)}</span>` : ''}${prBox(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '', '', `md${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<div class="pr-bad pr-cnote">over the ${prMoney(cap)} break cap</div>` : ''}`; })() : ''}</td>
       <td class="num">${at > 0 ? prProfitPill(at, p) : '—'}</td>
       <td class="num">${st === 'lose' && onStrat && !ed && l.buyBox <= l.max ? `<button type="button" class="btn btn-primary pr-match" data-prmatch="${esc(lk)}">Min → ${prMoney(l.buyBox)}</button>` : ''}</td></tr>`;
   }).join('');
@@ -18881,9 +18883,9 @@ function prWmPop(r0) {
       <div><span>Sold 30d</span><b>${sold == null ? '…' : sold}</b></div>
       <div><span>Lowest price</span><b>${Number.isFinite(lowest) ? prMoney(lowest) : '—'}</b></div>
     </div>
-    <div class="pr-wmtbl"><table class="pr-grid"><thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Win rate</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Floor</th><th class="num">Profit at Buy Box</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+    <div class="pr-wmtbl"><table class="pr-grid"><thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Win rate</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Profit at Buy Box</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
     ${prChart(r.weeks && r.weeks.wm, 1130)}
-    <div class="pr-pp-ft"><span class="pr-faint">A min you change joins the other changes and goes out with Review.</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
+    <div class="pr-pp-ft"><span class="pr-faint">A min or max you change joins the other changes and goes out with Review.</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 
 /* ----- Review → Send ----- */
@@ -18894,6 +18896,12 @@ function prReview() {
     const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
     if (l) lines.push(`<tr><td>Walmart min · ${esc(l.strategy)}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${prMoney(l.min)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
   }
+  for (const [lk, v] of Object.entries(pr.edits.wmx)) {
+    const r = pr.data.rows.find(x => x.wm.some(l => String(l.sku).toUpperCase() === lk));
+    const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
+    const cap = l && prBrkCap(l);
+    if (l) lines.push(`<tr><td>Walmart max · ${esc(l.strategy)}${cap != null && v > cap + 0.005 ? ` <span class="pr-bad">over the ${prMoney(cap)} break cap</span>` : ''}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${prMoney(l.max)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
+  }
   for (const [key, v] of Object.entries(pr.edits.ch)) {
     const [sku, kind] = key.split('|');
     const r = prRow(sku);
@@ -18901,7 +18909,7 @@ function prReview() {
   }
   const n = lines.length;
   $('prReviewTitle').textContent = `Send ${n} change${n === 1 ? '' : 's'}?`;
-  $('prReviewP').textContent = 'Walmart mins go to the strategy each listing is on, as one repricer feed; max is not touched. eBay and Temu prices go to Linnworks, which sends them on within a few minutes (Temu reviews price changes about once a day).';
+  $('prReviewP').textContent = 'Walmart mins and maxes go to the strategy each listing is on, as one repricer feed. eBay and Temu prices go to Linnworks, which sends them on within a few minutes (Temu reviews price changes about once a day).';
   $('prReviewRows').innerHTML = lines.join('');
   $('prReviewRes').hidden = true;
   $('prReviewSend').hidden = false;
@@ -18916,7 +18924,8 @@ async function prSend() {
   $('prReviewSend').disabled = true;
   $('prReviewSend').textContent = 'Sending…';
   try {
-    const walmart = Object.entries(pr.edits.wm).map(([sku, min]) => ({ sku, min }));
+    const wk = new Set([...Object.keys(pr.edits.wm), ...Object.keys(pr.edits.wmx)]);
+    const walmart = [...wk].map(sku => ({ sku, ...(sku in pr.edits.wm ? { min: pr.edits.wm[sku] } : {}), ...(sku in pr.edits.wmx ? { max: pr.edits.wmx[sku] } : {}) }));
     const channels = Object.entries(pr.edits.ch).map(([key, price]) => { const [sku, kind] = key.split('|'); return { sku, kind, price }; });
     const res = await api.pricingSend(walmart, channels);
     const box = $('prReviewRes');
@@ -18926,6 +18935,7 @@ async function prSend() {
     const failed = new Set(res.failed.map(f => `${String(f.sku).toUpperCase()}|${f.kind || ''}`));
     // what went out leaves the list of changes; what failed stays to retry
     for (const k of Object.keys(pr.edits.wm)) if (!res.failed.some(f => String(f.sku).toUpperCase() === k)) delete pr.edits.wm[k];
+    for (const k of Object.keys(pr.edits.wmx)) if (!res.failed.some(f => String(f.sku).toUpperCase() === k)) delete pr.edits.wmx[k];
     for (const k of Object.keys(pr.edits.ch)) if (!failed.has(k)) delete pr.edits.ch[k];
     box.innerHTML = `${res.dryRun ? '<b>Dry run is on: nothing was sent.</b> ' : ''}<span class="pr-good">${okN} sent${res.walmart && res.walmart.feedId && !res.dryRun ? ` (Walmart feed ${esc(res.walmart.feedId)})` : ''}.</span>${res.failed.length ? `<div class="pr-bad">${res.failed.map(f => `${esc(f.sku)}: ${esc(f.error)}`).join('<br>')}</div>` : ''}`;
     $('prReviewSend').hidden = true;
@@ -18942,7 +18952,7 @@ async function prLoadLog() {
   const res = await api.pricingLog();
   const rows = (res && res.entries) || [];
   $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td>${esc(new Date(e.at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</td>
-    <td>${e.where === 'walmart' ? `Walmart min${e.strategy ? ' · ' + esc(e.strategy) : ''}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}</td>
+    <td>${e.where === 'walmart' ? `Walmart ${e.field === 'max' ? 'max' : 'min'}${e.strategy ? ' · ' + esc(e.strategy) : ''}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}</td>
     <td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${prMoney(e.was)}</td><td class="num"><b>${prMoney(e.now)}</b></td><td>${esc(e.by || '')}</td></tr>`).join('')
     : '<tr><td colspan="7" class="pr-faint">Nothing sent from here yet.</td></tr>';
 }
@@ -18958,7 +18968,7 @@ function prSettingsOpen() {
     <div class="pr-faint pr-set-n">Walmart's commission-break status file (Excel or CSV). A listing gets its break rate while the break runs and its price is at or under the "Price During Incentive".</div>
     <div class="pr-set-h">eBay and Temu</div><div class="pr-set-g">${f('ebay', 'eBay commission', '%')}${f('ebayAd', 'eBay ads', '%')}${f('temu', 'Temu commission', '%')}</div>
     <div class="pr-set-h">Shipping when a SKU has no orders on that channel yet</div><div class="pr-set-g">${f('shipPhone', 'Phones', '$')}${f('shipTablet', 'Tablets', '$')}${f('shipOther', 'Everything else', '$')}</div>
-    <div class="pr-set-h">Floor</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>`;
+    <div class="pr-set-h">Margin</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>`;
   $('prSetDlg').showModal();
 }
 
@@ -18969,7 +18979,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); }
   else if (t.dataset.propen) prOpen(t.dataset.propen, t.dataset.prkind);
-  else if ('prclear' in t.dataset) { pr.edits = { wm: {}, ch: {} }; prRender(); }
+  else if ('prclear' in t.dataset) { pr.edits = { wm: {}, wmx: {}, ch: {} }; prRender(); }
   else if ('prreview' in t.dataset) prReview();
 });
 $('prRefreshBtn').addEventListener('click', () => prLoad(true));
@@ -19018,8 +19028,16 @@ document.addEventListener('change', async (e) => {
     const r = prRow(pr.pop.sku);
     const l = r && r.wm.find(x => String(x.sku).toUpperCase() === d.prmin);
     if (!l) return;
-    if (v != null && l.max && v > l.max) { toast(`The min can't be above the max (${prMoney(l.max)}).`); prPopRender(); return; }
+    if (v != null && prWmMax(l) && v > prWmMax(l)) { toast(`The min can't be above the max (${prMoney(prWmMax(l))}).`); prPopRender(); return; }
     if (v == null || (l.min != null && Math.abs(l.min - v) < 0.005)) delete pr.edits.wm[d.prmin]; else pr.edits.wm[d.prmin] = v;
+    prPopRender(); prRender();
+  } else if (d.prmax) {
+    const r = prRow(pr.pop.sku);
+    const l = r && r.wm.find(x => String(x.sku).toUpperCase() === d.prmax);
+    if (!l) return;
+    if (v != null && !(v > 0)) { toast('Type a max above 0.'); prPopRender(); return; }
+    if (v != null && v < (prWmMin(l) || 0)) { toast(`The max can't be below the min (${prMoney(prWmMin(l))}).`); prPopRender(); return; }
+    if (v == null || (l.max != null && Math.abs(l.max - v) < 0.005)) delete pr.edits.wmx[d.prmax]; else pr.edits.wmx[d.prmax] = v;
     prPopRender(); prRender();
   } else if (d.prov) {
     await prOverride(d.prov, d.prkey, v);

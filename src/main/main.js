@@ -5618,9 +5618,10 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
-  // Review → Send. walmart: [{ sku, min }] (listing SKU); channels:
-  // [{ sku, kind: 'ebay'|'temu', price }] (Linnworks SKU). Strategy, max and
-  // the Linnworks ids come from the last list, not from the page.
+  // Review → Send. walmart: [{ sku, min?, max? }] (listing SKU; a side not
+  // sent keeps its current value); channels: [{ sku, kind: 'ebay'|'temu',
+  // price }] (Linnworks SKU). Strategy and the Linnworks ids come from the
+  // last list, not from the page. Max became editable 2026-12-12 (owner).
   ipcMain.handle('pricing:send', async (_e, { walmart = [], channels = [] } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
@@ -5633,15 +5634,17 @@ exit 1
     const now = new Date().toISOString();
     const listing = new Map();
     for (const r of prLast.rows.values()) for (const l of r.wm) listing.set(String(l.sku).toUpperCase(), { r, l });
-    // Walmart: one repricer feed for every min
+    // Walmart: one repricer feed for every min / max
     const moves = [];
     for (const w of walmart) {
       const hit = listing.get(String(w.sku || '').toUpperCase());
-      const min = Math.round(Number(w.min) * 100) / 100;
       if (!hit) { out.failed.push({ sku: w.sku, error: 'Not in the list any more. Refresh.' }); continue; }
       if (!hit.l.strategy || !(hit.l.max > 0)) { out.failed.push({ sku: w.sku, error: 'Not on a repricer strategy.' }); continue; }
-      if (!(min > 0) || min > hit.l.max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${hit.l.max}).` }); continue; }
-      moves.push({ sku: hit.l.sku, strategy: hit.l.strategy, min, max: hit.l.max, was: hit.l.min, lw: hit.r.sku });
+      const hasMin = w.min != null, hasMax = w.max != null;
+      const min = hasMin ? Math.round(Number(w.min) * 100) / 100 : hit.l.min;
+      const max = hasMax ? Math.round(Number(w.max) * 100) / 100 : hit.l.max;
+      if (!(min > 0) || !(max > 0) || min > max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${max}).` }); continue; }
+      moves.push({ sku: hit.l.sku, strategy: hit.l.strategy, min, max, was: hit.l.min, wasMax: hit.l.max, setMin: hasMin, setMax: hasMax, lw: hit.r.sku });
     }
     if (moves.length) {
       if (cfg.dryRun) {
@@ -5656,7 +5659,11 @@ exit 1
           moves.length = 0;
         }
       }
-      for (const m of moves) { m.l = null; logRows.push({ at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, field: 'min', was: m.was, now: m.min, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun }); }
+      for (const m of moves) {
+        const base = { at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun };
+        if (m.setMin) logRows.push({ ...base, field: 'min', was: m.was, now: m.min });
+        if (m.setMax) logRows.push({ ...base, field: 'max', was: m.wasMax, now: m.max });
+      }
     }
     // eBay / Temu: the Linnworks channel price, one by one
     const client = new LinnworksClient(cfg.linnworks);
