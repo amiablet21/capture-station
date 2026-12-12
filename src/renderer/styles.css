@@ -7185,11 +7185,3 @@ html[data-solo] .topbar > .brand,
 html[data-solo] .topbar > .tabs,
 html[data-solo] .topbar > .topbar-right { display: none; }
 html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
-.pr-sheet col.c-wm { width: 15%; }
-.pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
-.pr-sheet col.c-wm { width: 24%; }
-.pr-wmline { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 0; font-family: inherit; font-size: 13px; color: inherit; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pr-wmline b { font-weight: 600; }
-.pr-wmline .pr-lnk { margin-left: auto; color: var(--accent); font-size: 12px; }
-.pr-wmline:hover .pr-lnk { text-decoration: underline; }
-.pr-wmline.is-changed b { color: var(--accent); }
