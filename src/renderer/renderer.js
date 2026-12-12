@@ -18835,7 +18835,7 @@ function prChPop(r0, kind) {
       <label class="pr-cl pr-cprice"><span>${kind === 'temu' ? 'Base price' : 'Price'}</span><span class="pr-ce pr-cpin"><i>$</i><input data-prch="${esc(k)}|${kind}" value="${v ? Number(v).toFixed(2) : ''}" inputmode="decimal" /></span></label>
       <div class="pr-cl"><span>Commission</span><span class="pr-ce"><input data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}" value="${pct}" inputmode="decimal" /><i>%</i></span><b>${v > 0 ? '−' + prMoney(v * (pct || 0) / 100) : '—'}</b></div>
       ${kind === 'ebay' ? `<div class="pr-cl"><span>Ads</span><span class="pr-ce"><input data-prov="ebayAd" data-prkey="${esc(k)}" value="${ad}" inputmode="decimal" /><i>%</i></span><b>${v > 0 ? '−' + prMoney(v * (ad || 0) / 100) : '—'}</b></div>` : ''}
-      <div class="pr-cl" title="${prShipNote(r)}"><span>Shipping <small>${prShipNote(r)}</small></span><span class="pr-ce"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span><b>−${prMoney(r.ship || 0)}</b></div>
+      <div class="pr-cl" title="${prShipNote(r)}"><span>Shipping</span><span class="pr-ce"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span><b>−${prMoney(r.ship || 0)}</b></div>
       <div class="pr-cl"><span>Cost</span><span class="pr-ce"><i>$</i><input data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" inputmode="decimal" /></span><b>${r.cost == null ? '—' : '−' + prMoney(r.cost)}</b></div>
       <div class="pr-cl pr-ctot ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}"><span>Profit</span><span class="pr-ce pr-ce-ro">${p != null && v > 0 ? `<em>${Math.round(p / v * 100)}</em><i>%</i>` : ''}</span><b>${p == null ? 'type a cost' : prMoney(p)}</b></div>
     </div>
@@ -18881,7 +18881,7 @@ function prWmPop(r0) {
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-wshared">
       ${fld('Cost', inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', ''))}
-      ${fld('Shipping', inp(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', ''), prShipNote(r))}
+      ${fld('Shipping', inp(`data-prov="ship" data-prkey="${esc(k)}" title="${prShipNote(r)}"`, Number(r.ship || 0).toFixed(2), '$', ''))}
     </div>
     ${boxes}
     ${prChart(r.weeks && r.weeks.wm, 596)}
