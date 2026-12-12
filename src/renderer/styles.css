@@ -7231,11 +7231,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
 .pr-xs td.pr-xv small { margin-left: 8px; font-size: 12px; }
 /* eBay / Temu pop-up, look C of variants/pricing-popup-looks.html (owner 2026-12-12: "I like C but the price number is so huge") */
-.pr-cprice { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; height: 44px; border: 1px solid var(--accent); border-radius: 10px; }
-.pr-cprice > span:first-child { color: var(--muted); }
-.pr-cin { display: flex; align-items: center; gap: 2px; }
-.pr-cin i, .pr-ce i { font-style: normal; color: var(--faint); }
-.pr-cin input { width: 110px; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-cprice { border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.pr-cprice > span:first-child { color: var(--text); }
+.pr-cprice .pr-ce input { color: var(--text); }
+.pr-ce i { font-style: normal; color: var(--faint); }
 .pr-cbd { padding: 4px 14px; background: var(--surface-2); border-radius: 10px; }
 .pr-cl { display: flex; align-items: center; gap: 10px; min-height: 38px; }
 .pr-cl > span:first-child { flex: 1; color: var(--muted); }
