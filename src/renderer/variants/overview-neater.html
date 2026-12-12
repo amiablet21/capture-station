@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Overview, neater (five ways)</title>
+<!--
+  Owner 2026-12-12: "I want to redesign the overview page in a neater way ...
+  I like the simplicity of how it looks right now. Give me like 5 different
+  mock ideas." Dark theme, left menu, the same four columns (# SKU Sold/week
+  Left Buy). Sample data only. Open with ?v=A .. ?v=E.
+-->
+<style>
+  :root {
+    --bg: #191919; --side: #202020; --card: #1f1f1f; --line: #2c2c2c; --line2: #262626;
+    --text: #e4e4e2; --muted: #8d8d8a; --faint: #64645f; --red: #e5686b; --redfill: #3a2224;
+    --amber: #d9a85b; --blue: #7aa7dc; --bluefill: #1d2939; --hl: #272b31;
+    --sans: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 var(--sans); }
+  .win { display: flex; height: 900px; overflow: hidden; }
+
+  /* left menu, as in the app */
+  .side { width: 230px; background: var(--side); border-right: 1px solid var(--line2); padding: 16px 12px; flex: none; }
+  .brand { display: flex; gap: 10px; align-items: center; margin: 0 4px 20px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: #2a3a5c; color: #fff; font: 700 10px var(--sans); display: grid; place-items: center; }
+  .brand b { display: block; font-size: 14.5px; font-weight: 600; }
+  .brand small { color: var(--muted); font-size: 11.5px; }
+  .grp { margin-bottom: 6px; }
+  .pg { display: flex; align-items: center; gap: 10px; padding: 7px 8px; color: var(--text); font-size: 14px; }
+  .pg i { width: 16px; height: 16px; border: 1.6px solid var(--muted); border-radius: 4px; opacity: .8; }
+  .sub { padding: 6px 8px 6px 34px; color: var(--muted); font-size: 13.5px; display: flex; justify-content: space-between; border-radius: 6px; }
+  .sub.on { background: #2a2a2a; color: var(--text); }
+  .sub .n { font: 11px var(--mono); background: #333; border-radius: 9px; padding: 1px 7px; color: var(--muted); }
+
+  .main { flex: 1; min-width: 0; padding: 18px 28px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line2); padding-bottom: 12px; margin-bottom: 18px; }
+  .head h1 { font-size: 19px; font-weight: 600; }
+  .head .upd { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .rf { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .link { color: var(--blue); font-size: 13px; text-decoration: none; }
+  .ds { font: 11px var(--sans); color: var(--blue); background: var(--bluefill); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 1px; }
+  .zero { color: var(--red); }
+
+  /* the plain table all five share */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 12px; font-weight: 500; color: var(--muted); text-align: right; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  th.l, td.l { text-align: left; }
+  td { padding: 0 14px; height: 34px; text-align: right; border-bottom: 1px solid var(--line2); font-size: 13.5px; }
+  td.rank { color: var(--faint); width: 44px; }
+  th.rank { width: 44px; }
+  td.num, th.num { width: 120px; }
+  td.buy { color: var(--text); }
+  tr.tot td { color: var(--muted); border-bottom: 0; }
+  .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; }
+
+  .v { display: none; }
+  body.A .vA, body.B .vB, body.C .vC, body.D .vD, body.E .vE { display: block; }
+
+  /* A: quiet sheet */
+  .vA .sec { display: flex; align-items: baseline; gap: 10px; padding: 18px 14px 6px; }
+  .vA .sec:first-child { padding-top: 4px; }
+  .vA .sec h2 { font-size: 14px; font-weight: 600; }
+  .vA .sec span { color: var(--muted); font-size: 12.5px; }
+  .vA .sec em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12.5px; }
+  .vA td.buy, .vA th.buy { background: #222428; }
+  .foot { display: flex; gap: 22px; align-items: center; padding: 12px 14px; }
+  .foot .r { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  /* B: three tabs by urgency */
+  .seg { display: flex; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .seg button { all: unset; padding: 6px 12px; border-radius: 7px; color: var(--muted); font-size: 13.5px; border: 1px solid transparent; }
+  .seg button.on { background: #262626; border-color: var(--line); color: var(--text); }
+  .seg button small { font: 11.5px var(--mono); color: var(--faint); margin-left: 6px; }
+  .seg .r { margin-left: auto; display: flex; gap: 18px; }
+
+  /* C: grouped by phone */
+  .vC tr.model td { height: 38px; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--line); padding-top: 8px; }
+  .vC tr.model td b { color: var(--text); font-weight: 600; font-size: 13.5px; margin-right: 8px; }
+  .vC td.sku { padding-left: 28px; }
+
+  /* D: two lists side by side */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .two td.sku { white-space: nowrap; } .two th { white-space: nowrap; } .two td, .two th { padding-left: 10px; padding-right: 10px; }
+  .two .card { padding: 4px 4px 0; }
+  .two h2 { font-size: 14px; font-weight: 600; padding: 12px 14px 2px; display: flex; justify-content: space-between; }
+  .two h2 span { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  .two p { color: var(--muted); font-size: 12.5px; padding: 0 14px 8px; }
+  .two td.num, .two th.num { width: 92px; } .two td.rank, .two th.rank { width: 34px; }
+
+  /* E: tick-off order sheet */
+  .sum { color: var(--muted); font-size: 13.5px; margin: -4px 0 14px; display: flex; gap: 18px; align-items: center; }
+  .sum b { color: var(--text); font-weight: 500; }
+  .ck { width: 15px; height: 15px; border: 1.5px solid #4a4a48; border-radius: 4px; display: inline-block; vertical-align: -3px; }
+  .ck.on { background: #3f7d5a; border-color: #3f7d5a; position: relative; }
+  .ck.on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .vE tr.done td { color: var(--faint); }
+  .vE tr.done td.sku span:first-child { text-decoration: line-through; text-decoration-color: #555; }
+  .vE td.ord { width: 140px; text-align: left; color: var(--faint); font-size: 12.5px; }
+  .vE th.ord { width: 140px; text-align: left; }
+</style></head>
+<body>
+<div class="win">
+  <aside class="side">
+    <div class="brand"><span class="logo">dws.</span><span><b>DWS Stock</b><small>35 captured today</small></span></div>
+    <div class="grp"><div class="pg"><i></i>Overview</div>
+      <div class="sub on">What to buy <span class="n" id="nAll">39</span></div>
+      <div class="sub">Sent to WFS <span class="n">17</span></div></div>
+    <div class="grp"><div class="pg"><i></i>Orders</div><div class="sub">Open orders</div><div class="sub">History</div></div>
+    <div class="grp"><div class="pg"><i></i>Stock</div></div>
+    <div class="grp"><div class="pg"><i></i>Pricing</div><div class="sub">Prices</div><div class="sub">History</div></div>
+    <div class="grp"><div class="pg"><i></i>Returns</div><div class="sub">Returns log</div><div class="sub">Shelf</div></div>
+    <div class="grp"><div class="pg"><i></i>Recovery</div></div>
+    <div class="grp"><div class="pg"><i></i>Ship</div></div>
+  </aside>
+  <main class="main">
+    <div class="head"><h1>Overview</h1><span class="upd">Updated 6:20 PM <span class="rf"></span></span></div>
+    <div class="v vA" id="A"></div>
+    <div class="v vB" id="B"></div>
+    <div class="v vC" id="C"></div>
+    <div class="v vD" id="D"></div>
+    <div class="v vE" id="E"></div>
+  </main>
+</div>
+<script>
+const NOW = [
+  ['S26-FE-256GB-PURPLE',14,0,60],['S26-ULTRA-256GB-VIOLET',13,0,55,1],['S25-FE-256GB-BLACK',13,0,55],
+  ['S26-FE-256GB-PISTACHIO',6.8,0,30],['S25-ULTRA-256GB-BLACK',5.1,0,25,1],['X236-128GB-SILVER',19,3,75],
+  ['S26-512GB-VIOLET',10,2,40,1],['S26-FE-256GB-GRAPHITE',18,5,70],['S25-ULTRA-256GB-SILVERBLUE',11,3,40,1],
+  ['S25-FE-256GB-WHITE',18,6,70,1],['X230-128GB-GRAY',261,91,955],['S26-512GB-BLACK',16,8,60,1],
+  ['S26-ULTRA-512GB-WHITE',5.5,4,20,1],['S26-PLUS-512GB-BLACK',6.1,5,20,1],['IPAD-11-128GB-SILVER',12,11,40],
+  ['X210-64GB-GRAY',88,85,270],['X133-64GB-GRAY-CASE',17,19,50],['S25-256GB-NAVY',15,18,45,1],
+  ['S25-256GB-MINT',6.1,8,20,1],['X133-128GB-GRAY',67,100,170]];
+const NEXT = [
+  ['S26-256GB-NAVY',9.4,22,25,1],['X230-64GB-BLUE',31,48,60],['IPAD-11-64GB-BLUE',8.2,14,25],
+  ['S25-FE-128GB-BLACK',7.5,15,20],['S26-ULTRA-256GB-BLACK',12,26,35,1],['X135-64GB-GRAY',22,46,55],
+  ['S26-PLUS-256GB-SILVER',5.4,12,15,1],['X236-64GB-BLACK',14,31,35]];
+const THEN = [
+  ['X210-128GB-GRAY',19,52,40],['S25-ULTRA-512GB-GRAY',5.2,16,10,1],['IPAD-11-128GB-GRAY',6.6,20,15],
+  ['S26-FE-128GB-PURPLE',8.1,25,15],['X133-64GB-BLACK',11,35,20]];
+const fmt = n => n.toLocaleString('en-US');
+const sum = rs => rs.reduce((t, r) => t + r[3], 0);
+const sku = r => `<span>${r[0]}</span>${r[4] ? '<span class="ds">Dropship</span>' : ''}`;
+const row = (r, i, extra = '') => `<tr><td class="rank mono">${i}</td><td class="l sku mono">${sku(r)}</td><td class="num mono">${r[1]}</td><td class="num mono${r[2] ? '' : ' zero'}">${r[2]}</td><td class="num buy mono">${fmt(r[3])}</td>${extra}</tr>`;
+const thead = (extra = '') => `<thead><tr><th class="rank">#</th><th class="l">SKU</th><th class="num">Sold / week</th><th class="num">Left</th><th class="num buy">Buy</th>${extra}</tr></thead>`;
+const foot = `<a class="link" href="#">Download this list as Excel</a><a class="link" href="#">Slow sellers (under 5 a week) →</a>`;
+const ALL = NOW.length + NEXT.length + THEN.length, UNITS = sum(NOW) + sum(NEXT) + sum(THEN);
+
+// A: quiet sheet - one card, no red bar, the three groups as plain headings in one table
+{
+  let i = 0;
+  const sec = (t, w, rs) => `<tr><td colspan="5" style="border:0;padding:0"><div class="sec"><h2>${t}</h2><span>${w}</span><em class="mono">${rs.length} SKUs · ${fmt(sum(rs))}</em></div></td></tr>` + rs.map(r => row(r, ++i)).join('');
+  A.innerHTML = `<div class="card" style="padding:10px 10px 0"><table>${thead()}<tbody>
+    ${sec('Buy now', 'Out of stock, or out within 2 weeks', NOW.slice(0, 14))}
+    ${sec('Buy next', 'Out within 4 weeks', NEXT.slice(0, 4))}
+  </tbody></table><div class="foot">${foot}<span class="r">All ${ALL} SKUs: <span class="mono" style="color:var(--text)">${fmt(UNITS)}</span> units</span></div></div>`;
+}
+// B: three tabs - Buy now / Buy next / Then, one list at a time
+B.innerHTML = `<div class="seg"><button class="on">Buy now<small>${NOW.length}</small></button><button>Buy next<small>${NEXT.length}</small></button><button>Then<small>${THEN.length}</small></button>
+  <span class="r">${foot}</span></div>
+  <div class="card" style="padding:6px 10px 0"><table>${thead()}<tbody>${NOW.slice(0, 19).map((r, i) => row(r, i + 1)).join('')}
+  <tr class="tot"><td></td><td class="l">Out of stock, or out within 2 weeks</td><td></td><td></td><td class="num mono">${fmt(sum(NOW))}</td></tr></tbody></table></div>`;
+// C: grouped by phone model
+{
+  const groups = {};
+  NOW.forEach(r => { const m = r[0].split('-').slice(0, r[0].startsWith('IPAD') || /^S2\d-(FE|ULTRA|PLUS)/.test(r[0]) ? 2 : 1).join(' '); (groups[m] = groups[m] || []).push(r); });
+  const names = Object.keys(groups).sort((a, b) => sum(groups[b]) - sum(groups[a]));
+  let html = '', n = 0;
+  for (const m of names) {
+    if (n > 18) break;
+    const rs = groups[m];
+    html += `<tr class="model"><td colspan="4" class="l"><b>${m}</b>${rs.length} colour${rs.length > 1 ? 's' : ''}</td><td class="num mono">${fmt(sum(rs))}</td></tr>`;
+    rs.forEach(r => { n++; html += `<tr><td class="l sku mono" colspan="2" style="padding-left:28px">${sku(r)}</td><td class="num mono">${r[1]}</td><td class="num mono${r[2] ? '' : ' zero'}">${r[2]}</td><td class="num buy mono">${fmt(r[3])}</td></tr>`; });
+  }
+  C.innerHTML = `<div class="card" style="padding:6px 10px 0"><table><thead><tr><th class="l" colspan="2">Buy now · by phone</th><th class="num">Sold / week</th><th class="num">Left</th><th class="num">Buy</th></tr></thead><tbody>${html}</tbody></table>
+  <div class="foot">${foot}<span class="r">All ${ALL} SKUs: <span class="mono" style="color:var(--text)">${fmt(UNITS)}</span> units</span></div></div>`;
+}
+// D: two lists side by side - Out of stock | Running low
+{
+  const out = NOW.filter(r => !r[2]), low = NOW.filter(r => r[2]).concat(NEXT.slice(0, 4));
+  const t = rs => `<table>${thead()}<tbody>${rs.map((r, i) => row(r, i + 1)).join('')}<tr class="tot"><td></td><td class="l">Total</td><td></td><td></td><td class="num mono">${fmt(sum(rs))}</td></tr></tbody></table>`;
+  D.innerHTML = `<div class="two"><div class="card"><h2>Out of stock <span class="mono">${out.length} SKUs</span></h2><p>Selling, none left</p>${t(out)}</div>
+    <div class="card"><h2>Running low <span class="mono">${low.length} SKUs</span></h2><p>Out within 4 weeks</p>${t(low)}</div></div>
+    <div class="foot" style="padding-left:2px">${foot}<span class="r">All ${ALL} SKUs: <span class="mono" style="color:var(--text)">${fmt(UNITS)}</span> units</span></div>`;
+}
+// E: tick-off order sheet - a tick to mark what's been ordered
+{
+  const done = { 0: 'Dec 11 · HubX', 2: 'Dec 11 · HubX', 5: 'Dec 12 · Imran', 10: 'Dec 12 · HubX' };
+  const rows = NOW.slice(0, 19).map((r, i) => `<tr class="${done[i] ? 'done' : ''}"><td class="rank"><span class="ck${done[i] ? ' on' : ''}"></span></td><td class="l sku mono">${sku(r)}</td><td class="num mono">${r[1]}</td><td class="num mono${r[2] ? '' : ' zero'}">${r[2]}</td><td class="num buy mono">${fmt(r[3])}</td><td class="ord">${done[i] || ''}</td></tr>`).join('');
+  E.innerHTML = `<div class="sum"><span>Buy now: <b class="mono">${NOW.length}</b> SKUs, <b class="mono">${fmt(sum(NOW))}</b> units</span><span>Ordered: <b class="mono">4</b></span><span style="margin-left:auto;display:flex;gap:18px">${foot}</span></div>
+  <div class="card" style="padding:6px 10px 0"><table><thead><tr><th class="rank"></th><th class="l">SKU</th><th class="num">Sold / week</th><th class="num">Left</th><th class="num">Buy</th><th class="ord">Ordered</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+nAll.textContent = ALL;
+document.body.className = (new URLSearchParams(location.search).get('v') || 'A');
+</script>
+</body></html>
