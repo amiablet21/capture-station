@@ -18793,7 +18793,6 @@ function prPopRender() {
   if (!r) { if ($('prPopDlg').open) $('prPopDlg').close(); return; }
   const dlg = $('prPopDlg');
   dlg.classList.toggle('is-wide', pr.pop.kind === 'wm');
-  dlg.classList.toggle('is-mid', pr.pop.kind !== 'wm');
   $('prPopBody').innerHTML = pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
@@ -18816,18 +18815,16 @@ function prChPop(r0, kind) {
   const name = kind === 'ebay' ? 'eBay' : 'Temu';
   return `<div class="pr-pp">
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${name}${li.refId ? ` · ${kind === 'ebay' ? 'Item' : 'Goods'} ${esc(li.refId)}` : ''} · ${esc(li.listingSku)}${li.more ? ` · ${li.more} more listing${li.more > 1 ? 's' : ''} on this SKU` : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <table class="pr-xl"><thead><tr><th>${kind === 'temu' ? 'Base price' : 'Price'}</th><th>Commission</th>${ad ? '<th>Ads</th>' : ''}<th>Shipping</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead>
-      <tbody><tr>
-        <td><span class="pr-xc"><i>$</i><input data-prch="${esc(k)}|${kind}" value="${v ? Number(v).toFixed(2) : ''}" inputmode="decimal" /></span></td>
-        <td><span class="pr-xc"><input data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}" value="${pct}" inputmode="decimal" /><i>%</i></span></td>
-        ${ad ? `<td><span class="pr-xc"><input data-prov="ebayAd" data-prkey="${esc(k)}" value="${ad}" inputmode="decimal" /><i>%</i></span></td>` : ''}
-        <td title="${prShipNote(r)}"><span class="pr-xc"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span></td>
-        <td><span class="pr-xc"><i>$</i><input data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" inputmode="decimal" /></span></td>
-        <td class="pr-xv ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}">${p == null ? '—' : prMoney(p)}</td>
-        <td class="pr-xv ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}">${p != null && v > 0 ? Math.round(p / v * 100) + '%' : '—'}</td>
-      </tr></tbody></table>
-    <div class="pr-faint pr-hnote">Shipping: ${prShipNote(r)}${kind === 'temu' && r.temu && r.temu.pending ? ' · Sent; Temu reviews price changes about once a day.' : ''}</div>
-    ${prChart(r.weeks && r.weeks[kind], 680)}
+    <table class="pr-xl pr-xs"><tbody>
+      <tr><th>${kind === 'temu' ? 'Base price' : 'Price'}</th><td><span class="pr-xc"><i>$</i><input data-prch="${esc(k)}|${kind}" value="${v ? Number(v).toFixed(2) : ''}" inputmode="decimal" /></span></td></tr>
+      <tr><th>Commission</th><td><span class="pr-xc"><input data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}" value="${pct}" inputmode="decimal" /><i>%</i></span></td></tr>
+      ${ad ? `<tr><th>Ads</th><td><span class="pr-xc"><input data-prov="ebayAd" data-prkey="${esc(k)}" value="${ad}" inputmode="decimal" /><i>%</i></span></td></tr>` : ''}
+      <tr><th>Shipping <small>${prShipNote(r)}</small></th><td><span class="pr-xc"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span></td></tr>
+      <tr><th>Cost</th><td><span class="pr-xc"><i>$</i><input data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" inputmode="decimal" /></span></td></tr>
+      <tr class="pr-xtot"><th>Profit</th><td class="pr-xv ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}">${p == null ? '—' : prMoney(p)}${p != null && v > 0 ? `<small>${Math.round(p / v * 100)}%</small>` : ''}</td></tr>
+    </tbody></table>
+    ${kind === 'temu' && r.temu && r.temu.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : ''}
+    ${prChart(r.weeks && r.weeks[kind], 400)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 function prWmPop(r0) {

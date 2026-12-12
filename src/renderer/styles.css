@@ -7201,7 +7201,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-lnkbtn { border: none; background: none; padding: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
 .pr-fld > span small { font-weight: 400; margin-left: 6px; }
 /* eBay / Temu pop-up laid out across (owner 2026-12-12: "make it horizontal") */
-.pr-pop.is-mid { width: min(760px, 96vw); }
 .pr-hrow { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.3fr; gap: 10px; align-items: stretch; }
 .pr-hc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pr-hc > span { font-size: 12px; color: var(--muted); }
@@ -7225,3 +7224,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-xc input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; padding: 0; }
 .pr-xl td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pr-xl td.pr-xv { padding: 0 10px; font-weight: 600; background: var(--surface-2); }
+/* stacked (owner 2026-12-12: "Can you stack it"): label | value, one row each */
+.pr-pop:not(.is-wide) { width: min(480px, 94vw); }
+.pr-xs th { width: 46%; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); }
+.pr-xs th small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); margin-top: 1px; }
+.pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
+.pr-xs td.pr-xv small { margin-left: 8px; font-size: 12px; }
