@@ -7226,7 +7226,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-xl td.pr-xv { padding: 0 10px; font-weight: 600; background: var(--surface-2); }
 /* stacked (owner 2026-12-12: "Can you stack it"): label | value, one row each */
 .pr-pop:not(.is-wide) { width: min(480px, 94vw); }
-.pr-xs th { width: 46%; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); }
+.pr-xs th { width: 150px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); }
 .pr-xs th small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); margin-top: 1px; }
 .pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
 .pr-xs td.pr-xv small { margin-left: 8px; font-size: 12px; }
