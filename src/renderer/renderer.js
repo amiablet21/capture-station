@@ -19085,7 +19085,6 @@ function hxRender() {
   const k = hx.sort, d = hx.dir;
   hits.sort((a, b) => (k === 'desc' ? a.desc.localeCompare(b.desc) * d : ((a[k] - b[k]) * d || b.qty - a.qty)));
   const shown = hits.slice(0, hx.shown);
-  const max = shown.reduce((m, it) => Math.max(m, it.qty), 1);
   const body = $('hxRows');
   body.innerHTML = '';
   for (const it of shown) {
@@ -19093,14 +19092,12 @@ function hxRender() {
     tr.className = 'hx-row' + (hx.open === it.id ? ' is-open' : '');
     const cc = hxCondCls(it.cond);
     const sub = [it.pack, it.warranty].filter(Boolean).join(' · ');
-    const pct = Math.max(3, Math.round(Math.sqrt(it.qty / max) * 100));
     const tags = (it.tags || []).map(t => `<span class="hx-tag">${hxEsc(t)}</span>`).join('');
     tr.innerHTML = `<td><div class="hx-name"><span class="hx-car">›</span>${hxMark(it.desc, words)}${tags}</div><div class="hx-sub"><span class="pr-mono">${hxMark(it.mpn || it.part, words)}</span> · ${hxMark(it.maker, words)}</div></td>
       <td>${it.cond ? `<span class="hx-cond ${cc}">${hxEsc(it.cond)}</span>` : '–'}<div class="hx-sub hx-pack">${hxEsc(sub)}</div></td>
-      <td class="num"><div class="hx-units"><span class="hx-bar${it.qty < 25 ? ' low' : ''}"><i></i></span><b${it.qty < 25 ? ' class="low"' : ''}>${it.qty.toLocaleString()}</b></div></td>
+      <td class="num"><div class="hx-units"><b>${it.qty.toLocaleString()}</b></div></td>
       <td class="num hx-price">${hxMoney(it.price)}${it.tiers && it.tiers.length > 1 ? `<small>from ${hxMoney(it.tiers[it.tiers.length - 1].price)}</small>` : ''}</td>
       <td class="hx-from">${hxEsc([it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · '))}</td>`;
-    tr.querySelector('.hx-bar i').style.width = `${pct}%`; // the page's CSP drops inline style attributes
     tr.addEventListener('click', () => { hx.open = hx.open === it.id ? '' : it.id; hxRender(); });
     body.appendChild(tr);
     if (hx.open === it.id) body.appendChild(hxDetail(it));
