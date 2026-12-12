@@ -18730,27 +18730,21 @@ function prRender() {
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
-  let wm = '<td class="num pr-faint">—</td><td class="pr-faint">not listed</td>';
+  let wm = '<td class="pr-faint">not listed</td>';
   if (r.wm.length) {
     const lo = Math.min(...r.wm.map(l => l.price || Infinity));
     const lose = prLosing(r);
     const pend = r.wm.filter(l => String(l.sku).toUpperCase() in pr.edits.wm).length;
-    wm = `<td class="num"><button type="button" class="pr-cellbtn${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm" title="${r.wm.length} Walmart listing${r.wm.length > 1 ? 's' : ''}">${Number.isFinite(lo) ? (r.wm.length > 1 ? 'from ' : '') + prMoney(lo) : '—'}<small class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</small></button></td>
-      <td>${lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '<span class="pr-faint">—</span>'}</td>`;
+    const st = lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span>${r.wm.length > 1 ? 'from ' : ''}<b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
-    if (!li) return '<td class="num pr-faint">—</td><td class="num pr-faint">—</td>';
+    if (!li) return '<td class="pr-faint">not listed</td>';
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
-    const ad = kind === 'ebay' ? prEbAd(r) : 0;
-    const p = prProfit(r, v, pct, ad);
-    const pf = p == null ? (r.cost == null ? 'no cost' : '—') : `${Math.round(p / v * 100)}% · ${prMoney(p)}`;
-    const bad = p != null && p / v * 100 < (prSt().minMargin || 0);
-    return `<td class="num"><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="—" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : ''}" /></td>
-      <td class="num"><button type="button" class="pr-cellbtn ${p == null ? 'pr-faint' : bad ? 'pr-bad' : ''}" data-propen="${esc(r.sku)}" data-prkind="${kind}">${pf}</button></td>`;
+    return `<td><div class="pr-chline"><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="—" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : ''}" /><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>

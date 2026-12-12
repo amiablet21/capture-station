@@ -7187,3 +7187,14 @@ html[data-solo] .topbar > .topbar-right { display: none; }
 html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 .pr-sheet col.c-wm { width: 15%; }
 .pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
+/* columns as before (owner 2026-12-12: no profit columns): SKU, Cost, Ship, Walmart, eBay, Temu */
+.pr-sheet col.c-wm { width: 26%; }
+.pr-sheet col.c-ch { width: 15%; }
+.pr-wmline { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 0; font-family: inherit; font-size: 13px; color: inherit; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr-wmline b { font-weight: 600; }
+.pr-wmline .pr-lnk, .pr-lnkbtn { margin-left: auto; color: var(--accent); font-size: 12px; }
+.pr-wmline:hover .pr-lnk, .pr-lnkbtn:hover { text-decoration: underline; }
+.pr-wmline.is-changed b { color: var(--accent); }
+.pr-chline { display: flex; align-items: center; gap: 8px; }
+.pr-chline .pr-in { width: 96px; flex: none; text-align: left; }
+.pr-lnkbtn { border: none; background: none; padding: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
