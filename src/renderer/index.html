@@ -25,6 +25,7 @@
       <button id="tabCapture" class="tab is-active">Orders</button>
       <button id="tabStock" class="tab">Stock</button>
       <!-- List on Walmart (owner 2026-10-22): its own tab, not the Unlisted view -->
+      <button id="tabPricing" class="tab" hidden>Pricing</button>
       <button id="tabWalmart" class="tab" hidden>Walmart</button>
       <!-- Returns carries a dropdown: Returns log | Shelf (owner 2026-08-25) -->
       <button id="tabReturns" class="tab" hidden>Returns <span class="tab-caret">▾</span></button>
@@ -206,6 +207,55 @@
        Toolbar docked to the sheet as a spreadsheet header band (owner pick
        2026-08-17, mockup B): search + chips left, stats + gaps + actions
        right, the table growing straight out of the band's bottom edge -->
+  <!-- Pricing tab (owner 2026-12-11, approved mockup B of
+       variants/pricing-tab-options.html): one row per Linnworks SKU with
+       its Walmart listings, eBay and Temu; pop-ups per marketplace; Review
+       before anything is sent. renderer.js draws it (pr… functions). -->
+  <section id="pricingPage" class="wlp" hidden>
+    <div class="wlp-card">
+      <div class="wl-head">
+        <h2 class="dlg-title">Pricing</h2>
+        <div class="wlp-tabs" role="tablist">
+          <button type="button" class="wlp-tab is-on" data-prtab="prices">Prices</button>
+          <button type="button" class="wlp-tab" data-prtab="history">History</button>
+        </div>
+        <span class="pr-headsp"></span>
+        <button type="button" class="btn btn-ghost pr-hbtn" id="prSettingsBtn">Settings</button>
+        <button type="button" class="btn btn-ghost pr-hbtn" id="prRefreshBtn" title="Read Walmart, eBay and Temu again">Refresh</button>
+      </div>
+      <div id="prSecPrices" class="pr-sec">
+        <div class="pr-bar">
+          <div class="pr-chips" id="prChips"></div>
+          <input id="prSearch" class="input pr-search" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" />
+        </div>
+        <div id="prNote" class="pr-note" hidden></div>
+        <div class="pr-scroll">
+          <table class="pr-grid">
+            <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="num">Ship ~</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th></tr></thead>
+            <tbody id="prRows"></tbody>
+          </table>
+          <div id="prEmpty" class="pr-empty" hidden></div>
+        </div>
+        <div class="pr-foot" id="prFoot"></div>
+      </div>
+      <div id="prSecHistory" class="pr-sec" hidden>
+        <div class="pr-scroll"><table class="pr-grid pr-log"><thead><tr><th>When</th><th>Where</th><th>SKU</th><th>Listing</th><th class="num">Was</th><th class="num">Now</th><th>By</th></tr></thead><tbody id="prLogRows"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+  <dialog id="prPopDlg" class="pr-pop"><div id="prPopBody"></div></dialog>
+  <dialog id="prReviewDlg" class="pr-review">
+    <h3 class="dlg-title" id="prReviewTitle"></h3>
+    <p class="pr-review-p" id="prReviewP"></p>
+    <div class="pr-review-list"><table class="pr-grid"><thead><tr><th>Where</th><th>Listing</th><th class="num">Now</th><th class="num">New</th></tr></thead><tbody id="prReviewRows"></tbody></table></div>
+    <div class="pr-review-res" id="prReviewRes" hidden></div>
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="prReviewBack">Back</button><button type="button" class="btn btn-primary" id="prReviewSend"></button></div>
+  </dialog>
+  <dialog id="prSetDlg" class="pr-review">
+    <h3 class="dlg-title">Pricing settings</h3>
+    <div class="pr-set" id="prSetBody"></div>
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="prSetCancel">Cancel</button><button type="button" class="btn btn-primary" id="prSetSave">Save</button></div>
+  </dialog>
   <!-- Walmart tab (owner 2026-10-22 / 23, approved clickable mockup
        variants/walmart-tab-clickable.html): List (walmart.com shown in a
        native view over #wlSite, "List this" on each product, any SKU),

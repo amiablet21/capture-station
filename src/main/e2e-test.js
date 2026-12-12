@@ -666,6 +666,25 @@ module.exports = async function run({ app, win, db, clipboard }) {
           && mine[14] === null && mine[15].serial === 'SN12345678',
         { mine, theirs });
     }
+    // Pricing: the page and src/main/pricing.js must agree on profit and floor
+    {
+      const P = require('./pricing.js');
+      const st = P.settings({});
+      const cases = [[749, 6, 0, 9.5, 612], [729, 2, 0, 9.5, 612], [759, 13, 3, 9.5, 612], [189, 4, 0, 8.5, 141]];
+      const mine = cases.map(([p, c, a, s, k]) => [P.profit(p, { commission: c, ad: a, ship: s, cost: k }), P.floor({ commission: c, ad: a, ship: s, cost: k, minMargin: 0 })]);
+      const theirs = await exec(`${JSON.stringify(cases)}.map(([p, c, a, s, k]) => [prProfit({ cost: k, ship: s }, p, c, a), prFloor({ cost: k, ship: s }, c, a)])`);
+      const brk = P.parseBreaks([['Status', 'Item ID', 'Walmart SKU', 'Incentive Start Date', 'Incentive End Date', 'Incentive Commission Rate', 'Price During Incentive'],
+        ['Approved', '123', 'X230-256GB-GRAY-W1', '11/05/2026', '12/31/2026', '2%', '769']]).breaks;
+      const at = (price) => P.wmCommission({ listing: { sku: 'X230-256GB-GRAY-W1', lwSku: 'X230-256GB-GRAY' }, price, typed: null, breaks: brk, st, day: '2026-12-11' });
+      check('pricing: the page and the main process agree on profit and floor',
+        JSON.stringify(mine) === JSON.stringify(theirs) && mine[2][0] === 16.06, { mine, theirs });
+      check('pricing: a commission break holds at or under its cap, the default above it; typed wins',
+        at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
+          && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
+        { a: at(749), b: at(790) });
+      check('pricing: shipping is the label median with 3+ labels, else the default',
+        P.shipFor('X230-256GB-GRAY', { labelCosts: [9, 10, 9.5, 12], st }).ship === 9.75 && P.shipFor('A16-128GB-BLACK', { labelCosts: [9, 10], st }).ship === st.shipPhone);
+    }
     await exec(`
       const m = document.querySelector('.ws-emenu'); if (m) m.remove();
       wsReset();
@@ -1476,13 +1495,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
     res = await exec(`[...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent).join(',') + '|' + [...document.querySelectorAll('#stockHistBody .sh-pc')].map(e => e.textContent.trim()).join(',')`);
     check('bulk-derived rows render as REMOVED (revert) then ADDED, by IMRAN-MACBOOK-PRO', res === 'REMOVED,ADDED|IMRAN-MACBOOK-PRO,IMRAN-MACBOOK-PRO', res);
     await exec(`$('stockHistDialog').close()`);
-    // 35d2. the Pricing tab is gone (owner 2026-12-07: "I dont want to have it
-    // in there anymore"): no tab, page, popups, Settings tick or bridge calls
-    res = await exec(`({ els: ['tabPricing', 'pricingPage', 'prListHistDlg', 'priceHistDialog', 'setPagePricing', 'prBody'].filter(id => document.getElementById(id)),
-      api: Object.keys(api).filter(k => /^pricing/.test(k)), tabs: [...document.querySelectorAll('#pageTabs > .tab')].map(t => t.textContent.replace('▾', '').trim()),
-      walmartPricing: !!document.querySelector('.wlp-tab[data-wltab="pricing"]') && typeof api.walmartPricing === 'function' })`);
-    check('pricing tab removed: no tab, page, popups, Settings tick or bridge calls; the Walmart tab keeps its own Pricing section',
-      res && res.els.length === 0 && res.api.length === 0 && !res.tabs.includes('Pricing') && res.tabs.includes('Walmart') && res.walmartPricing === true, res);
+    // 35d2. the old Pricing tab (removed 2026-12-07) stays gone; the new one
+    // (owner 2026-12-11, mockup B) takes the Walmart tab's place
+    res = await exec(`({ old: ['prListHistDlg', 'priceHistDialog', 'setPagePricing', 'prBody'].filter(id => document.getElementById(id)),
+      api: ['pricingList', 'pricingSend', 'pricingLog', 'pricingOverride', 'pricingSettings', 'pricingImportBreaks', 'pricingCost'].filter(k => typeof api[k] !== 'function'),
+      page: !!document.getElementById('pricingPage'), walmartHidden: $('tabWalmart').hidden,
+      tabs: [...document.querySelectorAll('#pageTabs > .tab')].filter(t => !t.hidden).map(t => t.textContent.replace('▾', '').trim()) })`);
+    check('pricing tab: the new Pricing tab replaces Walmart; the old tab\'s pieces stay gone',
+      res && res.old.length === 0 && res.api.length === 0 && res.page && res.walmartHidden === true && res.tabs.includes('Pricing') && !res.tabs.includes('Walmart'), res);
     res = await exec(`api.getConfig().then(c => Object.keys(c.pages || {}))`);
     check('pricing tab removed: a fresh config has no Pricing page flag', Array.isArray(res) && !res.includes('pricing') && res.includes('stock'), res);
     // the channel map (src/main/channelmap.js): what Recovery's Profit and the

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Pricing · eBay &amp; Temu through Linnworks — mockup</title>
+<!--
+  Owner 2026-12-09: "I want to be able to change prices on every single
+  marketplace via the Linnworks API, except for Walmart because it will
+  have its own repricer." "Show me what it would look like."
+  One row per Linnworks SKU. Walmart's price is shown for reference only and
+  is never written. eBay and Temu prices can be typed, or set for the ticked
+  rows with one rule. Nothing goes out until Review → Send to Linnworks
+  (Inventory/UpdateInventoryItemPrices, the price Linnworks pushes to that
+  channel). A price under the channel's floor can't be sent.
+  Floor = cost + channel fee + shipping + lowest margin. Fees here are
+  placeholders until the owner gives his real ones.
+  Clickable: ticks, typing a price, the rule bar, Review, Send, Undo.
+  Built on the real styles.css. Not wired: the numbers are made up.
+-->
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; background: #E9E8E4; height: auto; }
+  .win { width: 1400px; margin: 26px auto; background: var(--canvas); border: 1px solid #D9D8D3; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(47,52,55,.12); position: relative; }
+  .win .topbar { padding: 14px 24px 6px; }
+  .win .wlp { padding: 8px 24px 18px; }
+  .win .wlp-card { max-width: none; }
+
+  .setbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 11px 20px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .setbar b { color: var(--text); font-weight: 600; }
+  .setbar input { width: 48px; }
+  .setbar input, .rulebar input, .rulebar select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+  .setbar input { text-align: right; }
+
+  .rulebar { display: flex; gap: 8px; align-items: center; padding: 12px 20px; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .rulebar .lbl { color: var(--muted); }
+  .rulebar input { width: 60px; text-align: right; }
+  .rulebar .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .btn-s { font: inherit; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 5px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .btn-s.go { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn-s:disabled { opacity: .45; cursor: default; }
+
+  .ps { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ps th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+  .ps th.num, .ps td.num { text-align: right; }
+  .ps td { padding: 9px 12px; border-bottom: 1px solid var(--border-soft, #EEEDE9); vertical-align: middle; }
+  .ps td:first-child, .ps th:first-child { padding-left: 20px; width: 20px; }
+  .ps .sku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+  .ps .sku small { display: block; font-family: var(--font, system-ui, sans-serif); font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .ps .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ps .ref { color: var(--muted); }
+  .ps .ref small, .ch small { display: block; font-size: 11.5px; color: var(--faint); }
+  .ps tr.is-ticked td { background: var(--accent-soft); }
+  .ch-head { text-align: center !important; border-left: 1px solid var(--border); }
+  .ch { border-left: 1px solid var(--border-soft, #EEEDE9); }
+  .ch input { width: 84px; font: inherit; font-size: 13.5px; text-align: right; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+  .ch input.is-changed { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .ch input.is-low { border-color: var(--badge-red-text); background: var(--badge-red-bg, rgba(198,40,40,.08)); color: var(--badge-red-text); }
+  .ch .was { font-size: 11.5px; color: var(--faint); text-decoration: line-through; margin-right: 4px; }
+  .ch .mg.bad, .low-why { color: var(--badge-red-text); font-weight: 600; }
+  .ch .na { color: var(--faint); font-size: 12.5px; }
+  .ch-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+
+  .log { padding: 14px 20px 18px; font-size: 12.5px; border-top: 1px solid var(--border); }
+  .log h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin: 0 0 8px; }
+  .log ul { list-style: none; margin: 0; padding: 0; }
+  .log li { display: flex; gap: 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-soft, #EEEDE9); }
+  .log .t { color: var(--faint); width: 120px; font-variant-numeric: tabular-nums; }
+  .log .mono { font-family: var(--mono); }
+  .log .who { color: var(--muted); margin-left: auto; }
+  .log .undo { font: inherit; font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; font-weight: 600; }
+
+  /* review pop-up */
+  .veil { position: absolute; inset: 0; background: rgba(30,32,34,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 120px; }
+  .veil.is-on { display: flex; }
+  .dlg { width: 680px; background: var(--surface); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); overflow: hidden; }
+  .dlg h3 { margin: 0; padding: 18px 22px 4px; font-size: 17px; }
+  .dlg p { margin: 0; padding: 0 22px 12px; color: var(--muted); font-size: 13px; }
+  .dlg table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .dlg th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 7px 22px; background: var(--surface-2); }
+  .dlg td { padding: 8px 22px; border-bottom: 1px solid var(--border-soft, #EEEDE9); font-variant-numeric: tabular-nums; }
+  .dlg td.num, .dlg th.num { text-align: right; white-space: nowrap; }
+  .dlg .sku { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+  .dlg .down { color: var(--badge-red-text); } .dlg .up { color: var(--badge-green-text); }
+  .dlg .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; }
+  .toast { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--text); color: var(--canvas); padding: 9px 18px; border-radius: 999px; font-size: 13px; display: none; }
+  .toast.is-on { display: block; }
+</style></head>
+<body>
+
+<div class="win" id="win">
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="" width="30" height="30" /></div>
+    <nav class="tabs"><button class="tab">Orders</button><button class="tab">Stock</button><button class="tab is-active">Pricing</button><button class="tab">Returns <span class="tab-caret">▾</span></button><button class="tab">Recovery</button></nav>
+  </header>
+  <section class="wlp"><div class="wlp-card">
+    <div class="wl-head">
+      <h2 class="dlg-title">Pricing</h2>
+      <div class="wlp-tabs"><button class="wlp-tab is-on">eBay &amp; Temu</button><button class="wlp-tab">Walmart repricer</button></div>
+    </div>
+
+    <div class="setbar">
+      <span>Lowest margin <input id="mm" value="5" />%</span>
+      <span>Shipping <input id="ship" value="10" />$</span>
+      <span>eBay fee <input id="feeE" value="13" />%</span>
+      <span>Temu fee <input id="feeT" value="0" />%</span>
+      <span style="margin-left:auto">Walmart prices are shown, never changed here</span>
+    </div>
+
+    <div class="rulebar">
+      <span class="lbl">Set ticked:</span>
+      <select id="rCh"><option value="both">eBay and Temu</option><option value="ebay">eBay</option><option value="temu">Temu</option></select>
+      <span class="lbl">to</span>
+      <select id="rBase"><option value="wm">Walmart price</option><option value="cur">their price now</option><option value="floor">the floor</option></select>
+      <select id="rSign"><option value="+">+</option><option value="-">−</option></select>
+      <input id="rVal" value="5" />
+      <select id="rUnit"><option value="%">%</option><option value="$">$</option></select>
+      <label class="lbl"><input type="checkbox" id="r99" checked /> end in .99</label>
+      <button class="btn-s" id="apply">Apply</button>
+      <span class="sp"><span class="lbl" id="cnt"></span><button class="btn-s" id="clear">Clear</button><button class="btn-s go" id="review">Review changes</button></span>
+    </div>
+
+    <table class="ps">
+      <thead>
+        <tr><th></th><th>SKU</th><th class="num">Cost</th><th class="num">Walmart</th><th class="ch-head" colspan="1">eBay</th><th class="ch-head">Temu</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div class="log">
+      <h3>Recent price changes</h3>
+      <ul id="log"></ul>
+    </div>
+  </div></section>
+
+  <div class="veil" id="veil"><div class="dlg">
+    <h3 id="dlgT"></h3>
+    <p>Linnworks sends these to eBay and Temu within a few minutes. Every change can be undone below.</p>
+    <table><thead><tr><th>SKU</th><th>Channel</th><th class="num">Now</th><th class="num">New</th><th class="num">Margin</th></tr></thead><tbody id="dlgRows"></tbody></table>
+    <div class="foot"><button class="btn-s" id="cancel">Back</button><button class="btn-s go" id="send"></button></div>
+  </div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// made-up sample data. ebay / temu: null = not listed there
+const ITEMS = [
+  { sku: 'X135-64GB-GRAY', name: 'Tab X135 64GB Gray', cost: 71, wm: 99.00, ebay: 109.99, temu: 104.99 },
+  { sku: 'X230-256GB-GRAY', name: 'Tab X230 256GB Gray', cost: 168, wm: 219.00, ebay: 239.99, temu: 229.99 },
+  { sku: 'S25-256GB-NAVY-US', name: 'Galaxy S25 256GB Navy', cost: 590, wm: 699.00, ebay: 739.99, temu: null },
+  { sku: 'OPEN-BOX-X210-128GB-GRAY-CASE', name: 'Tab X210 128GB, open box', cost: 92, wm: 129.99, ebay: 124.99, temu: 119.99 },
+  { sku: 'X620-128GB-SILVER-INT', name: 'Tab X620 128GB Silver', cost: 240, wm: 309.00, ebay: 334.99, temu: 319.99 },
+  { sku: 'USED-X135-64GB-GRAY', name: 'Tab X135 64GB, used', cost: 48, wm: 74.99, ebay: 79.99, temu: 69.99 },
+  { sku: 'S25-FE-256GB-NAVY-US', name: 'Galaxy S25 FE 256GB Navy', cost: null, wm: 499.00, ebay: 529.99, temu: null },
+];
+const edits = {};      // 'SKU|ebay' -> new price
+const ticked = new Set();
+const LOG = [
+  { t: 'Dec 8, 4:12 PM', sku: 'X135-64GB-GRAY', ch: 'eBay', from: 114.99, to: 109.99, who: 'Imran' },
+  { t: 'Dec 8, 4:12 PM', sku: 'X135-64GB-GRAY', ch: 'Temu', from: 109.99, to: 104.99, who: 'Imran' },
+];
+const $ = (id) => document.getElementById(id);
+const usd = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const CH = { ebay: 'eBay', temu: 'Temu' };
+const feeOf = (ch) => (Number($(ch === 'ebay' ? 'feeE' : 'feeT').value) || 0) / 100;
+function floorOf(it, ch) {
+  if (it.cost == null) return null;
+  const ship = Number($('ship').value) || 0, mm = (Number($('mm').value) || 0) / 100;
+  return Math.ceil(((it.cost + ship) / (1 - feeOf(ch) - mm)) * 100) / 100;
+}
+const profit = (it, ch, p) => p - it.cost - p * feeOf(ch) - (Number($('ship').value) || 0);
+const priceOf = (it, ch) => edits[it.sku + '|' + ch] ?? it[ch];
+const isLow = (it, ch) => { const f = floorOf(it, ch); return f != null && priceOf(it, ch) < f; };
+
+function cell(it, ch) {
+  if (it[ch] == null) return '<td class="num ch"><span class="na">not listed</span></td>';
+  const k = it.sku + '|' + ch, p = priceOf(it, ch), changed = k in edits, f = floorOf(it, ch);
+  const low = changed && isLow(it, ch);
+  let sub;
+  if (it.cost == null) sub = '<small>no cost on file</small>';
+  else if (low) sub = `<small class="low-why">under floor ${usd(f)}</small>`;
+  else { const m = profit(it, ch, p); sub = `<small class="mg${m < 0 ? ' bad' : ''}">${Math.round(m / p * 100)}% | ${usd(m)} · floor ${usd(f)}</small>`; }
+  return `<td class="num ch"><div class="ch-cell"><span>${changed ? `<span class="was">${usd(it[ch])}</span>` : ''}<input data-k="${k}" class="${changed ? 'is-changed' : ''}${low ? ' is-low' : ''}" value="${p.toFixed(2)}" /></span>${sub}</div></td>`;
+}
+
+function render() {
+  $('rows').innerHTML = ITEMS.map(it => `<tr class="${ticked.has(it.sku) ? 'is-ticked' : ''}">
+    <td><input type="checkbox" data-tick="${it.sku}" ${ticked.has(it.sku) ? 'checked' : ''} /></td>
+    <td class="sku">${it.sku}<small>${it.name}</small></td>
+    <td class="num">${it.cost == null ? '<span class="ref">—</span>' : usd(it.cost)}</td>
+    <td class="num ref">${usd(it.wm)}</td>
+    ${cell(it, 'ebay')}${cell(it, 'temu')}</tr>`).join('');
+  const n = Object.keys(edits).length, bad = changes().filter(c => c.low).length;
+  $('cnt').textContent = n ? `${n} change${n > 1 ? 's' : ''}${bad ? ` · ${bad} under floor` : ''}` : '';
+  $('review').disabled = !n || bad > 0;
+  $('apply').disabled = !ticked.size;
+  $('log').innerHTML = LOG.map((l, i) => `<li><span class="t">${l.t}</span><span class="mono">${l.sku}</span><span>${l.ch}</span><span>${usd(l.from)} → <b>${usd(l.to)}</b></span><span class="who">${l.who}</span><button class="undo" data-undo="${i}">Undo</button></li>`).join('');
+}
+function changes() {
+  return Object.entries(edits).map(([k, v]) => { const [sku, ch] = k.split('|'); const it = ITEMS.find(x => x.sku === sku); return { it, ch, from: it[ch], to: v, low: isLow(it, ch) }; });
+}
+function applyRule() {
+  const chs = $('rCh').value === 'both' ? ['ebay', 'temu'] : [$('rCh').value];
+  const v = Number($('rVal').value) || 0, sign = $('rSign').value === '-' ? -1 : 1;
+  for (const sku of ticked) {
+    const it = ITEMS.find(x => x.sku === sku);
+    for (const ch of chs) {
+      if (it[ch] == null) continue;
+      const base = $('rBase').value === 'wm' ? it.wm : $('rBase').value === 'cur' ? it[ch] : floorOf(it, ch);
+      if (base == null) continue;
+      let p = $('rUnit').value === '%' ? base * (1 + sign * v / 100) : base + sign * v;
+      if ($('r99').checked) p = Math.floor(p) + 0.99;
+      p = Math.round(p * 100) / 100;
+      if (Math.abs(p - it[ch]) < 0.005) delete edits[sku + '|' + ch]; else edits[sku + '|' + ch] = p;
+    }
+  }
+  render();
+}
+function openReview() {
+  const cs = changes();
+  $('dlgT').textContent = `Send ${cs.length} price change${cs.length > 1 ? 's' : ''} to Linnworks?`;
+  $('dlgRows').innerHTML = cs.map(c => { const m = profit(c.it, c.ch, c.to); return `<tr><td class="sku">${c.it.sku}</td><td>${CH[c.ch]}</td><td class="num">${usd(c.from)}</td><td class="num ${c.to < c.from ? 'down' : 'up'}"><b>${usd(c.to)}</b></td><td class="num">${c.it.cost == null ? '—' : `${Math.round(m / c.to * 100)}% | ${usd(m)}`}</td></tr>`; }).join('');
+  $('send').textContent = `Send ${cs.length}`;
+  $('veil').classList.add('is-on');
+}
+function send() {
+  for (const c of changes()) { LOG.unshift({ t: 'Dec 9, 2:30 PM', sku: c.it.sku, ch: CH[c.ch], from: c.from, to: c.to, who: 'Imran' }); c.it[c.ch] = c.to; }
+  const n = Object.keys(edits).length;
+  for (const k of Object.keys(edits)) delete edits[k];
+  ticked.clear();
+  $('veil').classList.remove('is-on');
+  toast(`${n} price${n > 1 ? 's' : ''} sent. Read back from Linnworks: all match.`);
+  render();
+}
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('is-on'); setTimeout(() => $('toast').classList.remove('is-on'), 2600); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.dataset.tick) { t.checked ? ticked.add(t.dataset.tick) : ticked.delete(t.dataset.tick); render(); }
+  else if (t.id === 'apply') applyRule();
+  else if (t.id === 'clear') { for (const k of Object.keys(edits)) delete edits[k]; render(); }
+  else if (t.id === 'review') openReview();
+  else if (t.id === 'cancel') $('veil').classList.remove('is-on');
+  else if (t.id === 'send') send();
+  else if (t.dataset.undo) { const l = LOG[+t.dataset.undo]; const it = ITEMS.find(x => x.sku === l.sku); const ch = l.ch === 'eBay' ? 'ebay' : 'temu'; edits[l.sku + '|' + ch] = l.from; render(); toast('Added to changes. Review to send it.'); }
+});
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  const [sku, ch] = k.split('|'); const it = ITEMS.find(x => x.sku === sku);
+  const v = Math.round(Number(e.target.value) * 100) / 100;
+  if (!(v > 0) || Math.abs(v - it[ch]) < 0.005) delete edits[k]; else edits[k] = v;
+  render();
+});
+['mm', 'ship', 'feeE', 'feeT'].forEach(id => $(id).addEventListener('input', render));
+// start state for the screenshot: two rows ticked, the rule applied
+ticked.add('X230-256GB-GRAY'); ticked.add('X620-128GB-SILVER-INT');
+applyRule();
+edits['OPEN-BOX-X210-128GB-GRAY-CASE|temu'] = 99.99;
+render();
+</script>
+</body>
+</html>
