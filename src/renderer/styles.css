@@ -7185,3 +7185,5 @@ html[data-solo] .topbar > .brand,
 html[data-solo] .topbar > .tabs,
 html[data-solo] .topbar > .topbar-right { display: none; }
 html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
+.pr-sheet col.c-wm { width: 15%; }
+.pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }

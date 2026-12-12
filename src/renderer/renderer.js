@@ -18735,7 +18735,7 @@ function prRowHtml(r) {
     const lo = Math.min(...r.wm.map(l => l.price || Infinity));
     const lose = prLosing(r);
     const pend = r.wm.filter(l => String(l.sku).toUpperCase() in pr.edits.wm).length;
-    wm = `<td class="num"><button type="button" class="pr-cellbtn${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm" title="${r.wm.length} Walmart listing${r.wm.length > 1 ? 's' : ''}">${Number.isFinite(lo) ? prMoney(lo) : '—'}${r.wm.length > 1 ? `<small>×${r.wm.length}</small>` : ''}</button></td>
+    wm = `<td class="num"><button type="button" class="pr-cellbtn${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm" title="${r.wm.length} Walmart listing${r.wm.length > 1 ? 's' : ''}">${Number.isFinite(lo) ? (r.wm.length > 1 ? 'from ' : '') + prMoney(lo) : '—'}<small class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</small></button></td>
       <td>${lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '<span class="pr-faint">—</span>'}</td>`;
   }
   const mk = (kind) => {
