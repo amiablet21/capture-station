@@ -19050,30 +19050,23 @@ function hxMark(text, words) {
 }
 function hxCondCls(c) { return /sealed|^new\b/i.test(c) ? 'new' : /3rd|as is|return/i.test(c) ? 'tp' : c ? 'fr' : ''; }
 
+// the opened row: one line, only what the row itself doesn't show
+// (owner 2026-12-12 on the boxed version: "this looks ugly tho")
 function hxDetail(it) {
   const tr = document.createElement('tr');
   tr.className = 'hx-detail';
-  const tiers = it.tiers && it.tiers.length ? it.tiers : [{ from: it.moq || 1, price: it.price }];
+  const tiers = it.tiers || [];
   const best = tiers[tiers.length - 1];
-  const save = tiers.length > 1 && it.price > best.price ? `Save ${hxMoney(it.price - best.price)} a unit at ${best.from}+` : '';
-  tr.innerHTML = `<td colspan="5"><div class="hx-dwrap">
-    <div class="hx-dblk"><div class="hx-dlbl">Price breaks</div><div class="hx-tiers">${tiers.map(t => `<div class="hx-tier"><small>${t.from}+</small><b>${hxMoney(t.price)}</b></div>`).join('')}</div>${save ? `<div class="hx-save">${save}</div>` : ''}</div>
-    <div class="hx-dblk"><div class="hx-dlbl">Order</div><dl class="hx-kv">
-      <dt>Min</dt><dd>${(it.moq || 1).toLocaleString()}</dd>
-      <dt>Max</dt><dd>${it.mxq ? it.mxq.toLocaleString() : 'No limit'}</dd>
-      <dt>Lead time</dt><dd>${it.lead ? `${it.lead} days` : 'Same day'}</dd>
-      <dt>Ships from</dt><dd>${hxEsc(it.from || '–')}</dd></dl></div>
-    <div class="hx-dblk"><div class="hx-dlbl">Item</div><dl class="hx-kv">
-      <dt>MPN</dt><dd class="pr-mono">${hxEsc(it.mpn || '–')}</dd>
-      <dt>HubX part</dt><dd class="pr-mono">${hxEsc(it.part || '–')}</dd>
-      <dt>Box</dt><dd>${hxEsc(it.pack || '–')}</dd>
-      <dt>Warranty</dt><dd>${hxEsc(it.warranty || '–')}</dd></dl></div>
-    <div class="hx-dblk hx-dcopy"><button type="button" class="btn btn-ghost hx-copy">Copy MPN</button></div>
-  </div></td>`;
+  const save = tiers.length > 1 && it.price > best.price ? `save ${hxMoney(it.price - best.price)} a unit at ${best.from}+` : '';
+  const facts = [];
+  if (tiers.length > 1) facts.push(['Price breaks', tiers.map(t => `<span class="hx-q">${t.from}+</span> ${hxMoney(t.price)}`).join('<span class="hx-dsep">·</span>') + (save ? ` <span class="hx-save">${save}</span>` : '')]);
+  facts.push(['Order', `${(it.moq || 1).toLocaleString()} to ${it.mxq ? it.mxq.toLocaleString() : 'no limit'}`]);
+  if (it.part) facts.push(['HubX part', `<span class="pr-mono">${hxEsc(it.part)}</span>`]);
+  tr.innerHTML = `<td colspan="5"><div class="hx-dline">${facts.map(([k, v]) => `<div class="hx-fact"><span class="hx-dlbl">${k}</span>${v}</div>`).join('')}<button type="button" class="hx-copy">Copy MPN</button></div></td>`;
   tr.querySelector('.hx-copy').addEventListener('click', (e) => {
     e.stopPropagation();
     navigator.clipboard.writeText(it.mpn || it.part || '').catch(() => {});
-    e.currentTarget.textContent = 'Copied ✓';
+    e.currentTarget.textContent = 'Copied';
   });
   return tr;
 }
@@ -19093,7 +19086,7 @@ function hxRender() {
     const cc = hxCondCls(it.cond);
     const sub = [it.pack, it.warranty].filter(Boolean).join(' · ');
     const tags = (it.tags || []).map(t => `<span class="hx-tag">${hxEsc(t)}</span>`).join('');
-    tr.innerHTML = `<td><div class="hx-name"><span class="hx-car">›</span>${hxMark(it.desc, words)}${tags}</div><div class="hx-sub"><span class="pr-mono">${hxMark(it.mpn || it.part, words)}</span> · ${hxMark(it.maker, words)}</div></td>
+    tr.innerHTML = `<td><div class="hx-name"><svg class="hx-car" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>${hxMark(it.desc, words)}${tags}</div><div class="hx-sub"><span class="pr-mono">${hxMark(it.mpn || it.part, words)}</span> · ${hxMark(it.maker, words)}</div></td>
       <td>${it.cond ? `<span class="hx-cond ${cc}">${hxEsc(it.cond)}</span>` : '–'}<div class="hx-sub hx-pack">${hxEsc(sub)}</div></td>
       <td class="num hx-num">${it.qty.toLocaleString()}</td>
       <td class="num hx-num">${hxMoney(it.price)}${it.tiers && it.tiers.length > 1 ? `<small class="hx-fromp">from ${hxMoney(it.tiers[it.tiers.length - 1].price)}</small>` : ''}</td>
