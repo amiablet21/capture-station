@@ -7234,6 +7234,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-cprice { border-bottom: 1px solid var(--border); margin-bottom: 2px; }
 .pr-cprice > span:first-child { color: var(--text); }
 .pr-cprice .pr-ce input { color: var(--text); }
+/* owner 2026-12-12: price sits in the right column, above the amounts it loses */
+.pr-cpin { width: 86px; justify-content: flex-end; box-sizing: border-box; }
+.pr-cpin input { width: 100%; }
 .pr-ce i { font-style: normal; color: var(--faint); }
 .pr-cbd { padding: 4px 14px; background: var(--surface-2); border-radius: 10px; }
 .pr-cl { display: flex; align-items: center; gap: 10px; min-height: 38px; }
