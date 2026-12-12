@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, screen } = require('electron');
 // every IPC handler is also kept here, so the browser version of the app
 // (webserve.js, owner 2026-10-20) runs the very same code as this window
 const ipcHandlers = new Map();
@@ -49,6 +49,8 @@ for (const fn of ['emitRow', 'emitPutFor', 'emitDel']) {
 }
 
 let win = null;
+let soloRestore = null; // the main window's size before New Window split the screen
+const soloWins = new Set(); // New Window: one page in a window of its own (owner 2026-12-12)
 let clipboardTimer = null;
 let testClipboardAllow = null; // e2e-written clipboard values (test isolation)
 let unlistedCache = { at: 0, skus: null, detail: null, channels: [] }; // in-stock SKUs with no linked listing
@@ -9254,6 +9256,63 @@ function revealWindow() {
   closeSplash();
 }
 
+/* ---------- New Window (owner 2026-12-12) ----------
+   "I want to be able to right click and make a certain tab its own app ...
+   just New Window", "I should be able to x it out". Right-click a page in
+   the menu: that page opens in a window of its own, beside the main one.
+   It is the same app page (index.html?solo=<tab>[:<screen>]), told the same
+   live updates as the main window (the send hook in createWindow); it shows
+   no menu, and its own X closes it. The docked marketplace panes stay in the
+   main window (preload stubs their layout calls in a solo window). */
+function openSoloWindow(solo, title) {
+  if (!win || win.isDestroyed() || !/^tab[A-Za-z]+(:\d{1,2})?$/.test(String(solo || ''))) return { ok: false };
+  const area = screen.getDisplayMatching(win.getBounds()).workArea;
+  const half = Math.floor(area.width / 2);
+  // the first one splits the screen with the main window; more step down from it
+  if (!soloWins.size) {
+    soloRestore = { bounds: win.getNormalBounds(), maximized: win.isMaximized() };
+    if (win.isMaximized()) win.unmaximize();
+    if (win.isFullScreen()) win.setFullScreen(false);
+    win.setBounds({ x: area.x, y: area.y, width: half, height: area.height });
+  }
+  const step = (soloWins.size % 6) * 30;
+  const w = new BrowserWindow({
+    x: area.x + half + step, y: area.y + step,
+    width: Math.max(430, area.width - half - step), height: Math.max(640, area.height - step),
+    minWidth: 430, minHeight: 640,
+    backgroundColor: WINDOW_BG[lastUiTheme()],
+    title: `DWS Stock · ${String(title || '').slice(0, 40)}`,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false },
+  });
+  soloWins.add(w);
+  w.on('closed', () => {
+    soloWins.delete(w);
+    // the last one closed: the main window goes back to how it was
+    if (!soloWins.size && soloRestore && win && !win.isDestroyed()) {
+      const r = soloRestore; soloRestore = null;
+      try { win.setBounds(r.bounds); if (r.maximized) win.maximize(); } catch { /* the screen changed: leave it */ }
+    }
+  });
+  w.webContents.on('context-menu', (_e, params) => {
+    const items = [];
+    if (params.isEditable) {
+      items.push(
+        { label: 'Cut', accelerator: 'CmdOrCtrl+X', enabled: params.editFlags.canCut, click: () => { w.webContents.cut(); lastClipboardText = params.selectionText; } },
+        { label: 'Copy', accelerator: 'CmdOrCtrl+C', enabled: params.editFlags.canCopy, click: () => { w.webContents.copy(); lastClipboardText = params.selectionText; } },
+        { label: 'Paste', accelerator: 'CmdOrCtrl+V', enabled: params.editFlags.canPaste, click: () => w.webContents.paste() },
+        { type: 'separator' },
+        { label: 'Select all', accelerator: 'CmdOrCtrl+A', click: () => w.webContents.selectAll() },
+      );
+    } else if ((params.selectionText || '').trim()) {
+      items.push({ label: 'Copy', accelerator: 'CmdOrCtrl+C', click: () => { w.webContents.copy(); lastClipboardText = params.selectionText; } });
+    }
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: w });
+  });
+  w.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), { query: { solo: String(solo) } });
+  return { ok: true };
+}
+ipcMain.handle('window:new', (_e, { solo, title } = {}) => openSoloWindow(solo, title));
+
 function createWindow() {
   // the window reopens at the size it was closed at (owner request 2026-08-17);
   // position is left to the OS so a moved monitor never strands it off-screen
@@ -9300,6 +9359,7 @@ function createWindow() {
   const sendToWindow = win.webContents.send.bind(win.webContents);
   win.webContents.send = (channel, ...args) => {
     sendToWindow(channel, ...args);
+    for (const w of soloWins) if (!w.isDestroyed()) w.webContents.send(channel, ...args);
     if (web.server) web.server.broadcast(channel, args[0]);
   };
   wirePaneResync(win);
@@ -9342,7 +9402,7 @@ function createWindow() {
   win.on('focus', () => {
     if (!paneAttached) win.webContents.focus();
   });
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; for (const w of soloWins) if (!w.isDestroyed()) w.destroy(); });
   if (process.env.CAPTURE_SMOKE === '1') {
     win.webContents.on('console-message', (_e, level, message) => {
       console.log(`[renderer:${level}] ${message}`);
