@@ -7184,7 +7184,7 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-grid td.num .pr-cellbtn small { display: inline; color: var(--faint); font-size: 11px; margin-left: 4px; }
 .pr-cellbtn.pr-bad { color: var(--neg-text); }
 .pr-cellbtn.pr-faint { color: var(--faint); }
-.pr-img-lg { width: 44px; height: 44px; border-radius: 8px; flex: none; }
+.pr-img-lg { width: 56px; height: 56px; border-radius: 8px; flex: none; }
 
 /* New Window (owner 2026-12-12): one page, no menu. The top bar keeps its
    dialogs but shows nothing; pages that start at the top edge get the same
