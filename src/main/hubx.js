@@ -86,6 +86,10 @@ class HubxClient {
 }
 
 // one HubX product as the tab shows it
+// the attributes the row itself shows; every other one HubX sends goes in `attrs`
+const SHOWN = new Set(['Condition', 'Packaging', 'Warranty', 'Price Drop', 'Just Launched', "Today's Deals"]);
+const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+
 function slim(p) {
   const attr = {};
   for (const a of (p && p.attributes) || []) if (a && a.name) attr[a.name] = a.value || '';
@@ -108,6 +112,12 @@ function slim(p) {
     tags: ['Price Drop', 'Just Launched', "Today's Deals"].filter(n => /^yes$/i.test(attr[n] || '')),
     from: String(p.exw || ''),
     lead: Number(p.leadTimeDays) || 0,
+    active: p.isActive !== false,
+    // everything else HubX lists on the item (owner: "I would like to see more
+    // information regarding the product"), shown when a row is opened
+    attrs: ((p && p.attributes) || []).filter(a => a && txt(a.name) && !SHOWN.has(a.name) && (txt(a.value) || txt(a.comment)))
+      .map(a => ({ name: txt(a.name), value: txt(a.value), note: txt(a.comment) })),
+    notes: ((p && p.comments) || []).filter(c => c && txt(c.comment)).map(c => ({ caption: txt(c.caption), text: txt(c.comment) })),
   };
 }
 

@@ -19050,19 +19050,40 @@ function hxMark(text, words) {
 }
 function hxCondCls(c) { return /sealed|^new\b/i.test(c) ? 'new' : /3rd|as is|return/i.test(c) ? 'tp' : c ? 'fr' : ''; }
 
-// the opened row: one line, only what the row itself doesn't show
-// (owner 2026-12-12 on the boxed version: "this looks ugly tho")
+// the opened row: everything HubX lists on the item, as a plain spec sheet
+// (owner 2026-12-12: "I would like to see more information regarding the
+// product"; the boxed version before it "looks ugly")
 function hxDetail(it) {
   const tr = document.createElement('tr');
   tr.className = 'hx-detail';
   const tiers = it.tiers || [];
   const best = tiers[tiers.length - 1];
   const save = tiers.length > 1 && it.price > best.price ? `save ${hxMoney(it.price - best.price)} a unit at ${best.from}+` : '';
-  const facts = [];
-  if (tiers.length > 1) facts.push(['Price breaks', tiers.map(t => `<span class="hx-q">${t.from}+</span> ${hxMoney(t.price)}`).join('<span class="hx-dsep">·</span>') + (save ? ` <span class="hx-save">${save}</span>` : '')]);
-  facts.push(['Order', `${(it.moq || 1).toLocaleString()} to ${it.mxq ? it.mxq.toLocaleString() : 'no limit'}`]);
-  if (it.part) facts.push(['HubX part', `<span class="pr-mono">${hxEsc(it.part)}</span>`]);
-  tr.innerHTML = `<td colspan="5"><div class="hx-dline">${facts.map(([k, v]) => `<div class="hx-fact"><span class="hx-dlbl">${k}</span>${v}</div>`).join('')}<button type="button" class="hx-copy">Copy MPN</button></div></td>`;
+  const prices = tiers.length > 1
+    ? tiers.map(t => `<span class="hx-q">${t.from}+</span> ${hxMoney(t.price)}`).join('<span class="hx-dsep">·</span>') + (save ? `<span class="hx-save">${save}</span>` : '')
+    : `${hxMoney(it.price)} <span class="hx-q">at any amount</span>`;
+  const mono = (v) => v ? `<span class="pr-mono">${hxEsc(v)}</span>` : '';
+  const specs = [
+    ['Maker', hxEsc(it.maker)],
+    ['MPN', mono(it.mpn)],
+    ['HubX part', mono(it.part)],
+    ['HubX item', mono(it.id)],
+    ['Condition', hxEsc(it.cond)],
+    ['Box', hxEsc(it.pack)],
+    ['Warranty', hxEsc(it.warranty)],
+    ['Ships from', hxEsc(it.from)],
+    ['Lead time', it.lead ? `${it.lead} days` : ''],
+    ['Min order', (it.moq || 1).toLocaleString()],
+    ['Max order', it.mxq ? it.mxq.toLocaleString() : 'No limit'],
+    ['In stock', `${it.qty.toLocaleString()} units`],
+    ...(it.attrs || []).map(a => [hxEsc(a.name), hxEsc(a.value || '–') + (a.note ? `<small>${hxEsc(a.note)}</small>` : '')]),
+  ].filter(([, v]) => v);
+  const notes = (it.notes || []).map(n => `<p class="hx-note">${n.caption ? `<span class="hx-dlbl">${hxEsc(n.caption)}</span>` : ''}${hxEsc(n.text)}</p>`).join('');
+  tr.innerHTML = `<td colspan="5"><div class="hx-dpanel">
+    <div class="hx-dtop"><span class="hx-dlbl">Price</span><span class="hx-dprices">${prices}</span><button type="button" class="hx-copy">Copy MPN</button></div>
+    <dl class="hx-specs">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${notes}
+  </div></td>`;
   tr.querySelector('.hx-copy').addEventListener('click', (e) => {
     e.stopPropagation();
     navigator.clipboard.writeText(it.mpn || it.part || '').catch(() => {});
@@ -19132,7 +19153,7 @@ async function hxLoad(refresh) {
   $('hxRefresh').disabled = false;
   $('hxRefresh').classList.remove('is-spinning');
   if (res && res.items) {
-    hx.items = res.items.map(it => ({ ...it, hay: `${it.desc} ${it.mpn} ${it.part} ${it.maker}`.toLowerCase() }));
+    hx.items = res.items.map(it => ({ ...it, hay: `${it.desc} ${it.mpn} ${it.part} ${it.maker} ${(it.attrs || []).map(x => x.value).join(' ')}`.toLowerCase() }));
     hx.readAt = res.readAt;
     hx.live = !!res.live;
   }

@@ -8168,6 +8168,7 @@ exit 1
   // search never calls HubX. One read at a time; a read older than 30
   // minutes is redone when the tab opens.
   const hubxPath = () => path.join(app.getPath('userData'), 'hubx-stock.json');
+  const HUBX_CACHE_V = 2; // 2: items carry every attribute and HubX's notes
   let hubxRead = null;
   const hubxOff = () => { const c = config.load(); return c.captureOnly || !(c.pages && c.pages.hubx); };
   const hubxLoad = () => { try { return JSON.parse(fs.readFileSync(hubxPath(), 'utf8')); } catch { return null; } };
@@ -8179,7 +8180,7 @@ exit 1
       const client = new hubx.HubxClient({ clientId: h.clientId, clientSecret: h.clientSecret, live: !!h.live });
       const send = (p) => { try { if (win && !win.isDestroyed()) win.webContents.send('hubx:progress', p); } catch { /* cosmetic */ } };
       const raw = await client.allProducts((read, total) => send({ read, total }));
-      const data = { readAt: new Date().toISOString(), live: !!h.live, items: raw.map(hubx.slim) };
+      const data = { v: HUBX_CACHE_V, readAt: new Date().toISOString(), live: !!h.live, items: raw.map(hubx.slim) };
       fs.writeFileSync(hubxPath(), JSON.stringify(data), 'utf8');
       return data;
     })().finally(() => { hubxRead = null; });
@@ -8189,7 +8190,7 @@ exit 1
     if (hubxOff()) return { ok: false, error: 'HubX is off on this computer (Settings › General › Pages on this station).' };
     const cached = hubxLoad();
     const live = !!(config.load().hubx || {}).live;
-    const stale = !cached || cached.live !== live || Date.now() - Date.parse(cached.readAt) > 30 * 60 * 1000;
+    const stale = !cached || cached.v !== HUBX_CACHE_V || cached.live !== live || Date.now() - Date.parse(cached.readAt) > 30 * 60 * 1000;
     if (refresh || stale) {
       try {
         return { ok: true, ...(await hubxRefresh()) };
