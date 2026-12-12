@@ -7174,7 +7174,7 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .hx-sbox { position: relative; }
 .hx-sbox svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--faint); pointer-events: none; }
 .hx-sbox .hx-search { padding-left: 33px; width: 380px; }
-#hxCount b { font-family: var(--mono); color: var(--text); font-weight: 600; }
+#hxCount b { font-family: var(--mono); color: var(--text); font-weight: 400; }
 .hx-grid th[data-hxsort] { cursor: pointer; user-select: none; }
 .hx-grid th[data-hxsort]:hover { color: var(--text); }
 .hx-grid th.is-sorted { color: var(--text); }
@@ -7193,8 +7193,8 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .hx-cond.fr { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
 .hx-cond.tp { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
 .hx-units { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
-.hx-units b { font-family: var(--mono); font-size: 13.5px; min-width: 44px; text-align: right; }
-.hx-price { font-family: var(--mono); font-weight: 600; }
+.hx-units b { font-family: var(--mono); font-size: 13.5px; font-weight: 400; min-width: 44px; text-align: right; }
+.hx-price { font-family: var(--mono); font-weight: 400; }
 .hx-price small { display: block; font-size: 10.5px; font-weight: 500; color: var(--pos-text); }
 .hx-detail td { background: var(--surface-2); padding-top: 0; animation: hxOpen 180ms var(--ease); }
 @keyframes hxOpen { from { opacity: 0; transform: translateY(-4px); } }
@@ -7203,7 +7203,7 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .hx-tiers { display: flex; gap: 6px; }
 .hx-tier { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-ctl); padding: 5px 10px; min-width: 76px; }
 .hx-tier small { display: block; font-size: 10.5px; color: var(--faint); font-weight: 600; }
-.hx-tier b { font-family: var(--mono); font-size: 13.5px; }
+.hx-tier b { font-family: var(--mono); font-size: 13.5px; font-weight: 400; }
 .hx-save { font-size: 11.5px; color: var(--pos-text); margin-top: 6px; }
 .hx-kv { display: grid; grid-template-columns: auto auto; column-gap: 14px; row-gap: 2px; font-size: 12.5px; margin: 0; }
 .hx-kv dt { color: var(--muted); } .hx-kv dd { margin: 0; }
