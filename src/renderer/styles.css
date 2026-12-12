@@ -5537,6 +5537,7 @@ th:last-child > .col-grip { right: 0; }
 /* "no cost set" is a button on Profit (owner 2026-10-12): hover shows it
    can take a cost; the input is the Stock page's cost editor */
 button.rc-cost-set { background: none; border: 1px dashed transparent; border-radius: 6px; padding: 1px 6px; cursor: text; }
+button.rc-cost-set.rc-cost-has { color: inherit; font: inherit; font-variant-numeric: inherit; margin-right: -7px; }
 button.rc-cost-set:hover { border-color: #D4A531; color: var(--badge-yellow-text); background: var(--badge-yellow-bg); }
 .rc-cost-edit { width: 84px; text-align: right; }
 /* an unmapped listing, marked like Capture's ⚠ */

@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.169 highlights
+
+- **Change a cost on Recovery › Profit** (owner: "I am able to insert a cost, but not change it"). A Unit cost already set is now a button like "no cost set": click it, the cost is in the box ready to type over, Enter saves, Escape leaves it. The profit and margin work out again at once.
+- Changing a Linnworks SKU's cost also moves the cost of any Walmart listing under it that had a cost of its own, since Profit reads a listing's own cost first and the old figure would otherwise stay.
+- A cost set or changed on Profit now leaves a COST line in the SKU's Stock history (from → to), as the Stock page's Cost column does.
+- **Tried, and not yet tried.** Clicking a set cost, the box starting at that cost, and the save carrying the listings were tried in a browser copy of the app. Not yet tried: the real app with real Profit data.
+
 ## v1.32.168 highlights
 
 - **You open and close the left menu's lists yourself** (owner: "is it possible to not make it collapsible?", "I want to be able to expand each tab on the left side but I dont want it to autocollapse all the time"). Each page with screens has an arrow: press it to show or hide that page's screens. Going to another page no longer folds the one you left, and going to a page opens its list. Each computer remembers which lists are open.
