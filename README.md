@@ -2,13 +2,19 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.168 highlights
+## v1.32.172 highlights
 
 - **The Pricing tab has its own tick, on by default** (owner: "Yeah just make it pricing i don't get it"). Settings › General › Pages on this station says **Pricing** where it said Walmart, and it is ticked unless someone unticks it, so the tab shows after the update without touching Settings. It still needs Stock and Profit in Recovery.
 - **Pricing reads like a spreadsheet** (owner: "Can we make it look like an excel sheet where everything is kind of divded evenly"). One line per SKU, ruled cells and even columns: picture, SKU, Cost, Ship, Walmart, Buy Box, eBay, eBay profit, Temu, Temu profit. Click a Walmart price or a profit to open that marketplace's pop-up; type eBay and Temu prices straight into their cells.
 - **Product pictures** (owner: "Where are the product images?"): each SKU's Linnworks picture leads its line and heads its pop-ups.
 - **eBay and Temu prices show** (they were blank): the eBay and Temu feeds carry no price, so the tab reads each item's Linnworks channel price (that channel's row, else its default row, else the retail price) in the background, a few a second, and keeps them six hours. The grid fills in as they arrive.
 - **Tried, and not yet tried.** The app's checks pass, and the grid was clicked through in a browser copy of the app with sample numbers. Not yet tried: on a station with real Linnworks prices.
+
+## v1.32.168 highlights
+
+- **You open and close the left menu's lists yourself** (owner: "is it possible to not make it collapsible?", "I want to be able to expand each tab on the left side but I dont want it to autocollapse all the time"). Each page with screens has an arrow: press it to show or hide that page's screens. Going to another page no longer folds the one you left, and going to a page opens its list. Each computer remembers which lists are open.
+- **New Window** (owner: "I want to be able to right click and make a certain tab its own app", "just New Window", "I should be able to x it out"). Right-click a page or a screen in the menu, on the left or on top, and pick New Window. It opens in a window of its own on the right half of the screen, and the main window moves to the left half; a second one steps down from the first. The new window shows only that page, with no menu, keeps up with the main window as things change, and closes with its own X; when the last one closes, the main window goes back to its old size. Recovery still asks for its PIN there. The marketplace panes beside Orders and Returns stay in the main window.
+- **Tried, and not yet tried.** The end-to-end suite passes (649 checks, 2 new: a New Window opens on its page with no menu and hears live updates, and closing it leaves the main window). The right-click menu and a New Window page were checked in a browser copy of the app. Not yet tried: on a Windows PC, or with two monitors.
 
 ## v1.32.167 highlights
 

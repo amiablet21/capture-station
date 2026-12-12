@@ -4559,6 +4559,36 @@ module.exports = async function run({ app, win, db, clipboard }) {
         { made, hasOldest: csv.includes(tag), lines: csv.split('\r\n').length - 1, returns: db.listReturns(1e9).length });
     }
 
+    // New Window (owner 2026-12-12): right-click a page in the menu, it opens
+    // in a window of its own on that page, with no menu, and gets live updates
+    {
+      const { BrowserWindow } = require('electron');
+      const before = new Set(BrowserWindow.getAllWindows().map(w => w.id));
+      const opened = await exec(`api.windowNew('tabStock', 'Stock')`);
+      let solo = null;
+      for (let i = 0; i < 40 && !solo; i++) { await sleep(150); solo = BrowserWindow.getAllWindows().find(w => !before.has(w.id) && w !== win); }
+      let page = null, title = '', menuShown = null, heard = false;
+      if (solo) {
+        for (let i = 0; i < 40; i++) {
+          await sleep(250);
+          try { page = await solo.webContents.executeJavaScript('typeof activePage === "string" ? activePage : null', true); } catch { page = null; }
+          if (page === 'stock') break;
+        }
+        title = solo.getTitle();
+        menuShown = await solo.webContents.executeJavaScript('getComputedStyle(document.getElementById("pageTabs")).display !== "none" || getComputedStyle(document.getElementById("sideNav")).display !== "none"', true);
+        await solo.webContents.executeJavaScript('window.__heard = false; api.on("export:progress", () => { window.__heard = true; })', true);
+        win.webContents.send('export:progress', { stage: 'e2e' });
+        await sleep(300);
+        heard = await solo.webContents.executeJavaScript('window.__heard', true);
+      }
+      check('New Window opens the page in a window of its own, with no menu, and hears live updates',
+        opened && opened.ok && !!solo && page === 'stock' && /Stock/.test(title) && menuShown === false && heard === true,
+        { opened, solo: !!solo, page, title, menuShown, heard });
+      if (solo && !solo.isDestroyed()) solo.close();
+      await sleep(300);
+      check('closing the New Window leaves the main window open', !!win && !win.isDestroyed() && !(solo && !solo.isDestroyed()));
+    }
+
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);
   } catch (e) {
     console.log(`E2E_CRASH ${e.stack}`);
