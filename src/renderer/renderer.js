@@ -18730,13 +18730,13 @@ function prRender() {
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
-  let wm = '<td class="num pr-faint">—</td><td class="pr-faint">not listed</td>';
+  let wm = '<td class="pr-faint">not listed</td>';
   if (r.wm.length) {
     const lo = Math.min(...r.wm.map(l => l.price || Infinity));
     const lose = prLosing(r);
     const pend = r.wm.filter(l => String(l.sku).toUpperCase() in pr.edits.wm).length;
-    wm = `<td class="num"><button type="button" class="pr-cellbtn${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm" title="${r.wm.length} Walmart listing${r.wm.length > 1 ? 's' : ''}">${Number.isFinite(lo) ? prMoney(lo) : '—'}${r.wm.length > 1 ? `<small>×${r.wm.length}</small>` : ''}</button></td>
-      <td>${lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '<span class="pr-faint">—</span>'}</td>`;
+    const st = lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span>${r.wm.length > 1 ? 'from ' : ''}<b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
