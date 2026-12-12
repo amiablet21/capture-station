@@ -45,6 +45,7 @@ const EVENTS = [
   'browser:resync',
   'export:progress',
   'sales:progress',
+  'hubx:progress',
   'tracking:update',
   'recovery:progress',
   'wmmissed:done',
@@ -184,6 +185,9 @@ contextBridge.exposeInMainWorld('api', {
   shipTest: (account, test) => ipcRenderer.invoke('ship:test', { account, test }),
   shipPrinters: () => ipcRenderer.invoke('ship:printers'),
   walmartTest: (creds) => ipcRenderer.invoke('walmart:test', creds),
+  // HubX stock tab (owner 2026-12-12), read only
+  hubxList: (refresh) => ipcRenderer.invoke('hubx:list', { refresh: !!refresh }),
+  hubxTest: (creds) => ipcRenderer.invoke('hubx:test', creds),
   // Browser access (owner 2026-10-20)
   webInfo: () => ipcRenderer.invoke('web:info'),
   webNewKey: () => ipcRenderer.invoke('web:newKey'),

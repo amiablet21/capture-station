@@ -22,6 +22,7 @@ const pricing = require('./pricing.js');
 const ups = require('./ups');
 const tracking = require('./tracking');
 const walmart = require('./walmart');
+const hubx = require('./hubx');
 const webserve = require('./webserve');
 const officeserver = require('./officeserver');
 const serverlink = require('./serverlink');
@@ -3400,6 +3401,9 @@ exit 1
     const w = out.walmart || (out.walmart = {});
     w.hasClientId = !!w.clientId; w.hasClientSecret = !!w.clientSecret;
     w.clientId = ''; w.clientSecret = '';
+    const h = out.hubx || (out.hubx = {});
+    h.hasClientId = !!h.clientId; h.hasClientSecret = !!h.clientSecret;
+    h.clientId = ''; h.clientSecret = '';
     if (out.serverLink) out.serverLink.token = ''; // the sign-in token never reaches the window
     return out;
   }
@@ -3421,6 +3425,11 @@ exit 1
     if (patch.walmart) {
       for (const f of ['clientId', 'clientSecret']) if (!patch.walmart[f]) delete patch.walmart[f];
       delete patch.walmart.hasClientId; delete patch.walmart.hasClientSecret;
+    }
+    if (patch.hubx) {
+      for (const f of ['clientId', 'clientSecret']) if (!patch.hubx[f]) delete patch.hubx[f];
+      delete patch.hubx.hasClientId; delete patch.hubx.hasClientSecret;
+      if ('live' in patch.hubx) patch.hubx.live = !!patch.hubx.live;
     }
     delete patch.serverLink; // set only by signing in (link:signIn), never by a settings save
     if (patch.linnworks) {
@@ -8151,6 +8160,59 @@ exit 1
     if (!officeserver.running()) return { ok: false, error: 'The server is off.' };
     await shell.openExternal(serverInfo().local);
     return { ok: true };
+  });
+
+  // HubX stock tab (owner 2026-12-12): read only. The whole active catalog
+  // is read page by page (HubX rate-limits quick calls) and kept in
+  // hubx-stock.json in the data folder; the tab filters it locally, so a
+  // search never calls HubX. One read at a time; a read older than 30
+  // minutes is redone when the tab opens.
+  const hubxPath = () => path.join(app.getPath('userData'), 'hubx-stock.json');
+  let hubxRead = null;
+  const hubxOff = () => { const c = config.load(); return c.captureOnly || !(c.pages && c.pages.hubx); };
+  const hubxLoad = () => { try { return JSON.parse(fs.readFileSync(hubxPath(), 'utf8')); } catch { return null; } };
+  function hubxRefresh() {
+    if (hubxRead) return hubxRead;
+    hubxRead = (async () => {
+      const cfg = config.load();
+      const h = cfg.hubx || {};
+      const client = new hubx.HubxClient({ clientId: h.clientId, clientSecret: h.clientSecret, live: !!h.live });
+      const send = (p) => { try { if (win && !win.isDestroyed()) win.webContents.send('hubx:progress', p); } catch { /* cosmetic */ } };
+      const raw = await client.allProducts((read, total) => send({ read, total }));
+      const data = { readAt: new Date().toISOString(), live: !!h.live, items: raw.map(hubx.slim) };
+      fs.writeFileSync(hubxPath(), JSON.stringify(data), 'utf8');
+      return data;
+    })().finally(() => { hubxRead = null; });
+    return hubxRead;
+  }
+  ipcMain.handle('hubx:list', async (_e, { refresh } = {}) => {
+    if (hubxOff()) return { ok: false, error: 'HubX is off on this computer (Settings › General › Pages on this station).' };
+    const cached = hubxLoad();
+    const live = !!(config.load().hubx || {}).live;
+    const stale = !cached || cached.live !== live || Date.now() - Date.parse(cached.readAt) > 30 * 60 * 1000;
+    if (refresh || stale) {
+      try {
+        return { ok: true, ...(await hubxRefresh()) };
+      } catch (e) {
+        if (cached && cached.live === live) return { ok: true, ...cached, error: e.message };
+        return { ok: false, error: e.message };
+      }
+    }
+    return { ok: true, ...cached };
+  });
+  ipcMain.handle('hubx:test', async (_e, creds = {}) => {
+    try {
+      const saved = config.load().hubx || {};
+      const client = new hubx.HubxClient({
+        clientId: String(creds.clientId || '').trim() || saved.clientId,
+        clientSecret: String(creds.clientSecret || '').trim() || saved.clientSecret,
+        live: creds.live !== undefined ? !!creds.live : !!saved.live,
+      });
+      const p = await client.page(1);
+      return { ok: true, total: Number(p && p.pagination && p.pagination.totalCount) || 0 };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
   });
 
   ipcMain.handle('walmart:test', async (_e, creds = {}) => {

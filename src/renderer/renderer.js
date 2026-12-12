@@ -376,7 +376,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, pricing: !!pages.stock && pages.walmart !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, hubx: !!pages.hubx, walmart: false, pricing: !!pages.stock && pages.walmart !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -396,12 +396,13 @@ function render() {
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
   rcProfitGate(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
   $('tabShip').hidden = !pages.ship; // UPS labels, per-station opt-in (owner 2026-10-19)
+  $('tabHubx').hidden = !pages.hubx; // HubX stock, per-station opt-in (owner 2026-12-12)
   // List on Walmart: its own tick, on by default wherever Stock is (it reads the Linnworks inventory)
   // the Walmart tab gave way to Pricing (owner 2026-12-09: "drop everything
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
   $('tabWalmart').hidden = true;
   $('tabPricing').hidden = !pages.stock || pages.walmart === false || pages.profit === false;
-  $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship);
+  $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship || pages.hubx);
   $('historyBtn').hidden = !pages.history;
   $('stockActWholesale').hidden = !(pages.stock && pages.wholesale); // Actions menu item, per-station opt-in (owner 2026-09-30)
 
@@ -1654,6 +1655,7 @@ async function openSettings(group) {
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
   $('setPageWalmart').checked = pg.walmart !== false; // List on Walmart: on unless unticked
+  $('setPageHubx').checked = !!pg.hubx; // HubX stock: opt-in (owner 2026-12-12)
   fillUpsSettings(cfg.ups || {});
   const rcv = cfg.receiving || {};
   $('setRecvFolder').textContent = rcv.folder || 'Documents\\Capture Station\\receiving';
@@ -1673,6 +1675,10 @@ async function openSettings(group) {
   fillServerSettings();
   setSecretField('setWmId', (cfg.walmart || {}).hasClientId);
   setSecretField('setWmSecret', (cfg.walmart || {}).hasClientSecret);
+  setSecretField('setHxId', (cfg.hubx || {}).hasClientId);
+  setSecretField('setHxSecret', (cfg.hubx || {}).hasClientSecret);
+  $('setHxLive').checked = !!(cfg.hubx || {}).live;
+  $('setHxRes').textContent = '';
   $('setWmRes').textContent = ''; $('setWmRes').className = 'test-result';
   setSecretField('setAppSecret', cfg.linnworks.hasApplicationSecret);
   setSecretField('setToken', cfg.linnworks.hasToken);
@@ -1831,9 +1837,11 @@ $('settingsSave').addEventListener('click', async () => {
       cost: $('setPageCost').checked,
       ship: $('setPageShip').checked,
       walmart: $('setPageWalmart').checked,
+      hubx: $('setPageHubx').checked,
     },
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
+    hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
     web: { enabled: $('setWebOn').checked },
     server: { enabled: $('setSrvOn').checked },
     receiving: { webhookUrl: $('setRecvWebhook').value.trim() },
@@ -1977,6 +1985,7 @@ function showPage(page) {
   $('shipPage').hidden = page !== 'ship';
   $('walmartPage').hidden = page !== 'walmart';
   $('pricingPage').hidden = page !== 'pricing';
+  $('hubxPage').hidden = page !== 'hubx';
   wlSiteSync(); // walmart.com is a native view: it leaves with the page
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
@@ -1986,6 +1995,7 @@ function showPage(page) {
   $('tabShip').classList.toggle('is-active', page === 'ship');
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
   $('tabPricing').classList.toggle('is-active', page === 'pricing');
+  $('tabHubx').classList.toggle('is-active', page === 'hubx');
   // the VISUAL switch is instant (pill, fade, hidden flags); each page's
   // heavy entry work — table renders, data refreshes — waits until the user
   // SETTLES here for a beat, so flying across tabs never stacks re-renders
@@ -2026,6 +2036,8 @@ function showPage(page) {
       wlEnter();
     } else if (page === 'pricing') {
       prEnter();
+    } else if (page === 'hubx') {
+      hxEnter();
     } else if (page === 'returns') {
       applySheetWidth($('retMain'), 'retSheetWidth');
       enterReturns();
@@ -2074,6 +2086,7 @@ $('rcCodeForm').addEventListener('submit', async (e) => {
 $('tabShip').addEventListener('click', () => showPage('ship'));
 $('tabWalmart').addEventListener('click', () => showPage('walmart'));
 $('tabPricing').addEventListener('click', () => showPage('pricing'));
+$('tabHubx').addEventListener('click', () => showPage('hubx'));
 // Returns is a dropdown (Returns log | Shelf): first click lands on the log
 // as always; the caret — or a click while already on either page — opens the
 // in-app menu (a <dialog>, so the native marketplace pane yields while it is
@@ -16943,6 +16956,15 @@ $('setWmTest').addEventListener('click', async () => {
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
 
+$('setHxTest').addEventListener('click', async () => {
+  const out = $('setHxRes');
+  out.className = 'test-result';
+  out.textContent = 'Connecting…';
+  const res = await api.hubxTest({ clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked });
+  out.textContent = res.ok ? `Connected · ${res.total.toLocaleString()} items` : res.error;
+  out.classList.add(res.ok ? 'is-ok' : 'is-fail');
+});
+
 $('setUpsSame').addEventListener('click', () => {
   const from = document.querySelector('.ups-addr[data-addr="shipFrom"]');
   const to = document.querySelector('.ups-addr[data-addr="returnTo"]');
@@ -18478,6 +18500,7 @@ const SN_ICON = {
   returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  hubx: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const snQ = (sel) => document.querySelector(sel);
@@ -18505,6 +18528,7 @@ const SN_GROUPS = [
     label: { import: 'Import', reconcile: 'Reconcile', wfs: 'WFS Inventory', profit: 'Profit' }[k], src: `#recoveryPage [data-rcsub="${k}"]`, on: () => rc.sub === k,
   })) },
   { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
+  { tab: 'tabHubx', label: 'HubX', icon: 'hubx', pages: ['hubx'], subs: [] },
 ];
 let snPending = null; // a screen picked before its page opened (Recovery's PIN prompt)
 
@@ -19002,3 +19026,89 @@ $('prSetSave').addEventListener('click', async () => {
   prLoad(false);
 });
 if (api.onPricingRefreshed) api.onPricingRefreshed(() => { if (activePage === 'pricing') prLoad(false); else pr.loadedAt = 0; });
+
+
+// ---------- HubX stock (owner 2026-12-12: "for hubx inventory, I just want
+// to see the stock, that is all" + "and the search bar"). Read only: the
+// main process keeps HubX's whole active catalog (hubx:list); the search
+// filters it here, every word anywhere in the name, MPN, part number or
+// maker. Most units first; in-stock items only.
+const hx = { items: [], readAt: '', live: false, loading: false, shown: 300 };
+
+function hxMoney(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function hxRender() {
+  const words = $('hxSearch').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = hx.items.filter(it => it.qty > 0 && (!words.length || words.every(w => it.hay.includes(w))));
+  hits.sort((a, b) => b.qty - a.qty || a.desc.localeCompare(b.desc));
+  const shown = hits.slice(0, hx.shown);
+  const body = $('hxRows');
+  body.innerHTML = '';
+  for (const it of shown) {
+    const tr = document.createElement('tr');
+    const cond = it.cond || '–';
+    const sub = [it.pack, it.warranty && `${it.warranty}`].filter(Boolean).join(' · ');
+    tr.innerHTML = `<td><div class="hx-name"></div><div class="hx-sub"><span class="pr-mono"></span><span class="hx-mk"></span></div></td>
+      <td><div class="hx-cond"></div><div class="hx-sub hx-pack"></div></td>
+      <td class="num hx-units"></td><td class="num pr-mono"></td><td class="hx-from"></td>`;
+    tr.querySelector('.hx-name').textContent = it.desc;
+    tr.querySelector('.hx-sub .pr-mono').textContent = it.mpn || it.part;
+    tr.querySelector('.hx-mk').textContent = it.maker ? ` · ${it.maker}` : '';
+    tr.querySelector('.hx-cond').textContent = cond;
+    tr.querySelector('.hx-pack').textContent = sub;
+    tr.querySelector('.hx-units').textContent = it.qty.toLocaleString();
+    tr.querySelectorAll('td')[3].textContent = hxMoney(it.price);
+    tr.querySelector('.hx-from').textContent = [it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · ');
+    body.appendChild(tr);
+  }
+  const total = hx.items.filter(it => it.qty > 0).length;
+  $('hxCount').textContent = !hx.items.length ? ''
+    : words.length ? `${hits.length.toLocaleString()} of ${total.toLocaleString()} in stock match`
+    : `${total.toLocaleString()} items in stock`;
+  $('hxMore').hidden = hits.length <= shown.length;
+  $('hxMore').textContent = `Show more (${(hits.length - shown.length).toLocaleString()} left)`;
+  $('hxEmpty').hidden = !!shown.length || hx.loading;
+  $('hxEmpty').textContent = hx.items.length ? 'Nothing in stock matches that search.' : 'No HubX stock read yet.';
+}
+
+function hxStamp() {
+  const t = hx.readAt ? new Date(hx.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : '';
+  $('hxUpdated').textContent = t ? `Read ${t}` : '';
+  $('hxEnv').hidden = hx.live || !hx.readAt;
+}
+
+async function hxLoad(refresh) {
+  if (hx.loading) return;
+  hx.loading = true;
+  $('hxRefresh').disabled = true;
+  $('hxNote').hidden = true;
+  if (!hx.items.length || refresh) { $('hxUpdated').textContent = 'Reading HubX…'; }
+  const res = await api.hubxList(refresh);
+  hx.loading = false;
+  $('hxRefresh').disabled = false;
+  if (res && res.items) {
+    hx.items = res.items.map(it => ({ ...it, hay: `${it.desc} ${it.mpn} ${it.part} ${it.maker}`.toLowerCase() }));
+    hx.readAt = res.readAt;
+    hx.live = !!res.live;
+  }
+  if (!res || !res.ok || res.error) {
+    $('hxNote').hidden = false;
+    $('hxNote').textContent = (res && res.error) || 'HubX did not answer.';
+  }
+  hxStamp();
+  hxRender();
+}
+
+function hxEnter() {
+  hxRender();
+  hxLoad(false);
+  const ae = document.activeElement;
+  if (!ae || ae === document.body) $('hxSearch').focus();
+}
+
+api.on('hubx:progress', ({ read, total }) => {
+  if (hx.loading) $('hxUpdated').textContent = `Reading HubX… ${Number(read).toLocaleString()} of ${Number(total).toLocaleString()}`;
+});
+$('hxSearch').addEventListener('input', () => { hx.shown = 300; hxRender(); });
+$('hxRefresh').addEventListener('click', () => hxLoad(true));
+$('hxMore').addEventListener('click', () => { hx.shown += 300; hxRender(); });

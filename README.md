@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.168 highlights
+
+- **HubX tab: HubX's stock and a search bar** (owner: "for hubx inventory, I just want to see the stock, that is all", "and the search bar"). One read-only list of everything HubX has in stock: item and MPN, condition, packaging and warranty, units, price, and where it ships from with the lead time. Most units first. The search matches every word anywhere in the name, MPN, part number or maker, and answers as you type. Refresh reads HubX again; otherwise a read is kept for 30 minutes. Nothing is ordered from HubX.
+- **Turning it on:** tick HubX under Settings › General › Pages on this station, and put the HubX client ID and secret under Settings › HubX (encrypted like the other keys). Leave Live unticked until HubX turns on live access; until then the tab reads their sandbox and says Sandbox.
+- **Tried, and not yet tried.** The tab and search were checked in a browser copy of the app with real items from HubX's sandbox; the sign-in and paging were tried against the sandbox from a browser; the app's own checks pass. Not yet tried: the tab reading HubX inside the app on a Windows PC.
+
 ## v1.32.167 highlights
 
 - **Pricing replaces the Walmart tab** (owner: "Ok lets push as is", from mockup B of `variants/pricing-tab-options.html`). One row per Linnworks SKU with cost, shipping, and the Walmart, eBay and Temu price beside each other. Chips pick out Losing Walmart Buy Box, eBay or Temu below Walmart, and No cost.
