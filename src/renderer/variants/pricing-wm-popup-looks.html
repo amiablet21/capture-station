@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up in the eBay / Temu receipt style, adapted for the repricer
+     (owner 2026-12-12: "can we make the design similar to temu and ebay, but
+     adapted for the repricer?"). Two looks, same data. Dark, as he uses. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up looks</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;gap:36px;align-items:flex-start;justify-content:center}
+.col{display:flex;flex-direction:column;gap:12px}
+.tag{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pop{background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55);border:1px solid var(--soft);padding:20px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:56px;height:56px;border-radius:10px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:24px;height:36px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.x{color:var(--faint);font-size:20px}
+.bd{background:var(--s2);border-radius:10px;padding:4px 14px}
+.l{display:flex;align-items:center;gap:10px;min-height:36px}
+.l>span:first-child{flex:1;color:var(--muted)}
+.l>span:first-child small{display:block;font-size:11px;color:var(--faint)}
+.e{display:flex;align-items:center;justify-content:flex-end;gap:2px;width:80px;border-bottom:1px dashed var(--border);padding:0 2px;font-variant-numeric:tabular-nums}
+.e i{font-style:normal;color:var(--faint)}
+.e.ro{border-color:transparent}
+.e.warn{border-bottom:1px solid var(--amber)}
+.l>b{width:86px;text-align:right;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.l.top{border-bottom:1px solid var(--border);margin-bottom:2px}
+.l.top>span:first-child{color:var(--text)}
+.tot{border-top:1px solid var(--border);margin-top:4px;min-height:42px}
+.tot>span:first-child{color:var(--text);font-weight:600}
+.tot>b{font-weight:650;font-size:15px;color:var(--green)}
+.tot .e{color:var(--green)}
+.note{color:var(--amber);font-size:11.5px;text-align:right;margin:-4px 0 4px}
+.lh{display:flex;align-items:center;gap:8px;margin:2px 2px 6px}
+.lh .n{font:600 13px ui-monospace,Menlo,monospace}.lh .s{color:var(--faint);font-size:12px;flex:1}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.btn{white-space:nowrap;background:#3A66B5;color:#fff;border:none;border-radius:8px;padding:6px 12px;font:600 12px Inter,"Segoe UI",sans-serif}
+.btn.lg{padding:9px 18px;font-size:13px;border-radius:9px}
+.ghost{background:none;color:var(--accent);border:1px solid var(--border)}
+.ft{display:flex;justify-content:flex-end}
+.dn{color:var(--red)}.bad{color:var(--red)}
+.share{display:flex;gap:18px;color:var(--muted);padding:0 2px}.share b{color:var(--text);font-weight:500}
+.ch{border:1px solid var(--border);border-radius:10px;padding:12px 14px 8px}.ch-h{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:4px}.ch-h b{color:var(--text)}
+.ax{display:flex;justify-content:space-between;color:var(--faint);font-size:10.5px}
+/* B: one receipt, a column per listing */
+.B .l>span:first-child{flex:none;width:120px}
+.B .c{flex:1;display:flex;justify-content:flex-end}
+.B .c .e{width:92px}
+.B .hrow{min-height:56px;align-items:flex-start;padding-top:10px;border-bottom:1px solid var(--border)}
+.B .hrow .c{flex-direction:column;align-items:flex-end;gap:4px}
+.B .hrow .c .n{font:600 12px ui-monospace,Menlo,monospace}
+</style></head><body>
+
+<div class="col"><div class="tag">A · A RECEIPT PER LISTING</div>
+<div class="pop" style="width:480px">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings</div></div><span class="x">×</span></div>
+  <div class="bd">
+    <div class="l"><span>Cost</span><span class="e"><i>$</i>612.00</span><b></b></div>
+    <div class="l"><span>Shipping <small>average of the last 10 orders</small></span><span class="e"><i>$</i>9.80</span><b></b></div>
+  </div>
+
+  <div>
+    <div class="lh"><span class="n">X230-256GB-GRAY-W1</span><span class="s">IMRAN BUY BOX 2</span><span class="pill lose">Losing · 32%</span></div>
+    <div class="bd">
+      <div class="l top"><span>Buy Box <small>our price $749.00</small></span><span class="e ro"></span><b style="color:var(--text)">$729.00</b></div>
+      <div class="l"><span>Min</span><span class="e"><i>$</i>739.00</span><b style="width:auto"><button class="btn">Min → $729</button></b></div>
+      <div class="l"><span>Max</span><span class="e warn"><i>$</i>789.00</span><b></b></div>
+      <div class="note">over the $769.00 break cap: the 2% commission stops above it</div>
+      <div class="l"><span>Commission <small>break until 12/31</small></span><span class="e">2<i>%</i></span><b>−$14.58</b></div>
+      <div class="l"><span>Shipping + cost</span><span class="e ro"></span><b>−$621.80</b></div>
+      <div class="l tot"><span>Profit at Buy Box</span><span class="e ro">13<i>%</i></span><b>$92.62</b></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lh"><span class="n">X230-256GB-GRAY-WFS</span><span class="s">IMRAN BUY BOX 2</span><span class="pill win">Winning · 88%</span></div>
+    <div class="bd">
+      <div class="l top"><span>Buy Box <small>our price $735.00</small></span><span class="e ro"></span><b style="color:var(--text)">$735.00</b></div>
+      <div class="l"><span>Min</span><span class="e"><i>$</i>719.00</span><b></b></div>
+      <div class="l"><span>Max</span><span class="e"><i>$</i>789.00</span><b></b></div>
+      <div class="l"><span>Commission</span><span class="e">6<i>%</i></span><b>−$44.10</b></div>
+      <div class="l"><span>Shipping + cost</span><span class="e ro"></span><b>−$621.80</b></div>
+      <div class="l tot"><span>Profit at Buy Box</span><span class="e ro">9<i>%</i></span><b>$69.10</b></div>
+    </div>
+  </div>
+  <div class="ch" id="chA"></div>
+  <div class="ft"><button class="btn lg">Done</button></div>
+</div></div>
+
+<div class="col B"><div class="tag">B · ONE RECEIPT, A COLUMN PER LISTING</div>
+<div class="pop" style="width:560px">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · IMRAN BUY BOX 2</div></div><span class="x">×</span></div>
+  <div class="bd">
+    <div class="l hrow"><span></span>
+      <span class="c"><span class="n">…-W1</span><span class="pill lose">Losing · 32%</span></span>
+      <span class="c"><span class="n">…-WFS</span><span class="pill win">Winning · 88%</span></span></div>
+    <div class="l"><span>Buy Box</span><span class="c" style="color:var(--text)">$729.00</span><span class="c" style="color:var(--text)">$735.00</span></div>
+    <div class="l"><span>Our price</span><span class="c">$749.00</span><span class="c">$735.00</span></div>
+    <div class="l"><span>Min</span><span class="c"><span class="e"><i>$</i>739.00</span></span><span class="c"><span class="e"><i>$</i>719.00</span></span></div>
+    <div class="l"><span>Max <small class="bad" style="color:var(--amber)">W1 over the $769 break cap</small></span><span class="c"><span class="e warn"><i>$</i>789.00</span></span><span class="c"><span class="e"><i>$</i>789.00</span></span></div>
+    <div class="l"><span>Commission</span><span class="c"><span class="e">2<i>%</i></span></span><span class="c"><span class="e">6<i>%</i></span></span></div>
+    <div class="l"><span>Cost</span><span class="c"><span class="e"><i>$</i>612.00</span></span><span class="c" style="color:var(--faint)">same</span></div>
+    <div class="l"><span>Shipping</span><span class="c"><span class="e"><i>$</i>9.80</span></span><span class="c" style="color:var(--faint)">same</span></div>
+    <div class="l tot"><span>Profit at Buy Box</span><span class="c" style="color:var(--green)">13% · $92.62</span><span class="c" style="color:var(--green)">9% · $69.10</span></div>
+    <div class="l" style="min-height:44px"><span></span><span class="c"><button class="btn">Min → $729</button></span><span class="c"></span></div>
+  </div>
+  <div class="ch" id="chB"></div>
+  <div class="ft"><button class="btn lg">Done</button></div>
+</div></div>
+
+<script>
+const w=[9,10,8,12,10,11,12,14,11,13,10,6];
+function chart(el,W){const H=80,top=14,bot=4,n=w.length,mx=Math.max(...w),x=i=>4+i*(W-8)/(n-1),y=v=>H-bot-v/mx*(H-bot-top);
+ const p=w.map((v,i)=>[x(i),y(v)]);let d=`M${p[0]}`;for(let i=1;i<n;i++){const[a,b]=p[i-1],[c,e]=p[i],m=(a+c)/2;d+=` C${m},${b} ${m},${e} ${c},${e}`}
+ el.innerHTML=`<div class="ch-h"><span><b>40</b> sold in the last 4 weeks</span><span class="dn">▼ 4 vs the 4 weeks before</span></div>
+ <svg width="${W}" height="${H}" style="display:block;overflow:visible"><defs><linearGradient id="g${W}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DB1F0" stop-opacity=".26"/><stop offset="1" stop-color="#8DB1F0" stop-opacity="0"/></linearGradient></defs>
+ <path d="${d} L${x(n-1)},${H} L${x(0)},${H}Z" fill="url(#g${W})"/><path d="${d}" fill="none" stroke="#8DB1F0" stroke-width="2"/>
+ <circle cx="${x(n-1)}" cy="${y(6)}" r="4.5" fill="#212120" stroke="#8DB1F0" stroke-width="2"/><text x="${x(n-1)}" y="${y(6)-10}" fill="#E7E5E0" font-size="11" text-anchor="end">6</text></svg>
+ <div class="ax"><span>12 weeks ago</span><span>This week</span></div>`}
+chart(chA,410);chart(chB,490);
+</script></body></html>
