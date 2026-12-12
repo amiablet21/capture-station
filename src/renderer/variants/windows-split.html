@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A page in its own window, and split screen</title>
+<!--
+  Owner 2026-12-12: "I want to be able to right click and make a certain tab
+  its own app if that makes sense. And be able to do split screens."
+  1 is the right-click menu on the left menu. B and C are two ways to split.
+  Sample data only.
+-->
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<style>
+  html, body { height: auto; }
+  body { display: block; overflow: auto; background: var(--surface); }
+  .ver { width: 1300px; margin: 0 auto; padding: 30px 30px 34px; }
+  .ver-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .ver-k { font: 700 14px var(--mono); background: var(--accent-fill); color: #fff; border-radius: 6px; padding: 4px 10px; }
+  .ver h1 { font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
+  .ver-sub { font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 1000px; margin-bottom: 14px; }
+  .ver-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .ver-foot div { font-size: 13.5px; line-height: 1.45; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+  .ver-foot b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin-bottom: 3px; }
+
+  .desk { position: relative; height: 620px; border-radius: 12px; background: linear-gradient(135deg, #2a4a6b, #6f8fae); padding: 12px; display: flex; gap: 8px; }
+  .win { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; background: var(--canvas); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .tbar { height: 30px; flex: 0 0 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .tbar b { color: var(--text); font-weight: 600; }
+  .tbar .sp { flex: 1; }
+  .tbar .wc { letter-spacing: 10px; color: var(--faint); }
+  .tbar .back { font-size: 11.5px; color: var(--accent-soft-text); font-weight: 600; border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; letter-spacing: 0; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .single { height: 640px; }
+
+  /* menu */
+  .sc { width: 200px; flex: 0 0 200px; background: var(--surface-2); border-right: 1px solid var(--border); padding: 14px 8px; overflow: hidden; }
+  .sc-brand { display: flex; align-items: center; gap: 9px; padding: 0 6px 10px; }
+  .sc-brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .sc-brand .t { font-weight: 650; font-size: 14px; line-height: 1.15; }
+  .sc-brand .s { font-size: 10.5px; color: var(--faint); }
+  .g { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 8px; font-size: 12.5px; color: var(--muted); border-radius: 7px; }
+  .g.on { color: var(--text); font-weight: 600; }
+  .g.hov { background: var(--bg-efeeea); color: var(--text); }
+  .g svg { width: 16px; height: 16px; }
+  .sub { margin: 0 0 4px 16px; padding-left: 9px; border-left: 1px solid var(--border); }
+  .sub div { height: 24px; display: flex; align-items: center; padding: 0 8px; font-size: 11.5px; color: var(--muted); border-radius: 6px; }
+  .sub div.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  /* page */
+  .main { flex: 1; min-width: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .ph { display: flex; align-items: center; gap: 12px; }
+  .ph h2 { font-size: 16px; font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th { text-align: left; font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; font-family: var(--mono); }
+  td.f { color: var(--faint); }
+
+  /* right-click menu */
+  .ctx { position: absolute; width: 250px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 5px; z-index: 3; }
+  .ctx div { font-size: 13px; padding: 7px 10px; border-radius: 6px; display: flex; gap: 8px; align-items: center; }
+  .ctx div.hi { background: var(--bg-efeeea); font-weight: 600; }
+  .ctx .k { margin-left: auto; color: var(--faint); font-size: 11.5px; }
+  .ctx .sep { height: 1px; padding: 0; background: var(--border); margin: 4px 2px; }
+
+  /* split inside one window */
+  .panes { flex: 1; display: flex; min-width: 0; }
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pane-h { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 11px; color: var(--faint); }
+  .pane-h .x { margin-left: auto; border: 1px solid var(--border); border-radius: 6px; padding: 0 7px; color: var(--muted); }
+  .divider { width: 6px; flex: 0 0 6px; background: var(--border); cursor: col-resize; position: relative; }
+  .divider::after { content: ''; position: absolute; left: 2px; top: 50%; height: 28px; margin-top: -14px; width: 2px; border-radius: 1px; background: var(--faint); }
+  .pane.focus .pane-h span:first-child { color: var(--accent-soft-text); font-weight: 600; }
+</style></head>
+<body>
+
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">1</span><h1>Right-click a page in the menu</h1></div>
+  <p class="ver-sub">Right-clicking any page or screen in the left menu opens this small menu. <b>Open in its own window</b> gives that page a window of its own that you can move to another monitor. <b>Split screen</b> puts it beside the page you are on now. Shown here with a right-click on Stock while on Orders.</p>
+  <div class="desk single"><div class="win"><div class="tbar"><b>DWS Stock</b><span class="sp"></span><span class="wc">–▢✕</span></div><div class="body" id="one"></div></div>
+    <div class="ctx" style="left:168px; top:178px">
+      <div class="hi">Open in its own window</div>
+      <div>Split screen, on the right <span class="k">beside Orders</span></div>
+      <div>Split screen, on the left</div>
+    </div>
+  </div>
+</section>
+
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">B</span><h1>Split into two windows, side by side</h1></div>
+  <p class="ver-sub">Split screen opens Stock in its own window and lines the two windows up across the screen, half each, the way Windows snaps windows. The new window shows only its page, with no menu. Each window can be moved, resized or dragged to another monitor. <b>Back into DWS Stock</b> closes it and brings the page back to the main window.</p>
+  <div class="desk">
+    <div class="win"><div class="tbar"><b>DWS Stock</b><span class="sp"></span><span class="wc">–▢✕</span></div><div class="body" id="bl"></div></div>
+    <div class="win"><div class="tbar"><b>DWS Stock · Stock</b><span class="sp"></span><span class="back">Back into DWS Stock</span><span class="wc">–▢✕</span></div><div class="body" id="br"></div></div>
+  </div>
+  <div class="ver-foot">
+    <div><b>Good for</b>Works with two monitors: Orders on one screen, Stock on the other. Any page can have its own window, and several can be open at once.</div>
+    <div><b>Costs</b>Each window is a full copy of the page, so a station uses a little more memory. The two windows are moved separately.</div>
+  </div>
+</section>
+
+<section class="ver">
+  <div class="ver-top"><span class="ver-k">C</span><h1>Split inside one window</h1></div>
+  <p class="ver-sub">Split screen divides the main window in two, with the menu still on the left. Drag the bar in the middle to give one side more room. The side you last clicked is the one the menu drives (outlined name). The ✕ closes that side.</p>
+  <div class="desk single"><div class="win"><div class="tbar"><b>DWS Stock</b><span class="sp"></span><span class="wc">–▢✕</span></div><div class="body" id="c"></div></div></div>
+  <div class="ver-foot">
+    <div><b>Good for</b>One window to look after. Feels like one app, with one menu for both sides.</div>
+    <div><b>Costs</b>Both pages share one screen, so neither can go to a second monitor. Bigger change inside the app: today every page assumes it has the whole window.</div>
+  </div>
+</section>
+
+<script>
+const I = {
+  overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>',
+  orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  stock: '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>',
+  pricing: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+};
+const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const G = [['overview','Overview',['What to buy','Sent to WFS']],['orders','Orders',['Open orders','History']],['stock','Stock',[]],['pricing','Pricing',['Prices','History']],['returns','Returns',['Returns log','Shelf']],['recovery','Recovery',['Import','Reconcile','WFS Inventory','Profit']],['ship','Ship',[]]];
+const menu = (hov) => `<nav class="sc"><div class="sc-brand"><img src="../phone-icon.png"><div><div class="t">DWS Stock</div><div class="s">27 captured today</div></div></div>` +
+  G.map(([k,n,s]) => `<div class="g${k==='orders'?' on':''}${k===hov?' hov':''}">${ico(k)}${n}</div>` + (s.length ? `<div class="sub">${s.map((x,i)=>`<div class="${k==='orders'&&i===0?'on':''}">${x}</div>`).join('')}</div>` : '')).join('') + '</nav>';
+const ORD = [['Walmart','108829471625393','X135-64GB-GRAY','1Z9X8V420392847561'],['Walmart','108829471611208','OPEN-BOX-X230-128GB-GRAY',''],['eBay','14-12046-88213','X230-256GB-GRAY','9400111206213843310'],['Temu','PO-211-0838219','X135-64GB-SILVER',''],['Walmart','108829471598764','X135-64GB-SILVER',''],['Walmart','108829471580031','USED-X230-128GB-GRAY','1Z9X8V420392847588'],['eBay','27-12051-41190','X135-64GB-GRAY',''],['Walmart','108829471571129','X230-256GB-GRAY',''],['eBay','11-12060-55721','X230-128GB-GRAY',''],['Walmart','108829471552906','X135-64GB-GRAY','']];
+const orders = (narrow) => `<div class="main"><div class="ph"><h2>Orders</h2></div><div class="card"><table><thead><tr><th>#</th><th>PO#</th><th>SKU</th>${narrow?'':'<th>Tracking</th>'}</tr></thead><tbody>${ORD.map((r,i)=>`<tr><td class="f">${i+1}</td><td>${r[1]}</td><td>${r[2]}</td>${narrow?'':`<td class="${r[3]?'':'f'}">${r[3]||'scan or paste'}</td>`}</tr>`).join('')}</tbody></table></div></div>`;
+const STK = [['X135-64GB-GRAY',42,18],['X230-256GB-GRAY',31,21],['X230-128GB-GRAY',27,9],['OPEN-BOX-X135-64GB-GRAY',12,0],['X135-64GB-SILVER',11,4],['USED-X230-128GB-GRAY',8,0],['X230-256GB-SILVER',6,2],['OPEN-BOX-X230-128GB-GRAY',5,0],['X135-32GB-GRAY',3,0],['USED-X135-64GB-GRAY',2,0]];
+const stock = () => `<div class="main"><div class="ph"><h2>Stock</h2></div><div class="card"><table><thead><tr><th>SKU</th><th>Warehouse</th><th>WFS</th></tr></thead><tbody>${STK.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]?'':'f'}">${r[2]}</td></tr>`).join('')}</tbody></table></div></div>`;
+document.getElementById('one').innerHTML = menu('stock') + orders(false);
+document.getElementById('bl').innerHTML = menu('') + orders(true);
+document.getElementById('br').innerHTML = stock();
+document.getElementById('c').innerHTML = menu('') + `<div class="panes"><div class="pane focus"><div class="pane-h"><span>Orders</span><span class="x">✕</span></div>${orders(true)}</div><div class="divider"></div><div class="pane"><div class="pane-h"><span>Stock</span><span class="x">✕</span></div>${stock()}</div></div>`;
+</script>
+</body></html>

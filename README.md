@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.168 highlights
 
-- **The left menu stays open** (owner: "is it possible to not make it collapsible?"). Every page shows its screens under it all the time, so any screen is one click away from anywhere. The arrows beside the page names are gone, and the page you are on is still the one in bold with its screen highlighted.
+- **You open and close the left menu's lists yourself** (owner: "is it possible to not make it collapsible?", "I want to be able to expand each tab on the left side but I dont want it to autocollapse all the time"). Each page with screens has an arrow: press it to show or hide that page's screens. Going to another page no longer folds the one you left, and going to a page opens its list. Each computer remembers which lists are open.
 - **Tried, and not yet tried.** Checked in a browser copy of the app. Not yet tried: on a Windows PC.
 
 ## v1.32.167 highlights

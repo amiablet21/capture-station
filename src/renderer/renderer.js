@@ -18506,6 +18506,15 @@ const SN_GROUPS = [
   })) },
   { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
 ];
+const snOpen = new Set((() => { try { return JSON.parse(localStorage.getItem('snOpen') || '[]'); } catch { return []; } })());
+const snSeen = new Set(); // pages visited this session: a list closed by hand stays closed on the next visit
+function snSave() { try { localStorage.setItem('snOpen', JSON.stringify([...snOpen])); } catch { /* private mode */ } }
+function snToggle(g, open) {
+  if (!g.subs.length || open === snOpen.has(g.tab)) return;
+  if (open) snOpen.add(g.tab); else snOpen.delete(g.tab);
+  snSave();
+  snSync();
+}
 let snPending = null; // a screen picked before its page opened (Recovery's PIN prompt)
 
 function snRun(s) {
@@ -18528,8 +18537,11 @@ function snBuild() {
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'sn-grp';
-    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>`;
-    head.addEventListener('click', () => {
+    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car" title="Show or hide this page\'s screens">›</span>' : ''}`;
+    head.addEventListener('click', (e) => {
+      // the arrow opens or closes the list and leaves the page alone
+      if (e.target.closest('.sn-car')) { snToggle(g, !snOpen.has(g.tab)); return; }
+      snToggle(g, true); // going to a page opens its list; only the arrow closes it
       if (g.pages.includes(activePage)) return; // already here (Returns' own button would open its drop-down)
       $(g.tab).click();
       snSync();
@@ -18566,7 +18578,13 @@ function snSync() {
     g.el.hidden = tab.hidden;
     g.el.classList.toggle('is-on', here);
     g.subEl.hidden = tab.hidden || !g.subs.length;
-    g.subEl.classList.add('is-open'); // always open, never folds (owner 2026-12-12: "not make it collapsible")
+    // open and closed by hand only (owner 2026-12-12: "I want to be able to
+    // expand each tab on the left side but I dont want it to autocollapse"):
+    // kept per computer in snOpen; arriving on a page opens its list, nothing closes one but its arrow
+    if (here && !snOpen.has(g.tab) && !snSeen.has(g.tab)) { snOpen.add(g.tab); snSave(); }
+    if (here) snSeen.add(g.tab);
+    g.subEl.classList.toggle('is-open', snOpen.has(g.tab));
+    g.el.classList.toggle('is-expanded', snOpen.has(g.tab));
     for (const s of g.subs) {
       const src = s.src ? snQ(s.src) : null;
       s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);

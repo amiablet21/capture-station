@@ -6985,8 +6985,9 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-grp.is-on:hover { background: none; }
 .sn-grp svg { width: 18px; height: 18px; flex: 0 0 18px; }
 .sn-car { margin-left: auto; color: var(--faint); font-size: 11px; }
-.sn-car { transition: transform 220ms var(--ease); }
-.sn-grp.is-on .sn-car { transform: rotate(90deg); }
+.sn-car { transition: transform 220ms var(--ease); padding: 2px 6px; margin-right: -6px; border-radius: 5px; }
+.sn-car:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-grp.is-expanded .sn-car { transform: rotate(90deg); }
 .sn-sub { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease), opacity 180ms var(--ease); }
 .sn-sub.is-open { grid-template-rows: 1fr; opacity: 1; }
 .sn-sub[hidden] { display: none; }
