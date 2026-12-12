@@ -7131,6 +7131,15 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-col, .pr-col-now { fill: var(--accent); }
 .pr-bar-n { font-size: 11px; font-weight: 600; fill: var(--text); font-family: var(--mono); }
 .pr-axis { font-size: 10px; fill: var(--faint); }
+.pr-ln { fill: none; stroke: var(--accent); stroke-width: 2; }
+.pr-ln-g0 { stop-color: var(--accent); stop-opacity: .26; }
+.pr-ln-g1 { stop-color: var(--accent); stop-opacity: 0; }
+.pr-ln-split { stroke: var(--border); stroke-dasharray: 3 3; }
+.pr-ln-dot { fill: var(--accent); }
+.pr-ln-now { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.pr-ln-n { font-size: 11px; fill: var(--muted); }
+.pr-ln-nn { fill: var(--text); }
+.pr-ln-hit { fill: transparent; }
 
 /* Review and Settings */
 .pr-review { width: min(680px, 94vw); padding: 20px; }

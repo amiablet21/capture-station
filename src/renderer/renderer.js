@@ -18773,17 +18773,30 @@ function prFoot() {
 }
 
 /* ----- weekly sales chart (12 weeks, this week highlighted) ----- */
+// weekly sales as a smooth line (look A of variants/pricing-chart-looks.html,
+// owner 2026-12-12): peak and this week labelled, the last 4 weeks marked off
+let prChartN = 0;
 function prChart(weeks, width) {
   if (!weeks) return '<div class="pr-chart pr-faint">Reading sales…</div>';
-  const u = weeks, w = width, h = 92, bw = w / u.length, mx = Math.max(...u, 1);
-  const bars = u.map((v, i) => {
-    const bh = v ? Math.max(v / mx * (h - 32), 4) : 2, last = i === u.length - 1, bwi = Math.min(bw - 8, 40);
-    return `<rect x="${(i * bw + (bw - bwi) / 2).toFixed(1)}" y="${(h - 16 - bh).toFixed(1)}" width="${bwi.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" class="${last ? 'pr-col-now' : 'pr-col'}" opacity="${last ? 1 : v ? 0.3 : 0.12}"><title>${v} sold</title></rect>${last || (v && v === mx) ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${(h - 21 - bh).toFixed(1)}" text-anchor="middle" class="pr-bar-n">${v}</text>` : ''}`;
-  }).join('');
+  const u = weeks, w = width, h = 96, top = 18, bot = 18, n = u.length, mx = Math.max(...u, 1);
+  const x = (i) => (n > 1 ? 6 + i * (w - 12) / (n - 1) : w / 2), y = (v) => h - bot - v / mx * (h - bot - top);
+  const pts = u.map((v, i) => [x(i), y(v)]);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = pts[i - 1], [c, e] = pts[i], m = ((a + c) / 2).toFixed(1);
+    d += ` C${m},${b.toFixed(1)} ${m},${e.toFixed(1)} ${c.toFixed(1)},${e.toFixed(1)}`;
+  }
+  const gid = 'prg' + (++prChartN), base = h - bot, li = n - 1, pk = u.indexOf(mx);
+  const split = n > 4 ? `<line x1="${((x(n - 5) + x(n - 4)) / 2).toFixed(1)}" x2="${((x(n - 5) + x(n - 4)) / 2).toFixed(1)}" y1="4" y2="${base}" class="pr-ln-split" />` : '';
+  const peak = pk !== li && u[pk] ? `<circle cx="${x(pk).toFixed(1)}" cy="${y(mx).toFixed(1)}" r="3" class="pr-ln-dot" /><text x="${x(pk).toFixed(1)}" y="${(y(mx) - 8).toFixed(1)}" text-anchor="middle" class="pr-ln-n">${mx}</text>` : '';
+  const dots = u.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="8" class="pr-ln-hit"><title>${v} sold</title></circle>`).join('');
   const now4 = u.slice(-4).reduce((a, b) => a + b, 0), was4 = u.slice(-8, -4).reduce((a, b) => a + b, 0);
   const tr = now4 > was4 ? `<span class="pr-trend up">▲ ${now4 - was4} vs the 4 weeks before</span>` : now4 < was4 ? `<span class="pr-trend dn">▼ ${was4 - now4} vs the 4 weeks before</span>` : '<span class="pr-trend">same as the 4 weeks before</span>';
   return `<div class="pr-chart"><div class="pr-chart-h"><span><b>${now4}</b> sold in the last 4 weeks</span>${tr}</div>
-    <svg width="${w}" height="${h}" class="pr-svg">${bars}<text x="2" y="${h - 1}" class="pr-axis">12 weeks ago</text><text x="${w - 2}" y="${h - 1}" class="pr-axis" text-anchor="end">This week</text></svg></div>`;
+    <svg width="${w}" height="${h}" class="pr-svg"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="pr-ln-g0" /><stop offset="1" class="pr-ln-g1" /></linearGradient></defs>
+    ${split}<path d="${d} L${x(li).toFixed(1)},${base} L${x(0).toFixed(1)},${base}Z" fill="url(#${gid})" /><path d="${d}" class="pr-ln" />${peak}
+    <circle cx="${x(li).toFixed(1)}" cy="${y(u[li]).toFixed(1)}" r="4.5" class="pr-ln-now" /><text x="${x(li).toFixed(1)}" y="${(y(u[li]) - 10).toFixed(1)}" text-anchor="end" class="pr-ln-n pr-ln-nn">${u[li]}</text>${dots}
+    <text x="2" y="${h - 2}" class="pr-axis">12 weeks ago</text>${n > 4 ? `<text x="${((x(n - 5) + x(n - 4)) / 2 + 6).toFixed(1)}" y="${h - 2}" class="pr-axis">last 4 weeks</text>` : ''}<text x="${w - 2}" y="${h - 2}" class="pr-axis" text-anchor="end">This week</text></svg></div>`;
 }
 
 /* ----- pop-ups ----- */
