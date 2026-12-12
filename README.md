@@ -2,6 +2,27 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.167 highlights
+
+- **Pricing replaces the Walmart tab** (owner: "Ok lets push as is", from mockup B of `variants/pricing-tab-options.html`). One row per Linnworks SKU with cost, shipping, and the Walmart, eBay and Temu price beside each other. Chips pick out Losing Walmart Buy Box, eBay or Temu below Walmart, and No cost.
+- **Walmart opens in a wide pop-up**: a slim line with Cost and Shipping (both editable), On hand, Sold 30 days and Lowest price, then one row per listing with status, Buy Box, win rate, our price, commission (typed, else the commission break while it runs and the price is under its cap, else the default), min, max (locked), floor and profit at the Buy Box. "Min → $x" moves the min to the Buy Box price on the strategy the listing is already on. Max is never changed.
+- **eBay and Temu open in a stacked pop-up**: price, commission, shipping and cost, the profit, and 12 weeks of sales as bars.
+- **Nothing goes out without Review.** Review lists every change; Send puts the Walmart mins in one repricer feed and the eBay / Temu prices through Linnworks (`Inventory/UpdateInventoryItemPrices`). Dry run sends nothing. History lists every change sent.
+- **Settings** in the tab: Walmart commission for phones / tablets / other, the commission-break list (Walmart's status file), eBay commission and ads, Temu, default shipping, and the lowest margin for the floor. Shipping per SKU is the median label cost over 60 days when a SKU has 3 or more labels.
+- The tab follows the Profit tick (Settings › General › Pages on this station), like Recovery's Profit.
+- **Tried, and not yet tried.** The tab and its pop-ups were clicked through in a browser copy of the app with sample numbers; the app's own checks pass. Not yet tried: real Walmart, eBay and Temu data, and a real send.
+
+## v1.32.166 highlights
+
+- **Room above the pages with the left menu** (owner: "I feel like there is not breathing room at the top", "for all the tabs", "recovery tab is fine"). Ship, Stock, Walmart, Returns and Shelf no longer start against the top edge of the window; their first line now sits at the same height as Recovery's heading. Orders, Overview and Recovery already had that room and are unchanged. With the menu on top nothing changes.
+- **Tried, and not yet tried.** Every page was checked in a browser copy of the app, light and dark. Not yet tried: on a Windows PC.
+
+## v1.32.165 highlights
+
+- **Stock is one line in the left menu** (owner: "I dont want this, these are unncessary"). Stock levels, Mappings, WFS Shipments, Bulk import and Export no longer list under it; they stay under Actions on the Stock page, as before.
+- **The left menu moves smoothly** (owner: "I dont like how when you press in between tabs, it jumps too much"). A page's screens slide open and the last page's slide shut, the arrow turns, and the highlight fades across, each in about a fifth of a second.
+- **Tried, and not yet tried.** The left menu was clicked through in a browser copy of the app. Not yet tried: on a Windows PC.
+
 ## v1.32.164 highlights
 
 - **The menu can sit on the left** (owner: "I like how C looks, but I want to make this as an option, like a box tick"). Settings › General › Appearance has **Menu on the left side**. Ticked, the tabs leave the top and run down the left, each page with its screens under it (Orders: Open orders, History; Stock: Stock levels, Mappings, WFS Shipments, Bulk import, Export; Returns: Returns log, Shelf; Recovery: Import, Reconcile, WFS Inventory, Profit; Overview and Walmart likewise). Only the open page unfolds. The page's own row of sub-tabs goes, since the menu has them, and "captured today" and Settings move into the menu. Like Light / Dark, it applies on the tick, without Save, and each computer keeps its own choice. Unticked (the default), nothing changes.
