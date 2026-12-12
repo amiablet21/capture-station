@@ -215,19 +215,29 @@
        before anything is sent. renderer.js draws it (pr… functions). -->
   <!-- HubX stock (owner 2026-12-12: "I just want to see the stock, that is
        all" + the search bar). Read only; renderer.js draws it (hx…). -->
-  <section id="hubxPage" class="hxp" hidden>
-    <div class="hxp-top">
-      <input id="hxSearch" class="input hxp-search" type="search" placeholder="Search HubX" spellcheck="false" aria-label="Search HubX" />
-      <span id="hxUpdated" class="hxp-upd"></span>
-      <button type="button" class="hxp-link" id="hxRefresh" title="Read HubX's stock again">Refresh</button>
+  <section id="hubxPage" class="wlp" hidden>
+    <div class="wlp-card">
+      <div class="wl-head">
+        <h2 class="dlg-title">HubX stock</h2>
+        <span id="hxEnv" class="hx-env" hidden>Sandbox</span>
+        <span class="pr-headsp"></span>
+        <span id="hxUpdated" class="hx-upd"></span>
+        <button type="button" class="btn btn-ghost pr-hbtn" id="hxRefresh" title="Read HubX's stock again">Refresh</button>
+      </div>
+      <div class="pr-bar">
+        <input id="hxSearch" class="input hx-search" type="search" placeholder="Search HubX: iPad, Galaxy Tab, SM-T500…" spellcheck="false" aria-label="Search HubX" />
+        <span id="hxCount" class="hx-upd"></span>
+      </div>
+      <div id="hxNote" class="pr-note" hidden></div>
+      <div class="pr-scroll">
+        <table class="pr-grid hx-grid">
+          <thead><tr><th>Item</th><th>Condition</th><th class="num">Units</th><th class="num">Price</th><th>Ships from</th></tr></thead>
+          <tbody id="hxRows"></tbody>
+        </table>
+        <p id="hxEmpty" class="hx-empty" hidden></p>
+        <div class="hx-morebox"><button type="button" class="btn btn-ghost" id="hxMore" hidden></button></div>
+      </div>
     </div>
-    <div id="hxNote" class="pr-note hxp-note" hidden></div>
-    <table class="hxp-grid">
-      <thead><tr><th>Item</th><th class="num">Units</th><th class="num">Price</th></tr></thead>
-      <tbody id="hxRows"></tbody>
-    </table>
-    <p id="hxEmpty" class="hx-empty" hidden></p>
-    <div class="hx-morebox"><button type="button" class="btn btn-ghost" id="hxMore" hidden></button></div>
   </section>
 
   <section id="pricingPage" class="wlp" hidden>

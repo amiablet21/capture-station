@@ -7146,22 +7146,18 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-set-n { font-size: 11.5px; margin-top: 6px; }
 .pr-log td { white-space: nowrap; }
 
-/* ---------- HubX stock (owner 2026-12-12: "make it even simpler"): a
-   search bar and item / units / price, nothing else ---------- */
-.hxp { flex: 1; min-height: 0; overflow: auto; padding: 8px 24px 24px; }
-.hxp > * { max-width: 980px; margin-left: auto; margin-right: auto; }
-.hxp-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.hxp-search { flex: 1; font-size: 14px; padding: 9px 13px; }
-.hxp-upd { font-size: 12px; color: var(--faint); white-space: nowrap; }
-.hxp-link { font: inherit; font-size: 12px; color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.hxp-link:hover { color: var(--text); }
-.hxp-link:disabled { opacity: 0.4; cursor: default; }
-.hxp-note { margin: 0 auto 12px; }
-.hxp-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
-.hxp-grid th { text-align: left; font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; padding: 9px 16px; border-bottom: 1px solid var(--border); }
-.hxp-grid td { padding: 10px 16px; border-bottom: 1px solid var(--border-soft); }
-.hxp-grid tbody tr:last-child td { border-bottom: none; }
-.hxp-grid .num { text-align: right; width: 110px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* ---------- HubX stock (owner 2026-12-12): read only, search + list ---------- */
+.hx-search { width: 340px; }
+.hx-upd { font-size: 12px; color: var(--faint); }
+.hx-env { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 9px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+.hx-env[hidden] { display: none; }
+.hx-grid td { vertical-align: middle; }
+.hx-name { font-weight: 500; line-height: 1.35; }
+.hx-sub { font-size: 11.5px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.hx-sub .pr-mono { font-size: 11px; }
+.hx-cond { font-size: 12.5px; white-space: nowrap; }
+.hx-units { font-family: var(--mono); font-weight: 600; }
+.hx-from { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .hx-empty { padding: 28px 20px; color: var(--muted); text-align: center; }
 .hx-empty[hidden] { display: none; }
 .hx-morebox { display: flex; justify-content: center; padding: 12px; }
