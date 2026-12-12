@@ -18808,7 +18808,7 @@ function prPopRender() {
   const r = pr.pop && prRow(pr.pop.sku);
   if (!r) { if ($('prPopDlg').open) $('prPopDlg').close(); return; }
   const dlg = $('prPopDlg');
-  dlg.classList.toggle('is-wide', pr.pop.kind === 'wm');
+  dlg.classList.toggle('is-mid', pr.pop.kind === 'wm');
   $('prPopBody').innerHTML = pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
@@ -18843,48 +18843,49 @@ function prChPop(r0, kind) {
     ${prChart(r.weeks && r.weeks[kind], 400)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
+// Walmart pop-up, look P of variants/pricing-wm-calm.html (owner 2026-12-12:
+// "I like how P looks"): cost and shipping once, then a slim box per listing
+// with its status, Buy Box and profit on one line and Min / Max / Commission
+// underneath, then the weekly sales line.
 function prWmPop(r0) {
   const r = prOn(r0, 'wm');
   const k = String(r.sku).toUpperCase();
-  const lowest = Math.min(...r.wm.map(l => l.price || Infinity), (r.ebay && r.ebay.price) || Infinity, (r.temu && r.temu.price) || Infinity);
-  const rowsHtml = r.wm.map(l => {
+  const strats = [...new Set(r.wm.map(l => l.strategy).filter(Boolean))];
+  const fld = (label, input, note = '') => `<div class="pr-pf"><label>${label}</label>${input}${note ? `<small>${note}</small>` : ''}</div>`;
+  const inp = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
+  const boxes = r.wm.map(l => {
     const lk = String(l.sku).toUpperCase();
     const st = prWmStatus(r, l);
     const onStrat = !!l.strategy && l.max > 0;
-    const ed = lk in pr.edits.wm;
+    const ed = lk in pr.edits.wm, edx = lk in pr.edits.wmx;
     const pct = prWmPct(r, l, l.price);
     const at = st === 'win' ? l.price : l.buyBox;
     const p = at > 0 ? prProfit(r, at, prWmPct(r, l, at), 0) : null;
-    let note = '';
-    if (l.typed != null) note = `typed · <a href="#" data-prwmreset="${esc(lk)}">reset</a>`;
-    else if (l.brk && (!l.brk.cap || l.price <= l.brk.cap + 0.005)) note = `break${l.brk.end ? ' until ' + esc(l.brk.end.slice(5).replace('-', '/')) : ''}`;
-    else if (l.brk) note = `<span class="pr-bad">CB ${l.brk.rate}% only at ${prMoney(l.brk.cap)} or less</span>`;
-    return `<tr>
-      <td><div class="pr-mono">${esc(l.sku)}</div><div class="pr-faint">${onStrat ? esc(l.strategy) : 'not on a strategy'}</div></td>
-      <td>${PR_ST[st]}</td>
-      <td class="num">${prMoney(l.buyBox)}</td>
-      <td class="num">${prMoney(l.price)}</td>
-      <td class="num">${prBox(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%', 'sm')}${note ? `<div class="pr-faint pr-cnote">${note}</div>` : ''}</td>
-      <td class="num">${onStrat ? `${ed ? `<span class="pr-was">${prMoney(l.min)}</span>` : ''}${prBox(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '', '', `md${ed ? ' is-changed' : ''}`)}` : '<span class="pr-faint">—</span>'}</td>
-      <td class="num">${onStrat ? (() => { const edx = lk in pr.edits.wmx, mx = prWmMax(l), cap = prBrkCap(l), over = cap != null && mx > cap + 0.005;
-        return `${edx ? `<span class="pr-was">${prMoney(l.max)}</span>` : ''}${prBox(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '', '', `md${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<div class="pr-bad pr-cnote">over the ${prMoney(cap)} break cap</div>` : ''}`; })() : ''}</td>
-      <td class="num">${at > 0 ? prProfitPill(at, p) : '—'}</td>
-      <td class="num">${st === 'lose' && onStrat && !ed && l.buyBox <= l.max ? `<button type="button" class="pr-match" data-prmatch="${esc(lk)}" title="Set the min to the Buy Box price, ${prMoney(l.buyBox)}">Match Buy Box</button>` : ''}</td></tr>`;
+    const mx = prWmMax(l), cap = prBrkCap(l), over = onStrat && cap != null && mx > cap + 0.005;
+    let cnote = '';
+    if (l.typed != null) cnote = `typed · <a href="#" data-prwmreset="${esc(lk)}">reset</a>`;
+    else if (l.brk && (!l.brk.cap || l.price <= l.brk.cap + 0.005)) cnote = `break${l.brk.end ? ' to ' + esc(l.brk.end.slice(5).replace('-', '/')) : ''}`;
+    else if (l.brk) cnote = `<span class="pr-bad">${l.brk.rate}% only at ${prMoney(l.brk.cap)} or less</span>`;
+    const match = st === 'lose' && onStrat && !ed && l.buyBox <= mx ? `<button type="button" class="pr-match" data-prmatch="${esc(lk)}" title="Set the min to the Buy Box price, ${prMoney(l.buyBox)}">Match Buy Box</button>` : '';
+    const short = String(l.sku).toUpperCase().startsWith(k + '-') ? String(l.sku).slice(k.length + 1) : l.sku;
+    return `<div class="pr-wbox">
+      <div class="pr-wbh"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(short)}</span>${PR_ST[st]}<span class="pr-faint pr-wbb">${l.buyBox > 0 ? 'Buy Box ' + prMoney(l.buyBox) : ''}</span>${p != null ? `<span class="pr-wpf ${p < 0 ? 'pr-bad' : ''}"><b>${prMoney(p)}</b> profit · <span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span></span>` : '<span class="pr-faint">type a cost</span>'}</div>
+      ${onStrat ? `<div class="pr-wg">
+        ${fld('Min', inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), match)}
+        ${fld('Max', inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`), over ? `<span class="pr-warn">over the ${prMoney(cap)} break cap</span>` : '')}
+        ${fld('Commission', inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%'), cnote)}
+      </div>` : `<div class="pr-faint">Not on a repricer strategy.</div>`}
+    </div>`;
   }).join('');
-  const sold = r.sold30 ? r.sold30.wm : null;
   return `<div class="pr-pp pr-wm">
-    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <div class="pr-wmbar">
-      <label><span>Cost</span>${prBox(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '', 'md')}</label>
-      <label title="${prShipNote(r)}"><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '', 'md')}</label>
-      <i class="pr-sep"></i>
-      <div><span>On hand</span><b>${r.wh + r.wfs}</b><span class="pr-faint">${r.wh} warehouse · ${r.wfs} WFS</span></div>
-      <div><span>Sold 30d</span><b>${sold == null ? '…' : sold}</b></div>
-      <div><span>Lowest price</span><b>${Number.isFinite(lowest) ? prMoney(lowest) : '—'}</b></div>
+    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
+    <div class="pr-wshared">
+      ${fld('Cost', inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', ''))}
+      ${fld('Shipping', inp(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', ''), prShipNote(r))}
     </div>
-    <div class="pr-wmtbl"><table class="pr-grid"><thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Profit at Buy Box</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
-    ${prChart(r.weeks && r.weeks.wm, 1130)}
-    <div class="pr-pp-ft"><span class="pr-faint">A min or max you change joins the other changes and goes out with Review.</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
+    ${boxes}
+    ${prChart(r.weeks && r.weeks.wm, 596)}
+    <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 
 /* ----- Review → Send ----- */
