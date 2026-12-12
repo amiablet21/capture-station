@@ -7257,6 +7257,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-cl > b { width: 86px; text-align: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pr-ctot { border-top: 1px solid var(--border); margin-top: 4px; min-height: 44px; }
 .pr-ctot > span:first-child { color: var(--text); font-weight: 600; }
-.pr-ctot em { font-style: normal; font-size: 12px; margin-right: 18px; }
-.pr-ctot > b { width: auto; font-weight: 650; font-size: 15px; color: inherit; }
+.pr-ce-ro { border-bottom-color: transparent; }
+.pr-ce-ro em { width: 64px; text-align: right; font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pr-ce-ro i { color: inherit; opacity: .8; }
+.pr-ctot > b { width: auto; min-width: 86px; font-weight: 650; font-size: 15px; color: inherit; }
 .pr-ctot.pr-bad > span:first-child, .pr-ctot.pr-good > span:first-child { color: var(--text); }

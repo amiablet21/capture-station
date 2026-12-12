@@ -18834,7 +18834,7 @@ function prChPop(r0, kind) {
       ${kind === 'ebay' ? `<div class="pr-cl"><span>Ads</span><span class="pr-ce"><input data-prov="ebayAd" data-prkey="${esc(k)}" value="${ad}" inputmode="decimal" /><i>%</i></span><b>${v > 0 ? '−' + prMoney(v * (ad || 0) / 100) : '—'}</b></div>` : ''}
       <div class="pr-cl" title="${prShipNote(r)}"><span>Shipping <small>${prShipNote(r)}</small></span><span class="pr-ce"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span><b>−${prMoney(r.ship || 0)}</b></div>
       <div class="pr-cl"><span>Cost</span><span class="pr-ce"><i>$</i><input data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" inputmode="decimal" /></span><b>${r.cost == null ? '—' : '−' + prMoney(r.cost)}</b></div>
-      <div class="pr-cl pr-ctot ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}"><span>Profit</span><em>${p != null && v > 0 ? Math.round(p / v * 100) + '%' : ''}</em><b>${p == null ? 'type a cost' : prMoney(p)}</b></div>
+      <div class="pr-cl pr-ctot ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}"><span>Profit</span><span class="pr-ce pr-ce-ro">${p != null && v > 0 ? `<em>${Math.round(p / v * 100)}</em><i>%</i>` : ''}</span><b>${p == null ? 'type a cost' : prMoney(p)}</b></div>
     </div>
     ${kind === 'temu' && r.temu && r.temu.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : ''}
     ${prChart(r.weeks && r.weeks[kind], 400)}
