@@ -2487,8 +2487,17 @@ function rcRenderProfit() {
     const head = '<th class="rc-g">#</th>' + rcSortTh(s, 'sku', byLw ? 'Linnworks SKU' : 'SKU', false, true) + rcSortTh(s, 'unitsSold', 'Sold', true) + rcSortTh(s, 'unitsRefunded', 'Refunded', true)
       + rcSortTh(s, 'avgPrice', 'Avg price', true) + rcSortTh(s, 'commissionPct', 'Commission', true)
       + rcSortTh(s, 'payout', 'Walmart paid', true) + rcSortTh(s, 'unitCost', 'Unit cost', true) + rcSortTh(s, 'profit', 'Profit', true) + rcSortTh(s, 'margin', 'Margin', true);
-    // "no cost set" is a button: type the cost right here (owner 2026-10-12)
-    const costCell = (g) => g.costKnown ? rcMoney(g.unitCost) : `<button type="button" class="rc-nocost rc-cost-set" data-rccost="${esc(g.sku)}" title="Click to set this SKU's cost">no cost set</button>`;
+    // "no cost set" is a button: type the cost right here (owner 2026-10-12);
+    // a cost already set is one too, to change it (owner 2026-12-12: "I am
+    // able to insert a cost, but not change it"). A Linnworks SKU's row
+    // passes its listings so a listing's own cost moves with it.
+    const costCell = (g) => {
+      const listings = (g.listings || []).map(l => l.sku).join('\n');
+      const attrs = `data-rccost="${esc(g.sku)}"${listings ? ` data-rclistings="${esc(listings)}"` : ''}`;
+      return g.costKnown
+        ? `<button type="button" class="rc-cost-set rc-cost-has" ${attrs} data-rccur="${esc(String(g.unitCost ?? ''))}" title="Click to change this SKU's cost">${rcMoney(g.unitCost)}</button>`
+        : `<button type="button" class="rc-nocost rc-cost-set" ${attrs} title="Click to set this SKU's cost">no cost set</button>`;
+    };
     // a listing the channel map does not know, marked like Capture's ⚠
     // a drawn triangle, not the ⚠ glyph, so it sits dead centre in the circle (owner 2026-10-13)
     const warn = '<span class="rc-warn" title="Not linked to a Linnworks SKU. Link it under Stock › Actions › Mappings"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4Z"/><path d="M12 9.5v4.5"/><path d="M12 17.2h.01"/></svg></span>';
@@ -3503,11 +3512,15 @@ $('rcPickDlg').addEventListener('click', async (e) => {
   rcRenderProfit();
 });
 $('rcProfitTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-rcptab]'); if (b) { rc.profitTab = b.dataset.rcptab; rc.profitSort = null; rcRenderProfit(); } });
-// type a cost into a "no cost set" cell: Enter saves, Escape or blur cancels
+// type a cost into a Unit cost cell, empty or already set: Enter saves,
+// Escape or blur cancels; a cost already there starts in the box, selected
 function rcBeginCostEdit(btn) {
   const sku = btn.dataset.rccost;
+  const cur = btn.dataset.rccur ? Number(btn.dataset.rccur) : null;
+  const listings = (btn.dataset.rclistings || '').split('\n').filter(Boolean);
   const input = document.createElement('input');
   input.type = 'number'; input.min = '0'; input.step = '0.01'; input.placeholder = '0.00';
+  if (cur !== null && Number.isFinite(cur)) input.value = cur.toFixed(2);
   input.className = 'input stock-edit stock-cost-edit rc-cost-edit';
   let done = false;
   const restore = () => { if (input.parentNode) input.replaceWith(btn); };
@@ -3516,10 +3529,11 @@ function rcBeginCostEdit(btn) {
     const val = input.value.trim();
     if (val === '') { restore(); return; }
     const n = Math.round((Number(val) || 0) * 100) / 100;
+    if (cur !== null && n === cur) { restore(); return; }
     input.disabled = true;
-    const res = await api.recoverySetCost(sku, n).catch(err => ({ ok: false, error: err.message }));
+    const res = await api.recoverySetCost(sku, n, listings).catch(err => ({ ok: false, error: err.message }));
     if (!res || !res.ok) { toast((res && res.error) || 'Could not save the cost.', 4000); restore(); return; }
-    toast(`${sku} cost set to ${rcMoney(n)}`);
+    toast(`${sku} cost ${cur !== null ? 'changed' : 'set'} to ${rcMoney(n)}`);
     await rcLoadProfit(); rcRenderProfit();
   };
   input.addEventListener('keydown', (ev) => {
@@ -3529,6 +3543,7 @@ function rcBeginCostEdit(btn) {
   input.addEventListener('blur', () => { if (!done) { done = true; restore(); } });
   btn.replaceWith(input);
   input.focus();
+  input.select();
 }
 $('rcProfitTable').addEventListener('click', (e) => {
   const costBtn = e.target.closest('[data-rccost]');

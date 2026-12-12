@@ -122,7 +122,7 @@ contextBridge.exposeInMainWorld('api', {
   returnsList: () => ipcRenderer.invoke('returns:list'),
   returnsExport: () => ipcRenderer.invoke('returns:export'),
   recoveryMarkMany: (list, action, payload) => ipcRenderer.invoke('recovery:markMany', { list, action, payload }),
-  recoverySetCost: (sku, cost) => ipcRenderer.invoke('recovery:setCost', { sku, cost }),
+  recoverySetCost: (sku, cost, listings) => ipcRenderer.invoke('recovery:setCost', { sku, cost, listings }),
   recoveryExpenseAdd: (rec) => ipcRenderer.invoke('recovery:expenseAdd', rec),
   recoveryExpenseRemove: (id) => ipcRenderer.invoke('recovery:expenseRemove', { id }),
   recoveryMarkFile: (text) => ipcRenderer.invoke('recovery:markFile', { text }),
