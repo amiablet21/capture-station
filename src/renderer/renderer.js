@@ -376,7 +376,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, pricing: !!pages.stock && pages.walmart !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -400,7 +400,7 @@ function render() {
   // the Walmart tab gave way to Pricing (owner 2026-12-09: "drop everything
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
   $('tabWalmart').hidden = true;
-  $('tabPricing').hidden = !pages.stock || pages.walmart === false || pages.profit === false;
+  $('tabPricing').hidden = !pages.stock || pages.pricing === false || pages.profit === false;
   $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship);
   $('historyBtn').hidden = !pages.history;
   $('stockActWholesale').hidden = !(pages.stock && pages.wholesale); // Actions menu item, per-station opt-in (owner 2026-09-30)
@@ -1653,7 +1653,7 @@ async function openSettings(group) {
   $('setPageWholesale').checked = !!pg.wholesale; // opt-in: default off
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
-  $('setPageWalmart').checked = pg.walmart !== false; // List on Walmart: on unless unticked
+  $('setPagePricing').checked = pg.pricing !== false; // Pricing: on unless unticked (owner 2026-12-12: "just make it pricing")
   fillUpsSettings(cfg.ups || {});
   const rcv = cfg.receiving || {};
   $('setRecvFolder').textContent = rcv.folder || 'Documents\\Capture Station\\receiving';
@@ -1830,7 +1830,7 @@ $('settingsSave').addEventListener('click', async () => {
       wholesale: $('setPageWholesale').checked,
       cost: $('setPageCost').checked,
       ship: $('setPageShip').checked,
-      walmart: $('setPageWalmart').checked,
+      pricing: $('setPagePricing').checked,
     },
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
@@ -18706,34 +18706,33 @@ function prRender() {
 }
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
-  let wm = '<span class="pr-faint">not listed</span>';
+  const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
+  let wm = '<td class="num pr-faint">—</td><td class="pr-faint">not listed</td>';
   if (r.wm.length) {
     const lo = Math.min(...r.wm.map(l => l.price || Infinity));
     const lose = prLosing(r);
     const pend = r.wm.filter(l => String(l.sku).toUpperCase() in pr.edits.wm).length;
-    const tags = r.wm.filter(l => l.brk || l.typed != null).map(l => `<span class="pr-tag">${l.typed != null ? `${l.typed}% typed` : `CB ${l.brk.rate}%`}</span>`).join(' ');
-    wm = `<button type="button" class="pr-wmcell" data-propen="${esc(r.sku)}" data-prkind="wm">
-      <span>from <b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b> ${lose ? `<span class="pr-st lose">${lose} losing</span>` : '<span class="pr-st win">Winning</span>'}</span>
-      <span class="pr-link">${pend ? `<span class="pr-tag on">${pend} min changed</span> ` : ''}${tags ? tags + ' ' : ''}${r.wm.length} listing${r.wm.length > 1 ? 's' : ''} ›</span></button>`;
+    wm = `<td class="num"><button type="button" class="pr-cellbtn${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm" title="${r.wm.length} Walmart listing${r.wm.length > 1 ? 's' : ''}">${Number.isFinite(lo) ? prMoney(lo) : '—'}${r.wm.length > 1 ? `<small>×${r.wm.length}</small>` : ''}</button></td>
+      <td>${lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '<span class="pr-faint">—</span>'}</td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
-    if (!li) return '<td class="mk"><span class="pr-faint">not listed</span></td>';
+    if (!li) return '<td class="num pr-faint">—</td><td class="num pr-faint">—</td>';
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
     const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
     const ad = kind === 'ebay' ? prEbAd(r) : 0;
     const p = prProfit(r, v, pct, ad);
-    const sub = kind === 'ebay' ? `<span class="pr-tag">Commission ${pct}%${ad ? ' · Ad ' + ad + '%' : ''}</span>` : '<span class="pr-faint">pays you</span>';
-    return `<td class="mk">${ed ? `<span class="pr-was">${prMoney(li.price)}</span>` : ''}<input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="—" inputmode="decimal" />
-      <small>${sub} · ${p == null ? '<span class="pr-faint">no cost</span>' : `<span class="${p / v * 100 < (prSt().minMargin || 0) ? 'pr-bad' : ''}">${Math.round(p / v * 100)}% | ${prMoney(p)}</span>`}${li.pending ? ' · <span class="pr-faint">sent, waiting on the channel</span>' : ''}</small>
-      <button type="button" class="pr-link" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></td>`;
+    const pf = p == null ? (r.cost == null ? 'no cost' : '—') : `${Math.round(p / v * 100)}% · ${prMoney(p)}`;
+    const bad = p != null && p / v * 100 < (prSt().minMargin || 0);
+    return `<td class="num"><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="—" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : ''}" /></td>
+      <td class="num"><button type="button" class="pr-cellbtn ${p == null ? 'pr-faint' : bad ? 'pr-bad' : ''}" data-propen="${esc(r.sku)}" data-prkind="${kind}">${pf}</button></td>`;
   };
-  return `<tr><td class="pr-sku">${esc(r.sku)}</td>
-    <td class="num">${r.cost == null ? '<span class="pr-bad">no cost</span>' : prMoney(r.cost)}</td>
-    <td class="num">${prMoney(r.ship)}<small class="pr-faint">${r.shipSrc === 'labels' ? r.shipN + ' labels' : r.shipSrc === 'typed' ? 'typed' : 'default'}</small></td>
-    <td class="mk">${wm}</td>${mk('ebay')}${mk('temu')}</tr>`;
+  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
+    <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
+    <td class="num" title="${r.shipSrc === 'labels' ? r.shipN + ' labels' : r.shipSrc === 'typed' ? 'typed' : 'default'}">${prMoney(r.ship)}</td>
+    ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
 function prFoot() {
   const n = prNEdits();
@@ -18776,7 +18775,7 @@ function prChPop(r, kind) {
   const low = p != null && v > 0 && p / v * 100 < (prSt().minMargin || 0);
   const name = kind === 'ebay' ? 'eBay' : 'Temu';
   return `<div class="pr-pp">
-    <div class="pr-pp-hd"><div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${name}${li.refId ? ` · ${kind === 'ebay' ? 'Item' : 'Goods'} ${esc(li.refId)}` : ''} · ${esc(li.listingSku)}${li.more ? ` · ${li.more} more listing${li.more > 1 ? 's' : ''} on this SKU` : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
+    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${name}${li.refId ? ` · ${kind === 'ebay' ? 'Item' : 'Goods'} ${esc(li.refId)}` : ''} · ${esc(li.listingSku)}${li.more ? ` · ${li.more} more listing${li.more > 1 ? 's' : ''} on this SKU` : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <label class="pr-fld"><span>${kind === 'temu' ? 'Base price (Temu pays you)' : 'Price'}</span>${prBox(`data-prch="${esc(k)}|${kind}"`, v ? Number(v).toFixed(2) : '', '$', '', 'big')}</label>
     <label class="pr-fld"><span>Commission</span>${prBox(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</label>
     <label class="pr-fld"><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label>
@@ -18817,7 +18816,7 @@ function prWmPop(r) {
   }).join('');
   const sold = r.sold30 ? r.sold30.wm : null;
   return `<div class="pr-pp pr-wm">
-    <div class="pr-pp-hd"><div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
+    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-wmbar">
       <label><span>Cost</span>${prBox(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '', 'md')}</label>
       <label><span>Shipping</span>${prBox(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '', 'md')}</label>

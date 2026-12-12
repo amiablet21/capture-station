@@ -1497,7 +1497,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
     await exec(`$('stockHistDialog').close()`);
     // 35d2. the old Pricing tab (removed 2026-12-07) stays gone; the new one
     // (owner 2026-12-11, mockup B) takes the Walmart tab's place
-    res = await exec(`({ old: ['prListHistDlg', 'priceHistDialog', 'setPagePricing', 'prBody'].filter(id => document.getElementById(id)),
+    res = await exec(`({ old: ['prListHistDlg', 'priceHistDialog', 'setPageWalmart', 'prBody'].filter(id => document.getElementById(id)),
       api: ['pricingList', 'pricingSend', 'pricingLog', 'pricingOverride', 'pricingSettings', 'pricingImportBreaks', 'pricingCost'].filter(k => typeof api[k] !== 'function'),
       page: !!document.getElementById('pricingPage'), walmartHidden: $('tabWalmart').hidden,
       tabs: [...document.querySelectorAll('#pageTabs > .tab')].filter(t => !t.hidden).map(t => t.textContent.replace('▾', '').trim()) })`);

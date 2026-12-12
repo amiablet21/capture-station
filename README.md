@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.168 highlights
+
+- **The Pricing tab has its own tick, on by default** (owner: "Yeah just make it pricing i don't get it"). Settings › General › Pages on this station says **Pricing** where it said Walmart, and it is ticked unless someone unticks it, so the tab shows after the update without touching Settings. It still needs Stock and Profit in Recovery.
+- **Pricing reads like a spreadsheet** (owner: "Can we make it look like an excel sheet where everything is kind of divded evenly"). One line per SKU, ruled cells and even columns: picture, SKU, Cost, Ship, Walmart, Buy Box, eBay, eBay profit, Temu, Temu profit. Click a Walmart price or a profit to open that marketplace's pop-up; type eBay and Temu prices straight into their cells.
+- **Product pictures** (owner: "Where are the product images?"): each SKU's Linnworks picture leads its line and heads its pop-ups.
+- **eBay and Temu prices show** (they were blank): the eBay and Temu feeds carry no price, so the tab reads each item's Linnworks channel price (that channel's row, else its default row, else the retail price) in the background, a few a second, and keeps them six hours. The grid fills in as they arrive.
+- **Tried, and not yet tried.** The app's checks pass, and the grid was clicked through in a browser copy of the app with sample numbers. Not yet tried: on a station with real Linnworks prices.
+
 ## v1.32.167 highlights
 
 - **Pricing replaces the Walmart tab** (owner: "Ok lets push as is", from mockup B of `variants/pricing-tab-options.html`). One row per Linnworks SKU with cost, shipping, and the Walmart, eBay and Temu price beside each other. Chips pick out Losing Walmart Buy Box, eBay or Temu below Walmart, and No cost.

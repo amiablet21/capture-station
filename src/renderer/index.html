@@ -230,8 +230,9 @@
         </div>
         <div id="prNote" class="pr-note" hidden></div>
         <div class="pr-scroll">
-          <table class="pr-grid">
-            <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="num">Ship ~</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th></tr></thead>
+          <table class="pr-grid pr-sheet">
+            <colgroup><col class="c-img" /><col class="c-sku" /><col class="c-n" /><col class="c-n" /><col class="c-p" /><col class="c-st" /><col class="c-p" /><col class="c-pf" /><col class="c-p" /><col class="c-pf" /></colgroup>
+            <thead><tr><th></th><th>SKU</th><th class="num">Cost</th><th class="num">Ship</th><th class="num">Walmart</th><th>Buy Box</th><th class="num">eBay</th><th class="num">eBay profit</th><th class="num">Temu</th><th class="num">Temu profit</th></tr></thead>
             <tbody id="prRows"></tbody>
           </table>
           <div id="prEmpty" class="pr-empty" hidden></div>
@@ -1247,7 +1248,7 @@
         <label class="check"><input id="setPageWholesale" type="checkbox" /> Wholesale</label>
         <label class="check"><input id="setPageCost" type="checkbox" /> Cost</label>
         <label class="check"><input id="setPageShip" type="checkbox" /> Ship</label>
-        <label class="check"><input id="setPageWalmart" type="checkbox" /> Pricing</label>
+        <label class="check"><input id="setPagePricing" type="checkbox" /> Pricing</label>
       </div>
       <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
 

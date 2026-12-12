@@ -5421,6 +5421,24 @@ exit 1
     }
     return by;
   }
+  let prFillBusy = false;
+  async function prFillPrices(client, ids) {
+    if (prFillBusy) return;
+    prFillBusy = true;
+    try {
+      const cache = prRead('pricing-lwprices.json', {});
+      let n = 0;
+      for (const id of ids) {
+        try { cache[id] = { at: Date.now(), prices: await client.getChannelPrices(id) }; n += 1; } catch { /* next time */ }
+        if (n && n % 25 === 0) { prWrite('pricing-lwprices.json', cache); wmSend('pricing:refreshed', {}); }
+        await new Promise(r => setTimeout(r, 300)); // gentle on Linnworks' rate limit
+      }
+      prWrite('pricing-lwprices.json', cache);
+      if (n) wmSend('pricing:refreshed', {});
+    } finally {
+      prFillBusy = false;
+    }
+  }
   async function buildPricingList(force) {
     const cfg = config.load();
     const st = pricing.settings(cfg.pricing);
@@ -5461,7 +5479,7 @@ exit 1
       const c = costs[k];
       const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labelCosts: labelCosts[k], st });
       r = {
-        sku: inv.sku, stockItemId: inv.stockItemId, cost: c ? Number(c.cost) || 0 : null,
+        sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
         ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, wh, wfs, kind: pricing.kindOf(k),
         wmDefault: st[`wm${pricing.kindOf(k)[0].toUpperCase()}${pricing.kindOf(k).slice(1)}`],
         wm: [], ebay: null, temu: null, weeks: null, sold30: null,
@@ -5496,6 +5514,26 @@ exit 1
         if (kind === 'temu') r.temu.fee = ov.temu[k] ?? null;
       }
     }
+    // eBay / Temu feeds rarely carry a price: take Linnworks' own channel
+    // price for the item (exact source + subsource, else the source's
+    // default row, else the item's retail price). Read one item at a time
+    // in the background and kept in pricing-lwprices.json (6 hours).
+    const lwp = prRead('pricing-lwprices.json', {});
+    const need = [];
+    for (const r of rows.values()) {
+      for (const kind of ['ebay', 'temu']) {
+        const li = r[kind];
+        if (!li || li.price) continue;
+        const c = lwp[r.stockItemId];
+        if (!c || force || Date.now() - c.at > 6 * 3600000) need.push(r.stockItemId);
+        if (!c) continue;
+        const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
+        const hit = c.prices.find(x => same(x.source, li.source) && same(x.subSource, li.subSource)) || c.prices.find(x => same(x.source, li.source) && !String(x.subSource || '').trim());
+        li.price = hit && hit.price > 0 ? Math.round(hit.price * 100) / 100 : (r.retail || null);
+        li.priceSrc = hit && hit.price > 0 ? 'channel' : r.retail ? 'retail' : '';
+      }
+    }
+    if (need.length) prFillPrices(client, [...new Set(need)]);
     // the price just sent stands until the catalog scan catches up
     const sent = prRead('pricing-sent.json', {});
     for (const r of rows.values()) {
