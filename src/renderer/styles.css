@@ -7200,3 +7200,19 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-chline .pr-in { width: 96px; flex: none; text-align: left; }
 .pr-lnkbtn { border: none; background: none; padding: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
 .pr-fld > span small { font-weight: 400; margin-left: 6px; }
+/* eBay / Temu pop-up laid out across (owner 2026-12-12: "make it horizontal") */
+.pr-pop.is-mid { width: min(760px, 96vw); }
+.pr-hrow { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.3fr; gap: 10px; align-items: stretch; }
+.pr-hc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-hc > span { font-size: 12px; color: var(--muted); }
+.pr-hc .pr-box { width: 100%; height: 42px; border-radius: 10px; padding: 0 10px; }
+.pr-hc .pr-box input { font-family: inherit; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pr-hc-price .pr-box input { font-size: 17px; font-weight: 600; }
+.pr-hc-profit { justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.pr-hc-profit > span { font-size: 12px; }
+.pr-hc-profit b { font-size: 17px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
+.pr-hc-profit b em { font-style: normal; font-size: 12px; font-weight: 600; }
+.pr-hc-profit.good { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-hc-profit.bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
+.pr-hc-profit.good > span, .pr-hc-profit.bad > span { color: inherit; opacity: .8; }
+.pr-hnote { font-size: 11.5px; margin-top: -4px; }
