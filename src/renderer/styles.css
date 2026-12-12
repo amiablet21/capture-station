@@ -7216,3 +7216,12 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-hc-profit.bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
 .pr-hc-profit.good > span, .pr-hc-profit.bad > span { color: inherit; opacity: .8; }
 .pr-hnote { font-size: 11.5px; margin-top: -4px; }
+/* eBay / Temu pop-up as a small sheet (owner 2026-12-12: "make it more excel-y") */
+.pr-xl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; border: 1px solid var(--border); }
+.pr-xl th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; text-align: right; padding: 7px 10px; border: 1px solid var(--border); white-space: nowrap; }
+.pr-xl td { border: 1px solid var(--border); padding: 0; height: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-xc { display: flex; align-items: center; height: 36px; padding: 0 10px; gap: 2px; }
+.pr-xc i { font-style: normal; color: var(--faint); }
+.pr-xc input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; padding: 0; }
+.pr-xl td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pr-xl td.pr-xv { padding: 0 10px; font-weight: 600; background: var(--surface-2); }
