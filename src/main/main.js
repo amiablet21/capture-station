@@ -10054,7 +10054,12 @@ function registerRecoveryIpc() {
   // the shared folder like any other cost; same station gate as that column.
   ipcMain.handle('recovery:expenseAdd', (_e, rec = {}) => recoveryGate() || recoveryTry(() => recovery.addExpense(rec || {})));
   ipcMain.handle('recovery:expenseRemove', (_e, { id } = {}) => recoveryGate() || recoveryTry(() => recovery.removeExpense(id)));
-  ipcMain.handle('recovery:setCost', (_e, { sku, cost } = {}) => {
+  // A cost already set can be changed the same way (owner 2026-12-12: "I am
+  // able to insert a cost, but not change it"). Profit reads a listing's own
+  // cost before its Linnworks SKU's, so changing a Linnworks SKU's cost also
+  // moves any listing under it that carries a cost of its own; otherwise the
+  // old figure would keep winning.
+  ipcMain.handle('recovery:setCost', (_e, { sku, cost, listings } = {}) => {
     if (recoveryGate()) return recoveryGate();
     const cfg = config.load();
     if (!(cfg.pages && cfg.pages.cost)) return { ok: false, error: 'Cost is off on this station (Settings › General).' };
@@ -10062,7 +10067,31 @@ function registerRecoveryIpc() {
     const n = Math.round((Number(cost) || 0) * 100) / 100;
     if (!k) return { ok: false, error: 'Missing SKU.' };
     if (!Number.isFinite(n) || n < 0) return { ok: false, error: 'Enter a cost of 0 or more.' };
-    try { costPut(k, n); return { ok: true, cost: n }; } catch (e) { return { ok: false, error: e.message }; }
+    try {
+      const have = db.costsAll();
+      const was = (s) => { const c = have[String(s).toUpperCase()]; return c ? Math.round((Number(c.cost) || 0) * 100) / 100 : 0; };
+      // a COST line in the SKU's history, like the Stock page's Cost column
+      // writes (owner 2026-12-12: "the change will also reflect on the SKUs
+      // history right?")
+      const logged = [];
+      const put = (s) => { const from = was(s); costPut(s, n); if (from !== n) logged.push({ sku: s, from }); };
+      put(k);
+      const also = [];
+      for (const l of Array.isArray(listings) ? listings : []) {
+        const lk = String(l || '').trim();
+        if (!lk || lk.toUpperCase() === k.toUpperCase()) continue;
+        const c = have[lk.toUpperCase()];
+        if (c && Number(c.cost) > 0 && Number(c.cost) !== n) { put(lk); also.push(lk); }
+      }
+      if (logged.length) {
+        recordStockRows(logged.map((x) => ({
+          sku: x.sku, locationId: (cfg.linnworks && cfg.linnworks.locationId) || '', delta: 0, levelAfter: null,
+          reason: 'cost', changeSource: 'Capture Station cost', ref: '', note: 'Recovery › Profit',
+          computer: stockLogComputer(), by: '', data: { from: x.from, to: n },
+        })));
+      }
+      return { ok: true, cost: n, also };
+    } catch (e) { return { ok: false, error: e.message }; }
   });
   ipcMain.handle('recovery:markFile', (_e, { text } = {}) => recoveryGate() || recoveryTry(() => recovery.markFile(text)));
   ipcMain.handle('recovery:syncStatus', () => recoveryGate() || recoveryTry(() => recovery.syncStatus()));
