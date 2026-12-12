@@ -86,7 +86,7 @@
 <div class="cap" id="cap"></div>
 <div class="desk" id="desk">
   <div class="win" id="wMain"><div class="tbar"><b>DWS Stock</b><span class="sp"></span><span class="wc">–▢✕</span></div><div class="body" id="mainBody"></div></div>
-  <div class="win" id="wNew"><div class="tbar"><b>DWS Stock · Stock</b><span class="sp"></span><span class="back">Back into DWS Stock</span><span class="wc">–▢✕</span></div><div class="body" id="newBody"></div></div>
+  <div class="win" id="wNew"><div class="tbar"><b>DWS Stock · Stock</b><span class="sp"></span><span class="wc">–▢✕</span></div><div class="body" id="newBody"></div></div>
   <div class="ctx" id="ctx" style="width:150px"><div id="ctxSplit">New Window</div></div>
   <div class="cur" id="cur"></div>
 </div>
@@ -139,9 +139,10 @@ async function run() {
     await press();
     $('wNew').style.transform = 'translate(60px, 18px)'; $('cur').style.left = '960px'; $('cur').style.top = '45px'; await wait(900);
     $('wNew').style.transform = ''; $('cur').style.left = '900px'; $('cur').style.top = '27px'; await wait(900);
-    $('cap').textContent = 'Back into DWS Stock closes it';
-    const back = document.querySelector('#wNew .back'); await moveTo(back, 20); await press();
-    $('wNew').style.left = '1240px'; $('wNew').style.opacity = '0'; $('wMain').style.width = '1216px';
+    $('cap').textContent = 'Its own X closes it';
+    const x = document.querySelector('#wNew .wc'); const r = x.getBoundingClientRect(), d = deskR();
+    $('cur').style.left = (r.right - d.left - 6) + 'px'; $('cur').style.top = (r.top - d.top + r.height / 2) + 'px'; await wait(800); await press();
+    $('wNew').style.opacity = '0'; await wait(300); $('wNew').style.left = '1240px';
     await wait(1200);
   } else {
     $('cap').textContent = 'The window divides: Orders on the left, Stock on the right';
