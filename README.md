@@ -5,7 +5,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.168 highlights
 
 - **You open and close the left menu's lists yourself** (owner: "is it possible to not make it collapsible?", "I want to be able to expand each tab on the left side but I dont want it to autocollapse all the time"). Each page with screens has an arrow: press it to show or hide that page's screens. Going to another page no longer folds the one you left, and going to a page opens its list. Each computer remembers which lists are open.
-- **Tried, and not yet tried.** Checked in a browser copy of the app. Not yet tried: on a Windows PC.
+- **New Window** (owner: "I want to be able to right click and make a certain tab its own app", "just New Window", "I should be able to x it out"). Right-click a page or a screen in the menu, on the left or on top, and pick New Window. It opens in a window of its own on the right half of the screen, and the main window moves to the left half; a second one steps down from the first. The new window shows only that page, with no menu, keeps up with the main window as things change, and closes with its own X. Recovery still asks for its PIN there. The marketplace panes beside Orders and Returns stay in the main window.
+- **Tried, and not yet tried.** The end-to-end suite passes (649 checks, 2 new: a New Window opens on its page with no menu and hears live updates, and closing it leaves the main window). The right-click menu and a New Window page were checked in a browser copy of the app. Not yet tried: on a Windows PC, or with two monitors.
 
 ## v1.32.167 highlights
 
