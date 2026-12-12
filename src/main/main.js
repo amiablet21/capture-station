@@ -5571,6 +5571,27 @@ exit 1
     if (gate) return gate;
     try { return await buildPricingList(force); } catch (e) { return { ok: false, error: e.message }; }
   });
+  // Check Buy Box (owner 2026-12-12): Pricing Insights again for every
+  // Walmart listing, without Linnworks; the page lays the new Buy Box,
+  // price and min / max over its rows. Send reads them from prLast, so
+  // they go there too.
+  ipcMain.handle('pricing:wmCheck', async () => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (!wmKeys()) return { ok: false, error: 'Walmart is not connected (Settings › Shipping).' };
+    const wm = await wmPricingRead();
+    if (!wm.ok) return wm;
+    const rep = (wmRepRead().items) || {};
+    const items = wm.items.map(it => {
+      const m = rep[String(it.sku).toUpperCase()] || {};
+      return { sku: it.sku, price: it.price, buyBox: it.bbPrice, winRate: it.winRate, strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null };
+    });
+    if (prLast) {
+      const by = new Map(items.map(x => [String(x.sku).toUpperCase(), x]));
+      for (const r of prLast.rows.values()) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
+    }
+    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', items };
+  });
   // a commission, ad rate or shipping typed on a line (null clears it)
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {
     if (!['wm', 'ebayFee', 'ebayAd', 'temu', 'ship'].includes(kind) || !key) return { ok: false, error: 'Nothing to change.' };

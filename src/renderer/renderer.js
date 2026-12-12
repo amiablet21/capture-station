@@ -18709,6 +18709,29 @@ async function prLoad(force) {
     $('prRefreshBtn').disabled = false;
   }
 }
+// Check Buy Box: Walmart only, laid over the rows already shown; then the
+// losing filter (owner 2026-12-12)
+async function prBbCheck() {
+  if (pr.bbBusy || !pr.data) return;
+  pr.bbBusy = true;
+  const btn = document.querySelector('[data-prbbchk]');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  try {
+    const res = await api.pricingWmCheck();
+    if (!res || !res.ok) { toast((res && res.error) || 'Could not read Walmart.'); return; }
+    const by = new Map(res.items.map(x => [String(x.sku).toUpperCase(), x]));
+    for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
+    const n = pr.data.rows.reduce((a, r) => a + r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length, 0);
+    const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${when} · ${n} losing`;
+    if (n) pr.chip = 'losing';
+    prRender();
+    if (pr.pop) prPopRender();
+  } finally {
+    pr.bbBusy = false;
+    btn.disabled = false; btn.textContent = 'Check Buy Box';
+  }
+}
 function prEmpty(msg) { $('prEmpty').hidden = !msg; $('prEmpty').textContent = msg || ''; }
 function prTabShow(tab) {
   pr.tab = tab;
@@ -18981,6 +19004,7 @@ $('pricingPage').addEventListener('click', (e) => {
   else if (t.dataset.propen) prOpen(t.dataset.propen, t.dataset.prkind);
   else if ('prclear' in t.dataset) { pr.edits = { wm: {}, wmx: {}, ch: {} }; prRender(); }
   else if ('prreview' in t.dataset) prReview();
+  else if ('prbbchk' in t.dataset) prBbCheck();
 });
 $('prRefreshBtn').addEventListener('click', () => prLoad(true));
 $('prSettingsBtn').addEventListener('click', prSettingsOpen);
