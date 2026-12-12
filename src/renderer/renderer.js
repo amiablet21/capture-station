@@ -18863,7 +18863,6 @@ function prWmPop(r0) {
       <td><div class="pr-mono">${esc(l.sku)}</div><div class="pr-faint">${onStrat ? esc(l.strategy) : 'not on a strategy'}</div></td>
       <td>${PR_ST[st]}</td>
       <td class="num">${prMoney(l.buyBox)}</td>
-      <td class="num">${l.winRate == null ? '—' : `<span class="${l.winRate < 50 ? 'pr-bad' : ''}">${Math.round(l.winRate)}%</span>`}</td>
       <td class="num">${prMoney(l.price)}</td>
       <td class="num">${prBox(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%', 'sm')}${note ? `<div class="pr-faint pr-cnote">${note}</div>` : ''}</td>
       <td class="num">${onStrat ? `${ed ? `<span class="pr-was">${prMoney(l.min)}</span>` : ''}${prBox(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '', '', `md${ed ? ' is-changed' : ''}`)}` : '<span class="pr-faint">—</span>'}</td>
@@ -18883,7 +18882,7 @@ function prWmPop(r0) {
       <div><span>Sold 30d</span><b>${sold == null ? '…' : sold}</b></div>
       <div><span>Lowest price</span><b>${Number.isFinite(lowest) ? prMoney(lowest) : '—'}</b></div>
     </div>
-    <div class="pr-wmtbl"><table class="pr-grid"><thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Win rate</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Profit at Buy Box</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+    <div class="pr-wmtbl"><table class="pr-grid"><thead><tr><th>Walmart listing</th><th>Status</th><th class="num">Buy Box</th><th class="num">Our price</th><th class="num">Commission</th><th class="num">Min</th><th class="num">Max</th><th class="num">Profit at Buy Box</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
     ${prChart(r.weeks && r.weeks.wm, 1130)}
     <div class="pr-pp-ft"><span class="pr-faint">A min or max you change joins the other changes and goes out with Review.</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
