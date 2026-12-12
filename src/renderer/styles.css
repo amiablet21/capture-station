@@ -7230,3 +7230,22 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-xs th small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); margin-top: 1px; }
 .pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
 .pr-xs td.pr-xv small { margin-left: 8px; font-size: 12px; }
+/* eBay / Temu pop-up, look C of variants/pricing-popup-looks.html (owner 2026-12-12: "I like C but the price number is so huge") */
+.pr-cprice { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; height: 44px; border: 1px solid var(--accent); border-radius: 10px; }
+.pr-cprice > span:first-child { color: var(--muted); }
+.pr-cin { display: flex; align-items: center; gap: 2px; }
+.pr-cin i, .pr-ce i { font-style: normal; color: var(--faint); }
+.pr-cin input { width: 110px; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-cbd { padding: 4px 14px; background: var(--surface-2); border-radius: 10px; }
+.pr-cl { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.pr-cl > span:first-child { flex: 1; color: var(--muted); }
+.pr-cl > span:first-child small { display: block; font-size: 11px; color: var(--faint); }
+.pr-ce { display: flex; align-items: center; gap: 2px; border-bottom: 1px dashed var(--border); padding: 0 2px; }
+.pr-ce:focus-within { border-bottom-color: var(--accent); }
+.pr-ce input { width: 64px; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-cl > b { width: 86px; text-align: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pr-ctot { border-top: 1px solid var(--border); margin-top: 4px; min-height: 44px; }
+.pr-ctot > span:first-child { color: var(--text); font-weight: 600; }
+.pr-ctot em { font-style: normal; font-size: 12px; }
+.pr-ctot > b { width: auto; font-weight: 650; font-size: 15px; color: inherit; }
+.pr-ctot.pr-bad > span:first-child, .pr-ctot.pr-good > span:first-child { color: var(--text); }
