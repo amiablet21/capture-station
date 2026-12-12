@@ -6962,7 +6962,7 @@ html[data-menu="left"] .topbar { padding: 0; }
    (owner 2026-12-11, "for all the tabs"; "recovery tab is fine"): Orders,
    Overview and Recovery have their own heading space, so every page's first
    line lands at about the same height as Recovery's */
-html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
+html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 html[data-menu="left"] .topbar > .brand,
 html[data-menu="left"] .topbar > .tabs,
 html[data-menu="left"] .topbar > .topbar-right { display: none; }
@@ -6985,8 +6985,9 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-grp.is-on:hover { background: none; }
 .sn-grp svg { width: 18px; height: 18px; flex: 0 0 18px; }
 .sn-car { margin-left: auto; color: var(--faint); font-size: 11px; }
-.sn-car { transition: transform 220ms var(--ease); }
-.sn-grp.is-on .sn-car { transform: rotate(90deg); }
+.sn-car { transition: transform 220ms var(--ease); padding: 2px 6px; margin-right: -6px; border-radius: 5px; }
+.sn-car:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-grp.is-expanded .sn-car { transform: rotate(90deg); }
 .sn-sub { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--ease), opacity 180ms var(--ease); }
 .sn-sub.is-open { grid-template-rows: 1fr; opacity: 1; }
 .sn-sub[hidden] { display: none; }
@@ -7222,3 +7223,13 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .hx-specs dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .hx-specs dd small { display: block; font-size: 11.5px; color: var(--muted); }
 .hx-note { margin: 12px 0 0; color: var(--text); line-height: 1.45; }
+
+/* New Window (owner 2026-12-12): one page, no menu. The top bar keeps its
+   dialogs but shows nothing; pages that start at the top edge get the same
+   room as with the left menu */
+.sn-ctx { min-width: 150px; }
+html[data-solo] .topbar { padding: 0; }
+html[data-solo] .topbar > .brand,
+html[data-solo] .topbar > .tabs,
+html[data-solo] .topbar > .topbar-right { display: none; }
+html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }

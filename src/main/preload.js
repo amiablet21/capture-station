@@ -51,7 +51,7 @@ const EVENTS = [
   'wmmissed:done',
 ];
 
-contextBridge.exposeInMainWorld('api', {
+const API = {
   getState: () => ipcRenderer.invoke('state:get'),
   submitScan: (text, force) => ipcRenderer.invoke('scan:submit', { text, force: !!force }),
   nextOrder: () => ipcRenderer.invoke('order:next'),
@@ -350,4 +350,15 @@ contextBridge.exposeInMainWorld('api', {
     if (!EVENTS.includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => cb(data));
   },
-});
+};
+
+// New Window (owner 2026-12-12): a page in a window of its own
+// (index.html?solo=...). The docked marketplace panes and the window to the
+// front belong to the main window, so a solo window never moves them
+API.windowNew = (solo, title) => ipcRenderer.invoke('window:new', { solo, title });
+if (/[?&]solo=/.test(String((typeof location !== 'undefined' && location.search) || ''))) {
+  API.browserLayout = async () => ({ ok: true, visible: false });
+  API.wmsiteLayout = async () => ({ ok: true, visible: false });
+  API.appFocus = async () => ({ ok: true });
+}
+contextBridge.exposeInMainWorld('api', API);

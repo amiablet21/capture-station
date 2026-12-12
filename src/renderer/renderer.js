@@ -384,7 +384,9 @@ function render() {
   // the app opens on Overview (owner request 2026-08-17) wherever it exists
   if (!bootPageDone) {
     bootPageDone = true;
-    if (!state.captureOnly && pageEnabled.overview && activePage === 'capture') {
+    if (SN_SOLO) {
+      setTimeout(snSoloOpen, 0); // a New Window opens on its own page, never Overview
+    } else if (!state.captureOnly && pageEnabled.overview && activePage === 'capture') {
       showPage('overview');
       return;
     }
@@ -1938,6 +1940,7 @@ $('syncDialog').addEventListener('close', () => focusScan());
 /* ---------- page tabs: Capture / Stock ---------- */
 
 let activePage = 'capture';
+const SN_SOLO = new URLSearchParams(location.search).get('solo') || ''; // New Window: tabId[:screen]
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
@@ -18530,6 +18533,15 @@ const SN_GROUPS = [
   { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
   { tab: 'tabHubx', label: 'HubX', icon: 'hubx', pages: ['hubx'], subs: [] },
 ];
+const snOpen = new Set((() => { try { return JSON.parse(localStorage.getItem('snOpen') || '[]'); } catch { return []; } })());
+const snSeen = new Set(); // pages visited this session: a list closed by hand stays closed on the next visit
+function snSave() { try { localStorage.setItem('snOpen', JSON.stringify([...snOpen])); } catch { /* private mode */ } }
+function snToggle(g, open) {
+  if (!g.subs.length || open === snOpen.has(g.tab)) return;
+  if (open) snOpen.add(g.tab); else snOpen.delete(g.tab);
+  snSave();
+  snSync();
+}
 let snPending = null; // a screen picked before its page opened (Recovery's PIN prompt)
 
 function snRun(s) {
@@ -18552,8 +18564,12 @@ function snBuild() {
     const head = document.createElement('button');
     head.type = 'button';
     head.className = 'sn-grp';
-    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car">›</span>' : ''}`;
-    head.addEventListener('click', () => {
+    head.dataset.solo = g.tab;
+    head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car" title="Show or hide this page\'s screens">›</span>' : ''}`;
+    head.addEventListener('click', (e) => {
+      // the arrow opens or closes the list and leaves the page alone
+      if (e.target.closest('.sn-car')) { snToggle(g, !snOpen.has(g.tab)); return; }
+      snToggle(g, true); // going to a page opens its list; only the arrow closes it
       if (g.pages.includes(activePage)) return; // already here (Returns' own button would open its drop-down)
       $(g.tab).click();
       snSync();
@@ -18566,10 +18582,11 @@ function snBuild() {
     inner.className = 'sn-sub-in';
     sub.appendChild(inner);
     g.el = head; g.subEl = sub;
-    for (const s of g.subs) {
+    for (const [si, s] of g.subs.entries()) {
       const it = document.createElement('button');
       it.type = 'button';
       it.className = 'sn-it';
+      it.dataset.solo = `${g.tab}:${si}`;
       it.innerHTML = `<span>${s.label}</span><span class="sn-n" hidden></span>${s.dot ? '<span class="sn-dot" hidden></span>' : ''}`;
       it.addEventListener('click', () => snPick(g, s));
       s.el = it;
@@ -18590,7 +18607,13 @@ function snSync() {
     g.el.hidden = tab.hidden;
     g.el.classList.toggle('is-on', here);
     g.subEl.hidden = tab.hidden || !g.subs.length;
-    g.subEl.classList.toggle('is-open', here);
+    // open and closed by hand only (owner 2026-12-12: "I want to be able to
+    // expand each tab on the left side but I dont want it to autocollapse"):
+    // kept per computer in snOpen; arriving on a page opens its list, nothing closes one but its arrow
+    if (here && !snOpen.has(g.tab) && !snSeen.has(g.tab)) { snOpen.add(g.tab); snSave(); }
+    if (here) snSeen.add(g.tab);
+    g.subEl.classList.toggle('is-open', snOpen.has(g.tab));
+    g.el.classList.toggle('is-expanded', snOpen.has(g.tab));
     for (const s of g.subs) {
       const src = s.src ? snQ(s.src) : null;
       s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);
@@ -19194,3 +19217,51 @@ document.querySelectorAll('#hubxPage th[data-hxsort]').forEach(th => th.addEvent
   if (hx.sort === k) hx.dir = -hx.dir; else { hx.sort = k; hx.dir = k === 'desc' ? 1 : -1; }
   hxRender();
 }));
+
+/* ---------- New Window (owner 2026-12-12) ----------
+   Right-click a page or screen in the menu (left or top): one item, "New
+   Window" (owner: "I only want one option ... just New Window"). It opens in
+   a window of its own beside this one (openSoloWindow in main.js), with no
+   menu; its own X closes it (owner: "I should be able to x it out"). */
+function snSoloTarget(el) {
+  const it = el && el.closest('#snGroups [data-solo], #pageTabs .tab');
+  if (!it || it.hidden) return null;
+  if (it.dataset.solo) return it.dataset.solo;
+  return it.id; // a top tab: its page as it opens
+}
+function snSoloTitle(solo) {
+  const [tab, si] = String(solo).split(':');
+  const g = SN_GROUPS.find(x => x.tab === tab);
+  if (!g) return 'DWS Stock';
+  const s = si != null && g.subs[Number(si)];
+  return s ? `${g.label} · ${s.label}` : g.label;
+}
+document.addEventListener('contextmenu', (e) => {
+  if (SN_SOLO || typeof api.windowNew !== 'function') return;
+  const solo = snSoloTarget(e.target);
+  if (!solo) return;
+  e.preventDefault();
+  const dlg = $('snCtx');
+  dlg.dataset.solo = solo;
+  dlg.showModal();
+  dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
+  dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
+});
+$('snCtx').addEventListener('click', (e) => {
+  const dlg = $('snCtx');
+  const item = e.target.closest('.tab-menu-item');
+  dlg.close();
+  if (!item || !dlg.dataset.solo) return; // a click outside: dismiss
+  api.windowNew(dlg.dataset.solo, snSoloTitle(dlg.dataset.solo)).catch(() => {});
+});
+// in the new window: land on its page (and screen) through the page's own
+// buttons, so Recovery still asks for its PIN here
+function snSoloOpen() {
+  const [tab, si] = SN_SOLO.split(':');
+  const g = SN_GROUPS.find(x => x.tab === tab);
+  document.title = `DWS Stock · ${snSoloTitle(SN_SOLO)}`;
+  if (!g) return;
+  const s = si != null ? g.subs[Number(si)] : null;
+  if (s) snPick(g, s);
+  else $(g.tab).click();
+}
