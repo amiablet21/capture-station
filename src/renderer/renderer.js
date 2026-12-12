@@ -1968,12 +1968,18 @@ function applyPageChrome() {
 function showPage(page) {
   if (page !== 'capture' && typeof os !== 'undefined' && os && !os.creating) osClose(); // the Ship drawer belongs to Orders
   const switching = activePage !== page;
+  // the Stock sheet's scroll is lost once the page is hidden: note it on the
+  // way out so the next visit lands where the owner left off (2026-12-12)
+  if (switching && activePage === 'stock') stockLeftScroll = $('stockList').scrollTop;
   activePage = page;
   if (page !== 'capture') $('findBar').hidden = true;
   applyPageChrome();
   $('overviewPage').hidden = page !== 'overview';
   $('rowsRow').hidden = page !== 'capture';
   $('stockPage').hidden = page !== 'stock';
+  // the old grid is still in place: put it back where it was before the
+  // settle redraw (renderStock keeps whatever scroll the sheet holds)
+  if (switching && page === 'stock') $('stockList').scrollTop = stockPendingSearch === null ? stockLeftScroll : 0;
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
   $('recoveryPage').hidden = page !== 'recovery';
@@ -2003,10 +2009,15 @@ function showPage(page) {
     } else if (page === 'stock') {
       // a click-through (Overview SKU, Returns reminder) names the SKU to
       // land on; it goes into the search box BEFORE the grid draws
+      // with no click-through the search box keeps what the owner typed or
+      // pasted last visit (owner 2026-12-12: "whenever I paste a SKU in the
+      // stock tab and then i switch, it always resets it")
       const pre = stockPendingSearch;
-      stockPendingSearch = '';
-      $('stockSearch').value = pre;
-      $('stockSearchClear').hidden = !pre;
+      stockPendingSearch = null;
+      if (pre !== null) {
+        $('stockSearch').value = pre;
+        $('stockSearchClear').hidden = !pre;
+      }
       // every entry to the tab starts in the opening order: highest stock
       // first (owner 2026-11-12: "on startup, I always want stock to
       // initially be highest stock to lowest"; this replaces the natural
@@ -4706,7 +4717,8 @@ api.on('browser:download', ({ file, state: dlState }) => {
 /* ---------- stock page ---------- */
 
 let stockCache = null;
-let stockPendingSearch = ''; // SKU to prefill when the Stock page opens next
+let stockPendingSearch = null; // search to set when the Stock page opens next (a click-through); null = keep the box as it was
+let stockLeftScroll = 0; // the Stock sheet's scroll when the page was left
 
 /* condition view chips: config-driven filters over SKU/title (AND with search) */
 
