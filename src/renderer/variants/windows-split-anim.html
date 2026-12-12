@@ -142,7 +142,7 @@ async function run() {
     $('cap').textContent = 'Its own X closes it';
     const x = document.querySelector('#wNew .wc'); const r = x.getBoundingClientRect(), d = deskR();
     $('cur').style.left = (r.right - d.left - 6) + 'px'; $('cur').style.top = (r.top - d.top + r.height / 2) + 'px'; await wait(800); await press();
-    $('wNew').style.opacity = '0'; await wait(300); $('wNew').style.left = '1240px';
+    $('wNew').style.opacity = '0'; await wait(300); $('wNew').style.left = '1240px'; $('wMain').style.width = '1216px';
     await wait(1200);
   } else {
     $('cap').textContent = 'The window divides: Orders on the left, Stock on the right';

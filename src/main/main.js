@@ -49,6 +49,7 @@ for (const fn of ['emitRow', 'emitPutFor', 'emitDel']) {
 }
 
 let win = null;
+let soloRestore = null; // the main window's size before New Window split the screen
 const soloWins = new Set(); // New Window: one page in a window of its own (owner 2026-12-12)
 let clipboardTimer = null;
 let testClipboardAllow = null; // e2e-written clipboard values (test isolation)
@@ -9269,6 +9270,7 @@ function openSoloWindow(solo, title) {
   const half = Math.floor(area.width / 2);
   // the first one splits the screen with the main window; more step down from it
   if (!soloWins.size) {
+    soloRestore = { bounds: win.getNormalBounds(), maximized: win.isMaximized() };
     if (win.isMaximized()) win.unmaximize();
     if (win.isFullScreen()) win.setFullScreen(false);
     win.setBounds({ x: area.x, y: area.y, width: half, height: area.height });
@@ -9283,7 +9285,14 @@ function openSoloWindow(solo, title) {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
   soloWins.add(w);
-  w.on('closed', () => soloWins.delete(w));
+  w.on('closed', () => {
+    soloWins.delete(w);
+    // the last one closed: the main window goes back to how it was
+    if (!soloWins.size && soloRestore && win && !win.isDestroyed()) {
+      const r = soloRestore; soloRestore = null;
+      try { win.setBounds(r.bounds); if (r.maximized) win.maximize(); } catch { /* the screen changed: leave it */ }
+    }
+  });
   w.webContents.on('context-menu', (_e, params) => {
     const items = [];
     if (params.isEditable) {
