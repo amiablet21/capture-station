@@ -19046,25 +19046,18 @@ function hxRender() {
   body.innerHTML = '';
   for (const it of shown) {
     const tr = document.createElement('tr');
-    const cond = it.cond || '–';
-    const sub = [it.pack, it.warranty && `${it.warranty}`].filter(Boolean).join(' · ');
-    tr.innerHTML = `<td><div class="hx-name"></div><div class="hx-sub"><span class="pr-mono"></span><span class="hx-mk"></span></div></td>
-      <td><div class="hx-cond"></div><div class="hx-sub hx-pack"></div></td>
-      <td class="num hx-units"></td><td class="num pr-mono"></td><td class="hx-from"></td>`;
-    tr.querySelector('.hx-name').textContent = it.desc;
-    tr.querySelector('.hx-sub .pr-mono').textContent = it.mpn || it.part;
-    tr.querySelector('.hx-mk').textContent = it.maker ? ` · ${it.maker}` : '';
-    tr.querySelector('.hx-cond').textContent = cond;
-    tr.querySelector('.hx-pack').textContent = sub;
-    tr.querySelector('.hx-units').textContent = it.qty.toLocaleString();
-    tr.querySelectorAll('td')[3].textContent = hxMoney(it.price);
-    tr.querySelector('.hx-from').textContent = [it.from, it.lead ? `${it.lead} days` : ''].filter(Boolean).join(' · ');
+    // owner 2026-12-12: "make it even simpler" — the name, units and price
+    tr.innerHTML = '<td></td><td class="num"></td><td class="num"></td>';
+    const td = tr.querySelectorAll('td');
+    td[0].textContent = it.desc;
+    td[0].title = [it.mpn, it.cond].filter(Boolean).join(' · ');
+    td[1].textContent = it.qty.toLocaleString();
+    td[2].textContent = hxMoney(it.price);
     body.appendChild(tr);
   }
   const total = hx.items.filter(it => it.qty > 0).length;
-  $('hxCount').textContent = !hx.items.length ? ''
-    : words.length ? `${hits.length.toLocaleString()} of ${total.toLocaleString()} in stock match`
-    : `${total.toLocaleString()} items in stock`;
+  hx.countText = !hx.items.length ? '' : words.length ? `${hits.length.toLocaleString()} of ${total.toLocaleString()}` : `${total.toLocaleString()} items`;
+  hxStamp();
   $('hxMore').hidden = hits.length <= shown.length;
   $('hxMore').textContent = `Show more (${(hits.length - shown.length).toLocaleString()} left)`;
   $('hxEmpty').hidden = !!shown.length || hx.loading;
@@ -19073,8 +19066,8 @@ function hxRender() {
 
 function hxStamp() {
   const t = hx.readAt ? new Date(hx.readAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : '';
-  $('hxUpdated').textContent = t ? `Read ${t}` : '';
-  $('hxEnv').hidden = hx.live || !hx.readAt;
+  if (hx.loading) return; // the progress line owns it while reading
+  $('hxUpdated').textContent = [hx.countText, !hx.live && hx.readAt ? 'Sandbox' : '', t ? `read ${t}` : ''].filter(Boolean).join(' · ');
 }
 
 async function hxLoad(refresh) {
