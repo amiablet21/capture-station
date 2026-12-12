@@ -7120,7 +7120,8 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-wmtbl .pr-grid tbody tr:last-child td { border-bottom: none; }
 .pr-cnote { font-size: 11px; margin-top: 3px; }
 .pr-cnote a { color: var(--accent); }
-.pr-match { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+.pr-match { padding: 2px 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.pr-match:hover { text-decoration: underline; }
 
 .pr-chart { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 8px; font-size: 12.5px; }
 .pr-chart-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }

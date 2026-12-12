@@ -18870,7 +18870,7 @@ function prWmPop(r0) {
       <td class="num">${onStrat ? (() => { const edx = lk in pr.edits.wmx, mx = prWmMax(l), cap = prBrkCap(l), over = cap != null && mx > cap + 0.005;
         return `${edx ? `<span class="pr-was">${prMoney(l.max)}</span>` : ''}${prBox(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '', '', `md${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<div class="pr-bad pr-cnote">over the ${prMoney(cap)} break cap</div>` : ''}`; })() : ''}</td>
       <td class="num">${at > 0 ? prProfitPill(at, p) : '—'}</td>
-      <td class="num">${st === 'lose' && onStrat && !ed && l.buyBox <= l.max ? `<button type="button" class="btn btn-primary pr-match" data-prmatch="${esc(lk)}">Min → ${prMoney(l.buyBox)}</button>` : ''}</td></tr>`;
+      <td class="num">${st === 'lose' && onStrat && !ed && l.buyBox <= l.max ? `<button type="button" class="pr-match" data-prmatch="${esc(lk)}" title="Set the min to the Buy Box price, ${prMoney(l.buyBox)}">Match Buy Box</button>` : ''}</td></tr>`;
   }).join('');
   const sold = r.sold30 ? r.sold30.wm : null;
   return `<div class="pr-pp pr-wm">
