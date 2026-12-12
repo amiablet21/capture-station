@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up, variations on look B "one strip per listing" of
+     pricing-wm-popup-wide.html (owner 2026-12-12: "I like B's layout, give me
+     more variations"). Same data in each. Dark, as he uses. -->
+<html><head><meta charset="utf-8"><title>Walmart strips</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:26px;align-items:center}
+.tag{width:1040px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pop{width:1040px;background:var(--surface);border-radius:16px;border:1px solid var(--soft);box-shadow:0 20px 60px rgba(0,0,0,.55);padding:20px;display:flex;flex-direction:column;gap:12px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:48px;height:48px;border-radius:10px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:20px;height:30px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.hk{display:flex;gap:22px;color:var(--muted);align-items:center}
+.e{display:inline-flex;align-items:center;gap:2px;border-bottom:1px dashed var(--border);padding:0 2px;color:var(--text);font-variant-numeric:tabular-nums;width:fit-content}
+.e i{font-style:normal;color:var(--faint)}.e.warn{border-bottom:1px solid var(--amber)}
+.x{color:var(--faint);font-size:20px;margin-left:16px}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.mbb{color:var(--accent);font-size:12px;white-space:nowrap}
+.warnline{color:var(--amber);font-size:11px}
+.n{font:600 13px ui-monospace,Menlo,monospace}.s{color:var(--faint);font-size:12px}
+small{color:var(--faint);font-size:11px}
+.num{font-variant-numeric:tabular-nums}
+.g{color:var(--green)}.m{color:var(--muted)}
+/* V1 tidy: B as picked, no dividers, bigger signs */
+.v1 .strip{background:var(--s2);border-radius:10px;padding:12px 16px}
+.v1 .sh{display:flex;gap:8px;align-items:center;margin-bottom:10px}.v1 .sh .s{flex:1}
+.v1 .eq{display:grid;grid-template-columns:1fr 1fr 1fr 20px 1fr 20px 1fr 20px 1fr;align-items:start}
+.v1 .c{display:flex;flex-direction:column;gap:3px}.v1 .c .v{font-size:15px}
+.v1 .op{color:var(--faint);font-size:18px;text-align:center;padding-top:16px}
+/* V2 tiles: every number in its own tile */
+.v2 .strip{padding:2px 0}
+.v2 .sh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.v2 .sh .s{flex:1}
+.v2 .eq{display:flex;gap:6px;align-items:stretch}
+.v2 .tile{flex:1;background:var(--s2);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:3px}
+.v2 .tile .v{font-size:15px}
+.v2 .tile.pf{background:var(--greenbg)}.v2 .tile.pf .v{color:var(--green);font-weight:650}
+.v2 .tile.ed{background:none;border:1px solid var(--border)}
+.v2 .op{display:flex;align-items:center;color:var(--faint);font-size:16px}
+/* V3 one line per listing, labels only once on top */
+.v3 .tbl{background:var(--s2);border-radius:10px;padding:4px 16px}
+.v3 .r{display:grid;grid-template-columns:230px 1fr 1fr 1fr 16px 1fr 16px 1fr 16px 1fr;align-items:center;min-height:52px;border-top:1px solid var(--border)}
+.v3 .r.h{min-height:34px;border-top:none;color:var(--faint);font-size:11.5px}
+.v3 .op{color:var(--faint);text-align:center}
+.v3 .r>span{display:flex;flex-direction:column;gap:2px}
+.v3 .who{gap:4px!important}.v3 .who .row{display:flex;gap:8px;align-items:center}
+/* V4 status as a colour edge, profit panel on the right */
+.v4 .strip{display:flex;background:var(--s2);border-radius:10px;overflow:hidden}
+.v4 .edge{width:4px;flex:none}.v4 .edge.l{background:var(--red)}.v4 .edge.w{background:var(--green)}
+.v4 .body{flex:1;padding:12px 16px}
+.v4 .sh{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}.v4 .sh .s{flex:1}
+.v4 .st{font-size:12px;font-weight:600}.v4 .st.l{color:var(--red)}.v4 .st.w{color:var(--green)}
+.v4 .eq{display:flex;gap:26px}.v4 .c{display:flex;flex-direction:column;gap:3px}.v4 .c .v{font-size:15px}
+.v4 .pf{width:170px;flex:none;background:var(--s3);padding:12px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.v4 .pf .v{font-size:20px;font-weight:650;color:var(--green)}
+.ch{border:1px solid var(--border);border-radius:10px;padding:10px 14px 6px}.ch-h{display:flex;justify-content:space-between;color:var(--muted)}.ch-h b{color:var(--text)}.dn{color:var(--red)}
+.ax{display:flex;justify-content:space-between;color:var(--faint);font-size:10.5px}
+.ft{display:flex;justify-content:flex-end}.btn{background:#3A66B5;color:#fff;border:none;border-radius:9px;padding:8px 18px;font:600 13px Inter,sans-serif}
+</style></head><body>
+<script>
+const L=[{sku:'X230-256GB-GRAY-W1',lose:1,bb:729,ours:749,min:739,max:789,warn:1,pct:2,com:14.58,brk:'break to 12/31',pf:92.62,pp:13},
+         {sku:'X230-256GB-GRAY-WFS',lose:0,bb:735,ours:735,min:719,max:789,warn:0,pct:6,com:44.10,brk:'',pf:69.10,pp:9}];
+const $=n=>n.toFixed(2), st=l=>`<span class="pill ${l.lose?'lose':'win'}">${l.lose?'Losing':'Winning'}</span>`;
+const minE=l=>`<span class="e"><i>$</i>${$(l.min)}</span>`, maxE=l=>`<span class="e${l.warn?' warn':''}"><i>$</i>${$(l.max)}</span>`, pctE=l=>`<span class="e">${l.pct}<i>%</i></span>`;
+const head=()=>`<div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · IMRAN BUY BOX 2</div></div><div class="hk"><span>Cost <span class="e"><i>$</i>612.00</span></span><span>Shipping <span class="e"><i>$</i>9.80</span></span></div><span class="x">×</span></div>`;
+const W=[9,10,8,12,10,11,12,14,11,13,10,6];
+function chart(w){const H=60,n=W.length,mx=14,x=i=>4+i*(w-8)/(n-1),y=v=>H-4-v/mx*(H-18);const p=W.map((v,i)=>[x(i),y(v)]);let d=`M${p[0]}`;for(let i=1;i<n;i++){const[a,b]=p[i-1],[c,e]=p[i],m=(a+c)/2;d+=` C${m},${b} ${m},${e} ${c},${e}`}
+ return `<div class="ch"><div class="ch-h"><span><b>40</b> sold in the last 4 weeks</span><span class="dn">▼ 4 vs the 4 weeks before</span></div><svg width="${w}" height="${H}" style="display:block;overflow:visible"><path d="${d} L${x(n-1)},${H} L${x(0)},${H}Z" fill="#8DB1F0" fill-opacity=".12"/><path d="${d}" fill="none" stroke="#8DB1F0" stroke-width="2"/><circle cx="${x(n-1)}" cy="${y(6)}" r="4.5" fill="#212120" stroke="#8DB1F0" stroke-width="2"/></svg><div class="ax"><span>12 weeks ago</span><span>This week</span></div></div>`}
+const foot=`<div class="ft"><button class="btn">Done</button></div>`;
+let out='';
+// V1
+out+=`<div class="tag">1 · B TIDIED (no lines between, bigger − and = signs)</div><div class="pop v1">${head()}${L.map(l=>`<div class="strip"><div class="sh"><span class="n">${l.sku}</span><span class="s"></span>${l.lose?'<span class="mbb">Match Buy Box</span>':''}${st(l)}</div>
+<div class="eq"><div class="c"><small>Buy Box</small><span class="v num">$${$(l.bb)}</span><small>ours $${$(l.ours)}</small></div><div class="c"><small>Min</small>${minE(l)}</div><div class="c"><small>Max</small>${maxE(l)}${l.warn?'<span class="warnline">over the $769 break cap</span>':''}</div>
+<span class="op">−</span><div class="c"><small>Commission</small>${pctE(l)}<small>−$${$(l.com)}${l.brk?' · '+l.brk:''}</small></div><span class="op">−</span><div class="c"><small>Shipping + cost</small><span class="v num m">$621.80</span></div><span class="op">=</span><div class="c"><small>Profit at Buy Box</small><span class="v num g" style="font-weight:650">$${$(l.pf)}</span><small class="g">${l.pp}%</small></div></div></div>`).join('')}${chart(970)}${foot}</div>`;
+// V2
+out+=`<div class="tag">2 · TILES (each number in its own box, the ones you type are outlined)</div><div class="pop v2">${head()}${L.map(l=>`<div class="strip"><div class="sh"><span class="n">${l.sku}</span><span class="s"></span>${l.lose?'<span class="mbb">Match Buy Box</span>':''}${st(l)}</div>
+<div class="eq"><div class="tile"><small>Buy Box</small><span class="v num">$${$(l.bb)}</span><small>ours $${$(l.ours)}</small></div><div class="tile ed"><small>Min</small>${minE(l)}</div><div class="tile ed"><small>Max</small>${maxE(l)}${l.warn?'<span class="warnline">over the $769 cap</span>':''}</div>
+<span class="op">−</span><div class="tile ed"><small>Commission</small>${pctE(l)}<small>−$${$(l.com)}</small></div><span class="op">−</span><div class="tile"><small>Shipping + cost</small><span class="v num m">$621.80</span></div><span class="op">=</span><div class="tile pf"><small>Profit at Buy Box</small><span class="v num">$${$(l.pf)}</span><small class="g">${l.pp}%</small></div></div></div>`).join('')}${chart(970)}${foot}</div>`;
+// V3
+out+=`<div class="tag">3 · ONE LINE PER LISTING (labels once at the top)</div><div class="pop v3">${head()}<div class="tbl"><div class="r h"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span></span><span>Commission</span><span></span><span>Shipping + cost</span><span></span><span>Profit at Buy Box</span></div>
+${L.map(l=>`<div class="r"><span class="who"><span class="n">${l.sku}</span><span class="row">${st(l)}${l.lose?'<span class="mbb">Match Buy Box</span>':''}</span></span><span><span class="num">$${$(l.bb)}</span><small>ours $${$(l.ours)}</small></span><span>${minE(l)}</span><span>${maxE(l)}${l.warn?'<span class="warnline">over the $769 cap</span>':''}</span>
+<span class="op">−</span><span>${pctE(l)}<small>−$${$(l.com)}</small></span><span class="op">−</span><span class="num m">$621.80</span><span class="op">=</span><span><b class="num g">$${$(l.pf)}</b><small class="g">${l.pp}%</small></span></div>`).join('')}</div>${chart(970)}${foot}</div>`;
+// V4
+out+=`<div class="tag">4 · COLOUR EDGE FOR STATUS, PROFIT PANEL ON THE RIGHT</div><div class="pop v4">${head()}${L.map(l=>`<div class="strip"><span class="edge ${l.lose?'l':'w'}"></span><div class="body"><div class="sh"><span class="n">${l.sku}</span><span class="st ${l.lose?'l':'w'}">${l.lose?'Losing':'Winning'}</span><span class="s"></span>${l.lose?'<span class="mbb">Match Buy Box</span>':''}</div>
+<div class="eq"><div class="c"><small>Buy Box</small><span class="v num">$${$(l.bb)}</span><small>ours $${$(l.ours)}</small></div><div class="c"><small>Min</small>${minE(l)}</div><div class="c"><small>Max</small>${maxE(l)}${l.warn?'<span class="warnline">over the $769 break cap</span>':''}</div><div class="c"><small>Commission</small>${pctE(l)}<small>−$${$(l.com)}</small></div><div class="c"><small>Shipping + cost</small><span class="v num m">−$621.80</span></div></div></div>
+<div class="pf"><small>Profit at Buy Box</small><span class="v num">$${$(l.pf)}</span><small class="g">${l.pp}% margin</small></div></div>`).join('')}${chart(970)}${foot}</div>`;
+document.body.innerHTML=out;
+</script></body></html>
