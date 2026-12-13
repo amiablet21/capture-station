@@ -7310,7 +7310,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-xl td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pr-xl td.pr-xv { padding: 0 10px; font-weight: 600; background: var(--surface-2); }
 /* stacked (owner 2026-12-12: "Can you stack it"): label | value, one row each */
-.pr-pop:not(.is-wide):not(.is-mid) { width: min(480px, 94vw); }
+.pr-pop:not(.is-wide):not(.is-mid):not(.is-wmt) { width: min(480px, 94vw); }
 .pr-xs th { width: 150px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); }
 .pr-xs th small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); margin-top: 1px; }
 .pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
@@ -7402,20 +7402,30 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-utab.is-on b { color: var(--accent); }
 .pr-utab.is-bad b { color: var(--neg-text); }
 
-/* Walmart pop-up, tighter (owner 2026-12-12: "Can we minimize and scrunch
-   up this view?"): labels beside their values, slimmer boxes, a lower chart */
-.pr-wm { gap: 10px; }
-.pr-wm .pr-wshared, .pr-wm .pr-wg { gap: 16px; }
-.pr-wm .pr-pf { flex-direction: row; align-items: baseline; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
-.pr-wm .pr-pf > label { flex: none; }
-.pr-wm .pr-pfv { flex: 1 1 0; min-width: 0; padding: 0 2px 3px; }
-.pr-wm .pr-pfv input { width: 100%; }
-.pr-wm .pr-wg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pr-wm .pr-wshared { grid-template-columns: repeat(2, minmax(0, 1fr)) 1.2fr; }
-.pr-wm .pr-pf > small, .pr-wm .pr-pf > .pr-match, .pr-wm .pr-pf > .pr-warn { flex-basis: 100%; }
+/* Walmart pop-up, look T3 of variants/pricing-wm-split2.html with Buy Box
+   as a column (owner 2026-12-12): one line per listing, repricer left,
+   commission and profit shaded right */
+.pr-pop.is-wmt { width: min(880px, 96vw); }
+.pr-wm { gap: 8px; }
+.pr-wm .pr-pp-hd { align-items: center; margin-bottom: 6px; }
+.pr-wm .pr-wshared { display: flex; gap: 16px; align-items: baseline; }
+.pr-wm .pr-wshared label { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); }
+.pr-wm .pr-wshared .pr-pfv { width: 92px; }
+.pr-wl { display: grid; grid-template-columns: minmax(0, 2fr) 80px 104px 112px 240px; gap: 14px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 8px 0 8px 14px; overflow: hidden; }
+.pr-wl.pr-wheads { border: none; padding-top: 2px; padding-bottom: 0; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.pr-wwho { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.pr-wwho .pr-mono { font-weight: 600; overflow-wrap: anywhere; }
+.pr-wbbc { font-variant-numeric: tabular-nums; }
+.pr-wc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pr-wc small { font-size: 11px; color: var(--faint); }
+.pr-wc small a { color: var(--accent); }
+.pr-wc .pr-match { align-self: flex-start; }
+.pr-wnone { grid-column: span 2; }
+.pr-wrt { display: grid; grid-template-columns: 74px 1fr; gap: 14px; align-items: center; align-self: stretch; background: var(--surface-2); border-left: 1px solid var(--border); margin: -8px 0; padding: 8px 14px; }
+.pr-wheads .pr-wrt { background: none; border-left-color: transparent; margin: 0; }
+.pr-wpft { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 12px; }
+.pr-wpft b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pr-wm .pr-pfv { padding: 0 2px 3px; }
 .pr-wm .pr-pfv input { font-size: 14px; }
-.pr-wm .pr-pfv i { font-size: 13px; }
-.pr-wbox { padding: 8px 12px 9px; gap: 6px; border-radius: 8px; }
-.pr-wbh { font-size: 12.5px; }
-.pr-wpf b { font-size: 14.5px; }
-.pr-pf small a { color: var(--accent); }
+.pr-wm .pr-pfv i { font-size: 12px; }
+.pr-wc .pr-warn { white-space: nowrap; }

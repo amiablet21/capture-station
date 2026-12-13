@@ -9,7 +9,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **Check Buy Box for some items only** (owner: "I want to have a buy box check for certain items, not everything"): search, or pick Winning or Losing, and the button reads "Check N shown" and asks Walmart for just those listings. Each Walmart pop-up has its own Check Buy Box link.
 - **Walmart's request limit** (owner's screenshot: "Walmart stopped part-way"): the read now waits for Walmart's refill, up to a minute, twice, before it gives up, and the listings it still missed show the last full read instead of going blank. The note says how many.
 - **eBay and Temu cells say "loading" or "no price"** instead of "$ —": loading while the price is read from Linnworks, no price when Linnworks has none for that listing.
-- **Walmart pop-up scrunched up** (owner: "Can we minimize and scrunch up this view?"): Min, Max, Commission, Cost and Shipping sit beside their labels, the listing boxes are slimmer and the sales line is lower, so four listings fit without scrolling far.
+- **Walmart pop-up as one line per listing** (owner picked T3 of `variants/pricing-wm-split2.html`, "but I want the buy box to be a column itself"): column names once (Listing, Buy Box, Min, Max, Commission, Profit), each listing one line with the repricer on the left and commission and profit shaded on the right; cost and shipping sit in the top bar.
 - **Left menu: the page's name opens and closes its list too** while you are on that page (owner: "when I click on the header, I also want it collpase"), not just the arrow.
 - Tried: the pop-up in the preview with sample listings. Not yet tried: on the real account.
 
