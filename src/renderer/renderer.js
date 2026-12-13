@@ -18777,11 +18777,11 @@ function prRowHtml(r) {
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
   let wm = '<td class="pr-faint">not listed</td>';
   if (r.wm.length) {
-    const lo = Math.min(...r.wm.map(l => l.price || Infinity));
+    const wmPs = r.wm.map(l => Number(l.price)).filter(v => v > 0); const lo = wmPs.length ? Math.round(wmPs.reduce((a, v) => a + v, 0) / wmPs.length * 100) / 100 : NaN; // average of the listings (owner 2026-12-12: "just for view, give the average")
     const lose = prLosing(r);
     const pend = r.wm.filter(l => { const u = String(l.sku).toUpperCase(); return u in pr.edits.wm || u in pr.edits.wmx; }).length;
     const st = lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
