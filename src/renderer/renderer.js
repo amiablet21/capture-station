@@ -18859,7 +18859,7 @@ function prRowHtml(r) {
     const v = prChPrice(r, kind);
     return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
-  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
+  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button></td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
@@ -18903,8 +18903,8 @@ function prPopRender() {
   const r = pr.pop && prRow(pr.pop.sku);
   if (!r) { if ($('prPopDlg').open) $('prPopDlg').close(); return; }
   const dlg = $('prPopDlg');
-  dlg.classList.toggle('is-wmt', pr.pop.kind === 'wm');
-  $('prPopBody').innerHTML = pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
+  dlg.classList.toggle('is-wmt', pr.pop.kind === 'wm' || pr.pop.kind === 'all');
+  $('prPopBody').innerHTML = pr.pop.kind === 'all' ? prAllPop(r) : pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
 // a row as one channel sees it: that channel's shipping (typed, else the
@@ -18948,11 +18948,18 @@ function prWmPop(r0) {
   // be a column itself"): column names once, one line per listing, the
   // repricer on the left, commission and profit shaded on the right
   const r = prOn(r0, 'wm');
-  const k = String(r.sku).toUpperCase();
   const strats = [...new Set(r.wm.map(l => l.strategy).filter(Boolean))];
-  const inp = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
-  const cell = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
-  const lines = r.wm.map(l => {
+  const lines = prWmLines(r0);
+  return prWmFrame(r, strats, lines);
+}
+const prPfv = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
+const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
+const prWcHead = (a, b, c, d) => `<div class="pr-wl pr-wheads"><span>${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
+const prPftCell = (p, at) => `<div class="pr-wpft">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : '<span class="pr-faint">type a cost</span>'}</div>`;
+function prWmLines(r0) {
+  const r = prOn(r0, 'wm');
+  const inp = prPfv, cell = prWc;
+  return r.wm.map(l => {
     const lk = String(l.sku).toUpperCase();
     const st = prWmStatus(r, l);
     const onStrat = !!l.strategy && l.max > 0;
@@ -18974,16 +18981,61 @@ function prWmPop(r0) {
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}</div>
       ${rep}
       <div class="pr-wrt">${cell(inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%'), cnote)}
-        <div class="pr-wpft">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b><span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : '<span class="pr-faint">type a cost</span>'}</div></div>
+        ${prPftCell(p, at)}</div>
     </div>`;
   }).join('');
+}
+function prWmFrame(r, strats, lines) {
+  const k = String(r.sku).toUpperCase();
+  const inp = prPfv;
   return `<div class="pr-pp pr-wm">
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''} · <button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button></div></div>
       <div class="pr-wshared"><label>Cost ${inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(r)}">Shipping ${inp(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label></div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <div class="pr-wl pr-wheads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>
+    ${prWcHead('Listing', 'Buy Box', 'Min', 'Max')}
     ${lines}
     ${prChart(r.weeks && r.weeks.wm, 770, 70)}
+    <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
+}
+
+// every marketplace in one pop-up, opened from the SKU (owner 2026-12-12:
+// "when I press on the SKU itself, I can see all the prices across all the
+// marketplaces"): the Walmart lines of look T3, then eBay and Temu in the
+// same columns, cost and shipping once at the top, sales of all three
+function prAllPop(r0) {
+  const k = String(r0.sku).toUpperCase();
+  const wm = prOn(r0, 'wm');
+  const strats = [...new Set(r0.wm.map(l => l.strategy).filter(Boolean))];
+  const sec = (name, note, body) => `<div class="pr-asec"><div class="pr-ash"><b>${name}</b>${note ? `<span class="pr-faint">${note}</span>` : ''}</div>${body}</div>`;
+  const parts = [];
+  if (r0.wm.length) parts.push(sec('Walmart', strats.map(esc).join(', '), prWcHead('Listing', 'Buy Box', 'Min', 'Max') + prWmLines(r0)));
+  for (const kind of ['ebay', 'temu']) {
+    const li = r0[kind];
+    if (!li) continue;
+    const r = prOn(r0, kind);
+    const v = prChPrice(r, kind);
+    const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
+    const ad = kind === 'ebay' ? prEbAd(r) : 0;
+    const p = v > 0 ? prProfit(r, v, pct, ad) : null;
+    const key = `${k}|${kind}`;
+    const ed = key in pr.edits.ch;
+    const line = `<div class="pr-wl">
+      <div class="pr-wwho"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint">${esc(li.refId)}</span>` : ''}</div>
+      <div></div>
+      ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : '')}
+      ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
+      <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
+    </div>`;
+    parts.push(sec(kind === 'ebay' ? 'eBay' : 'Temu', `shipping ${prMoney(r.ship || 0)}`, prWcHead('Listing', '', kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : '') + line));
+  }
+  const w = r0.weeks || {};
+  const sum = (w.wm || w.ebay || w.temu) ? Array.from({ length: Math.max((w.wm || []).length, (w.ebay || []).length, (w.temu || []).length) }, (_, i) => ['wm', 'ebay', 'temu'].reduce((a, c) => a + ((w[c] || [])[i] || 0), 0)) : null;
+  return `<div class="pr-pp pr-wm">
+    <div class="pr-pp-hd">${r0.image ? `<img class="pr-img pr-img-lg" src="${esc(r0.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r0.sku)}</div><div class="pr-faint">Every marketplace${r0.wm.length ? ` · <button type="button" class="pr-match" data-prbbone="${esc(r0.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
+      <div class="pr-wshared"><label>Cost ${prPfv(`data-prcost="${esc(r0.sku)}"`, r0.cost == null ? '' : Number(r0.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(wm)}">Shipping ${prPfv(`data-prov="ship" data-prkey="${esc(k)}"`, Number(wm.ship || 0).toFixed(2), '$', '')}</label></div>
+      <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
+    ${parts.join('') || '<div class="pr-faint">Not listed anywhere yet.</div>'}
+    ${prChart(sum, 770, 70)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 

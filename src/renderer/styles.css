@@ -7429,3 +7429,11 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-wm .pr-pfv input { font-size: 14px; }
 .pr-wm .pr-pfv i { font-size: 12px; }
 .pr-wc .pr-warn { white-space: nowrap; }
+
+/* the SKU opens every marketplace in one pop-up (owner 2026-12-12) */
+.pr-skubtn { all: unset; cursor: pointer; font: inherit; }
+.pr-skubtn:hover { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; }
+.pr-asec { display: flex; flex-direction: column; gap: 6px; }
+.pr-asec + .pr-asec { margin-top: 6px; }
+.pr-ash { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.pr-ash .pr-faint { font-size: 12px; }
