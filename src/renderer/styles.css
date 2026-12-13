@@ -7401,3 +7401,21 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-utab.is-on { color: var(--text); border-bottom-color: var(--accent); }
 .pr-utab.is-on b { color: var(--accent); }
 .pr-utab.is-bad b { color: var(--neg-text); }
+
+/* Walmart pop-up, tighter (owner 2026-12-12: "Can we minimize and scrunch
+   up this view?"): labels beside their values, slimmer boxes, a lower chart */
+.pr-wm { gap: 10px; }
+.pr-wm .pr-wshared, .pr-wm .pr-wg { gap: 16px; }
+.pr-wm .pr-pf { flex-direction: row; align-items: baseline; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
+.pr-wm .pr-pf > label { flex: none; }
+.pr-wm .pr-pfv { flex: 1 1 0; min-width: 0; padding: 0 2px 3px; }
+.pr-wm .pr-pfv input { width: 100%; }
+.pr-wm .pr-wg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pr-wm .pr-wshared { grid-template-columns: repeat(2, minmax(0, 1fr)) 1.2fr; }
+.pr-wm .pr-pf > small, .pr-wm .pr-pf > .pr-match, .pr-wm .pr-pf > .pr-warn { flex-basis: 100%; }
+.pr-wm .pr-pfv input { font-size: 14px; }
+.pr-wm .pr-pfv i { font-size: 13px; }
+.pr-wbox { padding: 8px 12px 9px; gap: 6px; border-radius: 8px; }
+.pr-wbh { font-size: 12.5px; }
+.pr-wpf b { font-size: 14.5px; }
+.pr-pf small a { color: var(--accent); }

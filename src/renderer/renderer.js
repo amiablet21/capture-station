@@ -18874,9 +18874,9 @@ function prFoot() {
 // weekly sales as a smooth line (look A of variants/pricing-chart-looks.html,
 // owner 2026-12-12): peak and this week labelled, the last 4 weeks marked off
 let prChartN = 0;
-function prChart(weeks, width) {
+function prChart(weeks, width, height = 96) {
   if (!weeks) return '<div class="pr-chart pr-faint">Reading sales…</div>';
-  const u = weeks, w = width, h = 96, top = 18, bot = 18, n = u.length, mx = Math.max(...u, 1);
+  const u = weeks, w = width, h = height, top = 18, bot = 18, n = u.length, mx = Math.max(...u, 1);
   const x = (i) => (n > 1 ? 6 + i * (w - 12) / (n - 1) : w / 2), y = (v) => h - bot - v / mx * (h - bot - top);
   const pts = u.map((v, i) => [x(i), y(v)]);
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -18979,7 +18979,7 @@ function prWmPop(r0) {
       ${fld('Shipping', inp(`data-prov="ship" data-prkey="${esc(k)}" title="${prShipNote(r)}"`, Number(r.ship || 0).toFixed(2), '$', ''))}
     </div>
     ${boxes}
-    ${prChart(r.weeks && r.weeks.wm, 596)}
+    ${prChart(r.weeks && r.weeks.wm, 596, 70)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 
