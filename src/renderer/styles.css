@@ -7293,3 +7293,15 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 [data-prbbchk] { display: inline-flex; align-items: center; gap: 6px; }
 .pr-bbspark { display: inline-flex; color: var(--fg-ffc220); }
 .pr-bbspark svg { width: 16px; height: 16px; display: block; }
+/* boxed cells, look 1 of variants/pricing-cell-looks.html (owner 2026-12-12: "i like Boxed"):
+   every price sits in a box like a text field; Walmart is a box with › */
+.pr-sheet .pr-wmline { border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; background: var(--surface); }
+.pr-sheet .pr-wmline:hover { border-color: var(--accent); }
+.pr-sheet .pr-wmline.is-changed { border-color: var(--accent); background: var(--accent-soft); }
+.pr-wmline .pr-chev { color: var(--faint); font-size: 15px; line-height: 1; }
+.pr-wmline:hover .pr-chev { color: var(--accent); }
+.pr-inbox { display: inline-flex; align-items: center; gap: 2px; width: 112px; flex: none; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; background: var(--surface); cursor: text; }
+.pr-inbox:hover, .pr-inbox:focus-within { border-color: var(--accent); }
+.pr-inbox.is-changed { border-color: var(--accent); background: var(--accent-soft); }
+.pr-inbox i { font-style: normal; color: var(--faint); }
+.pr-sheet .pr-inbox .pr-in, .pr-sheet .pr-inbox .pr-in:hover, .pr-sheet .pr-inbox .pr-in:focus, .pr-sheet .pr-inbox .pr-in.is-changed { width: 100%; height: 28px; padding: 0 2px; border: none; background: transparent; box-shadow: none; }
