@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- Pricing grid: making the price cells look clickable (owner 2026-12-12:
+     "the prices don't look clickable for each column, how can we fix this?").
+     Three looks, same rows; the second row is shown as hovered. Dark. -->
+<html><head><meta charset="utf-8"><title>Pricing cell looks</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--accbg:rgba(141,177,240,.12);--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tag{width:1100px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:12px}
+.tag small{font-weight:400;letter-spacing:0;color:var(--faint);margin-left:8px;font-size:12px}
+.card{width:1100px;background:var(--surface);border:1px solid var(--soft);border-radius:14px;overflow:hidden}
+.g{display:grid;grid-template-columns:52px 1.5fr .6fr 1.5fr 1fr 1fr}
+.h{background:var(--s2);color:var(--faint);font-size:11px;letter-spacing:.06em}
+.g>span{padding:10px 12px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);border-left:1px solid var(--border);min-height:52px}
+.h>span{min-height:0;border-top:none}
+.g>span:first-child{border-left:none;justify-content:center}
+.img{width:28px;height:28px;border-radius:6px;background:#f4f4f2;display:flex;align-items:center;justify-content:center}.img i{width:12px;height:18px;border-radius:2px;background:#6f8fbf;border:2px solid #3a3d42}
+.sku{font:600 12.5px ui-monospace,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.sp{flex:1}
+.lnk{color:var(--accent);font-size:12px}
+.nl{color:var(--faint)}
+/* 1 boxed */
+.L1 .wm{width:100%;display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+.L1 .wm .chev{color:var(--faint);margin-left:auto}
+.L1 .in{display:flex;align-items:center;gap:3px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;width:110px}
+.L1 .in i{font-style:normal;color:var(--faint)}
+.L1 .hov .wm,.L1 .hov .in{border-color:var(--accent)}
+/* 2 hover tint + pencil */
+.L2 .hov{background:var(--accbg);box-shadow:inset 0 0 0 1px var(--accent)}
+.L2 .pen{color:var(--faint);font-size:12px}
+.L2 .hov .pen{color:var(--accent)}
+/* 3 accent numbers, dotted underline */
+.L3 .p{color:var(--accent);border-bottom:1px dashed var(--accent);padding-bottom:1px}
+.L3 .hov .p{border-bottom-style:solid}
+.L3 .chev{color:var(--accent)}
+</style></head><body>
+<script>
+const rows=[{sku:'X230-256GB-GRAY',cost:'$612.00',wm:'from $735.00',st:'lose',n:'2 listings',e:'759.00',t:'699.00'},{sku:'A16-128GB-BLACK',cost:'$141.00',wm:'$189.00',st:'win',n:'1 listing',e:'194.99',t:null},{sku:'OPEN-BOX-T220-64GB-SILVER',cost:'—',wm:'$129.00',st:'lose',n:'1 listing',e:null,t:'99.00'}];
+const head='<div class="g h"><span></span><span>SKU</span><span>COST</span><span>WALMART</span><span>EBAY</span><span>TEMU</span></div>';
+const pill=s=>`<span class="pill ${s==='lose'?'lose':'win'}">${s==='lose'?'Losing':'Winning'}</span>`;
+const L={
+ L1:{t:'1 · BOXED',d:'every price sits in a box like a text field; Walmart is a box with ›',
+  wm:r=>`<span class="wm"><span class="num">${r.wm}</span>${pill(r.st)}<span class="lnk">${r.n}</span><span class="chev">›</span></span>`,
+  ch:v=>v?`<span class="in"><i>$</i><span class="num">${v}</span></span>`:'<span class="nl">not listed</span>'},
+ L2:{t:'2 · CELL LIGHTS UP ON HOVER, PENCIL ON PRICES',d:'quiet until the mouse is over a cell',
+  wm:r=>`<span class="num">${r.wm}</span>${pill(r.st)}<span class="sp"></span><span class="lnk">${r.n} ›</span>`,
+  ch:v=>v?`<span class="num">$${v}</span><span class="sp"></span><span class="pen">✎</span>`:'<span class="nl">not listed</span>'},
+ L3:{t:'3 · PRICES IN BLUE WITH A DOTTED LINE, LIKE LINKS',d:'everything you can click is blue',
+  wm:r=>`<span class="p num">${r.wm}</span>${pill(r.st)}<span class="sp"></span><span class="chev">${r.n} ›</span>`,
+  ch:v=>v?`<span class="p num">$${v}</span>`:'<span class="nl">not listed</span>'}};
+let o='';
+for(const [k,l] of Object.entries(L)){
+ o+=`<div class="tag">${l.t}<small>${l.d}</small></div><div class="card ${k}">${head}${rows.map((r,i)=>`<div class="g"><span><span class="img"><i></i></span></span><span class="sku">${r.sku}</span><span class="num">${r.cost}</span><span class="${i===1?'hov':''}">${l.wm(r)}</span><span class="${i===1?'hov':''}">${l.ch(r.e)}</span><span>${l.ch(r.t)}</span></div>`).join('')}</div>`;
+}
+document.body.innerHTML=o;
+</script></body></html>
