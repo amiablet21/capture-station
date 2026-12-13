@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>HubX tab — dropship opportunities (mock-up, 2026-12-11)</title>
+<!--
+  Owner 2026-12-11: "Can you model what it would look like on my software?
+  Like a HUBX tab". Goal: spot items HubX can ship straight to a Walmart
+  customer at a profit. Mock-up only, on the real styles.css / theme.css.
+  Three screens (sub-tabs, or #opps / #item / #orders in the address):
+    Opportunities - HubX catalog matched to Walmart listings by UPC / MPN,
+                    profit after Walmart's fee, filters, best first.
+    Item          - one HubX item opened: price breaks, stock, the matched
+                    listing, the profit sum, and the dropship switch.
+    Dropship orders - Walmart order -> HubX PO -> shipped -> tracking sent
+                    back to Walmart, with the sandbox counter toward live.
+  Numbers are illustrative: HubX costs are from the sandbox feed (old test
+  data); Walmart prices, sales and the 8% fee are made up for the picture.
+-->
+<link rel="stylesheet" href="../theme.css" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { overflow: auto; display: block; height: auto; min-height: 100vh; }
+  .hx-wrap { padding: 4px 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+  .hx-env { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .hx-pill { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 10px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .hx-pill.live { background: var(--pos-bg); color: var(--pos-text); }
+  .hx-upd { color: var(--faint); }
+
+  .hx-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .hx-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 11px 14px; }
+  .hx-stat b { display: block; font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+  .hx-stat span { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .hx-stat.good b { color: var(--pos-text); }
+
+  .hx-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hx-search { font: inherit; font-size: 13px; padding: 6px 11px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); width: 260px; }
+  .hx-tray { display: flex; gap: 2px; background: var(--bg-efeeea); border-radius: 10px; padding: 3px; }
+  .hx-tray button { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 11px; border-radius: 8px; border: none; background: none; color: var(--muted); }
+  .hx-tray button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+  .hx-sel { font: inherit; font-size: 12px; padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface); color: var(--text); }
+  .hx-filters .sp { margin-left: auto; font-size: 12px; color: var(--faint); }
+
+  .hx-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  table.hx { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .hx th { text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 10px 12px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--surface-2); }
+  .hx td { padding: 9px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .hx tr:last-child td { border-bottom: none; }
+  .hx tr:hover td { background: var(--surface-2); }
+  .hx tr.sel td { background: var(--accent-soft); }
+  .hx .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hx .t { font-weight: 500; line-height: 1.35; }
+  .hx .s { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .hx .s .mono { font-size: 10.5px; }
+  .cnd { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; margin-right: 5px; }
+  .cnd.new { background: var(--pos-bg); color: var(--pos-text); }
+  .cnd.fr { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .cnd.tp { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+  .match { font-size: 11px; }
+  .match .sku { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .match .how { color: var(--faint); }
+  .match.none { color: var(--muted); font-style: italic; }
+  .pf { font-weight: 700; }
+  .pf.g { color: var(--pos-text); } .pf.a { color: var(--badge-yellow-text); } .pf.r { color: var(--neg-text); }
+  .mg { display: block; font-size: 10.5px; color: var(--faint); font-weight: 500; }
+  .bar { display: inline-block; width: 44px; height: 5px; border-radius: 99px; background: var(--bg-efeeea); vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--pos-text); border-radius: 99px; }
+  .act { white-space: nowrap; text-align: right; }
+  .act .btn { font-size: 12px; padding: 4px 10px; }
+  .foot { padding: 9px 14px; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border); background: var(--surface-2); }
+
+  /* item screen */
+  .hx-two { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; align-items: start; }
+  .hx-sec { padding: 14px 18px; }
+  .hx-sec + .hx-sec { border-top: 1px solid var(--border); }
+  .hx-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 8px; }
+  .hx-title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; row-gap: 5px; font-size: 12.5px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .tiers { display: flex; gap: 8px; }
+  .tier { flex: 1; border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 7px 10px; }
+  .tier small { display: block; font-size: 10.5px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .tier b { font-family: var(--mono); font-size: 15px; }
+  .sum { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .sum td { padding: 5px 0; }
+  .sum td:last-child { text-align: right; font-family: var(--mono); }
+  .sum .minus td:last-child { color: var(--neg-text); }
+  .sum .tot td { border-top: 1px solid var(--border); padding-top: 9px; font-weight: 700; font-size: 15px; }
+  .sum .tot td:last-child { color: var(--pos-text); }
+  .sw { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface-2); }
+  .tog { flex: none; width: 34px; height: 20px; border-radius: 99px; background: var(--pos-text); position: relative; margin-top: 2px; }
+  .tog::after { content: ''; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .tog.off { background: var(--border); } .tog.off::after { left: 2px; }
+  .sw b { font-size: 13px; } .sw p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .rules { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .rule { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .rule input { width: 70px; font: inherit; font-family: var(--mono); font-size: 12.5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: var(--r-ctl); text-align: right; }
+  .btnrow { display: flex; gap: 8px; margin-top: 14px; }
+
+  /* orders screen */
+  .steps { display: flex; align-items: center; gap: 4px; font-size: 11px; white-space: nowrap; }
+  .st { padding: 2px 8px; border-radius: 999px; background: var(--bg-efeeea); color: var(--faint); font-weight: 600; }
+  .st.done { background: var(--pos-bg); color: var(--pos-text); }
+  .st.now { background: var(--badge-blue-bg); color: var(--badge-blue-text); }
+  .st.bad { background: var(--neg-bg); color: var(--neg-text); }
+  .arr { color: var(--faint); }
+  .progress { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+  .progress .bigbar { flex: 1; height: 8px; border-radius: 99px; background: var(--bg-efeeea); overflow: hidden; }
+  .progress .bigbar i { display: block; height: 100%; width: 28%; background: var(--badge-yellow-text); }
+  .progress .txt { font-size: 12.5px; }
+  .progress .txt b { font-family: var(--mono); }
+  .scr { display: none; } .scr.on { display: flex; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-mark" src="../phone-icon.png" alt="DWS Stock" width="30" height="30" /></div>
+    <nav class="tabs">
+      <button class="tab">Overview</button>
+      <button class="tab">Orders</button>
+      <button class="tab">Stock</button>
+      <button class="tab">Walmart</button>
+      <button class="tab">Returns <span class="tab-caret">▾</span></button>
+      <button class="tab">Recovery</button>
+      <button class="tab is-active">HubX</button>
+    </nav>
+    <div class="topbar-right"><div class="daycount"><span class="daycount-num">42</span><span class="daycount-label">Captured today</span></div></div>
+  </header>
+
+  <div class="hx-wrap">
+    <div class="rc-head">
+      <h1 class="rc-h1">HubX</h1>
+      <div class="rc-subtabs">
+        <button class="rc-subtab" data-s="opps">Opportunities <span class="rc-subtab-count" style="color:var(--pos-text)">38</span></button>
+        <button class="rc-subtab" data-s="item">Item</button>
+        <button class="rc-subtab" data-s="orders">Dropship orders <span class="rc-subtab-count">1</span></button>
+      </div>
+      <div class="hx-env"><span class="hx-pill">Sandbox</span><span class="hx-upd">Catalog read 3:52 PM · 11,131 items</span><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">Refresh</button></div>
+    </div>
+
+    <!-- ============ OPPORTUNITIES ============ -->
+    <section class="scr" id="s-opps" style="flex-direction:column;gap:14px">
+      <div class="hx-stats">
+        <div class="hx-stat"><b>2,803</b><span>HubX items in stock</span></div>
+        <div class="hx-stat"><b>214</b><span>Phones &amp; tablets</span></div>
+        <div class="hx-stat"><b>96</b><span>Matched to Walmart</span></div>
+        <div class="hx-stat good"><b>38</b><span>Profit $15+ after fee</span></div>
+        <div class="hx-stat"><b>6</b><span>Dropshipping now</span></div>
+      </div>
+
+      <div class="hx-filters">
+        <input class="hx-search" placeholder="Search HubX: iPad, SM-T500, MPN…" />
+        <div class="hx-tray"><button class="on">Matched</button><button>Not on Walmart yet</button><button>All</button></div>
+        <div class="hx-tray"><button class="on">Any condition</button><button>New</button><button>Refurbished</button></div>
+        <select class="hx-sel"><option>Ships from Miami</option><option>Anywhere</option></select>
+        <select class="hx-sel"><option>Profit $15+</option><option>Margin 10%+</option><option>Any</option></select>
+        <span class="sp">Best profit first</span>
+      </div>
+
+      <div class="hx-card">
+        <table class="hx">
+          <thead><tr>
+            <th style="width:34%">HubX item</th><th>Walmart listing</th>
+            <th class="num">HubX cost</th><th class="num">Walmart price</th><th class="num">Profit / unit</th>
+            <th class="num">HubX qty</th><th class="num">Sold / wk</th><th></th>
+          </tr></thead>
+          <tbody>
+            <tr class="sel">
+              <td><div class="t">Samsung Galaxy Tab S6 Lite 10.4" 64GB Oxford Gray</div><div class="s"><span class="cnd new">New sealed</span><span class="mono">SM-P610NZAAXAR</span> · Miami · 7 days</div></td>
+              <td class="match"><div class="sku">TABS6LITE-64GB-GRAY</div><div class="how">UPC match · Buy Box yours</div></td>
+              <td class="num">$285.00</td><td class="num">$349.00</td>
+              <td class="num"><span class="pf g">+$30.08</span><span class="mg">8.6%</span></td>
+              <td class="num">1,296</td><td class="num">9<span class="bar"><i style="width:75%"></i></span></td>
+              <td class="act"><span class="hx-pill live">Dropshipping</span></td>
+            </tr>
+            <tr>
+              <td><div class="t">Apple iPad 7th Gen 32GB 10.2" Space Gray</div><div class="s"><span class="cnd new">New sealed</span><span class="mono">MW742LL/A</span> · Miami · 3 days</div></td>
+              <td class="match"><div class="sku">IPAD7-32GB-GRAY</div><div class="how">MPN match · Buy Box $329</div></td>
+              <td class="num">$285.00</td><td class="num">$339.00</td>
+              <td class="num"><span class="pf g">+$20.88</span><span class="mg">6.2%</span></td>
+              <td class="num">22</td><td class="num">6<span class="bar"><i style="width:50%"></i></span></td>
+              <td class="act"><button class="btn btn-secondary">Dropship</button></td>
+            </tr>
+            <tr>
+              <td><div class="t">Samsung Galaxy Tab A7 10.4" 32GB Gray</div><div class="s"><span class="cnd new">New sealed</span><span class="mono">SM-T500NZAAXAR</span> · Miami · 3 days</div></td>
+              <td class="match"><div class="sku">TABA7-32GB-GRAY</div><div class="how">UPC match · Buy Box yours</div></td>
+              <td class="num">$185.00</td><td class="num">$229.00</td>
+              <td class="num"><span class="pf g">+$19.68</span><span class="mg">8.6%</span></td>
+              <td class="num">1,500</td><td class="num">12<span class="bar"><i style="width:100%"></i></span></td>
+              <td class="act"><button class="btn btn-secondary">Dropship</button></td>
+            </tr>
+            <tr>
+              <td><div class="t">Google Pixel 3 64GB Unlocked Not Pink</div><div class="s"><span class="cnd new">New sealed</span><span class="mono">GA00465-US</span> · Miami · 7 days</div></td>
+              <td class="match"><div class="sku">PIXEL3-64GB-PINK</div><div class="how">Title match · check it</div></td>
+              <td class="num">$329.00</td><td class="num">$389.00</td>
+              <td class="num"><span class="pf g">+$22.88</span><span class="mg">5.9%</span></td>
+              <td class="num">216</td><td class="num">2<span class="bar"><i style="width:17%"></i></span></td>
+              <td class="act"><button class="btn btn-ghost">Confirm match</button></td>
+            </tr>
+            <tr>
+              <td><div class="t">Amazon Fire HD 10 32GB Black (2019)</div><div class="s"><span class="cnd new">New sealed</span><span class="mono">B07K1RZWMC</span> · Miami · 7 days</div></td>
+              <td class="match"><div class="sku">FIREHD10-32GB-BLACK</div><div class="how">UPC match · Buy Box $119</div></td>
+              <td class="num">$97.00</td><td class="num">$129.99</td>
+              <td class="num"><span class="pf g">+$16.59</span><span class="mg">12.8%</span></td>
+              <td class="num">831</td><td class="num">4<span class="bar"><i style="width:33%"></i></span></td>
+              <td class="act"><button class="btn btn-secondary">Dropship</button></td>
+            </tr>
+            <tr>
+              <td><div class="t">Samsung Galaxy Tab A 8" 32GB Wi-Fi Black</div><div class="s"><span class="cnd tp">3rd-party refurb</span><span class="mono">SAM-T290NZKAXAR-WB</span> · Miami · 7 days</div></td>
+              <td class="match none">No Walmart listing yet<div class="how" style="font-style:normal">Sells 3 new a week as TABA8-32GB-BLACK</div></td>
+              <td class="num">$109.00</td><td class="num" style="color:var(--faint)">~$149</td>
+              <td class="num"><span class="pf g">+$22.08</span><span class="mg">est.</span></td>
+              <td class="num">233</td><td class="num" style="color:var(--faint)">–</td>
+              <td class="act"><button class="btn btn-ghost">List on Walmart</button></td>
+            </tr>
+            <tr>
+              <td><div class="t">Apple iPad Air 3rd Gen 64GB 10.5" Space Gray</div><div class="s"><span class="cnd tp">3rd-party refurb</span><span class="mono">MUUJ2LL/A-R</span> · Miami · 5 days</div></td>
+              <td class="match"><div class="sku">OPEN-BOX-IPADAIR3-64GB-GRAY</div><div class="how">MPN match · Buy Box $319</div></td>
+              <td class="num">$309.00</td><td class="num">$329.00</td>
+              <td class="num"><span class="pf r">−$12.32</span><span class="mg">loss</span></td>
+              <td class="num">7</td><td class="num">1<span class="bar"><i style="width:8%"></i></span></td>
+              <td class="act"><button class="btn btn-ghost" disabled>No margin</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="foot">Profit = Walmart price − Walmart fee (8%) − HubX cost − HubX shipping ($6 est.). HubX prices and stock refresh every 30 min; a row turns grey when HubX runs out.</div>
+      </div>
+    </section>
+
+    <!-- ============ ITEM ============ -->
+    <section class="scr" id="s-item">
+      <div class="hx-two" style="width:100%">
+        <div class="hx-card">
+          <div class="hx-sec">
+            <div class="hx-lbl">HubX item</div>
+            <div class="hx-title">Samsung Galaxy Tab S6 Lite 10.4" 64GB Oxford Gray</div>
+            <div class="s" style="margin-top:4px;font-size:12px;color:var(--muted)"><span class="cnd new">New factory sealed</span> Retail box · 1 year warranty</div>
+          </div>
+          <div class="hx-sec">
+            <dl class="kv">
+              <dt>MPN</dt><dd class="mono">SM-P610NZAAXAR</dd>
+              <dt>HubX item id</dt><dd class="mono" style="color:var(--faint)">d39a6148-9c2f-…</dd>
+              <dt>In stock</dt><dd><b class="mono">1,296</b> units · min order 1</dd>
+              <dt>Ships from</dt><dd>Miami · lead time 7 days</dd>
+            </dl>
+          </div>
+          <div class="hx-sec">
+            <div class="hx-lbl">Price breaks</div>
+            <div class="tiers">
+              <div class="tier"><small>1+</small><b>$285.00</b></div>
+              <div class="tier"><small>10+</small><b>$279.00</b></div>
+              <div class="tier"><small>50+</small><b>$272.00</b></div>
+            </div>
+            <div class="s" style="margin-top:8px;font-size:11.5px;color:var(--muted)">Price 14 days ago: $299.00 · dropped Dec 4</div>
+          </div>
+        </div>
+
+        <div class="hx-card">
+          <div class="hx-sec">
+            <div class="hx-lbl">Linked Walmart listing</div>
+            <div style="display:flex;align-items:center;gap:8px"><span class="badge badge-walmart" style="font-size:10px;padding:2px 8px;border-radius:99px">Walmart</span><span class="mono" style="font-weight:600">TABS6LITE-64GB-GRAY</span><span style="margin-left:auto;font-size:12px;color:var(--muted)">UPC 887276412345 · matched</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px">Our stock <b class="mono" style="color:var(--text)">0</b> · WFS <b class="mono" style="color:var(--text)">0</b> · sold 9 a week (30 days) · Buy Box yours</div>
+          </div>
+          <div class="hx-sec">
+            <div class="hx-lbl">Per unit</div>
+            <table class="sum">
+              <tr><td>Walmart price</td><td>$349.00</td></tr>
+              <tr class="minus"><td>Walmart fee 8%</td><td>−$27.92</td></tr>
+              <tr class="minus"><td>HubX cost</td><td>−$285.00</td></tr>
+              <tr class="minus"><td>HubX shipping to customer (est.)</td><td>−$6.00</td></tr>
+              <tr class="tot"><td>Profit</td><td>+$30.08 · 8.6%</td></tr>
+            </table>
+          </div>
+          <div class="hx-sec">
+            <div class="sw"><span class="tog"></span><div><b>Dropship from HubX when it sells</b><p>When a Walmart order for this listing comes in and our warehouse has none, DWS Stock sends HubX an order shipped straight to the customer.</p></div></div>
+            <div class="rules">
+              <div class="rule">Stop if HubX cost goes above <input value="$300.00" /> (profit would drop under $15)</div>
+              <div class="rule">Show HubX stock on Walmart: <input value="10" /> units max, while HubX has 20+</div>
+              <div class="rule">Ask me before each order <span class="tog off" style="width:30px;height:18px"></span></div>
+            </div>
+            <div class="btnrow"><button class="btn btn-primary">Save</button><button class="btn btn-ghost">Unlink</button><button class="btn btn-ghost" style="margin-left:auto">Buy for the warehouse…</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ORDERS ============ -->
+    <section class="scr" id="s-orders" style="flex-direction:column;gap:14px">
+      <div class="hx-card progress">
+        <span class="hx-pill">Sandbox</span>
+        <div class="txt"><b>14</b> test orders placed, <b>13</b> went through. HubX wants many clean sandbox orders before it turns on live.</div>
+        <div class="bigbar"><i></i></div>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">Place a test order</button>
+      </div>
+      <div class="hx-card">
+        <table class="hx">
+          <thead><tr><th>Walmart order</th><th>Item</th><th>Ship to</th><th class="num">Cost</th><th class="num">Profit</th><th>Progress</th><th>Tracking</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><div class="t mono">108829471205</div><div class="s">Ordered Dec 11, 2:14 PM</div></td>
+              <td><div class="t">TABS6LITE-64GB-GRAY</div><div class="s">HubX PO <span class="mono">DWS-HX-0014</span></div></td>
+              <td class="s">Columbus, OH</td>
+              <td class="num">$291.00</td><td class="num"><span class="pf g">+$30.08</span></td>
+              <td><div class="steps"><span class="st done">Sent</span><span class="arr">›</span><span class="st now">Accepted</span><span class="arr">›</span><span class="st">Shipped</span><span class="arr">›</span><span class="st">On Walmart</span></div></td>
+              <td class="s">waiting for HubX</td>
+            </tr>
+            <tr>
+              <td><div class="t mono">108829466310</div><div class="s">Ordered Dec 10, 6:41 PM</div></td>
+              <td><div class="t">TABA7-32GB-GRAY</div><div class="s">HubX PO <span class="mono">DWS-HX-0013</span></div></td>
+              <td class="s">Tampa, FL</td>
+              <td class="num">$191.00</td><td class="num"><span class="pf g">+$19.68</span></td>
+              <td><div class="steps"><span class="st done">Sent</span><span class="arr">›</span><span class="st done">Accepted</span><span class="arr">›</span><span class="st done">Shipped</span><span class="arr">›</span><span class="st done">On Walmart</span></div></td>
+              <td><div class="mono" style="font-size:11.5px">1Z9A41E80312345678</div><div class="s">UPS · serial R9TT40XYZ</div></td>
+            </tr>
+            <tr>
+              <td><div class="t mono">108829450087</div><div class="s">Ordered Dec 10, 11:02 AM</div></td>
+              <td><div class="t">IPAD7-32GB-GRAY</div><div class="s">HubX PO <span class="mono">DWS-HX-0012</span></div></td>
+              <td class="s">Austin, TX</td>
+              <td class="num">$291.00</td><td class="num"><span class="pf g">+$20.88</span></td>
+              <td><div class="steps"><span class="st done">Sent</span><span class="arr">›</span><span class="st bad">Refused</span></div></td>
+              <td><div class="s" style="color:var(--neg-text)">HubX: out of stock at order time</div><button class="btn btn-secondary" style="font-size:11.5px;padding:3px 9px;margin-top:3px">Ship from warehouse</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="foot">Each order goes to HubX once. If HubX answers with an unknown error it is never sent again on its own; it waits here for you. Tracking goes to Walmart and into Linnworks like a label from Ship.</div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  function show(s) {
+    document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === 's-' + s));
+    document.querySelectorAll('.rc-subtab').forEach(b => b.classList.toggle('is-active', b.dataset.s === s));
+  }
+  document.querySelectorAll('.rc-subtab').forEach(b => b.onclick = () => { location.hash = b.dataset.s; });
+  window.onhashchange = () => show(location.hash.slice(1) || 'opps');
+  show(location.hash.slice(1) || 'opps');
+</script>
+</body>
+</html>

@@ -112,7 +112,7 @@ const DEFAULTS = {
   // page; the third tab is Returns.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
-  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false },
+  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false },
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the
@@ -138,6 +138,10 @@ const DEFAULTS = {
   // (Seller Center → API Key Management) for Walmart's label rates on
   // Walmart orders. Empty = Walmart rates simply don't show.
   walmart: { clientId: '', clientSecret: '' },
+  // HubX stock tab (owner 2026-12-12): the HubX Customer API key pair from
+  // HubX's onboarding email; live=false reads HubX's sandbox. Encrypted like
+  // the Walmart pair (hubxEnc).
+  hubx: { clientId: '', clientSecret: '', live: false },
   // Browser access (owner 2026-10-20): the whole app at http://localhost:<port>
   // on this computer only, opened with a private key (the link in Settings)
   web: { enabled: false, port: 47391, key: '' },
@@ -296,6 +300,12 @@ function load() {
     if (l) stored.serverLink = { ...(stored.serverLink || {}), ...l };
     delete stored.serverLinkEnc;
   }
+  if (stored.hubxEnc) {
+    let h = null;
+    try { h = JSON.parse(safeStorage.decryptString(Buffer.from(stored.hubxEnc, 'base64'))); } catch { /* other machine */ }
+    if (h) stored.hubx = { ...(stored.hubx || {}), ...h };
+    delete stored.hubxEnc;
+  }
   if (stored.walmartEnc) {
     let w = null;
     try { w = JSON.parse(safeStorage.decryptString(Buffer.from(stored.walmartEnc, 'base64'))); } catch { /* other machine */ }
@@ -374,6 +384,11 @@ function save(patch) {
   if (wEnc) {
     persisted.walmartEnc = wEnc;
     persisted.walmart = { ...(persisted.walmart || {}), clientId: '', clientSecret: '' };
+  }
+  const hEnc = encryptWalmart(cfg.hubx); // same shape: a client ID and secret
+  if (hEnc) {
+    persisted.hubxEnc = hEnc;
+    persisted.hubx = { ...(persisted.hubx || {}), clientId: '', clientSecret: '' };
   }
   const lEnc = encryptLink(cfg.serverLink);
   if (lEnc) {

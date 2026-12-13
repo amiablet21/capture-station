@@ -28,6 +28,8 @@
       <button id="tabStock" class="tab">Stock</button>
       <!-- List on Walmart (owner 2026-10-22): its own tab, not the Unlisted view -->
       <button id="tabPricing" class="tab" hidden>Pricing</button>
+      <!-- HubX stock (owner 2026-12-12): read only, per-station opt-in -->
+      <button id="tabHubx" class="tab" hidden>HubX</button>
       <button id="tabWalmart" class="tab" hidden>Walmart</button>
       <!-- Returns carries a dropdown: Returns log | Shelf (owner 2026-08-25) -->
       <button id="tabReturns" class="tab" hidden>Returns <span class="tab-caret">▾</span></button>
@@ -213,6 +215,32 @@
        variants/pricing-tab-options.html): one row per Linnworks SKU with
        its Walmart listings, eBay and Temu; pop-ups per marketplace; Review
        before anything is sent. renderer.js draws it (pr… functions). -->
+  <!-- HubX stock (owner 2026-12-12: "I just want to see the stock, that is
+       all" + the search bar). Read only; renderer.js draws it (hx…). -->
+  <section id="hubxPage" class="wlp" hidden>
+    <div class="wlp-card hx-card">
+      <div id="hxProg" class="hx-prog" hidden><i></i></div>
+      <div class="wl-head hx-head">
+        <h2 class="dlg-title">HubX stock</h2>
+        <span id="hxEnv" class="hx-env" hidden>Sandbox</span>
+        <div class="hx-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="hxSearch" class="input hx-search" type="search" placeholder="Search HubX: iPad, Galaxy Tab, SM-T500…" spellcheck="false" aria-label="Search HubX" /></div>
+        <span class="pr-headsp"></span>
+        <span id="hxCount" class="hx-upd"></span>
+        <span id="hxUpdated" class="hx-upd"></span>
+        <button type="button" class="hx-refresh" id="hxRefresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+      </div>
+      <div id="hxNote" class="pr-note" hidden></div>
+      <div class="pr-scroll">
+        <table class="pr-grid hx-grid">
+          <thead><tr><th data-hxsort="desc">Item</th><th>Condition</th><th class="num" data-hxsort="qty">Units</th><th class="num" data-hxsort="price">Price</th><th>Ships from</th></tr></thead>
+          <tbody id="hxRows"></tbody>
+        </table>
+        <p id="hxEmpty" class="hx-empty" hidden></p>
+        <div class="hx-morebox"><button type="button" class="btn btn-ghost" id="hxMore" hidden></button></div>
+      </div>
+    </div>
+  </section>
+
   <section id="pricingPage" class="wlp" hidden>
     <div class="wlp-card">
       <div class="wl-head">
@@ -1254,6 +1282,7 @@
         <label class="check"><input id="setPageCost" type="checkbox" /> Cost</label>
         <label class="check"><input id="setPageShip" type="checkbox" /> Ship</label>
         <label class="check"><input id="setPagePricing" type="checkbox" /> Pricing</label>
+        <label class="check"><input id="setPageHubx" type="checkbox" /> HubX</label>
       </div>
       <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
 
@@ -1436,6 +1465,17 @@
         <label class="field"><span class="field-label">Client secret</span><input id="setWmSecret" type="password" class="input mono" autocomplete="off" /></label>
       </div>
       <div class="settings-row"><button id="setWmTest" class="btn btn-secondary" type="button">Test</button><span id="setWmRes" class="test-result"></span></div>
+
+      <!-- HubX stock tab (owner 2026-12-12): the key pair from HubX's
+           onboarding email. Unticked Live = HubX's sandbox -->
+      <h3 class="dlg-section">HubX</h3>
+      <p class="dlg-note">The client ID and secret from HubX. Leave Live unticked until HubX turns on live access; until then the HubX tab shows their sandbox.</p>
+      <div class="grid2">
+        <label class="field"><span class="field-label">Client ID</span><input id="setHxId" type="password" class="input mono" autocomplete="off" /></label>
+        <label class="field"><span class="field-label">Client secret</span><input id="setHxSecret" type="password" class="input mono" autocomplete="off" /></label>
+      </div>
+      <label class="check"><input id="setHxLive" type="checkbox" /> Live (unticked: sandbox)</label>
+      <div class="settings-row"><button id="setHxTest" class="btn btn-secondary" type="button">Test</button><span id="setHxRes" class="test-result"></span></div>
 
       <h3 class="dlg-section">Addresses</h3>
       <div class="ups-addrs">
