@@ -18715,7 +18715,8 @@ async function prBbCheck() {
   if (pr.bbBusy || !pr.data) return;
   pr.bbBusy = true;
   const btn = document.querySelector('[data-prbbchk]');
-  btn.disabled = true; btn.textContent = 'Checking…';
+  const lbl = btn.querySelector('.pr-bblbl');
+  btn.disabled = true; lbl.textContent = 'Checking…';
   try {
     const res = await api.pricingWmCheck();
     if (!res || !res.ok) { toast((res && res.error) || 'Could not read Walmart.'); return; }
@@ -18729,9 +18730,10 @@ async function prBbCheck() {
     if (pr.pop) prPopRender();
   } finally {
     pr.bbBusy = false;
-    btn.disabled = false; btn.textContent = 'Check Buy Box';
+    btn.disabled = false; lbl.textContent = 'Check Buy Box';
   }
 }
+{ const s = document.querySelector('.pr-bbspark'); if (s) s.innerHTML = ICONS.spark; }
 function prEmpty(msg) { $('prEmpty').hidden = !msg; $('prEmpty').textContent = msg || ''; }
 function prTabShow(tab) {
   pr.tab = tab;

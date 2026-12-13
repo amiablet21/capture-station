@@ -7290,3 +7290,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-wg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
 /* Check Buy Box at the top of Pricing (owner 2026-12-12: "make it a button on the top") */
 .pr-bbat { font-size: 12px; margin-right: 4px; }
+[data-prbbchk] { display: inline-flex; align-items: center; gap: 6px; }
+.pr-bbspark { display: inline-flex; color: var(--fg-ffc220); }
+.pr-bbspark svg { width: 16px; height: 16px; display: block; }
