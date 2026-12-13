@@ -7437,3 +7437,22 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-asec + .pr-asec { margin-top: 6px; }
 .pr-ash { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
 .pr-ash .pr-faint { font-size: 12px; }
+
+/* Pricing filters (owner 2026-12-12): chip row under All / Winning / Losing */
+.pr-fx { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+.pr-fxl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.pr-fxc { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.pr-fxc b { font-weight: 500; color: var(--faint); }
+.pr-fxc:hover { border-color: var(--accent); }
+.pr-fxc.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-text); }
+.pr-fxc.is-on b { color: var(--accent-soft-text); }
+.pr-fxx { color: var(--accent-soft-text); opacity: .7; }
+.pr-fxadd { border-style: dashed; color: var(--accent); }
+.pr-fxsep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+.pr-listdlg { width: min(520px, 94vw); }
+.pr-listf { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.pr-listf input, .pr-listf textarea { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+.pr-listf textarea { height: 140px; resize: vertical; font-family: var(--mono); font-size: 12.5px; }
+.pr-listrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.pr-listmsg { font-size: 12px; min-height: 16px; margin-top: 6px; }
+.pr-listdel { margin-right: auto; color: var(--neg-text); }

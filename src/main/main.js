@@ -5667,6 +5667,68 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
+  // Pricing filters: saved SKU lists (owner 2026-12-12: "create filters …
+  // an incentives list … that I need buy box information for"). Kept per
+  // computer in pricing-lists.json; SKUs are Linnworks or Walmart SKUs.
+  const prLists = () => { const v = prRead('pricing-lists.json', { lists: [] }); return Array.isArray(v.lists) ? v : { lists: [] }; };
+  ipcMain.handle('pricing:lists', () => ({ ok: true, lists: prLists().lists }));
+  ipcMain.handle('pricing:listSave', (_e, { id, name, skus } = {}) => {
+    const nm = String(name || '').trim().slice(0, 60);
+    const list = [...new Set((skus || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean))];
+    if (!nm) return { ok: false, error: 'Give the list a name.' };
+    if (!list.length) return { ok: false, error: 'Add at least one SKU.' };
+    const v = prLists();
+    const at = new Date().toISOString();
+    const old = id && v.lists.find(l => l.id === id);
+    if (old) Object.assign(old, { name: nm, skus: list, at });
+    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at });
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  ipcMain.handle('pricing:listDelete', (_e, { id } = {}) => {
+    const v = prLists();
+    v.lists = v.lists.filter(l => l.id !== id);
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  // Load a list's SKUs from a spreadsheet. Walmart's commission-break status
+  // file is read as-is (its Walmart SKU column, rows not rejected) and its
+  // breaks join the break list too; any other sheet gives its SKU column, else
+  // its first column.
+  ipcMain.handle('pricing:listFile', async () => {
+    const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+    if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+    try {
+      const file = pick.filePaths[0];
+      const name = path.basename(file).replace(/\.[^.]+$/, '');
+      const sheets = require('./shipfile.js').fileSheets(file);
+      let best = null;
+      for (const rows of sheets) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
+      if (best && best.breaks.length) {
+        const skus = [...new Set(best.breaks.map(b => b.sku).filter(Boolean))];
+        // merge into the break list: same listing + same start replaces
+        const cur = prRead('pricing-breaks.json', { breaks: [] });
+        const key = (b) => `${b.sku || ''}|${b.itemId || ''}|${b.start || ''}`;
+        const m = new Map((cur.breaks || []).map(b => [key(b), b]));
+        for (const b of best.breaks) m.set(key(b), b);
+        prWrite('pricing-breaks.json', { breaks: [...m.values()], file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), at: new Date().toISOString() });
+        return { ok: true, name, skus, isBreaks: true, breaks: best.breaks.length };
+      }
+      const rows = sheets.find(r => r && r.length) || [];
+      const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
+      let col = 0, start = 0;
+      for (let i = 0; i < Math.min(10, rows.length); i++) {
+        const h = (rows[i] || []).map(norm);
+        const c = ['walmartsku', 'sku', 'sellersku', 'linnworkssku'].map(n => h.indexOf(n)).find(x => x >= 0);
+        if (c != null) { col = c; start = i + 1; break; }
+      }
+      const skus = [...new Set(rows.slice(start).map(r => String((r || [])[col] ?? '').trim().toUpperCase()).filter(x => x && x.length <= 80))];
+      if (!skus.length) return { ok: false, error: 'No SKUs found in that file.' };
+      return { ok: true, name, skus, isBreaks: false };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   // Review → Send. walmart: [{ sku, min?, max? }] (listing SKU; a side not
   // sent keeps its current value); channels: [{ sku, kind: 'ebay'|'temu',
   // price }] (Linnworks SKU). Strategy and the Linnworks ids come from the

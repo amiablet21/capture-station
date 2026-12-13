@@ -261,6 +261,7 @@
           <div class="pr-chips" id="prChips"></div>
           <span id="prBbAt" class="pr-faint pr-bbat"></span>
         </div>
+        <div class="pr-fx" id="prFx"></div>
         <div id="prNote" class="pr-note" hidden></div>
         <div class="pr-scroll">
           <table class="pr-grid pr-sheet">
@@ -284,6 +285,14 @@
     <div class="pr-review-list"><table class="pr-grid"><thead><tr><th>Where</th><th>Listing</th><th class="num">Now</th><th class="num">New</th></tr></thead><tbody id="prReviewRows"></tbody></table></div>
     <div class="pr-review-res" id="prReviewRes" hidden></div>
     <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="prReviewBack">Back</button><button type="button" class="btn btn-primary" id="prReviewSend"></button></div>
+  </dialog>
+  <dialog id="prListDlg" class="pr-review pr-listdlg">
+    <h3 class="dlg-title" id="prListTitle">New list</h3>
+    <label class="pr-listf">Name<input id="prListName" type="text" maxlength="60" spellcheck="false" /></label>
+    <label class="pr-listf">SKUs, one per line (Linnworks or Walmart SKUs)<textarea id="prListSkus" spellcheck="false"></textarea></label>
+    <div class="pr-listrow"><button type="button" class="btn btn-ghost" id="prListFile">Load from a spreadsheet</button><span class="pr-headsp"></span><span class="pr-faint" id="prListN"></span></div>
+    <div class="pr-faint pr-listmsg" id="prListMsg"></div>
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost pr-listdel" id="prListDel" hidden>Delete list</button><button type="button" class="btn btn-ghost" id="prListCancel">Cancel</button><button type="button" class="btn btn-primary" id="prListSave">Save list</button></div>
   </dialog>
   <dialog id="prSetDlg" class="pr-review">
     <h3 class="dlg-title">Pricing settings</h3>

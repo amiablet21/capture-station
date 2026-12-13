@@ -18688,7 +18688,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', fx: new Set(), lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -18737,6 +18737,7 @@ async function prEnter() {
 }
 async function prLoad(force) {
   if (pr.loading) return;
+  if (!pr.listsRead) { pr.listsRead = true; prListsLoad(); }
   pr.loading = true;
   $('prRefreshBtn').disabled = true;
   if (!pr.data) { $('prRows').innerHTML = ''; prEmpty('Reading Walmart, eBay and Temu…'); }
@@ -18814,23 +18815,60 @@ function prRender() {
   if (pr.data.salesPending) notes.push('Reading 12 weeks of sales from Linnworks…');
   $('prNote').hidden = !notes.length;
   $('prNote').innerHTML = notes.join(' ');
+  prFxRender();
   const show = prShown();
   prBbLabel();
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
   prFoot();
 }
-// the rows the search and the All / Winning / Losing tab leave on screen
+// Filters under the tabs (owner 2026-12-12: "filtering for open box, maybe
+// we have an incentives list … that I need buy box information for"):
+// Open box, New, On a commission break, then his own saved SKU lists. Picked
+// filters stack; Check Buy Box then checks only what they leave.
+const prGraded = /^(OPEN-BOX|USED|SCRAP)-/i;
+const prSkusOf = (r) => [r.sku, ...r.wm.map(l => l.sku), r.ebay && r.ebay.listingSku, r.temu && r.temu.listingSku].filter(Boolean).map(x => String(x).toUpperCase());
+function prFxTest(k) {
+  if (k === 'open') return (r) => /^OPEN-BOX-/i.test(r.sku);
+  if (k === 'new') return (r) => !prGraded.test(r.sku);
+  if (k === 'brk') return (r) => r.wm.some(l => l.brk);
+  if (k.startsWith('list:')) {
+    const l = pr.lists.find(x => x.id === k.slice(5));
+    if (!l) return () => true;
+    const set = l.set || (l.set = new Set(l.skus));
+    return (r) => prSkusOf(r).some(x => set.has(x));
+  }
+  return () => true;
+}
+function prFxRender() {
+  const box = $('prFx');
+  if (!box || !pr.data) return;
+  for (const k of [...pr.fx]) if (k.startsWith('list:') && !pr.lists.some(l => 'list:' + l.id === k)) pr.fx.delete(k);
+  const rows = pr.data.rows;
+  const chip = (k, label, title) => {
+    const n = rows.filter(prFxTest(k)).length;
+    const on = pr.fx.has(k);
+    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfx="${esc(k)}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}<b>${n}</b>${on ? '<span class="pr-fxx" aria-hidden="true">×</span>' : ''}</button>`;
+  };
+  box.innerHTML = '<span class="pr-fxl">Filters</span>'
+    + chip('open', 'Open box') + chip('new', 'New') + chip('brk', 'On a commission break', 'A Walmart listing with a commission break running')
+    + (pr.lists.length ? '<span class="pr-fxsep"></span>' : '')
+    + pr.lists.map(l => chip('list:' + l.id, l.name, `${l.skus.length} SKUs. Right-click to change or delete.`)).join('')
+    + '<button type="button" class="pr-fxc pr-fxadd" data-prfxnew>+ New list</button>';
+}
+// the rows the search, the All / Winning / Losing tab and the filters leave on screen
 function prShown() {
   const rows = (pr.data && pr.data.rows) || [];
   const q = pr.q.trim().toUpperCase();
+  const fx = [...pr.fx].map(prFxTest);
   return rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
-    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r))));
+    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r)))
+    && fx.every(f => f(r)));
 }
-// Check Buy Box checks only what is on screen when a search or a tab
-// narrows the list (owner 2026-12-12: "for certain items, not everything")
+// Check Buy Box checks only what is on screen when a search, a tab or a
+// filter narrows the list (owner 2026-12-12: "for certain items, not everything")
 function prBbScope() {
-  if (!pr.data || (pr.chip === 'all' && !pr.q.trim())) return null;
+  if (!pr.data || (pr.chip === 'all' && !pr.q.trim() && !pr.fx.size)) return null;
   return prShown().filter(r => r.wm.length);
 }
 function prBbLabel() {
@@ -19123,12 +19161,73 @@ function prSettingsOpen() {
   $('prSetDlg').showModal();
 }
 
+/* ----- saved SKU lists (Filters) ----- */
+async function prListsLoad() {
+  try { const res = await api.pricingLists(); if (res && res.ok) pr.lists = res.lists || []; } catch { /* keep */ }
+  if (pr.data) prRender();
+}
+const prListParse = (txt) => [...new Set(String(txt || '').split(/[\s,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
+function prListCount() {
+  const skus = prListParse($('prListSkus').value);
+  const all = new Set();
+  for (const r of (pr.data && pr.data.rows) || []) for (const x of prSkusOf(r)) all.add(x);
+  const found = skus.filter(x => all.has(x)).length;
+  $('prListN').textContent = skus.length ? `${skus.length} SKU${skus.length > 1 ? 's' : ''}, ${found} found` : '';
+}
+function prListOpen(id) {
+  const l = id && pr.lists.find(x => x.id === id);
+  pr.listId = l ? l.id : null;
+  $('prListTitle').textContent = l ? 'Change list' : 'New list';
+  $('prListName').value = l ? l.name : '';
+  $('prListSkus').value = l ? l.skus.join('\n') : '';
+  $('prListDel').hidden = !l;
+  $('prListMsg').textContent = '';
+  prListCount();
+  $('prListDlg').showModal();
+  $('prListName').focus();
+}
+$('prListSkus').addEventListener('input', prListCount);
+$('prListCancel').addEventListener('click', () => $('prListDlg').close());
+$('prListFile').addEventListener('click', async () => {
+  const res = await api.pricingListFile();
+  if (!res || res.canceled) return;
+  if (!res.ok) { $('prListMsg').textContent = res.error || 'Could not read that file.'; return; }
+  const have = prListParse($('prListSkus').value);
+  $('prListSkus').value = [...new Set([...have, ...res.skus])].join('\n');
+  if (!$('prListName').value.trim()) $('prListName').value = res.name;
+  $('prListMsg').textContent = res.isBreaks ? `Walmart commission-break file: ${res.breaks} break${res.breaks === 1 ? '' : 's'} added to the break list too (Refresh to see them).` : '';
+  prListCount();
+});
+$('prListSave').addEventListener('click', async () => {
+  const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value) });
+  if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
+  pr.lists = res.lists || [];
+  if (!pr.listId) { const nw = pr.lists[pr.lists.length - 1]; if (nw) pr.fx.add('list:' + nw.id); }
+  $('prListDlg').close();
+  prRender();
+});
+$('prListDel').addEventListener('click', async () => {
+  if (!pr.listId) return;
+  const res = await api.pricingListDelete(pr.listId);
+  if (res && res.ok) { pr.lists = res.lists || []; pr.fx.delete('list:' + pr.listId); }
+  $('prListDlg').close();
+  prRender();
+});
+$('prFx').addEventListener('contextmenu', (e) => {
+  const t = e.target.closest('[data-prfx^="list:"]');
+  if (!t) return;
+  e.preventDefault();
+  prListOpen(t.dataset.prfx.slice(5));
+});
+
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-propen]');
   if (!t) return;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); }
+  else if (t.dataset.prfx) { const k = t.dataset.prfx; if (pr.fx.has(k)) pr.fx.delete(k); else pr.fx.add(k); prRender(); }
+  else if ('prfxnew' in t.dataset) prListOpen(null);
   else if (t.dataset.propen) prOpen(t.dataset.propen, t.dataset.prkind);
   else if ('prclear' in t.dataset) { pr.edits = { wm: {}, wmx: {}, ch: {} }; prRender(); }
   else if ('prreview' in t.dataset) prReview();
