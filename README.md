@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.177 highlights
+
+- **Walmart pop-up names each listing by its whole SKU** (owner, on a listing that read just "1"): the box used to cut the item's SKU off the front of the listing SKU.
+- **A loss reads −$0.89**, not $-0.89, everywhere on the Pricing tab.
+- Tried: the pop-up in the preview with sample listings. Not yet tried: on the real account.
+
 ## v1.32.176 highlights
 
 - **HubX tab: HubX's stock and a search bar** (owner: "for hubx inventory, I just want to see the stock, that is all", "and the search bar"). One read-only list of everything HubX has in stock: item and MPN, condition, packaging and warranty, units, price, and where it ships from with the lead time. Most units first. The search matches every word anywhere in the name, MPN, part number or maker, and answers as you type. Refresh reads HubX again; otherwise a read is kept for 30 minutes. Nothing is ordered from HubX.

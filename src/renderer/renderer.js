@@ -18686,7 +18686,7 @@ $('setMenuLeft').addEventListener('change', () => {
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
 const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
-const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
 const prRow = (sku) => pr.data && pr.data.rows.find(r => String(r.sku).toUpperCase() === String(sku).toUpperCase());
@@ -18933,7 +18933,7 @@ function prWmPop(r0) {
     else if (l.brk && (!l.brk.cap || l.price <= l.brk.cap + 0.005)) cnote = `break${l.brk.end ? ' to ' + esc(l.brk.end.slice(5).replace('-', '/')) : ''}`;
     else if (l.brk) cnote = `<span class="pr-bad">${l.brk.rate}% only at ${prMoney(l.brk.cap)} or less</span>`;
     const match = st === 'lose' && onStrat && !ed && l.buyBox <= mx ? `<button type="button" class="pr-match" data-prmatch="${esc(lk)}" title="Set the min to the Buy Box price, ${prMoney(l.buyBox)}">Match Buy Box</button>` : '';
-    const short = String(l.sku).toUpperCase().startsWith(k + '-') ? String(l.sku).slice(k.length + 1) : l.sku;
+    const short = l.sku; // the whole listing SKU (owner 2026-12-12: a listing read just "1")
     return `<div class="pr-wbox">
       <div class="pr-wbh"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(short)}</span>${PR_ST[st]}<span class="pr-faint pr-wbb">${l.buyBox > 0 ? 'Buy Box ' + prMoney(l.buyBox) : ''}</span>${p != null ? `<span class="pr-wpf ${p < 0 ? 'pr-bad' : ''}"><b>${prMoney(p)}</b> profit · <span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span></span>` : '<span class="pr-faint">type a cost</span>'}</div>
       ${onStrat ? `<div class="pr-wg">
