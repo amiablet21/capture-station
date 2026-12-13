@@ -682,8 +682,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
         at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
           && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
         { a: at(749), b: at(790) });
-      check('pricing: shipping is the label median with 3+ labels, else the default',
-        P.shipFor('X230-256GB-GRAY', { labelCosts: [9, 10, 9.5, 12], st }).ship === 9.75 && P.shipFor('A16-128GB-BLACK', { labelCosts: [9, 10], st }).ship === st.shipPhone);
+      const lab = [...Array(12)].map((_, i) => ({ cost: i < 10 ? 10 : 50, channel: 'walmart' })).concat([{ cost: 7, channel: 'ebay' }]);
+      check('pricing: shipping is the average of the last 10 labels on that channel, else the default',
+        P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
+          && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'temu', st }).ship === st.shipTablet && P.shipFor('A16-128GB-BLACK', { typed: 4, labels: lab, st }).ship === 4);
     }
     await exec(`
       const m = document.querySelector('.ws-emenu'); if (m) m.remove();
@@ -1497,7 +1499,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
     await exec(`$('stockHistDialog').close()`);
     // 35d2. the old Pricing tab (removed 2026-12-07) stays gone; the new one
     // (owner 2026-12-11, mockup B) takes the Walmart tab's place
-    res = await exec(`({ old: ['prListHistDlg', 'priceHistDialog', 'setPagePricing', 'prBody'].filter(id => document.getElementById(id)),
+    res = await exec(`({ old: ['prListHistDlg', 'priceHistDialog', 'setPageWalmart', 'prBody'].filter(id => document.getElementById(id)),
       api: ['pricingList', 'pricingSend', 'pricingLog', 'pricingOverride', 'pricingSettings', 'pricingImportBreaks', 'pricingCost'].filter(k => typeof api[k] !== 'function'),
       page: !!document.getElementById('pricingPage'), walmartHidden: $('tabWalmart').hidden,
       tabs: [...document.querySelectorAll('#pageTabs > .tab')].filter(t => !t.hidden).map(t => t.textContent.replace('▾', '').trim()) })`);
@@ -3472,6 +3474,35 @@ module.exports = async function run({ app, win, db, clipboard }) {
               so.fresh === '{"key":"stockLevel","dir":-1}' && so.opens === want && so.sort === so.fresh && so.arrow, so);
             check('stock: a header sort lasts the visit only; the next visit opens highest stock first again',
               so.bySku === 'A15-64GB-BLK,X133-64GB-GRAY,X230-128GB-GRAY,OPEN-BOX-X133-64GB-GRAY' && so.again === want && so.sortAgain === so.fresh, so);
+          }
+          // the search, the view and the scroll survive a trip to another page
+          // (owner 2026-12-12: "whenever I paste a SKU in the stock tab and
+          // then i switch, it always resets it"); a click-through still sets its own
+          {
+            const items = [];
+            for (let i = 0; i < 120; i++) items.push({ stockItemId: 'k' + i, sku: 'X135-' + (100 + i) + 'GB-GRAY', title: 'T', barcode: '', category: '', image: '',
+              levels: [{ locationId: 'L1', stockLevel: 500 - i, inOrders: 0, due: 0, minimumLevel: 0, available: 500 - i }] });
+            const seed = { ok: true, locationId: 'L1', locationName: 'Warehouse', items };
+            const kp = await exec(`(async () => {
+              const wait = (ms) => new Promise(r => setTimeout(r, ms));
+              const out = {};
+              showPage('stock'); await wait(400);
+              stockUnlistedActive = false; stockDsActive = false; stockWfsActive = false; stockLowActive = false; stockActiveView = null;
+              stockSeed(${JSON.stringify(seed)});
+              const box = $('stockSearch');
+              box.value = 'X135'; box.dispatchEvent(new Event('input'));
+              $('stockList').scrollTop = 900; out.before = $('stockList').scrollTop;
+              showPage('capture'); await wait(300); showPage('stock'); await wait(500);
+              stockSeed(${JSON.stringify(seed)});
+              out.search = box.value; out.clearShown = !$('stockSearchClear').hidden; out.after = $('stockList').scrollTop;
+              ovOpenStock('X135-105GB-GRAY'); await wait(500);
+              out.click = box.value; out.clickTop = $('stockList').scrollTop;
+              box.value = ''; box.dispatchEvent(new Event('input'));
+              showPage('capture');
+              return out; })()`);
+            check('stock: the search box keeps a pasted SKU when you switch pages and come back', kp.search === 'X135' && kp.clearShown, kp);
+            check('stock: the sheet comes back scrolled where it was left', kp.before > 0 && Math.abs(kp.after - kp.before) < 2, kp);
+            check('stock: a click-through from another page still sets its own search, from the top', kp.click === 'X135-105GB-GRAY' && kp.clickTop === 0, kp);
           }
           if (process.env.CAPTURE_E2E_SHOT) {
             win.setSize(1360, 900);

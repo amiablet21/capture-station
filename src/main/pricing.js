@@ -159,12 +159,13 @@ function median(xs) {
   return r2(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2);
 }
 
-// a SKU's shipping estimate: typed > median label cost (3+ labels in 60
-// days) > the phone / tablet / other default
-function shipFor(sku, { typed, labelCosts, st }) {
+// a SKU's shipping estimate on one channel: typed > the average label cost
+// of its last 10 orders on that channel (owner 2026-12-12) > the phone /
+// tablet / other default. `labels` is newest first: [{ cost, channel }].
+function shipFor(sku, { typed, labels, channel, st }) {
   if (typed != null) return { ship: typed, src: 'typed' };
-  const m = (labelCosts || []).length >= 3 ? median(labelCosts) : null;
-  if (m != null) return { ship: m, src: 'labels', n: labelCosts.length };
+  const last = (labels || []).filter(l => !channel || l.channel === channel).map(l => Number(l.cost)).filter(n => n > 0).slice(0, 10);
+  if (last.length) return { ship: r2(last.reduce((a, b) => a + b, 0) / last.length), src: 'labels', n: last.length };
   return { ship: shipDefault(sku, st), src: 'default' };
 }
 

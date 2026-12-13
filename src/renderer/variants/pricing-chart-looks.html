@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Weekly sales chart in the eBay / Temu pop-up: four looks to pick from
+     (owner 2026-12-12: "i don't really like the way this looks ... make like 3-4 designs").
+     Same data in each: 12 weeks, 10 sold in the last 4 vs 12 the 4 before. Dark, as he uses. -->
+<html><head><meta charset="utf-8"><title>Pricing chart looks</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--accent2:rgba(141,177,240,.18);--red:#F0928F}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:grid;grid-template-columns:repeat(2,440px);gap:28px 32px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.tag{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.card{background:var(--surface);border:1px solid var(--soft);border-radius:14px;padding:16px 18px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;color:var(--muted)}
+.hd b{color:var(--text);font-weight:600}.dn{color:var(--red)}
+.num{font-variant-numeric:tabular-nums}
+.ax{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;margin-top:6px}
+svg{display:block;width:100%;overflow:visible}
+/* B turned around */
+.hb{display:flex;flex-direction:column;gap:5px}
+.hb div{display:grid;grid-template-columns:64px 1fr 22px;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.hb i{display:block;height:10px;border-radius:5px;background:var(--s3)}
+.hb .now{color:var(--text)}.hb .now i{background:var(--accent)}
+.hb span:last-child{text-align:right;color:var(--text)}
+.hb .gap{height:1px;background:var(--soft);display:block;margin:4px 0}
+/* C numbers */
+.cmp{display:flex;gap:10px;margin-bottom:14px}
+.cmp > div{flex:1;background:var(--s2);border-radius:10px;padding:10px 12px}
+.cmp small{display:block;color:var(--muted);font-size:11.5px}
+.cmp b{font-size:20px;font-weight:600}
+.cmp .chg b{color:var(--red)}
+.heat{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.heat i{height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+</style></head><body>
+<div class="col"><div class="tag">A · LINE</div><div class="card" id="A"></div></div>
+<div class="col"><div class="tag">B · TURNED AROUND (newest on top)</div><div class="card" id="B"></div></div>
+<div class="col"><div class="tag">C · NUMBERS FIRST</div><div class="card" id="C"></div></div>
+<div class="col"><div class="tag">D · DOTS</div><div class="card" id="D"></div></div>
+<script>
+const w=[2,3,1,4,2,3,2,5,3,4,2,1];          // oldest .. this week
+const mon=new Date(2026,11,7);              // Monday of this week
+const lab=i=>{const d=new Date(mon);d.setDate(d.getDate()-7*(11-i));return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const max=Math.max(...w), hd='<div class="hd"><span><b>10</b> sold in the last 4 weeks</span><span class="dn">▼ 2 vs the 4 weeks before</span></div>';
+// A: line + soft area, last point marked
+{const W=400,H=90,x=i=>i*W/11,y=v=>H-v/max*(H-10);
+ const pts=w.map((v,i)=>[x(i),y(v)]);
+ let d=`M${pts[0]}`;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],m=(a+c)/2;d+=` C${m},${b} ${m},${e} ${c},${e}`}
+ A.innerHTML=hd+`<svg viewBox="0 -14 ${W} ${H+14}" height="${H+14}">
+ <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DB1F0" stop-opacity=".28"/><stop offset="1" stop-color="#8DB1F0" stop-opacity="0"/></linearGradient></defs>
+ <line x1="${x(8)}" x2="${x(8)}" y1="-10" y2="${H}" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 3"/>
+ <path d="${d} L${W},${H} L0,${H}Z" fill="url(#g)"/><path d="${d}" fill="none" stroke="#8DB1F0" stroke-width="2"/>
+ <circle cx="${x(7)}" cy="${y(5)}" r="3" fill="#8DB1F0"/><text x="${x(7)}" y="${y(5)-8}" fill="#A3A19B" font-size="11" text-anchor="middle">5</text>
+ <circle cx="${x(11)}" cy="${y(1)}" r="4.5" fill="#212120" stroke="#8DB1F0" stroke-width="2"/><text x="${x(11)}" y="${y(1)-11}" fill="#E7E5E0" font-size="11" text-anchor="middle">1</text>
+ </svg><div class="ax"><span>${lab(0)}</span><span>last 4 weeks →</span><span>This week</span></div>`;}
+// B: horizontal bars, newest first
+{let r='';for(let i=11;i>=0;i--){if(i===7)r+='<span class="gap"></span>';r+=`<div class="${i===11?'now':''}"><span>${i===11?'This week':lab(i)}</span><i style="width:${w[i]/max*100}%"></i><span class="num">${w[i]}</span></div>`}
+ B.innerHTML=hd+`<div class="hb">${r}</div>`;}
+// C: two numbers + heat strip with the count in each week
+{C.innerHTML=`<div class="cmp"><div><small>Last 4 weeks</small><b class="num">10</b></div><div><small>4 weeks before</small><b class="num">12</b></div><div class="chg"><small>Change</small><b class="num">−17%</b></div></div>
+ <div class="heat">${w.map((v,i)=>`<i style="background:rgba(141,177,240,${.08+v/max*.62});color:${v/max>.5?'#181817':'#E7E5E0'}${i===11?';outline:1.5px solid #8DB1F0;outline-offset:1px':''}">${v}</i>`).join('')}</div>
+ <div class="ax"><span>12 weeks ago</span><span>This week</span></div>`;}
+// D: lollipops with a 4-week average line
+{const W=400,H=80,x=i=>14+i*(W-28)/11,y=v=>H-v/max*(H-8),avg=10/4;
+ D.innerHTML=hd+`<svg viewBox="0 -14 ${W} ${H+14}" height="${H+14}">
+ <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="rgba(255,255,255,.08)"/>
+ <text x="${x(0)-10}" y="-4" fill="#75736E" font-size="10.5">- - avg 2.5 a week</text><line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="#75736E" stroke-dasharray="4 4"/><text x="0" y="${H+12}" fill="#75736E" font-size="0"></text>
+ ${w.map((v,i)=>`<line x1="${x(i)}" x2="${x(i)}" y1="${H}" y2="${y(v)}" stroke="${i===11?'#8DB1F0':'#4A4A47'}" stroke-width="2"/><circle cx="${x(i)}" cy="${y(v)}" r="${i===11?5:4}" fill="${i===11?'#8DB1F0':'#6E6D69'}"/>`).join('')}
+ <text x="${x(11)}" y="${y(1)-10}" fill="#E7E5E0" font-size="11" text-anchor="middle">1</text>
+ </svg><div class="ax"><span>12 weeks ago</span><span>This week</span></div>`;}
+</script></body></html>

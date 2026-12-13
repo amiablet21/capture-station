@@ -250,18 +250,22 @@
           <button type="button" class="wlp-tab" data-prtab="history">History</button>
         </div>
         <span class="pr-headsp"></span>
-        <button type="button" class="btn btn-ghost pr-hbtn" id="prSettingsBtn">Settings</button>
-        <button type="button" class="btn btn-ghost pr-hbtn" id="prRefreshBtn" title="Read Walmart, eBay and Temu again">Refresh</button>
+        <!-- look A of variants/pricing-header-looks.html (owner 2026-12-12) -->
+        <label class="pr-search" id="prSearchBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="prSearch" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" /></label>
+        <button type="button" class="btn btn-primary pr-bbbtn" data-prbbchk title="Read every Walmart listing's Buy Box again"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box</span></button>
+        <button type="button" class="pr-ico" id="prRefreshBtn" title="Refresh: read Walmart, eBay and Temu again" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+        <button type="button" class="pr-ico" id="prSettingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
       <div id="prSecPrices" class="pr-sec">
-        <div class="pr-bar">
+        <div class="pr-utabs">
           <div class="pr-chips" id="prChips"></div>
-          <input id="prSearch" class="input pr-search" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" />
+          <span id="prBbAt" class="pr-faint pr-bbat"></span>
         </div>
         <div id="prNote" class="pr-note" hidden></div>
         <div class="pr-scroll">
-          <table class="pr-grid">
-            <thead><tr><th>Linnworks SKU</th><th class="num">Cost</th><th class="num">Ship ~</th><th class="mk">Walmart</th><th class="mk">eBay</th><th class="mk">Temu</th></tr></thead>
+          <table class="pr-grid pr-sheet">
+            <colgroup><col class="c-img" /><col class="c-sku" /><col class="c-n" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>
+            <thead><tr><th></th><th>SKU</th><th class="num">Cost</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead>
             <tbody id="prRows"></tbody>
           </table>
           <div id="prEmpty" class="pr-empty" hidden></div>
@@ -1277,10 +1281,10 @@
         <label class="check"><input id="setPageWholesale" type="checkbox" /> Wholesale</label>
         <label class="check"><input id="setPageCost" type="checkbox" /> Cost</label>
         <label class="check"><input id="setPageShip" type="checkbox" /> Ship</label>
-        <label class="check"><input id="setPageWalmart" type="checkbox" /> Walmart</label>
+        <label class="check"><input id="setPagePricing" type="checkbox" /> Pricing</label>
         <label class="check"><input id="setPageHubx" type="checkbox" /> HubX</label>
       </div>
-      <p class="dlg-note">Capture is always on. Recovery needs Returns; Walmart needs Stock. Untick Profit in Recovery to take the Profit screen out of Recovery on this computer.</p>
+      <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
 
       <!-- owner 2026-11-30: light, dark, or follow the computer. Per computer,
            applied the moment it is picked (theme.js) -->

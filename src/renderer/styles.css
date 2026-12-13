@@ -6410,31 +6410,30 @@ tr.os-open > td { background: var(--accent-soft); }
 /* What to buy (owner 2026-10-30; mock-up variants/ov-buylist.html): the
    buy-list PDF as the tab — three ranked tables, a coloured head per
    section, Left at zero in red, Buy on a grey band, a total under each */
-.ovb { padding: 4px 18px 6px; }
-.ovb-sec { padding-bottom: 14px; }
-.ovb-sec h2 { margin: 10px 0 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.ovb-sec .why { margin: 1px 0 8px; font-size: 12px; color: var(--muted); }
+/* What to buy as tabs (owner 2026-12-12, B of variants/overview-neater.html):
+   plain muted header, no bold, the Excel download a button beside the tabs */
+.ovb-bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px 10px; }
+.ovb-tabs { display: flex; gap: 4px; }
+.ovb-tab { font-family: var(--font); font-size: 13px; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ovb-tab:hover { color: var(--text); }
+.ovb-tab.is-on { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+.ovb-tab small { font-size: 11px; color: var(--faint); }
+.ovb-xlsx { margin-left: auto; padding: 5px 12px; }
+.ovb { padding: 0 18px 6px; }
 .ovb-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ovb-table col.c-rank { width: 48px; } .ovb-table col.c-num { width: 110px; } .ovb-table col.c-buy { width: 100px; }
-.ovb-table thead th { background: #B00020; color: #fff; font-size: 12px; font-weight: 600; text-align: right; padding: 7px 10px; }
-.ovb-table thead th:first-child { border-radius: 6px 0 0 0; } .ovb-table thead th:last-child { border-radius: 0 6px 0 0; }
-.ovb-next .ovb-table thead th { background: var(--inverse-bg); }
-.ovb-then .ovb-table thead th { background: #5A6B7D; }
-.ovb-slow .ovb-table thead th { background: #8A8F98; }
+.ovb-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--border); }
 .ovb-table th.l, .ovb-table td.l { text-align: left; }
-.ovb-table tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: right; }
-.ovb-table td.rank { color: var(--muted); }
+.ovb-table tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); text-align: right; }
+.ovb-table td.rank { color: var(--faint); }
 .ovb-table td.sku { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ovb-table td.sku [data-ovsku] { cursor: pointer; }
 .ovb-table td.sku [data-ovsku]:hover { text-decoration: underline; }
-.ovb-table td.is-zero { color: var(--neg-text); font-weight: 700; }
-.ovb-table td.buy { font-weight: 700; background: var(--bg-f2f4f7); }
-.ovb-table tfoot td { padding: 7px 10px; text-align: right; font-weight: 700; border-top: 1.5px solid var(--text); }
-.ovb-table tfoot td.buy { background: var(--bg-f2f4f7); }
+.ovb-table td.is-zero { color: var(--neg-text); }
+.ovb-table tfoot td { padding: 8px 10px; text-align: right; color: var(--muted); }
 .ovb-ds { font-family: var(--font); font-size: 10.5px; color: var(--badge-blue-text); background: var(--badge-blue-bg); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
-.ovb-tot { margin-left: auto; color: var(--text); }
-.ovb-tot b { font-weight: 600; }
-.ovb-how { margin: 0; padding: 0 18px 14px; font-size: 11.5px; color: var(--faint); max-width: 100ch; line-height: 1.5; }
+.ovb-hot { margin-left: 6px; font-size: 12px; cursor: default; }
+.ovb-how { margin: 0; padding: 4px 18px 14px; font-size: 11.5px; color: var(--faint); max-width: 100ch; line-height: 1.5; }
 @media (max-width: 720px) { .ovb { padding: 4px 10px 6px; } .ovb-table col.c-rank { width: 30px; } .ovb-table col.c-num { width: 70px; } .ovb-table col.c-buy { width: 62px; } }
 
 /* Channel SKUs popup, design B (owner 2026-10-30; variants/chs-popup-v2.html,
@@ -7024,7 +7023,6 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-chip:hover { color: var(--text); }
 .pr-chip.is-on { background: var(--accent-soft); border-color: transparent; color: var(--accent-soft-text); }
 .pr-chip.is-on b { color: inherit; }
-.pr-search { width: 220px; }
 .pr-note { margin: 0 20px 10px; padding: 8px 12px; border-radius: 8px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); font-size: 12.5px; }
 .pr-note[hidden] { display: none; }
 .pr-scroll { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
@@ -7120,7 +7118,8 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-wmtbl .pr-grid tbody tr:last-child td { border-bottom: none; }
 .pr-cnote { font-size: 11px; margin-top: 3px; }
 .pr-cnote a { color: var(--accent); }
-.pr-match { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+.pr-match { padding: 2px 0; border: none; background: none; color: var(--accent); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.pr-match:hover { text-decoration: underline; }
 
 .pr-chart { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 8px; font-size: 12.5px; }
 .pr-chart-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
@@ -7131,6 +7130,15 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-col, .pr-col-now { fill: var(--accent); }
 .pr-bar-n { font-size: 11px; font-weight: 600; fill: var(--text); font-family: var(--mono); }
 .pr-axis { font-size: 10px; fill: var(--faint); }
+.pr-ln { fill: none; stroke: var(--accent); stroke-width: 2; }
+.pr-ln-g0 { stop-color: var(--accent); stop-opacity: .26; }
+.pr-ln-g1 { stop-color: var(--accent); stop-opacity: 0; }
+.pr-ln-split { stroke: var(--border); stroke-dasharray: 3 3; }
+.pr-ln-dot { fill: var(--accent); }
+.pr-ln-now { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.pr-ln-n { font-size: 11px; fill: var(--muted); }
+.pr-ln-nn { fill: var(--text); }
+.pr-ln-hit { fill: transparent; }
 
 /* Review and Settings */
 .pr-review { width: min(680px, 94vw); padding: 20px; }
@@ -7225,6 +7233,35 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .hx-specs dd small { display: block; font-size: 11.5px; color: var(--muted); }
 .hx-note { margin: 12px 0 0; color: var(--text); line-height: 1.45; }
 
+/* the main grid reads like a spreadsheet (owner 2026-12-12: "make it look
+   like an excel sheet where everything is kind of divided evenly") */
+.pr-sheet { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.pr-sheet col.c-img { width: 52px; }
+.pr-sheet col.c-sku { width: auto; }
+.pr-sheet col.c-n { width: 7.5%; }
+.pr-sheet col.c-p { width: 9%; }
+.pr-sheet col.c-st { width: 9%; }
+.pr-sheet col.c-pf { width: 9%; }
+.pr-sheet th, .pr-sheet td { padding: 0 10px; height: 38px; vertical-align: middle; border-right: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-sheet th { height: 34px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.pr-sheet th:last-child, .pr-sheet td:last-child { border-right: none; padding-right: 12px; }
+.pr-sheet th:first-child, .pr-sheet td:first-child { padding: 0; text-align: center; text-overflow: clip; }
+.pr-sheet tbody tr:nth-child(even) td { background: var(--surface-2); }
+.pr-sheet tbody tr:hover td { background: var(--accent-soft); }
+.pr-sheet .pr-in { font-family: inherit; width: 100%; height: 28px; padding: 0 6px; border-color: transparent; background: transparent; }
+.pr-sheet .pr-in:hover { border-color: var(--border); }
+.pr-sheet .pr-in:focus, .pr-sheet .pr-in.is-changed { border-color: var(--accent); background: var(--surface); }
+.pr-sheet .pr-in.is-changed { background: var(--accent-soft); }
+.pr-imgc { text-align: center; }
+.pr-img { display: inline-block; width: 28px; height: 28px; border-radius: 6px; object-fit: contain; background: var(--surface); border: 1px solid var(--border-soft); vertical-align: middle; }
+.pr-cellbtn { white-space: nowrap; width: 100%; border: none; background: none; padding: 0; font-family: inherit; font-size: 13px; color: inherit; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pr-cellbtn:hover { color: var(--accent); text-decoration: underline; }
+.pr-cellbtn.is-changed { color: var(--accent); font-weight: 600; }
+.pr-grid td.num .pr-cellbtn small { display: inline; color: var(--faint); font-size: 11px; margin-left: 4px; }
+.pr-cellbtn.pr-bad { color: var(--neg-text); }
+.pr-cellbtn.pr-faint { color: var(--faint); }
+.pr-img-lg { width: 56px; height: 56px; border-radius: 8px; flex: none; }
+
 /* New Window (owner 2026-12-12): one page, no menu. The top bar keeps its
    dialogs but shows nothing; pages that start at the top edge get the same
    room as with the left menu */
@@ -7234,3 +7271,133 @@ html[data-solo] .topbar > .brand,
 html[data-solo] .topbar > .tabs,
 html[data-solo] .topbar > .topbar-right { display: none; }
 html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
+.pr-sheet col.c-wm { width: 15%; }
+.pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
+/* columns as before (owner 2026-12-12: no profit columns): SKU, Cost, Ship, Walmart, eBay, Temu */
+.pr-sheet col.c-wm { width: 26%; }
+.pr-sheet col.c-ch { width: 15%; }
+.pr-wmline { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 0; font-family: inherit; font-size: 13px; color: inherit; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr-wmline b { font-weight: 600; }
+.pr-wmline .pr-lnk, .pr-lnkbtn { margin-left: auto; color: var(--accent); font-size: 12px; }
+.pr-wmline:hover .pr-lnk, .pr-lnkbtn:hover { text-decoration: underline; }
+.pr-wmline.is-changed b { color: var(--accent); }
+.pr-chline { display: flex; align-items: center; gap: 8px; }
+.pr-chline .pr-in { width: 96px; flex: none; text-align: left; }
+.pr-lnkbtn { border: none; background: none; padding: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.pr-fld > span small { font-weight: 400; margin-left: 6px; }
+/* eBay / Temu pop-up laid out across (owner 2026-12-12: "make it horizontal") */
+.pr-hrow { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.3fr; gap: 10px; align-items: stretch; }
+.pr-hc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-hc > span { font-size: 12px; color: var(--muted); }
+.pr-hc .pr-box { width: 100%; height: 42px; border-radius: 10px; padding: 0 10px; }
+.pr-hc .pr-box input { font-family: inherit; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pr-hc-price .pr-box input { font-size: 17px; font-weight: 600; }
+.pr-hc-profit { justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.pr-hc-profit > span { font-size: 12px; }
+.pr-hc-profit b { font-size: 17px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
+.pr-hc-profit b em { font-style: normal; font-size: 12px; font-weight: 600; }
+.pr-hc-profit.good { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-hc-profit.bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
+.pr-hc-profit.good > span, .pr-hc-profit.bad > span { color: inherit; opacity: .8; }
+.pr-hnote { font-size: 11.5px; margin-top: -4px; }
+/* eBay / Temu pop-up as a small sheet (owner 2026-12-12: "make it more excel-y") */
+.pr-xl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; border: 1px solid var(--border); }
+.pr-xl th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; text-align: right; padding: 7px 10px; border: 1px solid var(--border); white-space: nowrap; }
+.pr-xl td { border: 1px solid var(--border); padding: 0; height: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-xc { display: flex; align-items: center; height: 36px; padding: 0 10px; gap: 2px; }
+.pr-xc i { font-style: normal; color: var(--faint); }
+.pr-xc input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; padding: 0; }
+.pr-xl td:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pr-xl td.pr-xv { padding: 0 10px; font-weight: 600; background: var(--surface-2); }
+/* stacked (owner 2026-12-12: "Can you stack it"): label | value, one row each */
+.pr-pop:not(.is-wide):not(.is-mid) { width: min(480px, 94vw); }
+.pr-xs th { width: 150px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); background: var(--surface-2); }
+.pr-xs th small { display: block; font-size: 11px; font-weight: 400; color: var(--faint); margin-top: 1px; }
+.pr-xs .pr-xtot th { color: var(--text); font-weight: 600; }
+.pr-xs td.pr-xv small { margin-left: 8px; font-size: 12px; }
+/* eBay / Temu pop-up, look C of variants/pricing-popup-looks.html (owner 2026-12-12: "I like C but the price number is so huge") */
+.pr-cprice { border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.pr-cprice > span:first-child { color: var(--text); }
+.pr-cprice .pr-ce input { color: var(--text); }
+/* owner 2026-12-12: price sits in the right column, above the amounts it loses */
+.pr-cpin { width: 86px; justify-content: flex-end; box-sizing: border-box; }
+.pr-cpin input { width: 100%; }
+.pr-ce i { font-style: normal; color: var(--faint); }
+.pr-cbd { padding: 4px 14px; background: var(--surface-2); border-radius: 10px; }
+.pr-cl { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.pr-cl > span:first-child { flex: 1; color: var(--muted); }
+.pr-cl > span:first-child small { display: block; font-size: 11px; color: var(--faint); }
+.pr-ce { display: flex; align-items: center; gap: 2px; border-bottom: 1px dashed var(--border); padding: 0 2px; }
+.pr-ce:focus-within { border-bottom-color: var(--accent); }
+.pr-ce input { width: 64px; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-cl > b { width: 86px; text-align: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pr-ctot { border-top: 1px solid var(--border); margin-top: 4px; min-height: 44px; }
+.pr-ctot > span:first-child { color: var(--text); font-weight: 600; }
+.pr-ce-ro { border-bottom-color: transparent; }
+.pr-ce-ro em { width: 64px; text-align: right; font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pr-ce-ro i { color: inherit; opacity: .8; }
+.pr-ctot > b { width: auto; min-width: 86px; font-weight: 650; font-size: 15px; color: inherit; }
+.pr-ctot.pr-bad > span:first-child, .pr-ctot.pr-good > span:first-child { color: var(--text); }
+/* Walmart max is editable (owner 2026-12-12); amber when it goes over the commission-break cap */
+.pr-box.is-warn { border-color: var(--badge-yellow-text); }
+/* Walmart pop-up, look P of variants/pricing-wm-calm.html (owner 2026-12-12) */
+.pr-pop.is-mid { width: min(680px, 94vw); }
+.pr-wm { display: flex; flex-direction: column; gap: 16px; }
+.pr-pf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pr-pf > label { font-size: 12px; color: var(--muted); }
+.pr-pf > small { font-size: 11px; color: var(--faint); }
+.pr-pfv { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--border); padding: 2px 2px 6px; }
+.pr-pfv:focus-within { border-bottom-color: var(--accent); }
+.pr-pfv.is-warn { border-bottom-color: var(--badge-yellow-text); }
+.pr-pfv.is-changed input { color: var(--accent); }
+.pr-pfv i { font-style: normal; color: var(--faint); font-size: 15px; }
+.pr-pfv em { font-style: normal; color: var(--faint); font-size: 12px; margin-left: auto; }
+.pr-pfv input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font-family: inherit; font-size: 15px; font-variant-numeric: tabular-nums; padding: 0; }
+.pr-warn { font-size: 11px; color: var(--badge-yellow-text); }
+.pr-pf .pr-match { align-self: flex-start; }
+.pr-wshared { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 20px; }
+.pr-wbox { border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.pr-wbh { display: flex; align-items: center; gap: 8px; }
+.pr-wbh .pr-mono { font-weight: 600; }
+.pr-wbb { flex: 1; }
+.pr-wpf { color: var(--muted); white-space: nowrap; }
+.pr-wpf b { color: var(--text); font-size: 16px; font-weight: 600; margin-right: 2px; }
+.pr-wg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+/* Check Buy Box at the top of Pricing (owner 2026-12-12: "make it a button on the top") */
+.pr-bbat { font-size: 12px; margin-right: 4px; }
+[data-prbbchk] { display: inline-flex; align-items: center; gap: 6px; }
+.pr-bbspark { display: inline-flex; color: var(--fg-ffc220); }
+.pr-bbspark svg { width: 16px; height: 16px; display: block; }
+/* clickable cells, look 3 of variants/pricing-cell-looks.html (owner 2026-12-12: "actually i like 3"):
+   every price you can click is blue with a dotted line, like a link */
+.pr-wmline b { color: var(--accent); border-bottom: 1px dashed var(--accent); padding-bottom: 1px; }
+.pr-wmline:hover b { border-bottom-style: solid; }
+.pr-wmline .pr-chev { color: var(--accent); margin-left: -6px; }
+.pr-wmline .pr-lnk { margin-left: auto; }
+.pr-inbox { display: inline-flex; align-items: center; gap: 1px; flex: none; width: 84px; border-bottom: 1px dashed var(--accent); cursor: text; color: var(--accent); }
+.pr-inbox:hover, .pr-inbox:focus-within { border-bottom-style: solid; }
+.pr-inbox i { font-style: normal; color: var(--accent); }
+.pr-inbox.is-changed { background: var(--accent-soft); border-radius: 4px 4px 0 0; }
+.pr-sheet .pr-inbox .pr-in, .pr-sheet .pr-inbox .pr-in:hover, .pr-sheet .pr-inbox .pr-in:focus, .pr-sheet .pr-inbox .pr-in.is-changed { width: 100%; height: 24px; padding: 0 1px; border: none; border-radius: 0; background: transparent; box-shadow: none; color: var(--accent); }
+/* top area, look A of variants/pricing-header-looks.html (owner 2026-12-12: "I like A"):
+   one line with search, Check Buy Box and two icons; filters as underlined tabs */
+.pr-search { display: flex; align-items: center; gap: 8px; width: 260px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--faint); }
+.pr-search[hidden] { display: none; }
+.pr-search:focus-within { border-color: var(--accent); }
+.pr-search svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.pr-search input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 13px; }
+.pr-bbbtn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; }
+.pr-bbbtn[hidden] { display: none; }
+.pr-bbbtn .pr-bbspark { color: var(--fg-ffc220); }
+.pr-ico { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
+.pr-ico:hover { color: var(--text); border-color: var(--accent); }
+.pr-ico:disabled { opacity: .5; cursor: default; }
+.pr-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pr-utabs { display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+.pr-utabs .pr-chips { gap: 22px; flex-wrap: nowrap; }
+.pr-utab { border: none; background: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.pr-utab b { font-weight: 500; color: var(--faint); margin-left: 5px; }
+.pr-utab:hover { color: var(--text); }
+.pr-utab.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.pr-utab.is-on b { color: var(--accent); }
+.pr-utab.is-bad b { color: var(--neg-text); }

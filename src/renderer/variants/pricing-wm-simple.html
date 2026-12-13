@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up cut to what the owner needs (2026-12-12: "i just need to know
+     the min and max, see our cost and shipping and commission, but I don't like
+     how its all on one line"). Two looks. Dark. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up, simple</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:26px;align-items:center}
+.tag{width:760px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pop{width:760px;background:var(--surface);border-radius:16px;border:1px solid var(--soft);box-shadow:0 20px 60px rgba(0,0,0,.55);padding:20px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:48px;height:48px;border-radius:10px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:20px;height:30px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.x{color:var(--faint);font-size:20px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--s2);border-radius:10px;padding:12px 16px}
+.ch{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+.n{font:600 12.5px ui-monospace,Menlo,monospace;flex:1}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.e{display:inline-flex;align-items:center;gap:2px;border-bottom:1px dashed var(--border);padding:0 2px;color:var(--text);font-variant-numeric:tabular-nums;width:fit-content}
+.e i{font-style:normal;color:var(--faint)}.e.warn{border-bottom:1px solid var(--amber)}
+small{color:var(--faint);font-size:11px}
+.mbb{color:var(--accent);font-size:11.5px}
+.warn-t{color:var(--amber);font-size:11px}
+.bb{color:var(--faint);font-size:12px;margin:2px 0 8px}.bb b{color:var(--text);font-weight:500}
+.X .r1{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.X .r2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding-top:10px;border-top:1px solid var(--border)}
+.X .f{display:flex;flex-direction:column;gap:4px}
+.X .r1 .e{font-size:17px}
+.Y .l{display:flex;align-items:center;min-height:34px}
+.Y .l>span:first-child{flex:1;color:var(--muted)}
+.Y .l .e{min-width:88px;justify-content:flex-end}
+.Y .sep{border-top:1px solid var(--border);margin:4px 0}
+.ft{display:flex;justify-content:flex-end}.btn{background:#3A66B5;color:#fff;border:none;border-radius:9px;padding:8px 18px;font:600 13px Inter,sans-serif}
+</style></head><body>
+<script>
+const L=[{sku:'X230-256GB-GRAY-W1',lose:1,bb:729,min:739,max:789,warn:1,pct:2,note:'break to 12/31'},{sku:'X230-256GB-GRAY-WFS',lose:0,bb:735,min:719,max:789,warn:0,pct:6,note:''}];
+const head=`<div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · IMRAN BUY BOX 2</div></div><span class="x">×</span></div>`;
+const pill=l=>`<span class="pill ${l.lose?'lose':'win'}">${l.lose?'Losing':'Winning'}</span>`;
+const f2=n=>n.toFixed(2);
+let o=`<div class="tag">X · MIN AND MAX ON TOP, COSTS UNDERNEATH</div><div class="pop X">${head}<div class="cards">${L.map(l=>`<div class="card"><div class="ch"><span class="n">${l.sku}</span>${pill(l)}</div>
+<div class="bb">Buy Box <b>$${f2(l.bb)}</b>${l.lose?' · <span class="mbb">Match Buy Box</span>':''}</div>
+<div class="r1"><div class="f"><small>Min</small><span class="e"><i>$</i>${f2(l.min)}</span></div><div class="f"><small>Max</small><span class="e${l.warn?' warn':''}"><i>$</i>${f2(l.max)}</span>${l.warn?'<span class="warn-t">over the $769 break cap</span>':''}</div></div>
+<div class="r2"><div class="f"><small>Cost</small><span class="e"><i>$</i>612.00</span></div><div class="f"><small>Shipping</small><span class="e"><i>$</i>9.80</span></div><div class="f"><small>Commission</small><span class="e">${l.pct}<i>%</i></span>${l.note?`<small>${l.note}</small>`:''}</div></div></div>`).join('')}</div><div class="ft"><button class="btn">Done</button></div></div>`;
+o+=`<div class="tag">Y · A SHORT LIST PER LISTING</div><div class="pop Y">${head}<div class="cards">${L.map(l=>`<div class="card"><div class="ch"><span class="n">${l.sku}</span>${pill(l)}</div>
+<div class="bb">Buy Box <b>$${f2(l.bb)}</b>${l.lose?' · <span class="mbb">Match Buy Box</span>':''}</div>
+<div class="l"><span>Min</span><span class="e"><i>$</i>${f2(l.min)}</span></div>
+<div class="l"><span>Max${l.warn?' <span class="warn-t">· over the $769 break cap</span>':''}</span><span class="e${l.warn?' warn':''}"><i>$</i>${f2(l.max)}</span></div>
+<div class="sep"></div>
+<div class="l"><span>Cost</span><span class="e"><i>$</i>612.00</span></div>
+<div class="l"><span>Shipping</span><span class="e"><i>$</i>9.80</span></div>
+<div class="l"><span>Commission${l.note?` <small>· ${l.note}</small>`:''}</span><span class="e">${l.pct}<i>%</i></span></div></div>`).join('')}</div><div class="ft"><button class="btn">Done</button></div></div>`;
+document.body.innerHTML=o;
+</script></body></html>
