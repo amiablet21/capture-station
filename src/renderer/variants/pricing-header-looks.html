@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Pricing tab: top area (title, tabs, filters, Check Buy Box, Settings,
+     Refresh, search), four looks (owner 2026-12-12: "I want to organize how
+     this looks, I dont like the filters nor the buttons layout"). Dark. -->
+<html><head><meta charset="utf-8"><title>Pricing header looks</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tag{width:1100px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:12px}
+.card{width:1100px;background:var(--surface);border:1px solid var(--soft);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:14px 18px}
+.title{font-size:18px;font-weight:600;margin-right:6px}
+.sp{flex:1}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px}
+.seg span{padding:5px 12px;border-radius:7px;color:var(--muted)}.seg .on{background:var(--s3);color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:none;color:var(--text);border-radius:8px;padding:6px 12px;font:inherit}
+.btn.pri{background:#3A66B5;border-color:#3A66B5;color:#fff;font-weight:600}
+.ico{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;color:var(--muted)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--faint);width:240px}
+.at{color:var(--faint);font-size:12px}
+.dd{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text)}.dd b{color:var(--red);font-weight:600}
+.utabs{display:flex;gap:22px;padding:0 18px;border-bottom:1px solid var(--border)}
+.utabs span{padding:10px 0;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}.utabs .on{color:var(--text);border-bottom-color:var(--accent)}
+.utabs b{font-weight:500;color:var(--faint);margin-left:4px}.utabs .on b{color:var(--accent)}
+.utabs .bad b{color:var(--red)}
+.thead{display:grid;grid-template-columns:52px 1.6fr .6fr 1.4fr 1fr 1fr;border-top:1px solid var(--border);background:var(--s2);color:var(--faint);font-size:11px;letter-spacing:.06em;padding:9px 18px}
+.alert{display:flex;align-items:center;gap:10px;margin:0 18px 12px;padding:8px 12px;border-radius:9px;background:var(--redbg);color:var(--red)}
+.alert a{color:var(--text);text-decoration:underline}
+.pillc{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}.pillc b{color:var(--text);font-weight:500}.pillc.on{background:var(--s3);color:var(--text);border-color:var(--s3)}
+svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+<script>
+const I={ref:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+srch:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',bb:'<svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'};
+const seg='<div class="seg"><span class="on">Prices</span><span>History</span></div>';
+const thead='<div class="thead"><span></span><span>SKU</span><span>COST</span><span>WALMART</span><span>EBAY</span><span>TEMU</span></div>';
+const srch='<span class="search">'+I.srch+'Search SKU</span>';
+let o='';
+// A
+o+=`<div class="tag">A · ONE TOP LINE, FILTERS AS UNDERLINED TABS</div><div class="card">
+<div class="row"><span class="title">Pricing</span>${seg}<span class="sp"></span>${srch}<span class="btn pri">${I.bb}Check Buy Box</span><span class="ico" title="Refresh">${I.ref}</span><span class="ico" title="Settings">${I.gear}</span></div>
+<div class="utabs"><span class="on">All<b>3</b></span><span class="bad">Losing Buy Box<b>3</b></span><span>Below Walmart<b>2</b></span><span>No cost<b>1</b></span><span class="sp"></span><span class="at" style="border:none">Checked 7:01 PM</span></div>${thead}</div>`;
+// B
+o+=`<div class="tag">B · ONE LINE ONLY, FILTER IS A DROPDOWN</div><div class="card">
+<div class="row"><span class="title">Pricing</span>${seg}<span class="dd">Show: All 3 ${I.chev}</span>${srch}<span class="sp"></span><span class="at">Checked 7:01 PM · <b style="color:var(--red);font-weight:500">3 losing</b></span><span class="btn pri">${I.bb}Check Buy Box</span><span class="ico">${I.ref}</span><span class="ico">${I.gear}</span></div>${thead}</div>`;
+// C
+o+=`<div class="tag">C · LOSING AS A RED BAR, OTHER FILTERS QUIET</div><div class="card">
+<div class="row"><span class="title">Pricing</span>${seg}<span class="sp"></span><span class="btn">${I.bb}Check Buy Box</span><span class="ico">${I.ref}</span><span class="ico">${I.gear}</span></div>
+<div class="alert"><b>3 listings losing the Walmart Buy Box</b><span class="sp"></span><a>Show them</a><span style="color:var(--faint)">checked 7:01 PM</span></div>
+<div class="row" style="padding-top:0"><span class="pillc on">All <b>3</b></span><span class="pillc">Below Walmart <b>2</b></span><span class="pillc">No cost <b>1</b></span><span class="sp"></span>${srch}</div>${thead}</div>`;
+// D
+o+=`<div class="tag">D · TWO TIDY LINES: PAGE ON TOP, LIST CONTROLS BELOW</div><div class="card">
+<div class="row" style="border-bottom:1px solid var(--border)"><span class="title">Pricing</span>${seg}<span class="sp"></span><span class="ico">${I.ref}</span><span class="ico">${I.gear}</span></div>
+<div class="row">${srch}<span class="seg"><span class="on">All 3</span><span>Losing 3</span><span>Below Walmart 2</span><span>No cost 1</span></span><span class="sp"></span><span class="at">Checked 7:01 PM</span><span class="btn pri">${I.bb}Check Buy Box</span></div>${thead}</div>`;
+document.body.innerHTML=o;
+</script></body></html>

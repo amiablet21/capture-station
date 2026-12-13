@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up, receipt style laid out HORIZONTALLY (owner 2026-12-12:
+     "can you make a horizontal design for what I am asking"). Two looks. Dark. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up, horizontal</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:30px;align-items:center}
+.tag{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;align-self:flex-start;margin-left:calc(50% - 520px)}
+.pop{width:1040px;background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55);border:1px solid var(--soft);padding:20px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:56px;height:56px;border-radius:10px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:24px;height:36px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.x{color:var(--faint);font-size:20px}
+.hk{display:flex;gap:22px;align-items:center;color:var(--muted)}
+.hk .e{width:auto}
+.e{display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;min-width:70px;border-bottom:1px dashed var(--border);padding:0 2px;color:var(--text);font-variant-numeric:tabular-nums}
+.e i{font-style:normal;color:var(--faint)}
+.e.warn{border-bottom:1px solid var(--amber)}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.btn{white-space:nowrap;background:#3A66B5;color:#fff;border:none;border-radius:8px;padding:6px 12px;font:600 12px Inter,"Segoe UI",sans-serif}
+.btn.lg{padding:9px 18px;font-size:13px;border-radius:9px}
+.ft{display:flex;justify-content:flex-end}
+.dn{color:var(--red)}
+.ch{border:1px solid var(--border);border-radius:10px;padding:12px 14px 8px}.ch-h{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:4px}.ch-h b{color:var(--text)}
+.ax{display:flex;justify-content:space-between;color:var(--faint);font-size:10.5px}
+/* A: receipts side by side */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--s2);border-radius:10px;padding:12px 14px 6px}
+.ch1{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:2px}
+.ch1 .n{font:600 13px ui-monospace,Menlo,monospace}.ch1 .s{color:var(--faint);font-size:12px;flex:1}
+.l{display:flex;align-items:center;gap:10px;min-height:34px}
+.l>span:first-child{flex:1;color:var(--muted)}
+.l>span:first-child small{color:var(--faint);font-size:11px;margin-left:6px}
+.l>b{width:90px;text-align:right;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.l .e{width:84px}
+.tot{border-top:1px solid var(--border);margin-top:4px;min-height:42px}
+.tot>span:first-child{color:var(--text);font-weight:600}
+.tot>b{font-weight:650;font-size:15px;color:var(--green)}
+.note{color:var(--amber);font-size:11.5px;text-align:right;margin:-6px 100px 2px 0}
+/* B: one strip per listing, left to right: Buy Box − costs = Profit */
+.strip{background:var(--s2);border-radius:10px;padding:12px 14px}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sh .n{font:600 13px ui-monospace,Menlo,monospace}.sh .s{color:var(--faint);font-size:12px;flex:1}
+.eq{display:flex;align-items:stretch;gap:0}
+.cell{flex:1;display:flex;flex-direction:column;gap:3px;padding:0 12px;border-left:1px solid var(--border)}
+.cell:first-child{border-left:none;padding-left:0}
+.cell small{color:var(--faint);font-size:11px}
+.cell .v{font-size:15px;font-variant-numeric:tabular-nums}
+.cell .m{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.cell.pf .v{color:var(--green);font-weight:650}
+.op{display:flex;align-items:center;color:var(--faint);font-size:16px;padding:0 2px}
+.cell .e{font-size:14px;justify-content:flex-start;min-width:0;width:fit-content}
+.warnline{color:var(--amber);font-size:11px}
+.mbb{color:var(--accent);font-size:12px;white-space:nowrap;cursor:pointer}
+.l>b.rc{display:flex;justify-content:flex-end}.l>b.rc .e{width:90px}
+.note{margin-right:0!important}
+</style></head><body>
+
+<div class="tag">A · RECEIPTS SIDE BY SIDE</div>
+<div class="pop">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings</div></div>
+    <div class="hk"><span>Cost <span class="e"><i>$</i>612.00</span></span><span>Shipping <span class="e"><i>$</i>9.80</span></span></div><span class="x" style="margin-left:18px">×</span></div>
+  <div class="cards">
+    <div class="card">
+      <div class="ch1"><span class="n">X230-256GB-GRAY-W1</span><span class="s">IMRAN BUY BOX 2</span><span class="pill lose">Losing</span></div>
+      <div class="l"><span>Buy Box <small>ours $749.00</small></span><b style="color:var(--text)">$729.00</b></div>
+      <div class="l"><span>Min</span><span class="mbb">Match Buy Box</span><b class="rc"><span class="e"><i>$</i>739.00</span></b></div>
+      <div class="l"><span>Max</span><b class="rc"><span class="e warn"><i>$</i>789.00</span></b></div>
+      <div class="note">over the $769.00 break cap</div>
+      <div class="l"><span>Commission <small>break until 12/31</small></span><span class="e">2<i>%</i></span><b>−$14.58</b></div>
+      <div class="l"><span>Shipping + cost</span><b>−$621.80</b></div>
+      <div class="l tot"><span>Profit at Buy Box</span><span class="e" style="border:none;color:var(--green)">13<i>%</i></span><b>$92.62</b></div>
+    </div>
+    <div class="card">
+      <div class="ch1"><span class="n">X230-256GB-GRAY-WFS</span><span class="s">IMRAN BUY BOX 2</span><span class="pill win">Winning</span></div>
+      <div class="l"><span>Buy Box <small>ours $735.00</small></span><b style="color:var(--text)">$735.00</b></div>
+      <div class="l"><span>Min</span><b class="rc"><span class="e"><i>$</i>719.00</span></b></div>
+      <div class="l"><span>Max</span><b class="rc"><span class="e"><i>$</i>789.00</span></b></div>
+      <div class="l"><span>Commission</span><span class="e">6<i>%</i></span><b>−$44.10</b></div>
+      <div class="l"><span>Shipping + cost</span><b>−$621.80</b></div>
+      <div class="l tot"><span>Profit at Buy Box</span><span class="e" style="border:none;color:var(--green)">9<i>%</i></span><b>$69.10</b></div>
+    </div>
+  </div>
+  <div class="ch" id="chA"></div>
+  <div class="ft"><button class="btn lg">Done</button></div>
+</div>
+
+<div class="tag">B · ONE STRIP PER LISTING (Buy Box − costs = Profit)</div>
+<div class="pop">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings</div></div>
+    <div class="hk"><span>Cost <span class="e"><i>$</i>612.00</span></span><span>Shipping <span class="e"><i>$</i>9.80</span></span></div><span class="x" style="margin-left:18px">×</span></div>
+  <div class="strip">
+    <div class="sh"><span class="n">X230-256GB-GRAY-W1</span><span class="s">IMRAN BUY BOX 2</span><span class="pill lose">Losing</span><a class="mbb" style="margin-left:8px">Match Buy Box</a></div>
+    <div class="eq">
+      <div class="cell"><small>Buy Box</small><span class="v">$729.00</span><span class="m">ours $749.00</span></div>
+      <div class="cell"><small>Min</small><span class="e"><i>$</i>739.00</span></div>
+      <div class="cell"><small>Max</small><span class="e warn"><i>$</i>789.00</span><span class="warnline">over the $769 break cap</span></div>
+      <span class="op">−</span>
+      <div class="cell"><small>Commission</small><span class="e">2<i>%</i></span><span class="m">−$14.58 · break to 12/31</span></div>
+      <span class="op">−</span>
+      <div class="cell"><small>Shipping + cost</small><span class="v" style="color:var(--muted)">−$621.80</span></div>
+      <span class="op">=</span>
+      <div class="cell pf"><small>Profit at Buy Box</small><span class="v">$92.62</span><span class="m" style="color:var(--green)">13%</span></div>
+    </div>
+  </div>
+  <div class="strip">
+    <div class="sh"><span class="n">X230-256GB-GRAY-WFS</span><span class="s">IMRAN BUY BOX 2</span><span class="pill win">Winning</span></div>
+    <div class="eq">
+      <div class="cell"><small>Buy Box</small><span class="v">$735.00</span><span class="m">ours $735.00</span></div>
+      <div class="cell"><small>Min</small><span class="e"><i>$</i>719.00</span></div>
+      <div class="cell"><small>Max</small><span class="e"><i>$</i>789.00</span></div>
+      <span class="op">−</span>
+      <div class="cell"><small>Commission</small><span class="e">6<i>%</i></span><span class="m">−$44.10</span></div>
+      <span class="op">−</span>
+      <div class="cell"><small>Shipping + cost</small><span class="v" style="color:var(--muted)">−$621.80</span></div>
+      <span class="op">=</span>
+      <div class="cell pf"><small>Profit at Buy Box</small><span class="v">$69.10</span><span class="m" style="color:var(--green)">9%</span></div>
+    </div>
+  </div>
+  <div class="ch" id="chB"></div>
+  <div class="ft"><button class="btn lg">Done</button></div>
+</div>
+<script>
+const w=[9,10,8,12,10,11,12,14,11,13,10,6];
+function chart(el,W){const H=70,top=14,bot=4,n=w.length,mx=Math.max(...w),x=i=>4+i*(W-8)/(n-1),y=v=>H-bot-v/mx*(H-bot-top);
+ const p=w.map((v,i)=>[x(i),y(v)]);let d=`M${p[0]}`;for(let i=1;i<n;i++){const[a,b]=p[i-1],[c,e]=p[i],m=(a+c)/2;d+=` C${m},${b} ${m},${e} ${c},${e}`}
+ el.innerHTML=`<div class="ch-h"><span><b>40</b> sold in the last 4 weeks</span><span class="dn">▼ 4 vs the 4 weeks before</span></div>
+ <svg width="${W}" height="${H}" style="display:block;overflow:visible"><defs><linearGradient id="g${el.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DB1F0" stop-opacity=".26"/><stop offset="1" stop-color="#8DB1F0" stop-opacity="0"/></linearGradient></defs>
+ <path d="${d} L${x(n-1)},${H} L${x(0)},${H}Z" fill="url(#g${el.id})"/><path d="${d}" fill="none" stroke="#8DB1F0" stroke-width="2"/>
+ <circle cx="${x(n-1)}" cy="${y(6)}" r="4.5" fill="#212120" stroke="#8DB1F0" stroke-width="2"/><text x="${x(n-1)}" y="${y(6)-10}" fill="#E7E5E0" font-size="11" text-anchor="end">6</text></svg>
+ <div class="ax"><span>12 weeks ago</span><span>This week</span></div>`}
+chart(chA,970);chart(chB,970);
+</script></body></html>

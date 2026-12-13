@@ -293,6 +293,7 @@ const API = {
   walmartPricing: () => ipcRenderer.invoke('walmart:pricing'),
   // the Pricing tab
   pricingList: (force) => ipcRenderer.invoke('pricing:list', { force: !!force }),
+  pricingWmCheck: () => ipcRenderer.invoke('pricing:wmCheck'),
   pricingOverride: (kind, key, value) => ipcRenderer.invoke('pricing:override', { kind, key, value }),
   pricingCost: (sku, cost) => ipcRenderer.invoke('pricing:cost', { sku, cost }),
   pricingSettings: (values) => ipcRenderer.invoke('pricing:settings', values || {}),

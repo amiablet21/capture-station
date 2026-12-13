@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up in the style the owner sent (2026-12-12 screenshot: a
+     REPRICER box with Strategy / Min / Max and a PROFIT box "at your buy box
+     price" with Cost / Shipping / Commission and a big profit line).
+     One column per listing, side by side. Dark first, light below. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up, sections</title>
+<style>
+.dark{--bg:#181817;--surface:#212120;--card:#262625;--band:#2E2E2C;--line:#3A3A38;--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567;--shadow:rgba(0,0,0,.55)}
+.light{--bg:#E9EAEE;--surface:#F6F7FA;--card:#FFFFFF;--band:#EEEFF3;--line:#D9DAE2;--text:#1D1E22;--muted:#5D6070;--faint:#8D90A0;--accent:#2F5DB0;--red:#B3261E;--redbg:#FBE4E2;--green:#2E7D46;--greenbg:#E0F1E5;--amber:#A86A00;--shadow:rgba(0,0,0,.15)}
+*{box-sizing:border-box;margin:0}
+body{margin:0;font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif}
+.wrap{background:var(--bg);color:var(--text);padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tag{width:820px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pop{width:820px;background:var(--surface);border-radius:16px;box-shadow:0 20px 60px var(--shadow);padding:20px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:48px;height:48px;border-radius:10px;background:#f4f4f2;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:20px;height:30px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.x{color:var(--faint);font-size:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{display:flex;flex-direction:column;gap:10px}
+.lh{display:flex;align-items:center;gap:8px;padding:0 2px}
+.lh .n{font:600 13px ui-monospace,Menlo,monospace;flex:1}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.band{display:flex;justify-content:space-between;align-items:center;background:var(--band);border-bottom:1px solid var(--line);padding:8px 14px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.band span:last-child{letter-spacing:0;font-size:12px}
+.in{padding:10px 14px 14px;display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{color:var(--muted);font-size:12.5px}
+.f .v{display:flex;align-items:baseline;gap:6px;border-bottom:1px solid var(--line);padding:4px 2px 6px;font-size:16px;font-variant-numeric:tabular-nums}
+.f .v i{font-style:normal;color:var(--faint)}
+.f .v em{font-style:normal;color:var(--faint);font-size:12.5px;margin-left:auto}
+.f .v.warn{border-bottom-color:var(--amber)}
+.f small{font-size:11px;color:var(--faint)}
+.f small.w{color:var(--amber)}
+.f small a{color:var(--accent)}
+.pf{border-top:1px solid var(--line);padding:10px 14px 12px;display:flex;align-items:baseline;gap:8px}
+.pf b{font-size:24px;font-weight:650}.pf span{color:var(--muted)}.pf .m{color:var(--green);font-weight:600;margin-left:6px}
+.ft{display:flex;justify-content:flex-end}.btn{background:#3A66B5;color:#fff;border:none;border-radius:9px;padding:8px 18px;font:600 13px Inter,sans-serif}
+</style></head><body>
+<script>
+const L=[{sku:'X230-256GB-GRAY-W1',lose:1,bb:729,min:739,max:789,warn:1,pct:2,inc:'break to 12/31',pf:92.62,pp:12.7},
+         {sku:'X230-256GB-GRAY-WFS',lose:0,bb:735,min:719,max:789,warn:0,pct:6,inc:'',pf:69.10,pp:9.4}];
+const f2=n=>n.toFixed(2);
+const col=l=>`<div class="col"><div class="lh"><span class="n">${l.sku}</span><span class="pill ${l.lose?'lose':'win'}">${l.lose?'Losing':'Winning'}</span></div>
+<div class="box"><div class="band"><span>REPRICER</span><span>Buy Box $${f2(l.bb)}</span></div><div class="in">
+<div class="f"><label>Strategy</label><div class="v">IMRAN BUY BOX 2</div></div>
+<div class="in g2" style="padding:0"><div class="f"><label>Min</label><div class="v"><i>$</i>${l.min}</div>${l.lose?'<small><a>Match Buy Box ($729)</a></small>':''}</div>
+<div class="f"><label>Max</label><div class="v${l.warn?' warn':''}"><i>$</i>${l.max}</div>${l.warn?'<small class="w">over the $769 break cap</small>':''}</div></div></div></div>
+<div class="box"><div class="band"><span>PROFIT</span><span>at the Buy Box · $${f2(l.bb)}</span></div><div class="in g3">
+<div class="f"><label>Cost</label><div class="v"><i>$</i>612</div></div>
+<div class="f"><label>Shipping</label><div class="v"><i>$</i>9.80</div></div>
+<div class="f"><label>Commission</label><div class="v">${l.pct}<em>%${l.inc?' break':''}</em></div>${l.inc?`<small>${l.inc.replace('break ','')}</small>`:''}</div></div>
+<div class="pf"><b>$${f2(l.pf)}</b><span>profit</span><span class="m">${l.pp}%</span><span>margin</span></div></div></div>`;
+const pop=th=>`<div class="wrap ${th}"><div class="tag">${th==='dark'?'DARK':'LIGHT'}</div><div class="pop"><div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings</div></div><span class="x">×</span></div>
+<div class="cols">${L.map(col).join('')}</div><div class="ft"><button class="btn">Done</button></div></div></div>`;
+document.body.innerHTML=pop('dark')+pop('light');
+</script></body></html>

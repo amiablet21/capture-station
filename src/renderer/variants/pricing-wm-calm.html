@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up, less crowded (owner 2026-12-12: "Still looks super crowded"
+     about pricing-wm-sections.html). Cost and shipping once, strategy once,
+     each listing only Min / Max / Commission and its profit. Two looks. Dark. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up, calm</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--card:#262625;--band:#2E2E2C;--line:#3A3A38;--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021;--green:#8FCB9B;--greenbg:#1F3324;--amber:#E5B567}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tag{width:640px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:10px}
+.pop{width:640px;background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55);padding:22px;display:flex;flex-direction:column;gap:18px}
+.hd{display:flex;align-items:center;gap:12px}
+.img{width:48px;height:48px;border-radius:10px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:20px;height:30px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}
+.x{color:var(--faint);font-size:20px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{color:var(--muted);font-size:12px}
+.v{display:flex;align-items:baseline;gap:6px;border-bottom:1px solid var(--line);padding:3px 2px 6px;font-size:16px;font-variant-numeric:tabular-nums}
+.v i{font-style:normal;color:var(--faint)}.v em{font-style:normal;color:var(--faint);font-size:12px;margin-left:auto}
+.v.warn{border-bottom-color:var(--amber)}
+small{font-size:11px;color:var(--faint)}small.w{color:var(--amber)}small a{color:var(--accent)}
+.shared{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:20px}
+.pill{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}
+/* P: shared costs, then one slim box per listing */
+.P .box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.P .bh{display:flex;align-items:center;gap:8px}.P .bh .n{font:600 13px ui-monospace,Menlo,monospace}.P .bh .bb{color:var(--faint);flex:1}
+.P .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.P .pf{color:var(--muted)}.P .pf b{color:var(--text);font-size:17px;font-weight:600;margin-right:4px}.P .pf .m{color:var(--green)}
+/* Q: tabs, one listing at a time */
+.Q .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line)}
+.Q .tab{padding:8px 12px;display:flex;gap:8px;align-items:center;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font:500 12.5px ui-monospace,Menlo,monospace}
+.Q .tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.Q .dot{width:7px;height:7px;border-radius:50%}.Q .dot.r{background:var(--red)}.Q .dot.g{background:var(--green)}
+.Q .bb{display:flex;justify-content:space-between;color:var(--muted)}.Q .bb b{color:var(--text);font-weight:500}
+.Q .g2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.Q .v.big{font-size:22px}
+.Q .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.Q .pf{display:flex;align-items:baseline;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.Q .pf b{font-size:24px;font-weight:650}.Q .pf span{color:var(--muted)}.Q .pf .m{color:var(--green);font-weight:600}
+.ft{display:flex;justify-content:flex-end}.btn{background:#3A66B5;color:#fff;border:none;border-radius:9px;padding:8px 18px;font:600 13px Inter,sans-serif}
+</style></head><body>
+<script>
+const L=[{sku:'X230-256GB-GRAY-W1',short:'W1',lose:1,bb:729,min:739,max:789,warn:1,pct:2,inc:'break to 12/31',pf:92.62,pp:12.7},
+         {sku:'X230-256GB-GRAY-WFS',short:'WFS',lose:0,bb:735,min:719,max:789,warn:0,pct:6,inc:'',pf:69.10,pp:9.4}];
+const f2=n=>n.toFixed(2);
+const head=`<div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · IMRAN BUY BOX 2</div></div><span class="x">×</span></div>`;
+const shared=`<div class="shared"><div class="f"><label>Cost</label><div class="v"><i>$</i>612.00</div></div><div class="f"><label>Shipping</label><div class="v"><i>$</i>9.80</div></div><div></div></div>`;
+let o=`<div class="tag">P · COSTS ONCE, THEN A SLIM BOX PER LISTING</div><div class="pop P">${head}${shared}
+${L.map(l=>`<div class="box"><div class="bh"><span class="n">${l.short}</span><span class="pill ${l.lose?'lose':'win'}">${l.lose?'Losing':'Winning'}</span><span class="bb">Buy Box $${f2(l.bb)}</span><span class="pf"><b>$${f2(l.pf)}</b> profit · <span class="m">${l.pp}%</span></span></div>
+<div class="g"><div class="f"><label>Min</label><div class="v"><i>$</i>${f2(l.min)}</div>${l.lose?'<small><a>Match Buy Box</a></small>':''}</div><div class="f"><label>Max</label><div class="v${l.warn?' warn':''}"><i>$</i>${f2(l.max)}</div>${l.warn?'<small class="w">over the $769 break cap</small>':''}</div><div class="f"><label>Commission</label><div class="v">${l.pct}<em>%</em></div>${l.inc?`<small>${l.inc}</small>`:''}</div></div></div>`).join('')}
+<div class="ft"><button class="btn">Done</button></div></div>`;
+const l=L[0];
+o+=`<div class="tag">Q · ONE LISTING AT A TIME (tabs)</div><div class="pop Q">${head}
+<div class="tabs"><span class="tab on"><span class="dot r"></span>W1</span><span class="tab"><span class="dot g"></span>WFS</span></div>
+<div class="bb"><span>Buy Box <b>$${f2(l.bb)}</b> · <a style="color:var(--accent)">Match Buy Box</a></span><span class="pill lose">Losing</span></div>
+<div class="g2"><div class="f"><label>Min</label><div class="v big"><i>$</i>${f2(l.min)}</div></div><div class="f"><label>Max</label><div class="v big warn"><i>$</i>${f2(l.max)}</div><small class="w">over the $769 break cap</small></div></div>
+<div class="g3"><div class="f"><label>Cost</label><div class="v"><i>$</i>612.00</div></div><div class="f"><label>Shipping</label><div class="v"><i>$</i>9.80</div></div><div class="f"><label>Commission</label><div class="v">2<em>%</em></div><small>${l.inc}</small></div></div>
+<div class="pf"><b>$${f2(l.pf)}</b><span>profit at the Buy Box</span><span class="m">${l.pp}%</span></div>
+<div class="ft"><button class="btn">Done</button></div></div>`;
+document.body.innerHTML=o;
+</script></body></html>

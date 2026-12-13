@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- eBay / Temu pop-up: three stacked looks to pick from (owner 2026-12-12:
+     "Still doesnt look that good"). Same fields as the app. Dark, as he uses. -->
+<html><head><meta charset="utf-8"><title>Pricing pop-up looks</title>
+<style>
+:root{--bg:#181817;--surface:#212120;--s2:#282827;--s3:#30302e;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#75736E;--accent:#8DB1F0;--red:#F0928F;--redbg:#3B2021}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;gap:32px;align-items:flex-start;justify-content:center}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pop{width:380px;background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55);border:1px solid var(--soft);overflow:hidden}
+.hd{display:flex;align-items:center;gap:12px;padding:18px 20px 14px}
+.img{width:40px;height:40px;border-radius:10px;background:var(--s3);flex:none}
+.hd .t{flex:1}.sku{font-weight:600;font-size:15px}.sub{color:var(--faint);font-size:12px;margin-top:1px}
+.x{color:var(--faint);font-size:20px}
+input{font:inherit;color:inherit;background:none;border:none;outline:none;text-align:right;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.btn{background:#3A66B5;color:#fff;border:none;border-radius:9px;padding:9px 18px;font:600 13px Inter,"Segoe UI",sans-serif}
+.ft{display:flex;justify-content:flex-end;padding:12px 20px 16px}
+.ch{padding:0 20px 4px}.ch-h{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}.ch-h b{color:var(--text)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:44px}.bars i{flex:1;border-radius:3px;background:var(--s3)}.bars i.now{background:var(--accent)}
+.dn{color:var(--red)}
+.A .rows{margin:0 20px;border-top:1px solid var(--soft)}
+.A .row{display:flex;align-items:center;height:46px;border-bottom:1px solid var(--soft)}
+.A .row span{flex:1;color:var(--muted)}
+.A .row .v{display:flex;align-items:center;gap:2px;padding:6px 10px;border-radius:8px;min-width:110px;justify-content:flex-end}
+.A .row .v:hover{background:var(--s2)}
+.A .row .v i{font-style:normal;color:var(--faint)}
+.A .row input{width:80px;font-size:14px}
+.A .row.price input{font-size:20px;font-weight:600;width:110px}
+.A .row.price span{color:var(--text);font-weight:500}
+.A .pf{display:flex;align-items:baseline;justify-content:space-between;margin:14px 20px 16px}
+.A .pf span{color:var(--muted)}.A .pf b{font-size:22px;font-weight:650;color:var(--red)}.A .pf em{font-style:normal;color:var(--red);font-size:12px;margin-left:6px}
+.B .hero{margin:0 20px;padding:18px;border-radius:12px;background:var(--s2);display:flex;justify-content:space-between;align-items:flex-end}
+.B .hero small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.B .hero input{font-size:28px;font-weight:650;width:150px;text-align:left}
+.B .hero .pr{text-align:right}.B .hero .pr b{font-size:20px;color:var(--red)}.B .hero .pr em{display:block;font-style:normal;font-size:11.5px;color:var(--red)}
+.B .flds{margin:14px 20px 16px;display:flex;flex-direction:column;gap:8px}
+.B .f{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:42px;border-radius:10px;border:1px solid var(--border)}
+.B .f span{color:var(--muted)}.B .f span small{color:var(--faint);margin-left:6px;font-size:11px}
+.B .f .v{display:flex;gap:2px;align-items:center}.B .f i{font-style:normal;color:var(--faint)}.B .f input{width:70px;font-size:14px}
+.C .price{margin:2px 20px 0;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid var(--accent);border-radius:12px}
+.C .price span{color:var(--muted)}.C .price input{font-size:22px;font-weight:650;width:130px}
+.C .bd{margin:12px 20px 16px;padding:6px 16px;background:var(--s2);border-radius:12px}
+.C .l{display:flex;align-items:center;height:38px;gap:10px}
+.C .l span{flex:1;color:var(--muted)}
+.C .l .e{display:flex;align-items:center;gap:2px;border-bottom:1px dashed var(--border);padding:0 2px}.C .l .e i{font-style:normal;color:var(--faint)}.C .l .e input{width:52px}
+.C .l .amt{width:78px;text-align:right;color:var(--muted)}
+.C .tot{border-top:1px solid var(--border);margin-top:4px;height:46px}
+.C .tot span{color:var(--text);font-weight:600}.C .tot .amt{color:var(--red);font-weight:650;font-size:16px;width:auto}
+.C .tot em{font-style:normal;font-size:12px;color:var(--red)}
+</style></head><body>
+<div class="col"><div class="tag">A · SIMPLE ROWS</div><div class="pop A">
+  <div class="hd"><div class="img"></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">eBay · Item 146012345678</div></div><div class="x">×</div></div>
+  <div class="rows">
+    <div class="row price"><span>Price</span><div class="v"><i>$</i><input value="759.00"></div></div>
+    <div class="row"><span>Commission</span><div class="v"><input value="13"><i>%</i></div></div>
+    <div class="row"><span>Ads</span><div class="v"><input value="3"><i>%</i></div></div>
+    <div class="row"><span>Shipping</span><div class="v"><i>$</i><input value="12.40"></div></div>
+    <div class="row"><span>Cost</span><div class="v"><i>$</i><input value="612.00"></div></div>
+  </div>
+  <div class="pf"><span>Profit</span><div><b class="num">$13.16</b><em>2%</em></div></div>
+  <div class="ch"><div class="ch-h"><span><b>10</b> sold · last 4 weeks</span><span class="dn">▼ 2</span></div><div class="bars"><i style="height:40%"></i><i style="height:60%"></i><i style="height:20%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:100%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:40%"></i><i class="now" style="height:20%"></i></div></div>
+  <div class="ft"><button class="btn">Done</button></div></div></div>
+<div class="col"><div class="tag">B · PRICE + PROFIT ON TOP</div><div class="pop B">
+  <div class="hd"><div class="img"></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">eBay · Item 146012345678</div></div><div class="x">×</div></div>
+  <div class="hero"><div><small>Price</small><input value="$759.00"></div><div class="pr"><small>Profit</small><b class="num">$13.16</b><em>2%</em></div></div>
+  <div class="flds">
+    <div class="f"><span>Commission</span><div class="v"><input value="13"><i>%</i></div></div>
+    <div class="f"><span>Ads</span><div class="v"><input value="3"><i>%</i></div></div>
+    <div class="f"><span>Shipping<small>last 6 orders</small></span><div class="v"><i>$</i><input value="12.40"></div></div>
+    <div class="f"><span>Cost</span><div class="v"><i>$</i><input value="612.00"></div></div>
+  </div>
+  <div class="ch"><div class="ch-h"><span><b>10</b> sold · last 4 weeks</span><span class="dn">▼ 2</span></div><div class="bars"><i style="height:40%"></i><i style="height:60%"></i><i style="height:20%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:100%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:40%"></i><i class="now" style="height:20%"></i></div></div>
+  <div class="ft"><button class="btn">Done</button></div></div></div>
+<div class="col"><div class="tag">C · PRICE MINUS COSTS = PROFIT</div><div class="pop C">
+  <div class="hd"><div class="img"></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">eBay · Item 146012345678</div></div><div class="x">×</div></div>
+  <div class="price"><span>Price</span><input value="$759.00"></div>
+  <div class="bd">
+    <div class="l"><span>Commission</span><div class="e"><input value="13"><i>%</i></div><div class="amt num">−$98.67</div></div>
+    <div class="l"><span>Ads</span><div class="e"><input value="3"><i>%</i></div><div class="amt num">−$22.77</div></div>
+    <div class="l"><span>Shipping</span><div class="e"><i>$</i><input value="12.40"></div><div class="amt num">−$12.40</div></div>
+    <div class="l"><span>Cost</span><div class="e"><i>$</i><input value="612.00"></div><div class="amt num">−$612.00</div></div>
+    <div class="l tot"><span>Profit</span><em>2%</em><div class="amt num">$13.16</div></div>
+  </div>
+  <div class="ch"><div class="ch-h"><span><b>10</b> sold · last 4 weeks</span><span class="dn">▼ 2</span></div><div class="bars"><i style="height:40%"></i><i style="height:60%"></i><i style="height:20%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:40%"></i><i style="height:100%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:40%"></i><i class="now" style="height:20%"></i></div></div>
+  <div class="ft"><button class="btn">Done</button></div></div></div>
+</body></html>

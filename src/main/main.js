@@ -5423,6 +5423,24 @@ exit 1
     }
     return by;
   }
+  let prFillBusy = false;
+  async function prFillPrices(client, ids) {
+    if (prFillBusy) return;
+    prFillBusy = true;
+    try {
+      const cache = prRead('pricing-lwprices.json', {});
+      let n = 0;
+      for (const id of ids) {
+        try { cache[id] = { at: Date.now(), prices: await client.getChannelPrices(id) }; n += 1; } catch { /* next time */ }
+        if (n && n % 25 === 0) { prWrite('pricing-lwprices.json', cache); wmSend('pricing:refreshed', {}); }
+        await new Promise(r => setTimeout(r, 300)); // gentle on Linnworks' rate limit
+      }
+      prWrite('pricing-lwprices.json', cache);
+      if (n) wmSend('pricing:refreshed', {});
+    } finally {
+      prFillBusy = false;
+    }
+  }
   async function buildPricingList(force) {
     const cfg = config.load();
     const st = pricing.settings(cfg.pricing);
@@ -5448,7 +5466,7 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prRead('pricing-breaks.json', { breaks: [] });
-    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 60 * 86400000)));
+    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
     const sales = await prSales(false);
@@ -5461,10 +5479,15 @@ exit 1
       const wh = lv.filter(l => l.locationId === cfg.linnworks.locationId).reduce((a, l) => a + (Number(l.stockLevel) || 0), 0);
       const wfs = lv.filter(l => /wfs/i.test(l.locationName || '')).reduce((a, l) => a + (Number(l.stockLevel) || 0), 0);
       const c = costs[k];
-      const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labelCosts: labelCosts[k], st });
+      const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], st });
+      const shipBy = {};
+      for (const [kind, ch] of [['wm', 'walmart'], ['ebay', 'ebay'], ['temu', 'temu']]) {
+        const x = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], channel: ch, st });
+        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0 };
+      }
       r = {
-        sku: inv.sku, stockItemId: inv.stockItemId, cost: c ? Number(c.cost) || 0 : null,
-        ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, wh, wfs, kind: pricing.kindOf(k),
+        sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
+        ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, shipBy, wh, wfs, kind: pricing.kindOf(k),
         wmDefault: st[`wm${pricing.kindOf(k)[0].toUpperCase()}${pricing.kindOf(k).slice(1)}`],
         wm: [], ebay: null, temu: null, weeks: null, sold30: null,
       };
@@ -5498,6 +5521,26 @@ exit 1
         if (kind === 'temu') r.temu.fee = ov.temu[k] ?? null;
       }
     }
+    // eBay / Temu feeds rarely carry a price: take Linnworks' own channel
+    // price for the item (exact source + subsource, else the source's
+    // default row, else the item's retail price). Read one item at a time
+    // in the background and kept in pricing-lwprices.json (6 hours).
+    const lwp = prRead('pricing-lwprices.json', {});
+    const need = [];
+    for (const r of rows.values()) {
+      for (const kind of ['ebay', 'temu']) {
+        const li = r[kind];
+        if (!li || li.price) continue;
+        const c = lwp[r.stockItemId];
+        if (!c || force || Date.now() - c.at > 6 * 3600000) need.push(r.stockItemId);
+        if (!c) continue;
+        const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
+        const hit = c.prices.find(x => same(x.source, li.source) && same(x.subSource, li.subSource)) || c.prices.find(x => same(x.source, li.source) && !String(x.subSource || '').trim());
+        li.price = hit && hit.price > 0 ? Math.round(hit.price * 100) / 100 : (r.retail || null);
+        li.priceSrc = hit && hit.price > 0 ? 'channel' : r.retail ? 'retail' : '';
+      }
+    }
+    if (need.length) prFillPrices(client, [...new Set(need)]);
     // the price just sent stands until the catalog scan catches up
     const sent = prRead('pricing-sent.json', {});
     for (const r of rows.values()) {
@@ -5527,6 +5570,27 @@ exit 1
     const gate = profitGate();
     if (gate) return gate;
     try { return await buildPricingList(force); } catch (e) { return { ok: false, error: e.message }; }
+  });
+  // Check Buy Box (owner 2026-12-12): Pricing Insights again for every
+  // Walmart listing, without Linnworks; the page lays the new Buy Box,
+  // price and min / max over its rows. Send reads them from prLast, so
+  // they go there too.
+  ipcMain.handle('pricing:wmCheck', async () => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (!wmKeys()) return { ok: false, error: 'Walmart is not connected (Settings › Shipping).' };
+    const wm = await wmPricingRead();
+    if (!wm.ok) return wm;
+    const rep = (wmRepRead().items) || {};
+    const items = wm.items.map(it => {
+      const m = rep[String(it.sku).toUpperCase()] || {};
+      return { sku: it.sku, price: it.price, buyBox: it.bbPrice, winRate: it.winRate, strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null };
+    });
+    if (prLast) {
+      const by = new Map(items.map(x => [String(x.sku).toUpperCase(), x]));
+      for (const r of prLast.rows.values()) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
+    }
+    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', items };
   });
   // a commission, ad rate or shipping typed on a line (null clears it)
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {
@@ -5575,9 +5639,10 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
-  // Review → Send. walmart: [{ sku, min }] (listing SKU); channels:
-  // [{ sku, kind: 'ebay'|'temu', price }] (Linnworks SKU). Strategy, max and
-  // the Linnworks ids come from the last list, not from the page.
+  // Review → Send. walmart: [{ sku, min?, max? }] (listing SKU; a side not
+  // sent keeps its current value); channels: [{ sku, kind: 'ebay'|'temu',
+  // price }] (Linnworks SKU). Strategy and the Linnworks ids come from the
+  // last list, not from the page. Max became editable 2026-12-12 (owner).
   ipcMain.handle('pricing:send', async (_e, { walmart = [], channels = [] } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
@@ -5590,15 +5655,17 @@ exit 1
     const now = new Date().toISOString();
     const listing = new Map();
     for (const r of prLast.rows.values()) for (const l of r.wm) listing.set(String(l.sku).toUpperCase(), { r, l });
-    // Walmart: one repricer feed for every min
+    // Walmart: one repricer feed for every min / max
     const moves = [];
     for (const w of walmart) {
       const hit = listing.get(String(w.sku || '').toUpperCase());
-      const min = Math.round(Number(w.min) * 100) / 100;
       if (!hit) { out.failed.push({ sku: w.sku, error: 'Not in the list any more. Refresh.' }); continue; }
       if (!hit.l.strategy || !(hit.l.max > 0)) { out.failed.push({ sku: w.sku, error: 'Not on a repricer strategy.' }); continue; }
-      if (!(min > 0) || min > hit.l.max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${hit.l.max}).` }); continue; }
-      moves.push({ sku: hit.l.sku, strategy: hit.l.strategy, min, max: hit.l.max, was: hit.l.min, lw: hit.r.sku });
+      const hasMin = w.min != null, hasMax = w.max != null;
+      const min = hasMin ? Math.round(Number(w.min) * 100) / 100 : hit.l.min;
+      const max = hasMax ? Math.round(Number(w.max) * 100) / 100 : hit.l.max;
+      if (!(min > 0) || !(max > 0) || min > max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${max}).` }); continue; }
+      moves.push({ sku: hit.l.sku, strategy: hit.l.strategy, min, max, was: hit.l.min, wasMax: hit.l.max, setMin: hasMin, setMax: hasMax, lw: hit.r.sku });
     }
     if (moves.length) {
       if (cfg.dryRun) {
@@ -5613,7 +5680,11 @@ exit 1
           moves.length = 0;
         }
       }
-      for (const m of moves) { m.l = null; logRows.push({ at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, field: 'min', was: m.was, now: m.min, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun }); }
+      for (const m of moves) {
+        const base = { at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun };
+        if (m.setMin) logRows.push({ ...base, field: 'min', was: m.was, now: m.min });
+        if (m.setMax) logRows.push({ ...base, field: 'max', was: m.wasMax, now: m.max });
+      }
     }
     // eBay / Temu: the Linnworks channel price, one by one
     const client = new LinnworksClient(cfg.linnworks);
