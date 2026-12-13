@@ -18740,6 +18740,7 @@ function prTabShow(tab) {
   for (const b of document.querySelectorAll('#pricingPage [data-prtab]')) b.classList.toggle('is-on', b.dataset.prtab === tab);
   $('prSecPrices').hidden = tab !== 'prices';
   $('prSecHistory').hidden = tab !== 'history';
+  for (const el of [$('prSearchBox'), document.querySelector('[data-prbbchk]')]) el.hidden = tab !== 'prices';
   if (tab === 'history') prLoadLog();
 }
 const prLosing = (r) => r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
@@ -18755,7 +18756,7 @@ function prRender() {
     // owner 2026-12-12: "just make 3 filters: All, Winning, Losing" (Walmart Buy Box)
     ['all', 'All', rows.length], ['winning', 'Winning', rows.filter(prWinning).length], ['losing', 'Losing', rows.filter(r => prLosing(r)).length],
   ];
-  $('prChips').innerHTML = chips.map(([k, l, n]) => `<button type="button" class="chip pr-chip${pr.chip === k ? ' is-on' : ''}" data-prchip="${k}">${l} <b>${n}</b></button>`).join('');
+  $('prChips').innerHTML = chips.map(([k, l, n]) => `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
   const w = pr.data.walmart || {};
   const notes = [];
   if (!w.ok) notes.push(`Walmart: ${esc(w.error || 'not read')}`);

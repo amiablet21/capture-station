@@ -7024,7 +7024,6 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .pr-chip:hover { color: var(--text); }
 .pr-chip.is-on { background: var(--accent-soft); border-color: transparent; color: var(--accent-soft-text); }
 .pr-chip.is-on b { color: inherit; }
-.pr-search { width: 220px; }
 .pr-note { margin: 0 20px 10px; padding: 8px 12px; border-radius: 8px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); font-size: 12.5px; }
 .pr-note[hidden] { display: none; }
 .pr-scroll { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
@@ -7304,3 +7303,25 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-inbox i { font-style: normal; color: var(--accent); }
 .pr-inbox.is-changed { background: var(--accent-soft); border-radius: 4px 4px 0 0; }
 .pr-sheet .pr-inbox .pr-in, .pr-sheet .pr-inbox .pr-in:hover, .pr-sheet .pr-inbox .pr-in:focus, .pr-sheet .pr-inbox .pr-in.is-changed { width: 100%; height: 24px; padding: 0 1px; border: none; border-radius: 0; background: transparent; box-shadow: none; color: var(--accent); }
+/* top area, look A of variants/pricing-header-looks.html (owner 2026-12-12: "I like A"):
+   one line with search, Check Buy Box and two icons; filters as underlined tabs */
+.pr-search { display: flex; align-items: center; gap: 8px; width: 260px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--faint); }
+.pr-search[hidden] { display: none; }
+.pr-search:focus-within { border-color: var(--accent); }
+.pr-search svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.pr-search input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 13px; }
+.pr-bbbtn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; }
+.pr-bbbtn[hidden] { display: none; }
+.pr-bbbtn .pr-bbspark { color: var(--fg-ffc220); }
+.pr-ico { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
+.pr-ico:hover { color: var(--text); border-color: var(--accent); }
+.pr-ico:disabled { opacity: .5; cursor: default; }
+.pr-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pr-utabs { display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+.pr-utabs .pr-chips { gap: 22px; flex-wrap: nowrap; }
+.pr-utab { border: none; background: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.pr-utab b { font-weight: 500; color: var(--faint); margin-left: 5px; }
+.pr-utab:hover { color: var(--text); }
+.pr-utab.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.pr-utab.is-on b { color: var(--accent); }
+.pr-utab.is-bad b { color: var(--neg-text); }
