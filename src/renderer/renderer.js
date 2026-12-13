@@ -1968,12 +1968,18 @@ function applyPageChrome() {
 function showPage(page) {
   if (page !== 'capture' && typeof os !== 'undefined' && os && !os.creating) osClose(); // the Ship drawer belongs to Orders
   const switching = activePage !== page;
+  // the Stock sheet's scroll is lost once the page is hidden: note it on the
+  // way out so the next visit lands where the owner left off (2026-12-12)
+  if (switching && activePage === 'stock') stockLeftScroll = $('stockList').scrollTop;
   activePage = page;
   if (page !== 'capture') $('findBar').hidden = true;
   applyPageChrome();
   $('overviewPage').hidden = page !== 'overview';
   $('rowsRow').hidden = page !== 'capture';
   $('stockPage').hidden = page !== 'stock';
+  // the old grid is still in place: put it back where it was before the
+  // settle redraw (renderStock keeps whatever scroll the sheet holds)
+  if (switching && page === 'stock') $('stockList').scrollTop = stockPendingSearch === null ? stockLeftScroll : 0;
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
   $('recoveryPage').hidden = page !== 'recovery';
@@ -2003,10 +2009,15 @@ function showPage(page) {
     } else if (page === 'stock') {
       // a click-through (Overview SKU, Returns reminder) names the SKU to
       // land on; it goes into the search box BEFORE the grid draws
+      // with no click-through the search box keeps what the owner typed or
+      // pasted last visit (owner 2026-12-12: "whenever I paste a SKU in the
+      // stock tab and then i switch, it always resets it")
       const pre = stockPendingSearch;
-      stockPendingSearch = '';
-      $('stockSearch').value = pre;
-      $('stockSearchClear').hidden = !pre;
+      stockPendingSearch = null;
+      if (pre !== null) {
+        $('stockSearch').value = pre;
+        $('stockSearchClear').hidden = !pre;
+      }
       // every entry to the tab starts in the opening order: highest stock
       // first (owner 2026-11-12: "on startup, I always want stock to
       // initially be highest stock to lowest"; this replaces the natural
@@ -4706,7 +4717,8 @@ api.on('browser:download', ({ file, state: dlState }) => {
 /* ---------- stock page ---------- */
 
 let stockCache = null;
-let stockPendingSearch = ''; // SKU to prefill when the Stock page opens next
+let stockPendingSearch = null; // search to set when the Stock page opens next (a click-through); null = keep the box as it was
+let stockLeftScroll = 0; // the Stock sheet's scroll when the page was left
 
 /* condition view chips: config-driven filters over SKU/title (AND with search) */
 
@@ -15270,34 +15282,36 @@ function ovPanelHtml(r) {
   </div></div></div>`;
 }
 
-// What to buy (owner 2026-10-30, approved mock-up variants/ov-buylist.html):
-// the Black Friday buy-list PDF as the tab - Buy now / Buy next / Then,
-// # SKU Sold/week Left Buy, a total under each table. No header and rows
-// don't open: a SKU drops off the list once it is stocked enough.
-let ovBuySlow = false;
-function ovBuyTable(rows, total) {
-  const body = rows.map(r => `<tr><td class="rank mono">${r.rank || ''}</td><td class="l sku mono"><span data-ovsku="${esc(r.sku)}" title="Open in Stock">${esc(r.sku)}</span>${r.dropship ? '<span class="ovb-ds">Dropship</span>' : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}" title="${r.due ? `${ovN(r.due)} more due in on purchase orders` : ''}">${ovN(r.left)}</td><td class="buy mono">${ovN(r.buy)}</td></tr>`).join('');
-  const foot = total ? `<tfoot><tr><td></td><td class="l">Total</td><td></td><td></td><td class="buy mono">${ovN(rows.reduce((t, r) => t + r.buy, 0))}</td></tr></tfoot>` : '';
+// What to buy (owner 2026-10-30, approved mock-up variants/ov-buylist.html;
+// owner 2026-12-12 picked B of variants/overview-neater.html): Buy now / Buy
+// next / Then / Slow sellers as tabs, one list at a time, # SKU Sold/week
+// Left Buy with the group's total under it. A plain header, no bold, and the
+// Excel download as a button. Rows don't open: a SKU drops off the list once
+// it is stocked enough.
+let ovBuyTab = 'now';
+function ovBuyTable(rows, why) {
+  const body = rows.map(r => `<tr><td class="rank mono">${r.rank || ''}</td><td class="l sku mono"><span data-ovsku="${esc(r.sku)}" title="Open in Stock">${esc(r.sku)}</span>${r.dropship ? '<span class="ovb-ds">Dropship</span>' : ''}${r.hot ? `<span class="ovb-hot" title="Selling quickly: ${ovN(r.hot.d7)} sold in the last 7 days, ${ovN(r.left)} left">🔥</span>` : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}" title="${r.due ? `${ovN(r.due)} more due in on purchase orders` : ''}">${ovN(r.left)}</td><td class="buy mono">${ovN(r.buy)}</td></tr>`).join('');
+  const foot = `<tfoot><tr><td></td><td class="l">${esc(why || 'Total')}</td><td></td><td></td><td class="buy mono">${ovN(rows.reduce((t, r) => t + r.buy, 0))}</td></tr></tfoot>`;
   return `<table class="ovb-table"><colgroup><col class="c-rank"><col><col class="c-num"><col class="c-num"><col class="c-buy"></colgroup>
     <thead><tr><th>#</th><th class="l">SKU</th><th>Sold / week</th><th>Left</th><th>Buy</th></tr></thead><tbody>${body}</tbody>${foot}</table>`;
 }
 function ovBuyHtml(p) {
   const bp = p.buyPlan || { sections: [], slow: [], skus: 0, units: 0, settings: {} };
   const st = bp.settings || {};
-  const tables = bp.skus
-    ? bp.sections.map(sec => `<div class="ovb-sec ovb-${sec.key}"><h2>${esc(sec.title)}</h2><p class="why">${esc(sec.why)}</p>${sec.rows.length ? ovBuyTable(sec.rows, true) : '<p class="why">Nothing in this group.</p>'}</div>`).join('')
-    : `<div class="ovq-note">Nothing to buy: every SKU selling ${st.minWeek}+ a week has enough left and due in${st.peakOn ? ` to get through ${esc(st.peakName)} week` : ` for ${st.targetDays} days`}.</div>`;
-  const slow = ovBuySlow && bp.slow.length ? `<div class="ovb-sec ovb-slow"><h2>Slow sellers</h2><p class="why">Out of stock, selling under ${st.minWeek} a week</p>${ovBuyTable(bp.slow, true)}</div>` : '';
-  const foot = `<div class="ovq-foot">
-    ${bp.skus ? '<button class="ovq-link" data-ovbuyxlsx>Download this list as Excel</button>' : ''}
-    ${bp.slow.length ? `<button class="ovq-link" data-ovbuyslow>${ovBuySlow ? 'Hide slow sellers' : `Slow sellers (under ${st.minWeek} a week) →`}</button>` : ''}
-    <span class="ovb-tot">All ${ovN(bp.skus)} SKUs: <b class="mono">${ovN(bp.units)}</b> units</span>
-  </div>`;
+  const tabs = bp.sections.map(sec => ({ key: sec.key, title: sec.title, why: sec.why, rows: sec.rows }));
+  if (bp.slow.length) tabs.push({ key: 'slow', title: 'Slow sellers', why: `Out of stock, selling under ${st.minWeek} a week`, rows: bp.slow });
+  if (!tabs.some(t => t.key === ovBuyTab)) ovBuyTab = (tabs[0] && tabs[0].key) || 'now';
+  const cur = tabs.find(t => t.key === ovBuyTab);
+  const bar = `<div class="ovb-bar"><div class="ovb-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" class="ovb-tab${t.key === ovBuyTab ? ' is-on' : ''}" data-ovbuytab="${esc(t.key)}"${t.key === 'slow' ? ` title="Out of stock, but selling under ${st.minWeek} a week, so they're kept off the main lists"` : ''}>${esc(t.title)}<small class="mono">${ovN(t.rows.length)}</small></button>`).join('')}</div>
+    ${bp.skus ? '<button type="button" class="btn btn-ghost ovb-xlsx" data-ovbuyxlsx>Download Excel</button>' : ''}</div>`;
+  const list = !bp.skus && ovBuyTab !== 'slow'
+    ? `<div class="ovq-note">Nothing to buy: every SKU selling ${st.minWeek}+ a week has enough left and due in${st.peakOn ? ` to get through ${esc(st.peakName)} week` : ` for ${st.targetDays} days`}.</div>`
+    : cur && cur.rows.length ? ovBuyTable(cur.rows, cur.why) : `<div class="ovq-note">Nothing in this group.${cur ? ` (${esc(cur.why)})` : ''}</div>`;
   const buyRule = st.peakOn
     ? `enough to sell at the normal pace ${st.normalDays ? `until ${esc(st.peakStartLabel)}` : 'now'}, then ${st.peakMultiplier}× that pace through ${esc(st.peakEndLabel)} (${esc(st.peakName)} week)`
     : `enough for ${st.targetDays} days at today's pace`;
-  const how = `<p class="ovb-how">Sold / week: the best of the last 14, 30 and 60 days' averages. Left: the warehouse + WFS (dropship pad not counted). Buy: ${buyRule}, less what's left and due in on purchase orders, rounded up to 5. A SKU leaves this list as soon as it's stocked enough. Only brand-new SKUs selling ${st.minWeek}+ a week${st.exclude ? `, leaving out ${esc(st.exclude)}` : ''} (Settings › Stock).</p>`;
-  return `<div class="ovb">${tables}${slow}</div>${foot}${how}`;
+  const how = `<p class="ovb-how">Sold / week: the best of the last 14, 30 and 60 days' averages. Left: the warehouse + WFS (dropship pad not counted). Buy: ${buyRule}, less what's left and due in on purchase orders, rounded up to 5. A SKU leaves this list as soon as it's stocked enough. Only brand-new SKUs selling ${st.minWeek}+ a week${st.exclude ? `, leaving out ${esc(st.exclude)}` : ''} (Settings › Stock); slower ones that are out of stock are under Slow sellers. 🔥: the last 7 days sold at least ${st.minWeek} and at least as many as are left. All ${ovN(bp.skus)} SKUs: ${ovN(bp.units)} units.</p>`;
+  return `${bar}<div class="ovb">${list}</div>${how}`;
 }
 
 function ovRenderList() {
@@ -15466,7 +15480,8 @@ for (const id of ['ovList', 'ovSold']) {
       if (r && r.ok) toast('List saved'); else if (r && !r.canceled) toast(r.error || 'Could not save the list.', 4000);
       return;
     }
-    if (e.target.closest('[data-ovbuyslow]')) { ovBuySlow = !ovBuySlow; ovRenderList(); return; }
+    const bt = e.target.closest('[data-ovbuytab]');
+    if (bt) { ovBuyTab = bt.dataset.ovbuytab; ovRenderList(); return; }
     if (e.target.closest('[data-ovbuyxlsx]')) {
       const p = ovPlan(); const bp = (p && p.buyPlan) || { sections: [], settings: {} };
       const rows = bp.sections.flatMap(sec => sec.rows.map(x => ({ rank: x.rank, section: sec.title, sku: x.sku, title: x.title, dropship: x.dropship, week: x.week, left: x.left, due: x.due, buy: x.buy })));

@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.172 highlights
+## v1.32.175 highlights
 
 - **The Pricing tab has its own tick, on by default** (owner: "Yeah just make it pricing i don't get it"). Settings › General › Pages on this station says **Pricing** where it said Walmart, and it is ticked unless someone unticks it, so the tab shows after the update without touching Settings. It still needs Stock and Profit in Recovery.
 - **Pricing reads like a spreadsheet** (owner: "Can we make it look like an excel sheet where everything is kind of divded evenly"). One line per SKU, ruled cells and even columns: the columns picture, SKU, Cost, Walmart, eBay, Temu (owner: "Remove the ship column as well"; shipping stays in the pop-ups). Walmart reads the average of its listing prices, just for view (owner: "I dont like this from, remove it" then "give the average of both prices"), the Winning / N losing tag and "2 listings ›" on one line; eBay and Temu show the price to type into and "1 listing ›". Profit stays in the pop-ups.
@@ -18,6 +18,19 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **Weekly sales as a line** (owner picked A of `variants/pricing-chart-looks.html`): 12 weeks as a smooth shaded line in every Pricing pop-up, the best week and this week labelled, the last 4 weeks marked off.
 - **Shipping per channel from the last 10 orders** (owner: "based on the last 10 orders for a channel SKU, to put the average shipping price there? If the item has not been sold at all, just put the defualt shipping price"). Each pop-up's Shipping is the average label cost of that SKU's last 10 orders on that marketplace, else the default; a note beside it says which. A typed shipping still wins.
 - **Tried, and not yet tried.** The app's checks pass, and the grid was clicked through in a browser copy of the app with sample numbers. Not yet tried: on a station with real Linnworks prices.
+## v1.32.174 highlights
+
+- **Overview › What to buy, neater** (owner picked B of five mockups: "B looks good, make the download as excel a button"). Buy now, Buy next, Then and Slow sellers are tabs above one list, each with its SKU count; the list shows the group's total under it. The red header bar and the bold numbers are gone.
+- **Download Excel** is a button beside the tabs. It saves the whole buy list, as before.
+- **Slow sellers** is its own tab: SKUs that are out of stock but sell under 5 a week (Settings › Stock), kept off the main lists. Hover it for that line.
+- **🔥 on SKUs selling quickly** (owner: "based on how many we have and how many sold within a week"): the last 7 days sold at least 5, and at least as many as are left, so what's left would go within a week. Hover the fire for the two numbers.
+- **Tried, and not yet tried.** The tabs, the button and the Slow sellers tab and the fire were tried in a browser copy of the app with sample data. Not yet tried: the real app with a real buy list.
+
+## v1.32.173 highlights
+
+- **Stock keeps your place** (owner: "whenever I paste a SKU in the stock tab and then i switch, it always resets it and it doesnt save where I left off"). Go to another page and back, and the Stock search box still holds what you typed or pasted, the chip you had on (Low stock, WFS, a saved view) is still on, and the sheet is scrolled where you left it. A click from another page (an Overview SKU, a Returns reminder) still opens Stock on that SKU, from the top.
+- The sort still goes back to highest stock first on each visit, as asked on 2026-11-12.
+- **Tried, and not yet tried.** Typing a search, scrolling, switching to Orders and back, and an Overview click-through were tried in the app's own check run (three new checks; all 651 checks pass). Not yet tried: the real app with live Linnworks stock.
 
 ## v1.32.169 highlights
 
@@ -35,7 +48,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.167 highlights
 
 - **Pricing replaces the Walmart tab** (owner: "Ok lets push as is", from mockup B of `variants/pricing-tab-options.html`). One row per Linnworks SKU with cost, shipping, and the Walmart, eBay and Temu price beside each other. Chips pick out Losing Walmart Buy Box, eBay or Temu below Walmart, and No cost.
-- **Walmart opens in a pop-up** (redone in v1.32.172): a slim line with Cost and Shipping (both editable), On hand, Sold 30 days and Lowest price, then one row per listing with status, Buy Box, win rate, our price, commission (typed, else the commission break while it runs and the price is under its cap, else the default), min, max and profit at the Buy Box. "Min → $x" moves the min to the Buy Box price on the strategy the listing is already on.
+- **Walmart opens in a pop-up** (redone in v1.32.175): a slim line with Cost and Shipping (both editable), On hand, Sold 30 days and Lowest price, then one row per listing with status, Buy Box, win rate, our price, commission (typed, else the commission break while it runs and the price is under its cap, else the default), min, max and profit at the Buy Box. "Min → $x" moves the min to the Buy Box price on the strategy the listing is already on.
 - **eBay and Temu open in a stacked pop-up**: price, commission, shipping and cost, the profit, and 12 weeks of sales as bars.
 - **Nothing goes out without Review.** Review lists every change; Send puts the Walmart mins in one repricer feed and the eBay / Temu prices through Linnworks (`Inventory/UpdateInventoryItemPrices`). Dry run sends nothing. History lists every change sent.
 - **Settings** in the tab: Walmart commission for phones / tablets / other, the commission-break list (Walmart's status file), eBay commission and ads, Temu, default shipping, and the lowest margin for the floor. Shipping per SKU is the median label cost over 60 days when a SKU has 3 or more labels.
