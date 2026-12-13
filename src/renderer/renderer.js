@@ -18742,7 +18742,8 @@ function prTabShow(tab) {
   $('prSecHistory').hidden = tab !== 'history';
   if (tab === 'history') prLoadLog();
 }
-const prLosing = (r) => r.wm.filter(l => prWmStatus(r, l) === 'lose').length;
+const prLosing = (r) => r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
+const prWinning = (r) => !prLosing(r) && r.wm.some(l => prWmStatus(r, l) === 'win');
 const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
@@ -18751,8 +18752,8 @@ function prRender() {
   if (!pr.data) return;
   const rows = pr.data.rows;
   const chips = [
-    ['all', 'All', rows.length], ['losing', 'Losing Walmart Buy Box', rows.filter(r => prLosing(r)).length],
-    ['below', 'eBay or Temu below Walmart', rows.filter(prBelowWm).length], ['nocost', 'No cost', rows.filter(r => r.cost == null).length],
+    // owner 2026-12-12: "just make 3 filters: All, Winning, Losing" (Walmart Buy Box)
+    ['all', 'All', rows.length], ['winning', 'Winning', rows.filter(prWinning).length], ['losing', 'Losing', rows.filter(r => prLosing(r)).length],
   ];
   $('prChips').innerHTML = chips.map(([k, l, n]) => `<button type="button" class="chip pr-chip${pr.chip === k ? ' is-on' : ''}" data-prchip="${k}">${l} <b>${n}</b></button>`).join('');
   const w = pr.data.walmart || {};
@@ -18765,7 +18766,7 @@ function prRender() {
   $('prNote').innerHTML = notes.join(' ');
   const q = pr.q.trim().toUpperCase();
   const show = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
-    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'below' && prBelowWm(r)) || (pr.chip === 'nocost' && r.cost == null)));
+    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r))));
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
   prFoot();
