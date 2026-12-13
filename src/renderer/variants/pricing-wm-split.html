@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Walmart pop-up as a split screen (owner 2026-12-12: "Can we make a split
+     screen view ... Repricer [left] side, cost, commission and fees on the
+     right"). S1: two panes, each listing one line across both. S2: each
+     listing a card split in two. Light theme, sample data. -->
+<html><head><meta charset="utf-8"><title>Walmart pop-up, split</title>
+<style>
+:root{--bg:#c9c9c7;--surface:#fff;--soft:#f7f7f5;--line:#e6e5e1;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--red:#a8322d;--redbg:#fbe6e4;--green:#2f6b3a;--greenbg:#e4f2e6;--amber:#a86b00;--amberbg:#fbf0d9}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.tag{width:900px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:10px}
+.pop{width:900px;background:var(--surface);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.hd{display:flex;align-items:center;gap:12px;padding:18px 22px 14px}
+.img{width:44px;height:44px;border-radius:10px;background:#f4f4f2;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:18px;height:28px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font:600 15px ui-monospace,Menlo,monospace}.sub{color:var(--faint);font-size:12px;margin-top:2px}.sub a{color:var(--accent)}
+.x{color:var(--faint);font-size:20px}
+.mono{font:600 12.5px ui-monospace,Menlo,monospace}
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lose{background:var(--redbg);color:var(--red)}.win{background:var(--greenbg);color:var(--green)}.floor{background:var(--amberbg);color:var(--amber)}
+.in{display:inline-flex;align-items:baseline;gap:4px;border-bottom:1px solid var(--line);padding:0 2px 3px;font-size:14px;font-variant-numeric:tabular-nums;min-width:84px}
+.in i{font-style:normal;color:var(--faint);font-size:12px}.in em{font-style:normal;color:var(--faint);font-size:11px;margin-left:auto}
+.in.warn{border-bottom-color:var(--amber)}
+.lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+small{font-size:11px;color:var(--faint)}small.w{color:var(--amber)}a{color:var(--accent);text-decoration:none}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.ft{display:flex;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--line);background:var(--soft)}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 18px;font:600 13px Inter,sans-serif}
+.chart{padding:10px 22px 14px;border-top:1px solid var(--line)}
+.chart .top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:2px}.chart b{color:var(--text)}
+/* S1: two panes, one line per listing across both */
+.S1 .split{display:grid;grid-template-columns:1.45fr 1fr;border-top:1px solid var(--line)}
+.S1 .pane{padding:12px 22px 14px}
+.S1 .right{background:var(--soft);border-left:1px solid var(--line)}
+.S1 .ph{display:flex;align-items:baseline;gap:8px;height:44px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.S1 .ph h3{font-size:13px;font-weight:650}.S1 .ph span{color:var(--faint);font-size:12px}
+.S1 .shared{display:flex;gap:18px;align-items:baseline;margin-left:auto}.S1 .shared label{font-size:12px;color:var(--muted);margin-right:6px}
+.S1 .row{display:grid;align-items:center;height:62px;border-bottom:1px solid var(--line)}
+.S1 .row:last-child{border-bottom:none}
+.S1 .left .row{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.S1 .right .row{grid-template-columns:1fr 1.2fr}
+.S1 .who{display:flex;flex-direction:column;gap:3px}.S1 .who div{display:flex;gap:6px;align-items:center;color:var(--faint);font-size:12px;white-space:nowrap}
+.S1 .cell{display:flex;flex-direction:column;gap:2px}
+.S1 .heads{display:grid;padding:0 0 4px}.S1 .left .heads{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px}.S1 .right .heads{grid-template-columns:1fr 1.2fr}
+.S1 .pf{text-align:right}.S1 .pf b{font-size:15px;font-weight:650}.S1 .pf div{font-size:12px;color:var(--muted)}
+/* S2: each listing a card split in two */
+.S2 .body{padding:0 22px 14px;display:flex;flex-direction:column;gap:10px}
+.S2 .shared{display:flex;gap:24px;justify-content:flex-end;align-items:baseline;padding:4px 0 2px}.S2 .shared label{font-size:12px;color:var(--muted);margin-right:6px}
+.S2 .card{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.S2 .l,.S2 .r{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.S2 .r{background:var(--soft);border-left:1px solid var(--line)}
+.S2 .top{display:flex;gap:8px;align-items:center}.S2 .top .bb{color:var(--faint);font-size:12px}
+.S2 .g{display:flex;gap:16px;align-items:flex-start}.S2 .f{display:flex;flex-direction:column;gap:2px}.S2 .f label{font-size:11px;color:var(--faint)}
+.S2 .r .g{justify-content:space-between}
+.S2 .pf{text-align:right}.S2 .pf b{font-size:16px;font-weight:650}.S2 .pf div{font-size:12px;color:var(--muted)}
+.S2 .cap{display:flex;gap:12px;font-size:11px;color:var(--faint)}
+</style></head><body>
+<script>
+const L=[
+ {sku:'X230-128GB-GRAY-GLOBAL',st:'win',bb:199.99,min:226,max:239.99,pct:2,inc:'break to 12/31',pf:27.99,pp:14},
+ {sku:'X230-128GB-GRAY-GLOBAL-1',st:'win',bb:210,min:204,max:249,pct:2,inc:'break to 12/31',pf:37.80,pp:18},
+ {sku:'X230-128GB-GRAY-1',st:'lose',bb:214.99,min:215,max:244.99,pct:2,inc:'break to 12/31',pf:42.69,pp:19.9,warn:1},
+ {sku:'X230-128GB-GRAY-2',st:'floor',bb:171,min:234,max:244,pct:6,inc:'',pf:-6.26,pp:-3.7}];
+const f2=n=>(n<0?'−$':'$')+Math.abs(n).toFixed(2);
+const ST={win:'Winning',lose:'Losing on price',floor:'Losing, under your margin'};
+const head=`<div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-128GB-GRAY</div><div class="sub">Walmart · 4 listings · <a>Check Buy Box</a></div></div><span class="x">×</span></div>`;
+const chart=`<div class="chart"><div class="top"><span><b>835</b> sold in the last 4 weeks</span><span class="pos">▲ 618 vs the 4 weeks before</span></div>
+<svg width="856" height="56"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a68" stop-opacity=".18"/><stop offset="1" stop-color="#1f3a68" stop-opacity="0"/></linearGradient></defs>
+<path d="M4,48 C60,50 90,52 140,44 S240,40 300,42 S420,46 480,47 S600,48 620,44 S650,14 700,10 S780,6 800,8 S830,22 850,26 L850,56 L4,56Z" fill="url(#g)"/>
+<path d="M4,48 C60,50 90,52 140,44 S240,40 300,42 S420,46 480,47 S600,48 620,44 S650,14 700,10 S780,6 800,8 S830,22 850,26" fill="none" stroke="#1f3a68" stroke-width="2"/></svg></div>`;
+const foot=`<div class="ft"><button class="btn">Done</button></div>`;
+// S1
+let o=`<div class="tag">S1 · TWO PANES: REPRICER LEFT, COSTS RIGHT (each listing one line across both)</div><div class="pop S1">${head}
+<div class="split"><div class="pane left"><div class="ph"><h3>Repricer</h3><span>IMRAN BUY BOX 2</span></div>
+<div class="heads"><span class="lbl">Listing</span><span class="lbl">Min</span><span class="lbl">Max</span></div>
+${L.map(l=>`<div class="row"><div class="who"><span class="mono">${l.sku}</span><div><span class="pill ${l.st}">${ST[l.st]}</span>Buy Box ${f2(l.bb)}</div></div>
+<div class="cell"><span class="in"><i>$</i>${l.min.toFixed(2)}</span>${l.st!=='win'&&l.st!=='floor'?'<small><a>Match Buy Box</a></small>':''}</div>
+<div class="cell"><span class="in${l.warn?' warn':''}"><i>$</i>${l.max.toFixed(2)}</span>${l.warn?'<small class="w">over the $239 cap</small>':''}</div></div>`).join('')}
+</div><div class="pane right"><div class="ph"><h3>Profit</h3><div class="shared"><span><label>Cost</label><span class="in"><i>$</i>157.00</span></span><span><label>Shipping</label><span class="in"><i>$</i>11.00</span></span></div></div>
+<div class="heads"><span class="lbl">Commission</span><span class="lbl" style="text-align:right">Profit at the Buy Box</span></div>
+${L.map(l=>`<div class="row"><div class="cell"><span class="in">${l.pct}<em>%</em></span>${l.inc?`<small>${l.inc}</small>`:''}</div>
+<div class="pf"><b class="${l.pf<0?'neg':''}">${f2(l.pf)}</b><div><span class="${l.pp<0?'neg':'pos'}">${l.pp}%</span></div></div></div>`).join('')}
+</div></div>${chart}${foot}</div>`;
+// S2
+o+=`<div class="tag">S2 · ONE CARD PER LISTING, SPLIT IN TWO (cost and shipping once, top right)</div><div class="pop S2">${head}
+<div class="body"><div class="shared"><span><label>Cost</label><span class="in"><i>$</i>157.00</span></span><span><label>Shipping</label><span class="in"><i>$</i>11.00</span></span></div>
+${L.map(l=>`<div class="card"><div class="l"><div class="top"><span class="mono">${l.sku}</span><span class="pill ${l.st}">${ST[l.st]}</span><span class="bb">Buy Box ${f2(l.bb)}</span></div>
+<div class="g"><div class="f"><label>Min</label><span class="in"><i>$</i>${l.min.toFixed(2)}</span>${l.st==='lose'?'<small><a>Match Buy Box</a></small>':''}</div><div class="f"><label>Max</label><span class="in${l.warn?' warn':''}"><i>$</i>${l.max.toFixed(2)}</span>${l.warn?'<small class="w">over the $239 cap</small>':''}</div></div></div>
+<div class="r"><div class="g"><div class="f"><label>Commission</label><span class="in">${l.pct}<em>%</em></span>${l.inc?`<small>${l.inc}</small>`:''}</div><div class="pf"><b class="${l.pf<0?'neg':''}">${f2(l.pf)}</b><div>profit · <span class="${l.pp<0?'neg':'pos'}">${l.pp}%</span></div></div></div></div></div>`).join('')}
+</div>${chart}${foot}</div>`;
+document.write(o);
+</script></body></html>
