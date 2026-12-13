@@ -6,6 +6,10 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - **Walmart pop-up names each listing by its whole SKU** (owner, on a listing that read just "1"): the box used to cut the item's SKU off the front of the listing SKU.
 - **A loss reads −$0.89**, not $-0.89, everywhere on the Pricing tab.
+- **Check Buy Box for some items only** (owner: "I want to have a buy box check for certain items, not everything"): search, or pick Winning or Losing, and the button reads "Check N shown" and asks Walmart for just those listings. Each Walmart pop-up has its own Check Buy Box link.
+- **Walmart's request limit** (owner's screenshot: "Walmart stopped part-way"): the read now waits for Walmart's refill, up to a minute, twice, before it gives up, and the listings it still missed show the last full read instead of going blank. The note says how many.
+- **eBay and Temu cells say "loading" or "no price"** instead of "$ —": loading while the price is read from Linnworks, no price when Linnworks has none for that listing.
+- **Left menu: the page's name opens and closes its list too** while you are on that page (owner: "when I click on the header, I also want it collpase"), not just the arrow.
 - Tried: the pop-up in the preview with sample listings. Not yet tried: on the real account.
 
 ## v1.32.176 highlights

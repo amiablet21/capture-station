@@ -5370,6 +5370,14 @@ exit 1
       }
       const partial = !!c.insightsPartial;
       let items = first;
+      // stopped part-way: the listings not reached keep the last full read
+      let filled = 0;
+      if (partial && cached && Array.isArray(cached.items)) {
+        const got = new Set(items.map(x => String(x.sku).toUpperCase()));
+        const old = cached.items.filter(x => !got.has(String(x.sku).toUpperCase()));
+        filled = old.length;
+        items = items.concat(old.map(x => ({ ...x })));
+      }
       let source = 'insights';
       // nothing back (the owner's first run, 2026-10-23): ask again SKU by
       // SKU from the catalog; failing that, show the catalog's prices alone
@@ -5388,7 +5396,7 @@ exit 1
       const at = new Date().toISOString();
       if (!partial) { try { fs.writeFileSync(cacheFile, JSON.stringify({ items, strategies, source, at })); } catch { /* the cache is optional */ } }
       if (!items.some(it => it.strategy) && strategies.some(x => x.count > 0)) wmRepricerReport().catch(() => {});
-      return { ok: true, items, strategies, source, at, partial, repricer: wmRepPublic(wmRepRead()), ...wmPricingCosts(items) };
+      return { ok: true, items, strategies, source, at, partial, filled, filledAt: filled ? cached.at : null, repricer: wmRepPublic(wmRepRead()), ...wmPricingCosts(items) };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -5542,7 +5550,7 @@ exit 1
         if (!li || li.price) continue;
         const c = lwp[r.stockItemId];
         if (!c || force || Date.now() - c.at > 6 * 3600000) need.push(r.stockItemId);
-        if (!c) continue;
+        if (!c) { li.priceSrc = 'wait'; continue; }
         const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
         const hit = c.prices.find(x => same(x.source, li.source) && same(x.subSource, li.subSource)) || c.prices.find(x => same(x.source, li.source) && !String(x.subSource || '').trim());
         li.price = hit && hit.price > 0 ? Math.round(hit.price * 100) / 100 : (r.retail || null);
@@ -5571,7 +5579,7 @@ exit 1
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])) };
     return {
       ok: true, at: new Date().toISOString(), rows: list, settings: st, salesPending: !sales,
-      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, at: wm.at || '' },
+      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
   }
@@ -5584,11 +5592,22 @@ exit 1
   // Walmart listing, without Linnworks; the page lays the new Buy Box,
   // price and min / max over its rows. Send reads them from prLast, so
   // they go there too.
-  ipcMain.handle('pricing:wmCheck', async () => {
+  // skus: only those Walmart listings (owner 2026-12-12: "a buy box check
+  // for certain items, not everything"), asked 100 at a time by SKU
+  ipcMain.handle('pricing:wmCheck', async (_e, { skus } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     if (!wmKeys()) return { ok: false, error: 'Walmart is not connected (Settings › Shipping).' };
-    const wm = await wmPricingRead();
+    let wm;
+    if (Array.isArray(skus) && skus.length) {
+      try {
+        const c = wmClient();
+        const got = await c.insightsBySku([...new Set(skus.map(String))].slice(0, 2000));
+        wm = { ok: true, items: got, at: new Date().toISOString(), partial: !!c.insightsPartial };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    } else wm = await wmPricingRead();
     if (!wm.ok) return wm;
     const rep = (wmRepRead().items) || {};
     const items = wm.items.map(it => {
@@ -5599,7 +5618,7 @@ exit 1
       const by = new Map(items.map(x => [String(x.sku).toUpperCase(), x]));
       for (const r of prLast.rows.values()) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
     }
-    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', items };
+    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', partial: !!wm.partial, filled: wm.filled || 0, items };
   });
   // a commission, ad rate or shipping typed on a line (null clears it)
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {

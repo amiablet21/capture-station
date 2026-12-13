@@ -418,12 +418,20 @@ class WalmartClient {
     const rows = [];
     const seen = new Set();
     this.insightsPartial = false;
+    let waits = 0;
     for (let page = 0; page < 200; page++) {
       let j;
       try {
         j = await this.call('POST', '/v3/price/getPricingInsights', { pageNumber: page, ...extra });
       } catch (e) {
-        // the limit hit part-way: keep the pages already read
+        // the limit hit part-way (owner 2026-12-12: "Walmart stopped
+        // part-way"): wait for the refill, up to a minute, twice, then
+        // keep the pages already read
+        if (e.rateLimited && rows.length && (waits = (waits || 0) + 1) <= 2 && e.retryAt && e.retryAt - Date.now() <= 65000) {
+          await new Promise(r => setTimeout(r, Math.max(0, e.retryAt - Date.now()) + 500));
+          page -= 1;
+          continue;
+        }
         if (!e.rateLimited || !rows.length) throw e;
         this.insightsPartial = true;
         break;

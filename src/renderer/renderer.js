@@ -18599,8 +18599,11 @@ function snBuild() {
     head.addEventListener('click', (e) => {
       // the arrow opens or closes the list and leaves the page alone
       if (e.target.closest('.sn-car')) { snToggle(g, !snOpen.has(g.tab)); return; }
-      snToggle(g, true); // going to a page opens its list; only the arrow closes it
-      if (g.pages.includes(activePage)) return; // already here (Returns' own button would open its drop-down)
+      // the name on the page you are on opens or closes its list too (owner
+      // 2026-12-12: "when I click on the header, I also want it collapse");
+      // going to another page opens its list
+      if (g.pages.includes(activePage)) { snToggle(g, !snOpen.has(g.tab)); return; } // (Returns' own button would open its drop-down)
+      snToggle(g, true);
       $(g.tab).click();
       snSync();
     });
@@ -18639,7 +18642,7 @@ function snSync() {
     g.subEl.hidden = tab.hidden || !g.subs.length;
     // open and closed by hand only (owner 2026-12-12: "I want to be able to
     // expand each tab on the left side but I dont want it to autocollapse"):
-    // kept per computer in snOpen; arriving on a page opens its list, nothing closes one but its arrow
+    // kept per computer in snOpen; arriving on a page opens its list; its arrow, or its name while on it, closes it
     if (here && !snOpen.has(g.tab) && !snSeen.has(g.tab)) { snOpen.add(g.tab); snSave(); }
     if (here) snSeen.add(g.tab);
     g.subEl.classList.toggle('is-open', snOpen.has(g.tab));
@@ -18750,26 +18753,33 @@ async function prLoad(force) {
 }
 // Check Buy Box: Walmart only, laid over the rows already shown; then the
 // losing filter (owner 2026-12-12)
-async function prBbCheck() {
+async function prBbCheck(only) {
   if (pr.bbBusy || !pr.data) return;
+  const scope = only || prBbScope();
+  if (scope && !scope.length) { toast('Nothing on Walmart in this list.'); return; }
+  const skus = scope ? scope.flatMap(r => r.wm.map(l => l.sku)) : null;
   pr.bbBusy = true;
   const btn = document.querySelector('[data-prbbchk]');
   const lbl = btn.querySelector('.pr-bblbl');
   btn.disabled = true; lbl.textContent = 'Checking…';
+  if (pr.pop) prPopRender();
   try {
-    const res = await api.pricingWmCheck();
+    const res = await api.pricingWmCheck(skus);
     if (!res || !res.ok) { toast((res && res.error) || 'Could not read Walmart.'); return; }
     const by = new Map(res.items.map(x => [String(x.sku).toUpperCase(), x]));
     for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
     const n = pr.data.rows.reduce((a, r) => a + r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length, 0);
     const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${when} · ${n} losing`;
-    if (n) pr.chip = 'losing';
+    const cut = res.partial ? ' · Walmart stopped part-way, try again in a minute' : '';
+    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing${cut}`;
+    if (n && !scope) pr.chip = 'losing';
     prRender();
     if (pr.pop) prPopRender();
   } finally {
     pr.bbBusy = false;
-    btn.disabled = false; lbl.textContent = 'Check Buy Box';
+    btn.disabled = false;
+    prBbLabel();
+    if (pr.pop) prPopRender();
   }
 }
 { const s = document.querySelector('.pr-bbspark'); if (s) s.innerHTML = ICONS.spark; }
@@ -18800,17 +18810,36 @@ function prRender() {
   const notes = [];
   if (!w.ok) notes.push(`Walmart: ${esc(w.error || 'not read')}`);
   else if (w.stale) notes.push('Walmart answered with its request limit, so its numbers are from the last good read.');
-  else if (w.partial) notes.push('Walmart stopped part-way (its request limit). Some listings are missing.');
+  else if (w.partial) notes.push(w.filled ? `Walmart stopped part-way (its request limit). ${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} the last full read${w.filledAt ? ', ' + prClock(w.filledAt) : ''}. Check Buy Box again in a minute.` : 'Walmart stopped part-way (its request limit). Some listings are missing. Check Buy Box again in a minute.');
   if (pr.data.salesPending) notes.push('Reading 12 weeks of sales from Linnworks…');
   $('prNote').hidden = !notes.length;
   $('prNote').innerHTML = notes.join(' ');
-  const q = pr.q.trim().toUpperCase();
-  const show = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
-    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r))));
+  const show = prShown();
+  prBbLabel();
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
   prFoot();
 }
+// the rows the search and the All / Winning / Losing tab leave on screen
+function prShown() {
+  const rows = (pr.data && pr.data.rows) || [];
+  const q = pr.q.trim().toUpperCase();
+  return rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
+    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r))));
+}
+// Check Buy Box checks only what is on screen when a search or a tab
+// narrows the list (owner 2026-12-12: "for certain items, not everything")
+function prBbScope() {
+  if (!pr.data || (pr.chip === 'all' && !pr.q.trim())) return null;
+  return prShown().filter(r => r.wm.length);
+}
+function prBbLabel() {
+  const lbl = document.querySelector('[data-prbbchk] .pr-bblbl');
+  if (!lbl || pr.bbBusy) return;
+  const sc = prBbScope();
+  lbl.textContent = sc ? `Check ${sc.length} shown` : 'Check Buy Box';
+}
+const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
@@ -18828,7 +18857,7 @@ function prRowHtml(r) {
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="—" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : ''}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
+    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku" title="${esc(r.sku)}">${esc(r.sku)}</td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
@@ -18944,7 +18973,7 @@ function prWmPop(r0) {
     </div>`;
   }).join('');
   return `<div class="pr-pp pr-wm">
-    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
+    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''} · <button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button></div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-wshared">
       ${fld('Cost', inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', ''))}
       ${fld('Shipping', inp(`data-prov="ship" data-prkey="${esc(k)}" title="${prShipNote(r)}"`, Number(r.ship || 0).toFixed(2), '$', ''))}
@@ -19057,6 +19086,7 @@ $('prPopDlg').addEventListener('click', async (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
   if ('prpopclose' in t.dataset) $('prPopDlg').close();
+  else if (t.dataset.prbbone) { const r = prRow(t.dataset.prbbone); if (r) prBbCheck([r]); }
   else if (t.dataset.prmatch) { const r = prRow(pr.pop.sku); const l = r && r.wm.find(x => String(x.sku).toUpperCase() === t.dataset.prmatch); if (l) { pr.edits.wm[t.dataset.prmatch] = l.buyBox; prPopRender(); prRender(); } }
   else if (t.dataset.prwmreset) { e.preventDefault(); await prOverride('wm', t.dataset.prwmreset, null); }
 });
