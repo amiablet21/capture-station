@@ -6151,7 +6151,7 @@ exit 1
     for (const l of [...sales.lines, ...childLines]) {
       const k = String(l.sku).toUpperCase();
       if (!k) continue;
-      const s = stats[k] = stats[k] || { qty: 0, revenue: 0, last: 0, channels: new Set(), recent: 0, prior: 0, wfsQty: 0, wfs7: 0, wfsCh: {}, series: new Array(WINDOW_DAYS).fill(0), split: { walmart: 0, ebay: 0, temu: 0, other: 0 } };
+      const s = stats[k] = stats[k] || { qty: 0, revenue: 0, last: 0, channels: new Set(), recent: 0, prior: 0, d7: 0, wfsQty: 0, wfs7: 0, wfsCh: {}, series: new Array(WINDOW_DAYS).fill(0), split: { walmart: 0, ebay: 0, temu: 0, other: 0 } };
       s.qty += l.qty;
       s.revenue += l.revenue;
       const ts = Date.parse(l.processedOn) || 0;
@@ -6162,6 +6162,7 @@ exit 1
       s.split[chanKey(l.source || '')] += l.qty;
       // pace trend: last 14 days vs the rest of the window
       if (nowTs - ts <= 14 * 86400000) s.recent += l.qty; else s.prior += l.qty;
+      if (nowTs - ts <= 7 * 86400000) s.d7 += l.qty; // What to buy's fire
       if (wfsLocId && String(l.locationId || '').toLowerCase() === wfsLocId) {
         s.wfsQty += l.qty;
         if (nowTs - ts <= 7 * 86400000) s.wfs7 += l.qty;
@@ -6316,7 +6317,7 @@ exit 1
         avail: Math.max(0, Number(home.available) || 0),
         atWfs: wfsLvl ? Math.max(0, Number(wfsLvl.stockLevel) || 0) : 0,
         due: Math.max(0, Number(home.due) || 0),
-        d14: s ? s.recent : 0, d30, d60,
+        d7: s ? s.d7 : 0, d14: s ? s.recent : 0, d30, d60,
         padded: !!pads[k], composite: !!composites[k],
       });
     }

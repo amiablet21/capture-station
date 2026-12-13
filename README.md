@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.174 highlights
+
+- **Overview › What to buy, neater** (owner picked B of five mockups: "B looks good, make the download as excel a button"). Buy now, Buy next, Then and Slow sellers are tabs above one list, each with its SKU count; the list shows the group's total under it. The red header bar and the bold numbers are gone.
+- **Download Excel** is a button beside the tabs. It saves the whole buy list, as before.
+- **Slow sellers** is its own tab: SKUs that are out of stock but sell under 5 a week (Settings › Stock), kept off the main lists. Hover it for that line.
+- **🔥 on SKUs selling quickly** (owner: "based on how many we have and how many sold within a week"): the last 7 days sold at least 5, and at least as many as are left, so what's left would go within a week. Hover the fire for the two numbers.
+- **Tried, and not yet tried.** The tabs, the button and the Slow sellers tab and the fire were tried in a browser copy of the app with sample data. Not yet tried: the real app with a real buy list.
+
 ## v1.32.173 highlights
 
 - **Stock keeps your place** (owner: "whenever I paste a SKU in the stock tab and then i switch, it always resets it and it doesnt save where I left off"). Go to another page and back, and the Stock search box still holds what you typed or pasted, the chip you had on (Low stock, WFS, a saved view) is still on, and the sheet is scrolled where you left it. A click from another page (an Overview SKU, a Returns reminder) still opens Stock on that SKU, from the top.
