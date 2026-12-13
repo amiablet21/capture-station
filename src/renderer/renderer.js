@@ -15290,7 +15290,7 @@ function ovPanelHtml(r) {
 // it is stocked enough.
 let ovBuyTab = 'now';
 function ovBuyTable(rows, why) {
-  const body = rows.map(r => `<tr><td class="rank mono">${r.rank || ''}</td><td class="l sku mono"><span data-ovsku="${esc(r.sku)}" title="Open in Stock">${esc(r.sku)}</span>${r.dropship ? '<span class="ovb-ds">Dropship</span>' : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}" title="${r.due ? `${ovN(r.due)} more due in on purchase orders` : ''}">${ovN(r.left)}</td><td class="buy mono">${ovN(r.buy)}</td></tr>`).join('');
+  const body = rows.map(r => `<tr><td class="rank mono">${r.rank || ''}</td><td class="l sku mono"><span data-ovsku="${esc(r.sku)}" title="Open in Stock">${esc(r.sku)}</span>${r.dropship ? '<span class="ovb-ds">Dropship</span>' : ''}${r.hot ? `<span class="ovb-hot" title="Selling quickly: ${ovN(r.hot.d7)} sold in the last 7 days, ${ovN(r.left)} left">🔥</span>` : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}" title="${r.due ? `${ovN(r.due)} more due in on purchase orders` : ''}">${ovN(r.left)}</td><td class="buy mono">${ovN(r.buy)}</td></tr>`).join('');
   const foot = `<tfoot><tr><td></td><td class="l">${esc(why || 'Total')}</td><td></td><td></td><td class="buy mono">${ovN(rows.reduce((t, r) => t + r.buy, 0))}</td></tr></tfoot>`;
   return `<table class="ovb-table"><colgroup><col class="c-rank"><col><col class="c-num"><col class="c-num"><col class="c-buy"></colgroup>
     <thead><tr><th>#</th><th class="l">SKU</th><th>Sold / week</th><th>Left</th><th>Buy</th></tr></thead><tbody>${body}</tbody>${foot}</table>`;
@@ -15310,7 +15310,7 @@ function ovBuyHtml(p) {
   const buyRule = st.peakOn
     ? `enough to sell at the normal pace ${st.normalDays ? `until ${esc(st.peakStartLabel)}` : 'now'}, then ${st.peakMultiplier}× that pace through ${esc(st.peakEndLabel)} (${esc(st.peakName)} week)`
     : `enough for ${st.targetDays} days at today's pace`;
-  const how = `<p class="ovb-how">Sold / week: the best of the last 14, 30 and 60 days' averages. Left: the warehouse + WFS (dropship pad not counted). Buy: ${buyRule}, less what's left and due in on purchase orders, rounded up to 5. A SKU leaves this list as soon as it's stocked enough. Only brand-new SKUs selling ${st.minWeek}+ a week${st.exclude ? `, leaving out ${esc(st.exclude)}` : ''} (Settings › Stock); slower ones that are out of stock are under Slow sellers. All ${ovN(bp.skus)} SKUs: ${ovN(bp.units)} units.</p>`;
+  const how = `<p class="ovb-how">Sold / week: the best of the last 14, 30 and 60 days' averages. Left: the warehouse + WFS (dropship pad not counted). Buy: ${buyRule}, less what's left and due in on purchase orders, rounded up to 5. A SKU leaves this list as soon as it's stocked enough. Only brand-new SKUs selling ${st.minWeek}+ a week${st.exclude ? `, leaving out ${esc(st.exclude)}` : ''} (Settings › Stock); slower ones that are out of stock are under Slow sellers. 🔥: the last 7 days sold at least ${st.minWeek} and at least as many as are left. All ${ovN(bp.skus)} SKUs: ${ovN(bp.units)} units.</p>`;
   return `${bar}<div class="ovb">${list}</div>${how}`;
 }
 

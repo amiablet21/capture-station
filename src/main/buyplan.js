@@ -57,8 +57,10 @@ function peakWindow(now, s, targetDays) {
 }
 
 // rows: one per SKU sold in the last 60 days -
-//   { sku, title, avail, atWfs, due, d14, d30, d60, padded, composite }
+//   { sku, title, avail, atWfs, due, d7, d14, d30, d60, padded, composite }
 // opts: { now, leadDays, coverDays, reorder, isCondition(sku) }
+const HOT_MIN_WEEK = 5;
+
 function buildBuyPlan(rows, opts = {}) {
   const now = opts.now ? new Date(opts.now) : new Date();
   const s = buySettings(opts.reorder);
@@ -88,6 +90,12 @@ function buildBuyPlan(rows, opts = {}) {
       week: week >= 10 ? Math.round(week) : Math.round(week * 10) / 10,
       left, due, buy, daysLeft: Math.floor(daysLeft),
     };
+    // selling quickly (owner 2026-12-12: "based on how many we have and how
+    // many sold within a week"): a fire when the last 7 days sold at least
+    // as many as are left, i.e. what's left would go within a week at that
+    // pace, and at least HOT_MIN_WEEK sold, so a slow seller never shows it
+    const d7 = Math.max(0, Number(r.d7) || 0);
+    if (d7 >= HOT_MIN_WEEK && d7 >= left) row.hot = { d7 };
     Object.defineProperty(row, 'exact', { value: daysLeft }); // sorts on the unrounded days
     if (week < s.minWeek) { if (left <= 0) slow.push(row); continue; }
     if (left <= 0 || daysLeft <= BUY_NOW_DAYS) out.now.push(row);
