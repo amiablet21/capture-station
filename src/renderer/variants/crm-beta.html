@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<!-- Customers (beta) mock-ups (owner 2026-12-14: "make like a CRM with some
+     customers and what they have purchased with us before ... whenever we
+     receive something in stock, then we can push them the same items ...
+     2-3 columns, leftmost are the customers, when you click on each customer,
+     it will show a history of what they have purchased ... via webhook, it
+     will email the customer that we have something in stock ... marked as
+     beta on the software").
+     A: three columns: customers | their purchase history | back in stock for them.
+     B: two columns, with a "Just came in" strip on top that finds past buyers.
+     C: stock first: what came in | who bought it before | that customer.
+     E: the email pop-up shared by all three (sent through a webhook). -->
+<html><head><meta charset="utf-8"><title>Customers (beta)</title>
+<style>
+@font-face{font-family:Geist;src:url('../fonts/Geist-Variable.woff2') format('woff2-variations');font-weight:100 900}
+@font-face{font-family:'Geist Mono';src:url('../fonts/GeistMono-Variable.woff2') format('woff2-variations');font-weight:100 900}
+:root{color-scheme:only light;--bg:#c9c9c7;--canvas:#f7f6f3;--surface:#fff;--soft:#f6f6f4;--line:#e6e5e1;--text:#2f3437;--muted:#787774;--faint:#a5a29c;
+--accent:#047857;--accentbg:#e3f2eb;--accentt:#065f46;--blue:#1f6c9f;--bluebg:#e1f3fe;--amber:#956400;--amberbg:#fbf3db;--red:#9f2f2d;--redbg:#fdebec;--violet:#6941c6;--violetbg:#efe9fc}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13px/1.45 Geist,'Segoe UI',sans-serif;padding:28px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.mono{font-family:'Geist Mono',monospace;font-variant-numeric:tabular-nums}
+.tag{width:1280px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:18px}
+.tag span{font-weight:400;color:#4a4a48;letter-spacing:0;margin-left:8px}
+.win{width:1280px;height:720px;background:var(--canvas);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.22);overflow:hidden;display:flex}
+/* left page menu (design C of sidebar-menu) */
+.sn{width:176px;background:var(--surface);border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.sn .brand{font-weight:650;font-size:14px;padding:0 8px 12px}
+.sn a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--muted);font-size:13px}
+.sn a.on{background:var(--soft);color:var(--text);font-weight:600}
+.sn a i{width:14px;height:14px;border:1.6px solid currentColor;border-radius:4px;opacity:.7}
+.beta{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:1px 6px;border-radius:999px;background:var(--violetbg);color:var(--violet);margin-left:auto}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:14px 20px 10px}
+.top h1{font-size:17px;font-weight:650;letter-spacing:-.01em}
+.top .beta{margin-left:0;font-size:10px;padding:2px 8px}
+.top .sp{flex:1}
+.search{width:240px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;color:var(--faint)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;font-weight:550;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:3px 9px;font-size:12px}
+.betabar{margin:0 20px 10px;background:var(--violetbg);color:#4b2c91;border-radius:6px;padding:6px 12px;font-size:12px}
+.cols{flex:1;display:flex;gap:12px;padding:0 20px 18px;min-height:0}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ch{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ch .sp{flex:1}.ch .n{text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint)}
+.list{overflow:hidden;flex:1}
+.cu{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.cu.on{background:var(--accentbg)}
+.av{width:30px;height:30px;border-radius:50%;background:#e9e7e2;display:flex;align-items:center;justify-content:center;font-weight:650;font-size:11.5px;color:#5c5a55;flex:none}
+.cu .t{flex:1;min-width:0}.cu b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cu small{color:var(--faint);font-size:11.5px}
+.cu .r{text-align:right;font-size:12px;color:var(--muted)}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.c-wm{background:var(--bluebg);color:var(--blue)}.c-eb{background:var(--accentbg);color:var(--accentt)}.c-tm{background:var(--amberbg);color:var(--amber)}.c-ws{background:var(--violetbg);color:var(--violet)}
+.c-new{background:var(--accent);color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.prof{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.prof .av{width:42px;height:42px;font-size:14px}
+.prof h2{font-size:16px;font-weight:650}
+.prof small{color:var(--muted)}
+.kp{display:flex;gap:18px;white-space:nowrap;margin-left:auto;text-align:right}
+.kp b{display:block;font-size:16px;font-weight:600}.kp span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:500;color:var(--muted);text-align:left;padding:7px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+td{white-space:nowrap;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+.faint{color:var(--faint)}.muted{color:var(--muted)}
+.sku{font-weight:600}
+.instock{color:var(--accentt);font-size:11.5px;font-weight:600}
+.card{margin:10px 12px 0;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card b{font-weight:600}.card .row{display:flex;align-items:center;gap:8px}.card .sp{flex:1}
+.card small{color:var(--muted);font-size:12px}
+.card.hot{border-color:#9fd3bd;background:#f4fbf7}
+.note{padding:10px 14px;color:var(--muted);font-size:12px}
+.strip{margin:0 20px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;align-items:stretch;overflow:hidden}
+.strip .lbl{padding:10px 14px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-right:1px solid var(--line);display:flex;align-items:center;white-space:nowrap}
+.arr{padding:8px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.arr b{font-weight:600}.arr small{color:var(--muted);font-size:12px}
+.arr.on{background:var(--accentbg)}
+.arr .btn{margin-top:4px;align-self:flex-start}
+.ago{font-size:11.5px;color:var(--faint)}
+.tl{padding:6px 0}
+.tli{display:flex;gap:12px;padding:8px 16px}
+.tli .d{width:64px;color:var(--faint);font-size:12px;flex:none;padding-top:1px}
+.tli .bar{width:2px;background:var(--line);position:relative;flex:none}
+.tli .bar:before{content:"";position:absolute;top:5px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--faint)}
+.tli.hot .bar:before{border-color:var(--accent);background:var(--accent)}
+.tli .x{flex:1}
+.tli .x b{font-weight:600}
+.sent{font-size:11.5px;color:var(--muted)}
+/* email pop-up */
+.shade{width:1280px;height:720px;background:rgba(40,40,38,.35);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,.22)}
+.pop{width:860px;background:var(--surface);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.pop .hd{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.pop .hd h3{font-size:16px;font-weight:650}
+.pop .bd{display:grid;grid-template-columns:300px 1fr}
+.pop .who{border-right:1px solid var(--line);padding:12px 0}
+.pop .who .cu{padding:7px 16px;border:none}
+.box{width:16px;height:16px;border:1.5px solid var(--faint);border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+.box.on{background:var(--accent);border-color:var(--accent)}
+.mail{padding:16px 20px;background:var(--soft)}
+.mail .env{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail .meta{padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.mail .meta b{color:var(--text);font-weight:550}
+.mail .msg{padding:14px 16px;line-height:1.6}
+.mail .item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.ph{width:38px;height:54px;border-radius:7px;background:#3a3d42;border:3px solid #24262a;flex:none}
+.pop .ft{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
+.pop .ft .sp{flex:1}
+.warn{font-size:12px;color:var(--amber)}
+</style></head><body>
+
+<!-- ============ A ============ -->
+<div class="tag">A · Three columns<span>Customers, then what they bought, then what's back in stock for them. Click a customer, see their portfolio.</span></div>
+<div class="win">
+  <nav class="sn"><div class="brand">DWS Stock</div>
+    <a><i></i>Overview</a><a><i></i>Orders</a><a><i></i>Stock</a><a><i></i>Pricing</a><a><i></i>Returns</a><a><i></i>Recovery</a><a><i></i>Ship</a>
+    <a class="on"><i></i>Customers <span class="beta">BETA</span></a></nav>
+  <div class="main">
+    <div class="top"><h1>Customers</h1><span class="beta">BETA</span><div class="sp"></div><div class="search">Search name, email, SKU…</div><button class="btn">All channels ▾</button></div>
+    <div class="cols">
+      <div class="col" style="width:250px">
+        <div class="ch">Customers<span class="sp"></span><span class="n">1,284</span></div>
+        <div class="list">
+          <div class="cu"><div class="av">PT</div><div class="t"><b>Phone Tech Wholesale</b><small><span class="chip c-ws">Wholesale</span> · 14 orders</small></div><div class="r"><span class="dot"></span> 3</div></div>
+          <div class="cu on"><div class="av">MR</div><div class="t"><b>Marcus Reed</b><small><span class="chip c-eb">eBay</span> · 4 orders</small></div><div class="r"><span class="dot"></span> 2</div></div>
+          <div class="cu"><div class="av">GL</div><div class="t"><b>Gloria Lopez</b><small><span class="chip c-wm">Walmart</span> · 3 orders</small></div><div class="r"><span class="dot"></span> 1</div></div>
+          <div class="cu"><div class="av">CM</div><div class="t"><b>CellMart Miami</b><small><span class="chip c-ws">Wholesale</span> · 9 orders</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">DK</div><div class="t"><b>Devon King</b><small><span class="chip c-wm">Walmart</span> · 2 orders</small></div><div class="r"><span class="dot"></span> 1</div></div>
+          <div class="cu"><div class="av">SA</div><div class="t"><b>Sara Ahmed</b><small><span class="chip c-tm">Temu</span> · 2 orders</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">JW</div><div class="t"><b>James Wu</b><small><span class="chip c-eb">eBay</span> · 2 orders</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">TB</div><div class="t"><b>Tanya Brooks</b><small><span class="chip c-wm">Walmart</span> · 2 orders</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">RF</div><div class="t"><b>R &amp; F Mobile</b><small><span class="chip c-ws">Wholesale</span> · 6 orders</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">LN</div><div class="t"><b>Luis Navarro</b><small><span class="chip c-eb">eBay</span> · 1 order</small></div><div class="r faint">—</div></div>
+          <div class="cu"><div class="av">AP</div><div class="t"><b>Amy Park</b><small><span class="chip c-wm">Walmart</span> · 1 order</small></div><div class="r faint">—</div></div>
+        </div>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="prof"><div class="av">MR</div><div><h2>Marcus Reed</h2><small>eBay · Houston, TX<br>since Mar 2026</small></div>
+          <div class="kp"><div><b class="mono">4</b><span>Orders</span></div><div><b class="mono">$1,046</b><span>Spent</span></div><div><b>Nov 28</b><span>Last order</span></div></div></div>
+        <table>
+          <tr><th>Date</th><th>SKU</th><th class="r">Qty</th><th class="r">Price</th><th>Now</th></tr>
+          <tr><td>Nov 28</td><td class="sku">X230-256GB-GRAY</td><td class="r mono">2</td><td class="r mono">$189.00</td><td><span class="instock">● 21 in stock</span></td></tr>
+          <tr><td>Oct 02</td><td class="sku">OPEN-BOX-X135-64GB-GRAY</td><td class="r mono">1</td><td class="r mono">$94.00</td><td><span class="instock">● 8 in stock</span></td></tr>
+          <tr><td>Jul 19</td><td class="sku">T10-128GB-BLUE</td><td class="r mono">3</td><td class="r mono">$121.33</td><td class="faint">Out of stock</td></tr>
+          <tr><td>Mar 04</td><td class="sku">X135-64GB-GRAY</td><td class="r mono">1</td><td class="r mono">$112.00</td><td class="faint">Out of stock</td></tr>
+        </table>
+        <div class="note">Bought most: <b>X230</b> and <b>X135</b> phones. Usually buys every 2 to 3 months.</div>
+      </div>
+      <div class="col" style="width:270px">
+        <div class="ch">Back in stock for Marcus<span class="sp"></span><span class="n">2</span></div>
+        <div class="card hot"><div class="row"><b>X230-256GB-GRAY</b><span class="sp"></span><span class="chip c-new">NEW IN</span></div><small>+30 received Dec 12 · bought 2 on Nov 28</small><div class="row" style="margin-top:8px"><button class="btn pri sm">Email Marcus</button><span class="sp"></span><span class="sent">Not sent yet</span></div></div>
+        <div class="card"><div class="row"><b>OPEN-BOX-X135-64GB-GRAY</b></div><small>+8 received Dec 10 · bought 1 on Oct 02</small><div class="row" style="margin-top:8px"><button class="btn sm">Email again</button><span class="sp"></span><span class="sent">✓ Emailed Dec 10</span></div></div>
+        <div class="ch" style="margin-top:14px;border-top:1px solid var(--line)">Emails sent</div>
+        <div class="note">Dec 10 · OPEN-BOX-X135 back in stock · delivered<br>Sep 14 · X230 back in stock · opened</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ B ============ -->
+<div class="tag">B · Two columns + "Just came in"<span>A strip of today's deliveries on top. Each one counts who bought it before; one click emails them all.</span></div>
+<div class="win">
+  <nav class="sn"><div class="brand">DWS Stock</div>
+    <a><i></i>Overview</a><a><i></i>Orders</a><a><i></i>Stock</a><a><i></i>Pricing</a><a><i></i>Returns</a><a><i></i>Recovery</a><a><i></i>Ship</a>
+    <a class="on"><i></i>Customers <span class="beta">BETA</span></a></nav>
+  <div class="main">
+    <div class="top"><h1>Customers</h1><span class="beta">BETA</span><div class="sp"></div><div class="search">Search name, email, SKU…</div></div>
+    <div class="strip">
+      <div class="lbl">Just came in</div>
+      <div class="arr on" style="flex:1"><b>X230-256GB-GRAY <span class="ago">+30 · Dec 12</span></b><small>41 past buyers · 12 bought in the last 90 days</small><button class="btn pri sm">Email 41 buyers</button></div>
+      <div class="arr" style="flex:1"><b>OPEN-BOX-X135-64GB-GRAY <span class="ago">+8 · Dec 10</span></b><small>17 past buyers · ✓ emailed Dec 10</small><button class="btn sm">See who</button></div>
+      <div class="arr" style="flex:1;border-right:none"><b>T10-128GB-BLACK <span class="ago">+50 · Dec 09</span></b><small>63 past buyers · 3 wholesale</small><button class="btn sm">Email 63 buyers</button></div>
+    </div>
+    <div class="cols">
+      <div class="col" style="width:330px">
+        <div class="ch">Bought X230-256GB-GRAY<span class="sp"></span><span class="n">41 · <u>show all customers</u></span></div>
+        <div class="list">
+          <div class="cu on"><div class="av">MR</div><div class="t"><b>Marcus Reed</b><small><span class="chip c-eb">eBay</span> · 2 units · Nov 28</small></div><div class="r">$1,046</div></div>
+          <div class="cu"><div class="av">PT</div><div class="t"><b>Phone Tech Wholesale</b><small><span class="chip c-ws">Wholesale</span> · 40 units · Nov 20</small></div><div class="r">$18,420</div></div>
+          <div class="cu"><div class="av">GL</div><div class="t"><b>Gloria Lopez</b><small><span class="chip c-wm">Walmart</span> · 1 unit · Nov 11</small></div><div class="r">$412</div></div>
+          <div class="cu"><div class="av">DK</div><div class="t"><b>Devon King</b><small><span class="chip c-wm">Walmart</span> · 1 unit · Oct 30</small></div><div class="r">$378</div></div>
+          <div class="cu"><div class="av">JW</div><div class="t"><b>James Wu</b><small><span class="chip c-eb">eBay</span> · 1 unit · Oct 08</small></div><div class="r">$189</div></div>
+          <div class="cu"><div class="av">TB</div><div class="t"><b>Tanya Brooks</b><small><span class="chip c-wm">Walmart</span> · 1 unit · Sep 22</small></div><div class="r">$305</div></div>
+          <div class="cu"><div class="av">LN</div><div class="t"><b>Luis Navarro</b><small><span class="chip c-eb">eBay</span> · 1 unit · Sep 02</small></div><div class="r">$189</div></div>
+          <div class="cu"><div class="av">AP</div><div class="t"><b>Amy Park</b><small><span class="chip c-wm">Walmart</span> · 1 unit · Aug 15</small></div><div class="r">$190</div></div>
+        </div>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="prof"><div class="av">MR</div><div><h2>Marcus Reed</h2><small>eBay · Houston, TX · customer since Mar 2026</small></div>
+          <div class="kp"><div><b class="mono">4</b><span>Orders</span></div><div><b class="mono">$1,046</b><span>Spent</span></div><button class="btn pri" style="align-self:center">Email about X230</button></div></div>
+        <div class="tl">
+          <div class="tli hot"><div class="d">Dec 12</div><div class="bar"></div><div class="x"><b>X230-256GB-GRAY is back</b> <span class="chip c-new">NEW IN</span><div class="sent">He bought 2 of these. Not emailed yet.</div></div></div>
+          <div class="tli"><div class="d">Dec 10</div><div class="bar"></div><div class="x">Emailed: OPEN-BOX-X135-64GB-GRAY back in stock<div class="sent">Delivered</div></div></div>
+          <div class="tli"><div class="d">Nov 28</div><div class="bar"></div><div class="x"><b>Bought 2 × X230-256GB-GRAY</b> · <span class="mono">$378.00</span><div class="sent mono">24-11982-55103</div></div></div>
+          <div class="tli"><div class="d">Oct 02</div><div class="bar"></div><div class="x"><b>Bought 1 × OPEN-BOX-X135-64GB-GRAY</b> · <span class="mono">$94.00</span><div class="sent mono">24-10377-01822</div></div></div>
+          <div class="tli"><div class="d">Jul 19</div><div class="bar"></div><div class="x"><b>Bought 3 × T10-128GB-BLUE</b> · <span class="mono">$364.00</span><div class="sent mono">24-07514-90310</div></div></div>
+          <div class="tli"><div class="d">Mar 04</div><div class="bar"></div><div class="x"><b>Bought 1 × X135-64GB-GRAY</b> · <span class="mono">$112.00</span> · first order</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ C ============ -->
+<div class="tag">C · Stock first<span>Left: what we received. Middle: everyone who bought it before. Right: the picked customer's portfolio.</span></div>
+<div class="win">
+  <nav class="sn"><div class="brand">DWS Stock</div>
+    <a><i></i>Overview</a><a><i></i>Orders</a><a><i></i>Stock</a><a><i></i>Pricing</a><a><i></i>Returns</a><a><i></i>Recovery</a><a><i></i>Ship</a>
+    <a class="on"><i></i>Customers <span class="beta">BETA</span></a></nav>
+  <div class="main">
+    <div class="top"><h1>Customers</h1><span class="beta">BETA</span><div class="sp"></div><div class="search">Search…</div><button class="btn">Last 14 days ▾</button></div>
+    <div class="cols">
+      <div class="col" style="width:270px">
+        <div class="ch">Received</div>
+        <div class="cu on"><div class="t"><b>X230-256GB-GRAY</b><small>+30 · Dec 12 · 41 buyers</small></div><span class="chip c-new">NEW</span></div>
+        <div class="cu"><div class="t"><b>OPEN-BOX-X135-64GB-GRAY</b><small>+8 · Dec 10 · 17 buyers</small></div><span class="sent">✓ sent</span></div>
+        <div class="cu"><div class="t"><b>T10-128GB-BLACK</b><small>+50 · Dec 09 · 63 buyers</small></div><span class="chip c-new">NEW</span></div>
+        <div class="cu"><div class="t"><b>X135-64GB-GRAY</b><small>+24 · Dec 05 · 88 buyers</small></div><span class="sent">✓ sent</span></div>
+        <div class="cu"><div class="t"><b>USED-T10-64GB-BLUE</b><small>+6 · Dec 03 · 9 buyers</small></div><span class="faint">—</span></div>
+      </div>
+      <div class="col" style="width:340px">
+        <div class="ch">Bought it before<span class="sp"></span><button class="btn pri sm" style="text-transform:none;letter-spacing:0">Email 41</button></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Phone Tech Wholesale</b><small><span class="chip c-ws">Wholesale</span> · 40 units</small></div><div class="r">Nov 20</div></div>
+        <div class="cu on"><div class="box on">✓</div><div class="t"><b>Marcus Reed</b><small><span class="chip c-eb">eBay</span> · 2 units</small></div><div class="r">Nov 28</div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Gloria Lopez</b><small><span class="chip c-wm">Walmart</span> · 1 unit</small></div><div class="r">Nov 11</div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Devon King</b><small><span class="chip c-wm">Walmart</span> · 1 unit</small></div><div class="r">Oct 30</div></div>
+        <div class="cu"><div class="box">&nbsp;</div><div class="t"><b>James Wu</b><small><span class="chip c-eb">eBay</span> · 1 unit · unsubscribed</small></div><div class="r">Oct 08</div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Tanya Brooks</b><small><span class="chip c-wm">Walmart</span> · 1 unit</small></div><div class="r">Sep 22</div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Luis Navarro</b><small><span class="chip c-eb">eBay</span> · 1 unit</small></div><div class="r">Sep 02</div></div>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="prof"><div class="av">MR</div><div><h2>Marcus Reed</h2><small>eBay · Houston, TX</small></div><div class="kp"><div><b class="mono">4</b><span>Orders</span></div><div><b class="mono">$1,046</b><span>Spent</span></div></div></div>
+        <table>
+          <tr><th>Date</th><th>SKU</th><th class="r">Qty</th><th class="r">Price</th></tr>
+          <tr><td>Nov 28</td><td class="sku">X230-256GB-GRAY</td><td class="r mono">2</td><td class="r mono">$189.00</td></tr>
+          <tr><td>Oct 02</td><td class="sku">OPEN-BOX-X135-64GB-GRAY</td><td class="r mono">1</td><td class="r mono">$94.00</td></tr>
+          <tr><td>Jul 19</td><td class="sku">T10-128GB-BLUE</td><td class="r mono">3</td><td class="r mono">$121.33</td></tr>
+          <tr><td>Mar 04</td><td class="sku">X135-64GB-GRAY</td><td class="r mono">1</td><td class="r mono">$112.00</td></tr>
+        </table>
+        <div class="note">Emails: Dec 10 (OPEN-BOX-X135), Sep 14 (X230)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ E ============ -->
+<div class="tag">Email pop-up (same for A, B and C)<span>Pick who gets it, see the email, Send. The app posts it to a webhook (Make.com, like Receiving's), which sends the email.</span></div>
+<div class="shade">
+  <div class="pop">
+    <div class="hd"><h3>Email: X230-256GB-GRAY is back in stock</h3><span class="beta">BETA</span><span style="flex:1"></span><span class="faint" style="font-size:20px">×</span></div>
+    <div class="bd">
+      <div class="who">
+        <div class="ch" style="border-top:none;padding-top:0">To<span class="sp"></span><span class="n">38 of 41</span></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Phone Tech Wholesale</b><small>orders@phonetech…</small></div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Marcus Reed</b><small>m.reed@…</small></div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Gloria Lopez</b><small>glopez@…</small></div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Devon King</b><small>dking@…</small></div></div>
+        <div class="cu"><div class="box">&nbsp;</div><div class="t"><b>James Wu</b><small class="warn">Unsubscribed</small></div></div>
+        <div class="cu"><div class="box">&nbsp;</div><div class="t"><b>Amy Park</b><small class="warn">No email on file</small></div></div>
+        <div class="cu"><div class="box on">✓</div><div class="t"><b>Tanya Brooks</b><small>tbrooks@…</small></div></div>
+        <div class="note">Skips anyone emailed about this SKU in the last 30 days.</div>
+      </div>
+      <div class="mail">
+        <div class="env">
+          <div class="meta">From <b>Digital World Shop</b> · Subject <b>The X230 you bought is back in stock</b></div>
+          <div class="msg">Hi Marcus,<br>Good news: the <b>X230 256GB Gray</b> you bought from us on Nov 28 is back in stock.
+            <div class="item"><div class="ph"></div><div><b>X230 256GB Gray</b><div class="muted">30 available · $189.00</div></div><span style="flex:1"></span><button class="btn pri sm">Shop now</button></div>
+            Reply to this email to order directly.<br>— Digital World Shop
+            <div class="faint" style="font-size:11px;margin-top:10px">Unsubscribe from back-in-stock emails</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="ft"><span class="sent">Test mode: sends only to you</span><span class="sp"></span><button class="btn">Send me a test</button><button class="btn pri">Send to 38</button></div>
+  </div>
+</div>
+</body></html>
