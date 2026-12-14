@@ -2583,9 +2583,12 @@ function rcRenderProfit() {
 async function rcRenderSyncPanel() {
   const box = $('rcSyncPanel');
   const st = await api.recoverySyncStatus().catch(() => null);
-  if (!st || !st.ok || !st.enabled) { box.hidden = true; return; }
+  if (!st || !st.ok) { box.hidden = true; return; }
   box.hidden = false;
-  if (!st.enabled) { box.innerHTML = '<div class="rc-sync-h">Shared folder</div><div class="rc-sync-line rc-muted">Sync is off on this computer, so marks and periods made elsewhere do not reach it. Turn it on in Settings → Sync with the same folder as the other desktops.</div>'; return; }
+  // sync needs both a folder and a station name; with either missing it is
+  // off and Recovery shows only what was made on this computer (owner
+  // 2026-12-14: a home PC sat on old Recovery data with no sign of why)
+  if (!st.enabled) { box.innerHTML = '<div class="rc-sync-h">Shared folder</div><div class="rc-sync-line rc-neg">Sync is off on this computer, so Recovery imports and marks made on the other desktops do not reach it. Pick the same shared folder as the other desktops above and give this computer its own station name.</div>'; return; }
   const when = (ms) => { if (!ms) return ''; const d = new Date(ms); return `${rcMonDay(d.toISOString())} ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`; };
   const row = (label, list, unit) => `<div class="rc-sync-grp"><span class="rc-sync-k">${label}</span>${list.length ? list.map(f => `<span class="rc-sync-f ${f.own ? 'is-own' : ''} ${f.readable ? '' : 'is-bad'}" title="${esc(f.file)}">${esc(f.station)}${f.own ? ' (this computer)' : ''} · <b>${f.lines}</b> ${unit}${f.readable ? '' : ' · could not be read'}${f.mtime ? ` · ${esc(when(f.mtime))}` : ''}</span>`).join('') : '<span class="rc-muted">no files yet</span>'}</div>`;
   box.innerHTML = `<div class="rc-sync-h">Shared folder <span class="rc-muted rc-small">${esc(st.folder || '')}${st.folderOk ? '' : ' · not reachable right now'}</span><button type="button" class="rc-link" id="rcResyncBtn">Re-read every file</button></div>
