@@ -524,6 +524,26 @@ function stripMeta(m) {
   return rest;
 }
 
+// every refund that came back through the Returns log, for All refunds:
+// those that came back after the import (tracker items now received) and
+// those already back when the period was imported, which never joined the
+// tracker (owner 2026-12-14: the period showed 164 refunds, All refunds 98)
+function loggedRefunds(items, runs, byMap) {
+  const out = items.filter((i) => i.status === 'received' && !i.receivedManual).map((it) => ({ ...it, refundedBy: it.refundedBy || byMap[it.po] || '', logged: true }));
+  const tracked = new Set(items.map((i) => i.po));
+  for (const run of runs) {
+    let rows = [];
+    try { rows = store.runRefunds(run.id); } catch { rows = []; }
+    for (const r of rows) {
+      const po = String(r.po || '').trim();
+      if (!po || tracked.has(po)) continue;
+      out.push({ po, order: r.order_no || '', item: r.item || '', sku: r.sku || '', qty: Number(r.qty) || 1, refundDate: r.refund_date || '', amount: Math.round((Number(r.net) || 0) * 100) / 100,
+        reason: r.reason || '', refundedBy: r.refunded_by || byMap[po] || '', type: rnr.typeOf(r.fulfillment), sourceRunId: run.id, status: 'received', logged: true, atImport: true });
+    }
+  }
+  return out;
+}
+
 // the one call both screens render from
 function state() {
   syncIn();
@@ -546,7 +566,7 @@ function state() {
     // the refunds that came back through the Returns log, for the Marked tab
     // only (owner 2026-12-14: "Why can't you make everything in the marked tab"),
     // so a period's refunds can all be seen there
-    logged: items.filter((i) => i.status === 'received' && !i.receivedManual).map((it) => ({ ...it, refundedBy: it.refundedBy || byMap[it.po] || '', logged: true })),
+    logged: loggedRefunds(items, runs, byMap),
     today: rnr.todayCounts(visible),
     months: monthKeys(items),
     years: [...new Set(monthKeys(items).map((k) => k.slice(0, 4)))],

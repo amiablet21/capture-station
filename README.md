@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.183 highlights
+
+- **All refunds now holds every refund of a period** (owner: "So there are 164 refund, am I looking at this correctly?" when All refunds showed 98): the refunds that were already back in the Returns log when the period was imported never joined the tracker, so they were missing. They now show as Came back, and a period's All refunds count matches its Refunds number on Import.
+
 ## v1.32.182 highlights
 
 - **The update line in the left menu no longer disappears while up to date** (owner: "What hapened to the update button"): it shows this computer's version in grey with a refresh mark, and pressing it checks for a newer one, as the footer chip did. When a new version is out it turns navy, "Update to vX", as before.
