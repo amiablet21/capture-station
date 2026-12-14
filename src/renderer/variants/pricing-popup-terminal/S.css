@@ -1,0 +1,23 @@
+/* Terminal touches in the app's own style (owner 2026-12-14: "while in the
+   same style as my current software"): the app's colours, navy and Geist Mono
+   (the font the SKUs already use), on top of the Excel grid. Light and dark
+   follow the app's theme. S1 = plain; S2 = adds a navy prompt bar on top. */
+#prPopDlg.lk-S * { font-family: var(--mono) !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-pp-sku { font-size: 15px !important; font-weight: 700 !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-pp-sku::before { content: "$ "; color: var(--accent); font-weight: 500; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-pp-hd .pr-faint { font-size: 11px !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-bxitem > * > span:first-child { text-transform: lowercase; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-bx > .pr-wl.pr-wheads, #prPopDlg.lk-S:has(.pr-bxd) .pr-tr-h, #prPopDlg.lk-S:has(.pr-bxd) .pr-sdt { text-transform: lowercase !important; font-weight: 500 !important; color: var(--faint) !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-whm b { text-transform: none; color: var(--accent) !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-whm b::before { content: "# "; color: var(--faint); font-weight: 400; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-wl > :not(:last-child), #prPopDlg.lk-S:has(.pr-bxd) .pr-wrt > :not(:last-child), #prPopDlg.lk-S:has(.pr-bxd) .pr-sdr > :not(:last-child) { border-right-style: dashed !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-wl, #prPopDlg.lk-S:has(.pr-bxd) .pr-sdr { border-bottom-style: dashed !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-wl, #prPopDlg.lk-S:has(.pr-bxd) .pr-mono, #prPopDlg.lk-S:has(.pr-bxd) .pr-pfv input, #prPopDlg.lk-S:has(.pr-bxd) .pr-wpft b { font-size: 12.5px !important; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-pfv input { caret-color: var(--accent); }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-wc small, #prPopDlg.lk-S:has(.pr-bxd) .pr-wc .pr-match { font-size: 10.5px !important; letter-spacing: -0.02em; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-wpft .pr-good { font-size: 11px; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-st { font-size: 11px !important; text-transform: uppercase; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-st::before { content: "["; }
+#prPopDlg.lk-S:has(.pr-bxd) .pr-st::after { content: "]"; }
+/* S2: a navy prompt bar with the app's mark colours, like the Check Buy Box button */
+#prPopDlg.lk-S2 .pr-bxd::before { content: "dws stock — pricing"; display: block; padding: 6px 18px; background: var(--accent); color: white; font-size: 11.5px; letter-spacing: .02em; }
