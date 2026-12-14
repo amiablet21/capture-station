@@ -2482,7 +2482,7 @@ function rcRenderProfit() {
   $('rcProfitSearchWrap').hidden = rc.profitTab === 'statement' || rc.profitTab === 'expenses';
   $('rcExpAddBtn').hidden = rc.profitTab !== 'expenses';
   $('rcProfitTabs').innerHTML = [['sku', 'By SKU', (p.groups || []).length], ['period', 'By period', p.periods.length], ['statement', 'Statement', (rc.statements || []).filter(st => st.hasLines).length], ['expenses', 'Expenses', p.expenses ? p.expenses.count : 0]].map(([k, label, n]) =>
-    `<button type="button" class="rc-tab ${rc.profitTab === k ? 'is-active' : ''}" data-rcptab="${k}">${label} <span class="rc-tab-count">${n}</span></button>`).join('');
+    `<button type="button" class="rc-tab ${rc.profitTab === k ? 'is-active' : ''}" data-rcptab="${k}"><span class="rc-tab-l" data-t="${label}">${label}</span> <span class="rc-tab-count">${n}</span></button>`).join('');
   $('rcProfitSearchWrap').hidden = rc.profitTab !== 'sku';
   $('rcProfitStackBtn').hidden = rc.profitTab !== 'sku';
   $('rcProfitStackBtn').classList.toggle('is-on', rc.profitStack);
@@ -2666,7 +2666,7 @@ function rcRenderWfsTabs() {
   const pend = rcWfsPendingList();
   const late = pend.filter(s => (rcWfsDays(s.created_at) || 0) >= RC_WFS_AMBER).length;
   const tabs = [['sku', 'Units by SKU', ''], ['pending', 'Not received', pend.length ? `<span class="rc-tab-count ${late ? 'is-red' : ''}" title="${late} at ${RC_WFS_AMBER}+ days">${pend.length}</span>` : ''], ['received', 'Received', '']];
-  $('rcWfsTabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" class="rc-tab ${rc.wfsTab === k ? 'is-active' : ''}" data-rcwfstab="${k}">${label}${n ? ` ${n}` : ''}</button>`).join('');
+  $('rcWfsTabs').innerHTML = tabs.map(([k, label, n]) => `<button type="button" class="rc-tab ${rc.wfsTab === k ? 'is-active' : ''}" data-rcwfstab="${k}"><span class="rc-tab-l" data-t="${label}">${label}</span>${n ? ` ${n}` : ''}</button>`).join('');
 }
 function rcWfsItemsCell(items) {
   return (items || []).map(i => `<div class="rc-wfs-line"><span class="rc-sku">${esc(i.channelSku || i.sku || '')}</span><span class="rc-wfs-qty">×${Number(i.qty) || 0}</span></div>`).join('');
@@ -3010,7 +3010,7 @@ function rcRenderFilterBar(shown, total) {
   const run = rc.openRun && (rc.data.runs || []).find(r => r.id === rc.openRun);
   bar.hidden = !cols.length && !run;
   if (bar.hidden) { bar.innerHTML = ''; return; }
-  const openChip = run ? `<span class="rc-fl-chip">Still open: ${esc(rcPeriodName(run.label))}<button type="button" data-rcflx="openRun" aria-label="Show every period">×</button></span>` : '';
+  const openChip = run ? `<span class="rc-fl-chip">${rc.openOnly ? 'Still open' : 'Period'}: ${esc(rcPeriodName(run.label))}<button type="button" data-rcflx="openRun" aria-label="Show every period">×</button></span>` : '';
   const chips = cols.map(c => { const keys = [...rc.rcFilters[c]]; const labels = keys.map(k => { const o = rcFilterOptions(c).find(x => x.key === k); return o ? o.label : k; }); const text = labels.length > 2 ? `${labels.slice(0, 2).join(', ')} +${labels.length - 2}` : labels.join(', '); return `<span class="rc-fl-chip">${esc(RC_FILTER_LABELS[c] || c)}: ${esc(text)}<button type="button" data-rcflx="${c}" aria-label="Remove this filter">×</button></span>`; }).join('');
   bar.innerHTML = `<span class="rc-fl-bar-l">Filtered</span>${openChip}${chips}<button type="button" class="rc-link" data-rcflx="*">Clear all</button><span class="rc-fl-bar-n">${shown} of ${total} rows</span>`;
 }
@@ -3028,14 +3028,16 @@ function rcRenderReconcile() {
   // the search box looks at every tab, so the counts show where the hits are
   const q = (rc.reconQ || '').toLowerCase();
   const hit = (it) => !q || [it.po, it.sku, it.item, it.reason, it.caseId, it.note, it.refundedBy].some(v => String(v || '').toLowerCase().includes(q));
-  const items = (rc.data.items || []).filter(it => (!rc.openRun || (it.sourceRunId === rc.openRun && it.status === 'outstanding')) && hit(it));
+  const items = [...(rc.data.items || []), ...(rc.data.logged || [])].filter(it => (!rc.openRun || (it.sourceRunId === rc.openRun && (!rc.openOnly || it.status === 'outstanding'))) && hit(it));
   // not back yet, nothing settled, nothing parked
   const open = items.filter(it => it.status === 'outstanding' && !it.adjustment);
   const pending = open.filter(it => it.wfsWaiting);              // WFS inside its 90 days
   const notReceived = open.filter(it => !it.wfsWaiting);          // seller, and WFS past day 90
   // the two marks (owner 2026-10-12): received before the Returns log, never shipped
   // …and Loss (owner 2026-10-13: "perhaps in the marked column"): the cost is charged on Profit
-  const marked = items.filter(it => (it.status === 'received' && it.receivedManual) || it.status === 'never_shipped' || it.status === 'loss');
+  // …and every return that came back through the Returns log (owner
+  // 2026-12-14: "Why can't you make everything in the marked tab")
+  const marked = items.filter(it => it.status === 'received' || it.status === 'never_shipped' || it.status === 'loss');
   // Walmart paid something on the PO — a claim, a dispute, a reversal — in
   // full or in part (owner 2026-10-13: a lost-in-transit PO with a partial
   // payout was nowhere on Reconcile; the gap can still go to UPS or a case)
@@ -3045,7 +3047,7 @@ function rcRenderReconcile() {
   if (!['notReceived', 'wfsPending', 'marked', 'paid'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length)) rc.bucket = 'notReceived';
   const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : [])];
   $('rcBucketTabs').innerHTML = tabs.map(([k, label, n]) =>
-    `<button type="button" class="rc-tab ${rc.bucket === k ? 'is-active' : ''}" data-rcbucket="${k}">${label} <span class="rc-tab-count ${rc.bucket === k && k === 'notReceived' && n ? 'is-red' : ''}">${n}</span></button>`).join('');
+    `<button type="button" class="rc-tab ${rc.bucket === k ? 'is-active' : ''}" data-rcbucket="${k}"><span class="rc-tab-l" data-t="${label}">${label}</span> <span class="rc-tab-count ${rc.bucket === k && k === 'notReceived' && n ? 'is-red' : ''}">${n}</span></button>`).join('');
   const isMarked = rc.bucket === 'marked';
   const isPaid = rc.bucket === 'paid';
   // every header sorts (owner 2026-10-12: "clickable column headers, not
@@ -3056,7 +3058,7 @@ function rcRenderReconcile() {
     left: rcDaysLeft(it), units: Number(it.qty) || 1, amount: Number(it.amount) || 0,
     refundTs: Number.isFinite(Date.parse(it.refundDate)) ? Date.parse(it.refundDate) : null,
     paid: Number(it.settlementSeen) || 0, gap: Number(it.lostAmount) || 0,
-    reasonText: String(it.reason || ''), markText: it.status === 'never_shipped' ? 'Never shipped' : it.status === 'loss' ? 'Loss' : 'Received' }));
+    reasonText: String(it.reason || ''), markText: it.status === 'never_shipped' ? 'Never shipped' : it.status === 'loss' ? 'Loss' : it.logged ? 'Came back' : 'Received' }));
   rc.rcSortable = sortable;
   const rows = rcSortRows(rcApplyFilters(sortable), so, 'left');
   rcRenderFilterBar(rows.length, sortable.length);
@@ -3067,6 +3069,7 @@ function rcRenderReconcile() {
     // Marked shows the reason too (owner 2026-11-12: "just like Not received")
     + fTh('reasonText', 'Reason', false, true) + (isMarked ? fTh('markText', 'Mark', false, true) : '') + '<th></th>';
   const markCell = (it) => {
+    if (it.logged) return { html: '<span class="rc-mark-chip is-back">Came back</span> <span class="rc-muted rc-small">Returns log</span>', title: 'Came back · in the Returns log' };
     const never = it.status === 'never_shipped'; const loss = it.status === 'loss';
     const paidBack = loss && (Number(it.settlementSeen) || 0) > 0 ? `Walmart paid ${rcMoney(it.settlementSeen)} · ${rcMoney(it.lostAmount || 0)} lost` : '';
     const who = [it.station, it.receivedOn ? `came back ${rcMonDay(it.receivedOn)}` : '', rcMonDay(loss ? it.writtenOffAt : never ? it.neverShippedAt : it.receivedManualAt), paidBack, loss ? 'cost charged on Profit' : ''].filter(Boolean).join(' · ');
@@ -3089,7 +3092,7 @@ function rcRenderReconcile() {
       ${isMarked ? '' : isPaid ? rcPaidCells(it) : rcDaysCell(it)}
       <td class="rc-muted" title="${esc([String(it.reason || ''), it.refundedBy ? `refunded by: ${it.refundedBy}` : ''].filter(Boolean).join(' · '))}">${esc(String(it.reason || '').toLowerCase().replace(/^./, ch => ch.toUpperCase())) + rcIssuerWord(it) + caseSub(it)}</td>
       ${isMarked ? (m => `<td title="${esc(m.title)}">${m.html}</td>`)(markCell(it)) : ''}
-      <td class="rc-actions"><button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button></td>
+      <td class="rc-actions">${it.logged ? '' : `<button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button>`}</td>
     </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${q && !items.length ? 'Nothing matches the search.' : items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
   $('rcBucketTable').classList.toggle('is-marked', isMarked);
   $('rcBucketTable').classList.toggle('is-paid', isPaid);
@@ -3500,7 +3503,6 @@ function rcShowSub() {
   $('rcReconcile').hidden = rc.sub !== 'reconcile';
   $('rcProfit').hidden = rc.sub !== 'profit';
   $('rcWfs').hidden = rc.sub !== 'wfs';
-  $('rcReconSearchWrap').hidden = rc.sub !== 'import' && rc.sub !== 'reconcile';
 }
 for (const b of document.querySelectorAll('[data-rcsub]')) {
   b.addEventListener('click', async () => {
@@ -3829,9 +3831,10 @@ $('rcPeriodsTable').addEventListener('click', async (e) => {
   // Open today (owner 2026-12-14: "I just want it to filter which ones are
   // still open"): Reconcile with only that period's open refunds
   const onlyOpen = e.target.closest('[data-rcopenrun]');
-  if (onlyOpen) { rc.runId = rc.openRun = onlyOpen.dataset.rcopenrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.reconcileSort = null; rc.rcFilters = {}; rc.profit = null; await rcLoad(); return; }
+  if (onlyOpen) { rc.runId = rc.openRun = onlyOpen.dataset.rcopenrun; rc.openOnly = true; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.reconcileSort = null; rc.rcFilters = {}; rc.profit = null; await rcLoad(); return; }
   const open = e.target.closest('[data-rcrun]');
-  if (open) { rc.openRun = null; rc.runId = open.dataset.rcrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
+  // a period's name: Reconcile with only that period's refunds, every tab (owner 2026-12-14)
+  if (open) { rc.runId = rc.openRun = open.dataset.rcrun; rc.openOnly = false; rc.reconcileSort = null; rc.rcFilters = {}; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
   const xl = e.target.closest('[data-rcexcel]');
   if (xl) { await rcExcelPeriod(xl.dataset.rcexcel); return; }
   const rm = e.target.closest('[data-rcremove]');
@@ -10446,19 +10449,46 @@ $('bulkApply').addEventListener('click', async () => {
 // its own; downloads run quietly and the chip's text follows.
 const updEsc = (v) => esc(v || 'latest');
 // the chip: version + state class
+const UPD_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 function updChip() {
   const b = $('updateCheckBtn');
   b.classList.remove('is-new', 'is-dl', 'is-ready');
+  // in the side menu (owner 2026-12-14, look A): a menu line like Settings,
+  // up arrow + "Update to vX" in navy, and nothing at all while up to date
+  if (b.classList.contains('is-side')) {
+    const line = (text, cls, tip) => { b.innerHTML = `${UPD_ARROW}<span class="upd-side-t">${text}</span><span class="upd-side-dot"></span>`; b.classList.add(cls); b.title = tip; b.hidden = false; };
+    if (updateReadyVersion) line(`Restart to v${updEsc(updateReadyVersion)}`, 'is-ready', 'The new version is downloaded. Press to restart into it.');
+    else if (updVersion && updDownloading) line(`Updating · ${Math.max(0, updPct)}%`, 'is-dl', `v${updEsc(updVersion)} is downloading.`);
+    else if (updVersion) line(`Update to v${updEsc(updVersion)}`, 'is-new', 'A new version is out. Press to update.');
+    else { b.innerHTML = ''; b.hidden = true; }
+    return;
+  }
+  b.hidden = false;
   if (updateReadyVersion) { b.innerHTML = `<span class="upd-v">v${updEsc(updateReadyVersion)}</span><span>ready</span>`; b.classList.add('is-ready'); b.title = 'The new version is downloaded. Press to restart into it.'; }
   else if (updVersion && updDownloading) { b.innerHTML = `<span class="upd-v">v${updEsc(updVersion)}</span><span class="upd-pct">${Math.max(0, updPct)}%</span>`; b.classList.add('is-dl'); b.title = 'The new version is downloading.'; }
   else if (updVersion) { b.innerHTML = `<span class="upd-v">v${updEsc(updVersion)}</span><span>available</span>`; b.classList.add('is-new'); b.title = 'A new version is out. Press to update.'; }
   else { b.innerHTML = `<span class="upd-v">v${updEsc(updCurrent)}</span>`; b.title = 'This version. Press to check for a newer one (the app also checks on its own every 30 minutes)'; }
 }
+// with the menu on the left the chip sits above Settings at the foot of the
+// side menu (owner 2026-12-14, a screenshot with an arrow: "putting it here");
+// with the top menu it stays in the footer beside History
+function updPlace() {
+  const b = $('updateCheckBtn');
+  const left = document.documentElement.dataset.menu === 'left' && $('snFootUpd');
+  const home = left ? $('snFootUpd') : $('historyBtn').parentNode;
+  if (b.parentNode === home) return;
+  if (left) home.appendChild(b); else home.insertBefore(b, $('historyBtn'));
+  b.classList.toggle('is-side', !!left);
+  b.classList.toggle('btn', !left); b.classList.toggle('btn-ghost', !left); b.classList.toggle('mono', !left);
+  updClose();
+  updChip();
+}
 // the menu: rows + optional action + Close, anchored above the chip
 function updMenu(rows, action) {
   const c = $('updCard');
   const r = $('updateCheckBtn').getBoundingClientRect();
-  c.style.right = `${Math.max(14, Math.round(window.innerWidth - r.right))}px`;
+  if ($('updateCheckBtn').classList.contains('is-side')) { c.style.right = 'auto'; c.style.left = `${Math.round(r.left)}px`; c.style.bottom = `${Math.round(window.innerHeight - r.top + 6)}px`; }
+  else { c.style.left = ''; c.style.bottom = ''; c.style.right = `${Math.max(14, Math.round(window.innerWidth - r.right))}px`; }
   c.innerHTML = `${rows.join('')}<div class="upd-sep"></div>${action ? `<button class="upd-it is-act" id="updGo">${action}</button>` : ''}<button class="upd-it is-close" id="updClose">Close</button>`;
   c.hidden = false;
   const bar = c.querySelector('.upd-bar i');
@@ -18697,10 +18727,12 @@ function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame
   snSync();
 })();
 $('snSettings').addEventListener('click', () => $('settingsBtn').click());
+updPlace();
 $('setMenuLeft').addEventListener('change', () => {
   if (!window.uiMenu) return;
   window.uiMenu.set($('setMenuLeft').checked ? 'left' : 'top');
   snSync();
+  updPlace();
   // every pane measured against the window (the marketplace view, the find
   // bar, anchored menus) measures again for the new left edge
   window.dispatchEvent(new Event('resize'));

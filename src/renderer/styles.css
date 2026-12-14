@@ -5065,7 +5065,7 @@ th:last-child > .col-grip { right: 0; }
    CSSOM. No emoji or symbol glyphs, no colored left borders, no pills. */
 
 .rc-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.rc-scroll { flex: 1; min-height: 0; overflow: auto; }
+.rc-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; } /* a short tab and a long one keep the same width: the scrollbar coming and going moved the whole page (owner 2026-12-14) */
 /* Owner 2026-10-12, after two rounds of scaling: "the same as the capture
    page". No zoom — the design's 13px type at 1:1 — and the sheet spans the
    window with the Capture page's 24px side margins instead of a centered
@@ -5272,8 +5272,11 @@ th:last-child > .col-grip { right: 0; }
 .rc-table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .rc-tabrow { display: flex; align-items: center; gap: 22px; padding: 0 16px; border-bottom: 1px solid var(--border); }
 .rc-tabrow-list { gap: 22px; flex-wrap: wrap; }
-.rc-head-search { margin-left: auto; align-self: center; flex-basis: 300px; width: 300px; }
-.rc-head-search[hidden] { display: none; }
+.rc-tabrow-tabs { display: flex; align-items: center; gap: 22px; }
+.rc-tabrow-searchbox { margin-left: auto; flex: 0 0 280px; width: 280px; height: 30px; }
+/* just a line under it, no box (owner 2026-12-14: "i dont like the bubble look") */
+.search-field.rc-tabrow-searchbox { border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; padding: 0 2px; }
+.search-field.rc-tabrow-searchbox:focus-within { border-bottom-color: var(--accent); box-shadow: none; }
 .rc-tabs { display: flex; align-items: center; gap: 22px; }
 .rc-tab { font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 11px 0 9px; display: flex; gap: 8px; align-items: baseline; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; line-height: 1.55; }
 .rc-tab:hover { color: var(--text); }
@@ -5319,6 +5322,24 @@ th:last-child > .col-grip { right: 0; }
 .rc-by.is-seller { color: var(--accent); }
 .rc-by.is-care { color: var(--badge-yellow-text); font-weight: 500; }
 .rc-table-reconcile td:nth-child(9) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Not received and WFS pending hold their columns still (owner 2026-12-14:
+   "Everytime I click between these 2 it always shifts a lot"): fixed widths,
+   Item and Reason share what is left, long text ends in an ellipsis */
+.rc-table-reconcile:not(.is-marked):not(.is-paid) { table-layout: fixed; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(1) { width: 36px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(2) { width: 13%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(3) { width: 6%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(4) { width: 21%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(5) { width: 6%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(6) { width: 13%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(7) { width: 10%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(8) { width: 8%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(9) { width: 19%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(10) { width: 4%; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) td:nth-child(4), .rc-table-reconcile:not(.is-marked):not(.is-paid) td:nth-child(6), .rc-table-reconcile:not(.is-marked):not(.is-paid) td:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a tab's label keeps its bold width while not picked, so the tabs beside it never move */
+.rc-tab-l { display: inline-grid; }
+.rc-tab-l::after { content: attr(data-t); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
 .rc-st-by .rc-st-l { padding-left: 18px; color: var(--muted); } .rc-st-by .rc-st-v { color: var(--muted); }
 .rc-st-by.is-care .rc-st-l, .rc-st-by.is-care .rc-st-v { color: var(--badge-yellow-text); }
 .rc-case-pop { min-width: 300px; max-width: 360px; padding: 10px 8px 6px; }
@@ -5441,6 +5462,7 @@ th:last-child > .col-grip { right: 0; }
    the same day once the file import proved enough */
 .rc-mark-chip { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 1px 9px; margin-right: 6px; }
 .rc-mark-chip.is-recv { color: var(--pos-text); background: var(--bg-eaf3ea); }
+.rc-mark-chip.is-back { color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); }
 .rc-mark-chip.is-never { color: var(--accent); background: var(--accent-soft); }
 .rc-mark-chip.is-loss { color: var(--neg-text); background: var(--bg-f8dedd); }
 .rc-drop-mark { margin-top: 2px; }
@@ -7011,7 +7033,17 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-n[hidden] { display: none; }
 .sn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); margin-left: auto; }
 .sn-dot[hidden] { display: none; }
-.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; }
+.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.sn-upd:empty { display: none; }
+.sn-upd .update-check.is-side { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 6px; border: none; border-radius: 6px; background: none; cursor: pointer; font-family: var(--font); font-size: 12.5px; font-weight: 600; color: var(--accent); text-align: left; }
+.sn-upd .update-check.is-side[hidden] { display: none; }
+.sn-upd .update-check.is-side::before { display: none; }
+.sn-upd .update-check.is-side:hover { background: var(--accent-soft); }
+.sn-upd .update-check.is-side svg { width: 16px; height: 16px; flex: none; }
+.upd-side-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-side-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-fill); flex: none; margin-right: 4px; }
+.update-check.is-dl .upd-side-dot { box-shadow: 0 0 0 3px var(--sh-a-1e3a66-180); }
+.sn-set { align-self: flex-start; }
 .sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
 .sn-set svg { width: 16px; height: 16px; }

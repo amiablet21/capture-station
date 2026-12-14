@@ -543,6 +543,10 @@ function state() {
     wfsReports: store.listWfsReports(),
     // each row carries its sentence and its list tab, so the renderer only draws
     items: visible.map((it) => ({ ...it, refundedBy: it.refundedBy || byMap[it.po] || '', statusText: rnr.statusText(it), short: rnr.shortStatus(it), tab: rnr.filterOf(it), lostAmount: rnr.lostAmount(it) })),
+    // the refunds that came back through the Returns log, for the Marked tab
+    // only (owner 2026-12-14: "Why can't you make everything in the marked tab"),
+    // so a period's refunds can all be seen there
+    logged: items.filter((i) => i.status === 'received' && !i.receivedManual).map((it) => ({ ...it, refundedBy: it.refundedBy || byMap[it.po] || '', logged: true })),
     today: rnr.todayCounts(visible),
     months: monthKeys(items),
     years: [...new Set(monthKeys(items).map((k) => k.slice(0, 4)))],

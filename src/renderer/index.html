@@ -16,7 +16,8 @@
   <aside class="sidenav" id="sideNav" aria-label="Pages">
     <div class="sn-brand"><img class="brand-mark" src="phone-icon.png" alt="" width="30" height="30" /><div><div class="sn-name">DWS Stock</div><div class="sn-today" id="snToday"></div></div></div>
     <nav class="sn-groups" id="snGroups"></nav>
-    <div class="sn-foot"><button type="button" class="sn-set" id="snSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></div>
+    <!-- the update chip moves here while the menu is on the left (owner 2026-12-14, updPlace) -->
+    <div class="sn-foot"><div class="sn-upd" id="snFootUpd"></div><button type="button" class="sn-set" id="snSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button></div>
   </aside>
   <!-- right-click on the menu: New Window, its one item (owner 2026-12-12) -->
   <dialog id="snCtx" class="tab-menu sn-ctx"><button type="button" class="tab-menu-item">New Window</button></dialog>
@@ -696,9 +697,6 @@
             <!-- hidden on a computer where Settings › General › Profit in Recovery is unticked (owner 2026-12-04) -->
             <button type="button" class="rc-subtab" id="rcSubProfit" data-rcsub="profit">Profit</button>
           </nav>
-          <!-- the search (owner 2026-12-14: "a search bar in the recovery tab", look A of four):
-               finds a refund on Reconcile; typing on Import goes to Reconcile -->
-          <div class="search-field rc-search-field rc-head-search" id="rcReconSearchWrap"><svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></svg><input id="rcReconSearch" class="search-input" type="text" placeholder="Search PO, SKU or case" autocomplete="off" spellcheck="false" aria-label="Search" /></div>
           <button id="rcExportBtn" class="rc-btn rc-btn-outline rc-head-action" type="button" hidden>Export</button>
         </div>
 
@@ -745,7 +743,11 @@
                its 90 days — and the seven columns, nothing else -->
           <section class="rc-table-card" id="rcBucketCard">
             <!-- the search (owner 2026-12-14: "a search bar in the recovery tab") -->
-            <div class="rc-tabrow" id="rcBucketTabs"></div>
+            <!-- the search (owner 2026-12-14: "a search bar in the recovery tab"; he pointed at
+                 the right end of this row on a screenshot: "put the search bar here") -->
+            <div class="rc-tabrow rc-tabrow-search"><div class="rc-tabrow-tabs" id="rcBucketTabs"></div>
+              <div class="search-field rc-search-field rc-tabrow-searchbox" id="rcReconSearchWrap"><svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></svg><input id="rcReconSearch" class="search-input" type="text" placeholder="Search PO, SKU or case" autocomplete="off" spellcheck="false" aria-label="Search" /></div>
+            </div>
             <!-- the applied column filters (owner 2026-10-13) -->
             <div class="rc-fl-bar" id="rcFilterBar" hidden></div>
             <div class="rc-table-wrap"><table class="rc-table rc-table-reconcile" id="rcBucketTable"></table></div>
