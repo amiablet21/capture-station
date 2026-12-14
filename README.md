@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.193 highlights
+
+- **Loading animation on the Pricing tab** (owner: "can we add a loading animation to make it cool"; he picked B of `src/renderer/variants/pricing-loading.html`). While the tab reads for the first time, Linnworks, eBay, Temu and Walmart sit in a row under the column names; each circle spins while the app reads that one and turns into a green tick when it's done, with a line under them saying what is being read. When all four are in, the rows fade in. The ticks follow the real reads (`pricing:progress` from `buildPricingList`), not a timer.
+- Tried: in the page preview with the four reads faked. Not yet tried: on real Linnworks and Walmart data.
+
 ## v1.32.192 highlights
 
 - **WFS units by SKU in four plain columns** (owner: "It has to be as simple as reconcile tab. Shipped - Sold - Returned - Other (meaning lost, cases to open up)"). Recovery › WFS › Units by SKU now shows only **Shipped** (what Walmart took in: units you sent plus customer returns, as Walmart's Received counts both), **Sold** (less any the carrier brought back undelivered), **Returned** (sent back to you at your request) and **Other** (lost, damaged or thrown away, less any found; red when it is a case to open, grey and negative when Walmart found more than it lost). Hover a number for its parts. SKUs with nothing in any column are left out.

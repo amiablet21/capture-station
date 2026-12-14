@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- Pricing tab loading animation (owner 2026-12-14: "can we add a loading animation to make it cool").
+     ?v=A shimmering ghost rows · B the three marketplaces tick off one by one · C ghost rows plus a slim step line.
+     Each look loops: about 5 s of loading, then the real rows arrive. -->
+<html><head><meta charset="utf-8"><title>Pricing loading</title><style>
+:root{--bg:#f6f5f2;--surface:#fff;--soft:#f7f7f5;--line:#ebeae6;--text:#1f1f1e;--muted:#6f6d68;--faint:#a3a19c;--accent:#1f3a68;--accentbg:#e4eaf4;--green:#2f6b3a;--greenbg:#e4f2e6;--skel:#efeeea;--skel2:#e2e1dc;--spark:#f5b400}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px}
+.card{max-width:1180px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.hd{display:flex;align-items:center;gap:16px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.hd h1{font-size:19px;font-weight:650}
+.seg{display:flex;background:#eeede9;border-radius:9px;padding:3px}.seg b,.seg span{padding:5px 16px;border-radius:7px;font-size:13px}.seg b{background:#fff;font-weight:600}.seg span{color:var(--muted)}
+.sp{flex:1}
+.search{width:280px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--faint)}
+.bb{background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;font-weight:600;display:flex;gap:7px;align-items:center}.bb i{color:var(--spark);font-style:normal}
+.ic{width:36px;height:36px;border:1px solid var(--line);border-radius:9px}
+.sweep{height:2px;position:relative;overflow:hidden;background:transparent}
+.sweep::after{content:'';position:absolute;inset:0;width:35%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:sweep 1.4s ease-in-out infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+table{width:100%;border-collapse:collapse}
+th{background:var(--soft);text-align:left;font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line)}
+th.num,td.num{text-align:right}
+td{padding:11px 14px;border-bottom:1px solid var(--line);height:52px}
+.pic{width:30px;height:30px;border-radius:7px;background:#f1f0ec;border:1px solid var(--line)}
+.sku{font-weight:600}.p{color:var(--accent);border-bottom:1px dotted var(--accent)}.faint{color:var(--faint)}
+/* ghost rows */
+.g{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--skel) 0%,var(--skel2) 40%,var(--skel) 80%);background-size:300% 100%;animation:shim 1.6s linear infinite}
+.g.sq{width:30px;height:30px;border-radius:7px}
+@keyframes shim{from{background-position:100% 0}to{background-position:-200% 0}}
+tr.ghost td{animation:ghostin .4s ease both}
+@keyframes ghostin{from{opacity:0}}
+tr.real td{animation:rowin .35s ease both}
+@keyframes rowin{from{opacity:0;transform:translateY(4px)}}
+/* B: steps */
+.steps{padding:70px 0 90px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.chain{display:flex;align-items:center;gap:0}
+.st{display:flex;flex-direction:column;align-items:center;gap:8px;width:120px}
+.dot{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-weight:700;font-size:12px;transition:all .3s}
+.st.on .dot{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.st.done .dot{border-color:var(--green);background:var(--greenbg);color:var(--green);animation:pop .3s ease}
+.st.done .dot::after{content:'✓';font-size:16px}
+.st .dot span{display:inherit}.st.done .dot span,.st.on .dot span{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+.st label{font-size:12.5px;color:var(--muted)}.st.on label{color:var(--text);font-weight:600}.st.done label{color:var(--green)}
+.link{width:50px;height:2px;background:var(--line);margin-bottom:26px;position:relative;overflow:hidden}
+.link i{position:absolute;inset:0;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .4s}
+.link.done i{transform:scaleX(1)}
+.msg{color:var(--muted);font-size:13px;min-height:18px}
+/* C: slim step line */
+.line{display:flex;gap:18px;align-items:center;padding:9px 22px;font-size:12.5px;color:var(--faint);border-bottom:1px solid var(--line);background:var(--surface)}
+.line .s{display:flex;align-items:center;gap:6px}
+.line .s i{width:12px;height:12px;border-radius:50%;border:1.6px solid var(--line);display:inline-block}
+.line .s.on{color:var(--text)}.line .s.on i{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.line .s.done{color:var(--green)}.line .s.done i{border:none;background:var(--green);position:relative}
+.line .s.done i::after{content:'';position:absolute;left:4px;top:2px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.line .t{margin-left:auto;font-variant-numeric:tabular-nums}
+.pick{max-width:1180px;margin:0 auto 12px;display:flex;gap:8px;align-items:center}
+.pick a{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--text);text-decoration:none;font-weight:600}
+.pick a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pick span{color:var(--muted);margin-left:8px}
+</style></head><body>
+<div class="pick" id="pick"></div>
+<div class="card">
+  <div class="hd"><h1>Pricing</h1><div class="seg"><b>Prices</b><span>History</span></div><div class="sp"></div><div class="search">Search SKU</div><div class="bb"><i>✳</i>Check Buy Box</div><div class="ic"></div><div class="ic"></div></div>
+  <div id="sweep"></div>
+  <div id="line"></div>
+  <table><thead><tr><th style="width:56px"></th><th>SKU</th><th class="num" style="width:120px">Cost</th><th>Walmart</th><th style="width:240px">eBay</th><th style="width:240px">Temu</th></tr></thead><tbody id="rows"></tbody></table>
+  <div id="steps"></div>
+</div>
+<script>
+const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+const NAMES = { A: 'Shimmering rows', B: 'Marketplaces tick off', C: 'Rows + step line' };
+document.getElementById('pick').innerHTML = ['A', 'B', 'C'].map(k => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${k}</a>`).join('') + `<span>${NAMES[v]}</span>`;
+const REAL = [
+  ['X135-64GB-GRAY', '$61.00', '$89.99', '$94.99', '$72.50'], ['X135-64GB-BLUE', '$61.00', '$89.99', '$94.99', '$72.50'],
+  ['OPEN-BOX-X230-256GB-GRAY', '$118.00', '$159.00', '$169.99', '—'], ['X230-256GB-GRAY', '$124.00', '$174.99', '$179.99', '$139.00'],
+  ['T10-32GB-BLACK', '$38.50', '$59.99', '$64.99', '$44.00'], ['T10-64GB-BLACK', '$44.00', '$69.99', '—', '$51.00'],
+  ['USED-X135-64GB-GRAY', '$40.00', '$64.99', '$69.99', '—'], ['P8-128GB-SILVER', '$96.00', '$139.99', '$144.99', '$108.00'],
+];
+const W = [[150, 80, 120, 70, 70], [190, 70, 110, 80, 60], [130, 80, 130, 70, 80], [170, 60, 120, 80, 70], [210, 80, 100, 70, 60], [150, 70, 130, 60, 80], [180, 80, 110, 80, 70], [140, 60, 120, 70, 60]];
+const rows = document.getElementById('rows');
+const ghost = () => W.map((w, i) => `<tr class="ghost"><td><span class="g sq" style="animation-delay:${i * .08}s"></span></td>${w.map((x, j) => `<td${j === 1 ? ' class="num"' : ''}><span class="g" style="width:${x}px;${j === 1 ? 'margin-left:auto;' : ''}animation-delay:${i * .08}s"></span></td>`).join('')}</tr>`).join('');
+const real = () => REAL.map((r, i) => `<tr class="real"><td style="animation-delay:${i * .04}s"><div class="pic"></div></td>${r.map((x, j) => `<td class="${j === 1 ? 'num' : ''}" style="animation-delay:${i * .04}s">${j === 0 ? `<span class="sku">${x}</span>` : j === 1 ? x : x === '—' ? '<span class="faint">—</span>' : `<span class="p">${x}</span>`}</td>`).join('')}</tr>`).join('');
+const STEPS = ['Linnworks', 'eBay', 'Temu', 'Walmart'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function loop() {
+  for (;;) {
+    rows.innerHTML = ''; document.getElementById('steps').innerHTML = ''; document.getElementById('line').innerHTML = ''; document.getElementById('sweep').innerHTML = '';
+    if (v === 'A') {
+      document.getElementById('sweep').innerHTML = '<div class="sweep"></div>';
+      rows.innerHTML = ghost();
+      await sleep(5000);
+    } else if (v === 'B') {
+      const s = document.getElementById('steps');
+      s.innerHTML = `<div class="steps"><div class="chain">${STEPS.map((n, i) => `${i ? '<div class="link"><i></i></div>' : ''}<div class="st"><div class="dot"><span>${i + 1}</span></div><label>${n}</label></div>`).join('')}</div><div class="msg"></div></div>`;
+      const sts = s.querySelectorAll('.st'), links = s.querySelectorAll('.link'), msg = s.querySelector('.msg');
+      const MSG = ['Reading stock and costs…', 'Reading eBay prices…', 'Reading Temu prices…', 'Reading Walmart prices and Buy Box…'];
+      for (let i = 0; i < sts.length; i++) {
+        sts[i].classList.add('on'); msg.textContent = MSG[i];
+        await sleep(1200);
+        sts[i].classList.remove('on'); sts[i].classList.add('done');
+        if (links[i]) links[i].classList.add('done');
+        await sleep(200);
+      }
+      msg.textContent = 'Done'; await sleep(450);
+      s.innerHTML = '';
+    } else {
+      const l = document.getElementById('line');
+      l.innerHTML = `<div class="line">${STEPS.map(n => `<span class="s"><i></i>${n}</span>`).join('')}<span class="t"></span></div>`;
+      rows.innerHTML = ghost();
+      const ss = l.querySelectorAll('.s'), t = l.querySelector('.t'); const t0 = Date.now();
+      const tick = setInterval(() => { t.textContent = ((Date.now() - t0) / 1000).toFixed(1) + ' s'; }, 100);
+      for (const s of ss) { s.classList.add('on'); await sleep(1200); s.classList.remove('on'); s.classList.add('done'); }
+      clearInterval(tick); await sleep(300);
+      l.innerHTML = '';
+    }
+    rows.innerHTML = real();
+    await sleep(3500);
+  }
+}
+loop();
+</script></body></html>
