@@ -14,9 +14,19 @@
 </head>
 <body class="splash-body">
   <main class="splash">
-    <img class="splash-mark" src="phone-icon.png" alt="" width="112" height="112" />
+    <!-- the logo, drawn here so it can come in piece by piece (owner
+         2026-12-14 picked A of variants/splash-options.html): a thin outline
+         draws the tile, the tile fills, the letters come up, the dot lands
+         once; then a hairline under the name fills slowly. -->
+    <svg class="splash-mark" width="112" height="112" viewBox="0 0 256 256" aria-hidden="true">
+      <defs><linearGradient id="splashTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34436C"/><stop offset="1" stop-color="#0D1837"/></linearGradient></defs>
+      <rect class="splash-fill" x="25" y="25" width="206" height="206" rx="46" fill="url(#splashTile)"/>
+      <rect class="splash-line" x="25" y="25" width="206" height="206" rx="46" fill="none" stroke-width="3.5" pathLength="100"/>
+      <text class="splash-dws" x="40" y="154" font-size="81" font-weight="700" letter-spacing="-3" fill="#fff">dws</text>
+      <circle class="splash-dot" cx="209.5" cy="145" r="7.5" fill="#FF7A1A"/>
+    </svg>
     <div class="splash-name">DWS Stock</div>
-    <div class="splash-bar" role="progressbar" aria-label="DWS Stock is starting"><span></span></div>
+    <div class="splash-hair" role="progressbar" aria-label="DWS Stock is starting"><span></span></div>
   </main>
 </body>
 </html>

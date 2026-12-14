@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.183 highlights
+
+- **A new start-up animation** (owner: "I want to change the animation of the software at loadup"; picked A, "A is good"): a thin navy outline draws the logo's tile, the tile fills, the letters come up and the orange dot lands once. Then a hairline under DWS Stock fills slowly in place of the sliding bar. It follows Light and Dark like before.
+- Tried: filmed the real start-up page in light and dark, frame by frame. Not yet tried: the installed app on a Windows PC.
+
 ## v1.32.182 highlights
 
 - **The update line in the left menu no longer disappears while up to date** (owner: "What hapened to the update button"): it shows this computer's version in grey with a refresh mark, and pressing it checks for a newer one, as the footer chip did. When a new version is out it turns navy, "Update to vX", as before.
