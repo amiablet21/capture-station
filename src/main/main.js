@@ -5840,6 +5840,8 @@ exit 1
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
+      const step = (s, n) => wmSend('pricing:sellersStep', { sku: String(sku || '').toUpperCase(), step: s, n });
+      step('find');
       const id = wmDigits(itemId) || await wmItemIdFor(sku);
       if (!id) {
         // an Item report made before the app kept its Item ID column: ask
@@ -5850,8 +5852,9 @@ exit 1
         return { ok: false, error: "Walmart's item report doesn't list this SKU. Is the listing still on Walmart?" };
       }
       // read the way Walmart Listing Browser reads it (src/main/wmsellers.js)
-      const r = await wmSellers.readSellers(id, wmSiteSession());
+      const r = await wmSellers.readSellers(id, wmSiteSession(), step);
       if (!r.ok) return r;
+      step('done', r.offers.length);
       const low = (x) => String(x || '').trim().toLowerCase();
       const tot = (o) => o.price + (o.shipping || 0);
       const offers = r.offers.map(o => ({ seller: o.seller, price: o.price, ship: o.shipping ?? null, shipNote: o.shipNote || '', condition: o.condition || '', wfs: !!o.wfs }));

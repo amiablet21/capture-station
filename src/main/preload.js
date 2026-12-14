@@ -46,6 +46,7 @@ const EVENTS = [
   'export:progress',
   'sales:progress',
   'pricing:progress',
+  'pricing:sellersStep',
   'hubx:progress',
   'tracking:update',
   'recovery:progress',

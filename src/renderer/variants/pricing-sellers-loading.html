@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Sellers box: loading looks</title>
+<!-- Owner 2026-12-14 on "Reading walmart.com…": "I dont like how this reads,
+     can we fix it or no". Three loading looks for the sellers box under a
+     Walmart listing; each loops: loading ~3.5 s, then the list fades in.
+     ?v=A skeleton rows, ?v=B three steps, ?v=C one line that moves on. -->
+<style>
+  :root { --text:#1f2328; --muted:#6b7280; --faint:#9aa1ab; --border:#e6e8ec; --surface:#fff; --surface-2:#f6f7f9; --canvas:#f3f4f6; --soft:#f5f7fb;
+    --accent:#1f3b6f; --accent-soft:#e7edf8; --green:#1f7a3f; --green-bg:#e6f4ea; --red:#b42318; --amber:#b7791f; --amber-bg:#fdf3dc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Geist", -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--canvas); padding: 22px; }
+  .lab { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 2px; }
+  .lab b { color: var(--text); }
+  .box { width: 880px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 22px; }
+  .hd, .row { display: grid; grid-template-columns: minmax(0,1fr) 100px 92px 118px 220px; gap: 12px; align-items: center; padding: 6px 12px; }
+  .hd { background: #f2f4f7; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .hd b { color: var(--text); font-weight: 600; }
+  .row { padding: 8px 12px; }
+  .sku { font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .st { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+  .ppl { width: 22px; height: 22px; border: 1px solid var(--accent); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; margin-left: 6px; background: var(--accent-soft); vertical-align: middle; }
+  .ppl svg { width: 13px; height: 13px; fill: none; stroke: var(--red); stroke-width: 1.8; }
+  .inp { border-bottom: 1px dashed var(--border); padding-bottom: 3px; }
+  .inp i { color: var(--faint); font-style: normal; font-size: 11px; margin-right: 6px; }
+  .pft { text-align: right; } .pft b { color: var(--red); font-size: 14px; } .pft span { color: var(--red); font-size: 11.5px; margin-left: 6px; }
+  .dd { position: relative; margin: 2px 12px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--soft); box-shadow: 0 6px 18px rgba(47,52,55,.08); min-height: 44px; }
+  .car { position: absolute; top: -7px; left: 44%; width: 12px; height: 12px; background: var(--soft); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+  .sr { display: grid; grid-template-columns: 26px minmax(0,1fr) 96px 190px; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .sr:last-child { border-bottom: none; }
+  .k { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+  .sr > b { text-align: right; } .sr .n { text-align: right; color: var(--faint); font-size: 12px; }
+  .tg { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; margin-left: 6px; font-weight: 600; }
+  .tg.g { background: var(--green-bg); color: var(--green); } .tg.b { background: var(--accent-soft); color: var(--accent); }
+  .sr.bb { box-shadow: inset 3px 0 0 var(--green); } .sr.bb .k { background: var(--green-bg); color: var(--green); }
+  .sr.you { background: #f4f6fa; box-shadow: inset 3px 0 0 var(--accent); } .sr.you .k { background: var(--accent-soft); color: var(--accent); }
+  .t { text-align: right; font-size: 11px; color: var(--faint); padding: 4px 12px; border-bottom: 1px solid var(--border); }
+  .res { animation: fin .3s ease both; }
+  @keyframes fin { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* A: skeleton rows in the list's own shape */
+  .sk { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #eef0f3 0%, #e1e4e9 50%, #eef0f3 100%); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
+  .sk.c { width: 20px; height: 20px; border-radius: 50%; }
+  @keyframes sh { from { background-position: 200% 0; } to { background-position: 0 0; } }
+
+  /* B: three steps, like the Pricing tab's loader */
+  .steps { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; font-size: 12px; color: var(--muted); }
+  .stp { display: flex; align-items: center; gap: 7px; transition: color .2s; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  .stp.on { color: var(--text); } .stp.on .dot { border-color: var(--accent); border-right-color: transparent; animation: spin .8s linear infinite; }
+  .stp.done { color: var(--text); } .stp.done .dot { border-color: var(--green); background: var(--green); }
+  .stp.done .dot::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px,-1px); }
+  .ln { width: 36px; height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .ln.done { background: var(--green); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* C: one line that moves on, thin bar under it */
+  .one { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; font-size: 12.5px; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 1.8px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  .msg { transition: opacity .2s; } .msg.out { opacity: 0; }
+  .bar { height: 2px; margin: 0 14px 10px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .9s ease; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+const v = (new URLSearchParams(location.search).get('v') || 'ABC').toUpperCase();
+const PPL = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6.2 4.6 1.8 5.1 4.8"/></svg>';
+const NAMES = { A: 'A · Rows that fill in', B: 'B · Three steps', C: 'C · One line that moves on' };
+const listing = `<div class="hd"><span><b>Walmart</b>&nbsp; IMRAN BUY BOX 2</span><span>Buy Box</span><span>Min</span><span>Max</span><span style="display:flex;justify-content:space-between"><span>Commission</span><span>Profit</span></span></div>
+  <div class="row"><span class="sku">S26-ULTRA-512GB-BLACK-1 <span class="st">Losing, under your margin</span></span><span>$1,017.00<span class="ppl">${PPL}</span></span>
+  <span class="inp"><i>$</i>1100.00</span><span class="inp"><i>$</i>1149.00</span><span style="display:flex;justify-content:space-between;align-items:baseline"><span class="inp" style="width:46px">8 <i style="margin-left:14px">%</i></span><span class="pft"><b>−$99.20</b><span>−9.8%</span></span></span></div>`;
+const result = `<div class="res"><div class="t">read 4:03 PM</div>
+  <div class="sr bb"><span class="k">1</span><span>Cellular Deals<span class="tg g">Buy Box</span></span><b>$1,017.00</b><span class="n">Free shipping</span></div>
+  <div class="sr"><span class="k">2</span><span>Tech Deals</span><b>$1,029.99</b><span class="n">Free shipping</span></div>
+  <div class="sr you"><span class="k">3</span><span>HotDeals<span class="tg b">You</span></span><b>$1,100.00</b><span class="n" style="color:var(--red)">+$83.00 over the Buy Box</span></div>
+  <div class="sr"><span class="k">4</span><span>Omega Distributions</span><b>$1,149.00</b><span class="n">Free shipping</span></div></div>`;
+const skel = () => [0,1,2].map(i => `<div class="sr"><span class="sk c"></span><span class="sk" style="width:${[46,34,40][i]}%"></span><span class="sk" style="width:70%;margin-left:auto"></span><span class="sk" style="width:${[44,52,38][i]}%;margin-left:auto"></span></div>`).join('');
+const STEPS = ['Walmart page', 'Compare all sellers', 'Sellers'];
+const MSGS = ['Opening the Walmart page…', 'Opening Compare all sellers…', 'Reading 4 sellers…'];
+const out = document.getElementById('out');
+out.innerHTML = [...v].filter(x => NAMES[x]).map(x => `<div class="lab"><b>${NAMES[x]}</b></div><div class="box">${listing}<div class="dd" id="dd${x}"><span class="car"></span></div></div>`).join('');
+function play(x) {
+  const dd = document.getElementById('dd' + x); if (!dd) return;
+  const car = '<span class="car"></span>';
+  if (x === 'A') { dd.innerHTML = car + skel(); setTimeout(() => { dd.innerHTML = car + result; }, 3500); }
+  if (x === 'B') {
+    const draw = (n) => { dd.innerHTML = car + `<div class="steps">${STEPS.map((s, i) => `${i ? `<span class="ln${i <= n ? ' done' : ''}"></span>` : ''}<span class="stp${i < n ? ' done' : i === n ? ' on' : ''}"><span class="dot"></span>${s}</span>`).join('')}</div>`; };
+    draw(0); setTimeout(() => draw(1), 1200); setTimeout(() => draw(2), 2400); setTimeout(() => { dd.innerHTML = car + result; }, 3500);
+  }
+  if (x === 'C') {
+    dd.innerHTML = car + `<div class="one"><span class="spin"></span><span class="msg">${MSGS[0]}</span></div><div class="bar"><i></i></div>`;
+    const m = dd.querySelector('.msg'), b = dd.querySelector('.bar i');
+    requestAnimationFrame(() => { b.style.width = '30%'; });
+    [1, 2].forEach(i => setTimeout(() => { m.classList.add('out'); setTimeout(() => { m.textContent = MSGS[i]; m.classList.remove('out'); b.style.width = [30, 65, 92][i] + '%'; }, 200); }, i * 1200));
+    setTimeout(() => { dd.innerHTML = car + result; }, 3500);
+  }
+}
+const loop = () => { [...v].forEach(play); };
+loop(); setInterval(loop, 6000);
+window.__play = loop;
+</script>
+</body>
+</html>
