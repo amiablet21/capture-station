@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- Pricing filters with include / don't include (owner 2026-12-14: "I want to
+     make it like conditional logic for the filters in the pop up: Includes,
+     Do not include ... give me options please").
+     A: chips click through Include -> Don't include -> off.
+     B: a Filters pop-up with rules ("Includes / Does not include" + filter).
+     C: a Filters pop-up with two columns of ticks. Light. -->
+<html><head><meta charset="utf-8"><title>Pricing filters: include / don't include</title>
+<style>
+:root{--bg:#f3f2ef;--surface:#fff;--soft:#f7f7f5;--line:#e6e5e1;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--accentbg:#e4eaf4;--red:#a8322d;--redbg:#fbe6e4}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{width:900px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:18px}
+.tag span{font-weight:400;color:var(--muted);letter-spacing:0;margin-left:8px}
+.card{width:900px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:visible;position:relative}
+.tabs{display:flex;gap:22px;padding:0 22px;border-bottom:1px solid var(--line)}
+.tabs span{padding:12px 0;color:var(--muted)}.tabs span b{font-weight:500;color:var(--faint);margin-left:5px}
+.tabs .on{color:var(--text);border-bottom:2px solid var(--accent)}.tabs .on b{color:var(--accent)}.tabs .bad b{color:var(--red)}
+.fx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--line)}
+.fx .l{font-size:12px;color:var(--muted)}
+.c{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12.5px;background:var(--surface)}
+.c b{font-weight:500;color:var(--faint)}
+.c.in{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}.c.in b{color:var(--accent)}
+.c.out{background:var(--redbg);border-color:var(--red);color:var(--red)}.c.out b{color:var(--red)}
+.c.out s{text-decoration:none;font-weight:600}
+.c.add{border-style:dashed;color:var(--accent)}
+.sep{width:1px;height:18px;background:var(--line)}
+.hint{font-size:12px;color:var(--faint);margin-left:auto}
+.sum{padding:10px 22px;color:var(--muted);font-size:12.5px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font:inherit;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn .n{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:0 6px}
+.pop{position:absolute;left:22px;top:100px;width:560px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.18);padding:16px 18px;display:flex;flex-direction:column;gap:10px;z-index:2}
+.pop h4{font-size:14px;font-weight:650}
+.rule{display:grid;grid-template-columns:170px 1fr 24px;gap:8px;align-items:center}
+.sel{border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center}
+.sel::after{content:"▾";color:var(--faint);font-size:11px}
+.sel.out{color:var(--red);border-color:#e9b9b5}
+.sel.in{color:var(--accent)}
+.x{color:var(--faint);text-align:center;font-size:16px}
+.addr{color:var(--accent);font-size:12.5px}
+.foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.foot .sp{flex:1}.foot .m{color:var(--muted);font-size:12.5px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.col h5{font-size:12px;font-weight:600;margin-bottom:6px}
+.col.in h5{color:var(--accent)}.col.out h5{color:var(--red)}
+.tk{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.tk i{width:15px;height:15px;border:1.5px solid #c8c6c0;border-radius:4px;flex:none}
+.col.in .tk.on i{background:var(--accent);border-color:var(--accent)}
+.col.out .tk.on i{background:var(--red);border-color:var(--red)}
+.tk.dim{color:var(--faint)}
+.tk b{margin-left:auto;font-weight:500;color:var(--faint)}
+.spacer{height:300px}
+</style></head><body>
+
+<div class="tag">A · CLICK TWICE <span>Click once to include, again to leave out, a third time to turn it off. No pop-up.</span></div>
+<div class="card">
+  <div class="tabs"><span class="on">All<b>225</b></span><span>Winning<b>126</b></span><span class="bad">Losing<b>63</b></span></div>
+  <div class="fx"><span class="l">Filters</span>
+    <span class="c">Open box<b>68</b></span><span class="c in">✓ New<b>139</b></span><span class="c out"><s>Not</s> on a commission break<b>0</b></span>
+    <span class="sep"></span><span class="c out"><s>Not</s> November commission 1126<b>217</b></span><span class="c add">+ New list</span>
+    <span class="hint">click: include · again: leave out</span></div>
+  <div class="sum">Showing 41 items: New, and not on November commission 1126.</div>
+</div>
+
+<div class="tag">B · RULES IN A POP-UP <span>One Filters button. Each line is "Includes" or "Does not include" plus a filter.</span></div>
+<div class="card">
+  <div class="tabs"><span class="on">All<b>225</b></span><span>Winning<b>126</b></span><span class="bad">Losing<b>63</b></span></div>
+  <div class="fx"><span class="btn">Filters <span class="n">2</span></span><span class="c in">New</span><span class="c out"><s>Not</s> November commission 1126</span><span class="hint">41 shown</span></div>
+  <div class="pop">
+    <h4>Filters</h4>
+    <div class="rule"><span class="sel in">Includes</span><span class="sel">New</span><span class="x">×</span></div>
+    <div class="rule"><span class="sel out">Does not include</span><span class="sel">November commission 1126</span><span class="x">×</span></div>
+    <span class="addr">+ Add a rule</span>
+    <div class="foot"><span class="m">41 of 225 items</span><span class="sp"></span><span class="btn">Clear</span><span class="btn">+ New list</span><span class="btn pri">Show 41</span></div>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<div class="tag">C · TWO COLUMNS IN A POP-UP <span>Tick what to include on the left and what to leave out on the right.</span></div>
+<div class="card">
+  <div class="tabs"><span class="on">All<b>225</b></span><span>Winning<b>126</b></span><span class="bad">Losing<b>63</b></span></div>
+  <div class="fx"><span class="btn">Filters <span class="n">2</span></span><span class="c in">New</span><span class="c out"><s>Not</s> November commission 1126</span><span class="hint">41 shown</span></div>
+  <div class="pop">
+    <h4>Filters</h4>
+    <div class="cols">
+      <div class="col in"><h5>Include</h5>
+        <div class="tk"><i></i>Open box<b>68</b></div><div class="tk on"><i></i>New<b>139</b></div><div class="tk"><i></i>On a commission break<b>0</b></div><div class="tk dim"><i></i>November commission 1126<b>217</b></div></div>
+      <div class="col out"><h5>Don't include</h5>
+        <div class="tk dim"><i></i>Open box<b>68</b></div><div class="tk"><i></i>New<b>139</b></div><div class="tk"><i></i>On a commission break<b>0</b></div><div class="tk on"><i></i>November commission 1126<b>217</b></div></div>
+    </div>
+    <div class="foot"><span class="m">41 of 225 items</span><span class="sp"></span><span class="btn">Clear</span><span class="btn">+ New list</span><span class="btn pri">Show 41</span></div>
+  </div>
+  <div class="spacer"></div>
+</div>
+</body></html>

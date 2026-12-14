@@ -152,6 +152,37 @@ function weekly(lines, now, weeks = 12) {
   return out;
 }
 
+// month by month for the pricing pop-ups (owner 2026-12-14 picked G2 of
+// variants/pricing-graph-looks.html: "month of month sales and the price
+// changes"). The last `months` calendar months, this one included, in local
+// time: units sold, and the average price (revenue / units of the lines that
+// carry a price; $0 Temu lines are left out). `from` (ms) is where the sales
+// read begins, so a month cut by it is marked part. The current month also
+// carries what the month before had sold by the same day (`prevSoFar`).
+function monthly(lines, now, months = 4, from = 0) {
+  const end = new Date(Number(now) || Date.now());
+  const out = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(end.getFullYear(), end.getMonth() - i, 1);
+    out.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, y: d.getFullYear(), m: d.getMonth(), sold: 0, rev: 0, pq: 0, part: d.getTime() < from });
+  }
+  const cur = out[out.length - 1];
+  cur.prevSoFar = 0;
+  const day = end.getDate();
+  for (const l of lines || []) {
+    const t = new Date(Date.parse(l.processedOn || '') || 0);
+    const q = Number(l.qty) || 0;
+    if (!t.getTime() || q <= 0 || t > end) continue;
+    const b = out.find(x => x.y === t.getFullYear() && x.m === t.getMonth());
+    if (!b) continue;
+    b.sold += q;
+    const rv = Number(l.revenue) || 0;
+    if (rv > 0) { b.rev += rv; b.pq += q; }
+    if (out.length > 1 && b === out[out.length - 2] && t.getDate() <= day) cur.prevSoFar += q;
+  }
+  return out.map(b => ({ key: b.key, sold: b.sold, avg: b.pq ? r2(b.rev / b.pq) : null, part: b.part, ...(b === cur ? { prevSoFar: b.prevSoFar, now: true } : {}) }));
+}
+
 function median(xs) {
   const a = (xs || []).map(Number).filter(n => Number.isFinite(n) && n > 0).sort((x, y) => x - y);
   if (!a.length) return null;
@@ -169,4 +200,4 @@ function shipFor(sku, { typed, labels, channel, st }) {
   return { ship: shipDefault(sku, st), src: 'default' };
 }
 
-module.exports = { DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, median, shipFor };
+module.exports = { DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
