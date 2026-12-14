@@ -5274,6 +5274,9 @@ th:last-child > .col-grip { right: 0; }
 .rc-tabrow-list { gap: 22px; flex-wrap: wrap; }
 .rc-tabrow-tabs { display: flex; align-items: center; gap: 22px; }
 .rc-tabrow-searchbox { margin-left: auto; flex: 0 0 280px; width: 280px; height: 30px; }
+/* just a line under it, no box (owner 2026-12-14: "i dont like the bubble look") */
+.search-field.rc-tabrow-searchbox { border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; padding: 0 2px; }
+.search-field.rc-tabrow-searchbox:focus-within { border-bottom-color: var(--accent); box-shadow: none; }
 .rc-tabs { display: flex; align-items: center; gap: 22px; }
 .rc-tab { font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 11px 0 9px; display: flex; gap: 8px; align-items: baseline; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; line-height: 1.55; }
 .rc-tab:hover { color: var(--text); }
