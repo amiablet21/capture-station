@@ -45,6 +45,7 @@ const EVENTS = [
   'browser:resync',
   'export:progress',
   'sales:progress',
+  'pricing:progress',
   'hubx:progress',
   'tracking:update',
   'recovery:progress',

@@ -5471,21 +5471,32 @@ exit 1
     const client = new LinnworksClient(cfg.linnworks);
     const day = prDay(new Date());
     // Linnworks: inventory (with WFS from Walmart) and the eBay / Temu catalogs
+    // each read ticks off on the page's loading line (owner picked C of
+    // variants/pricing-loading.html)
+    const prog = (step, state) => wmSend('pricing:progress', { step, state });
+    prog('lw', 'on');
     const chans = (await client.getMappingChannels()).filter(c => /ebay|temu/i.test(c.source));
     const invP = withWalmartWfs(cfg, client.listInventory());
     const catalogs = [];
-    for (const ch of chans) {
-      const key = `${ch.id}|${ch.source}|${ch.subSource}`;
-      const hit = mappingCache.get(key);
-      let rows = !force && hit && Date.now() - hit.at < 10 * 60 * 1000 ? hit.items : null;
-      if (!rows) { rows = await client.getChannelItems(ch.id, ch.source, ch.subSource); mappingCache.set(key, { at: Date.now(), items: rows }); }
-      catalogs.push({ ch, kind: /ebay/i.test(ch.source) ? 'ebay' : 'temu', rows });
+    for (const kind of ['ebay', 'temu']) {
+      prog(kind, 'on');
+      for (const ch of chans.filter(c => (/ebay/i.test(c.source) ? 'ebay' : 'temu') === kind)) {
+        const key = `${ch.id}|${ch.source}|${ch.subSource}`;
+        const hit = mappingCache.get(key);
+        let rows = !force && hit && Date.now() - hit.at < 10 * 60 * 1000 ? hit.items : null;
+        if (!rows) { rows = await client.getChannelItems(ch.id, ch.source, ch.subSource); mappingCache.set(key, { at: Date.now(), items: rows }); }
+        catalogs.push({ ch, kind, rows });
+      }
+      prog(kind, 'done');
     }
     const inventory = await invP;
+    prog('lw', 'done');
     const byId = new Map(inventory.map(i => [String(i.stockItemId), i]));
     const bySku = new Map(inventory.map(i => [String(i.sku).toUpperCase(), i]));
     // Walmart: Pricing Insights + the repricer map, through the channel map
+    prog('wm', 'on');
     const wm = wmKeys() ? await wmPricingRead() : { ok: false, error: 'Walmart is not connected (Settings › Shipping).' };
+    prog('wm', 'done');
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prRead('pricing-breaks.json', { breaks: [] });
