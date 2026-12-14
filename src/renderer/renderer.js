@@ -19164,14 +19164,14 @@ function prFoot() {
 const PR_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const prDayLbl = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
 const prMonName = (key) => PR_MON[Number(String(key).slice(5, 7)) - 1] || key;
-function prTrend(r, kind, width) {
+function prTrend(r, kind, width, h = 124) {
   const months = r.months && r.months[kind];
   // a soft placeholder while sales load, then the charts fade in once
   if (!months) { if (pr.pop) pr.pop.waited = true; }
   if (!months) return `<div class="pr-chart pr-tr pr-tr-wait${width < 600 ? ' is-narrow' : ''}" title="Reading sales…"><div><div class="pr-tr-h">Sold each month</div><div class="pr-skel"></div></div><div><div class="pr-tr-h">Average price and cost</div><div class="pr-skel"></div></div></div>`;
   const fresh = pr.pop && pr.pop.waited && !pr.pop.shown; if (pr.pop && pr.pop.waited) pr.pop.shown = true;
   const narrow = width < 600;
-  const W = narrow ? width - 28 : Math.floor((width - 28 - 22) / 2), H = 124;
+  const W = narrow ? width - 28 : Math.floor((width - 28 - 22) / 2), H = h;
   const n = months.length, slot = W / n, bw = Math.min(64, slot * .66), mxs = Math.max(1, ...months.map(m => m.sold));
   const top = 18, bot = 18, base = H - bot;
   const bars = months.map((m, i) => {
@@ -19294,10 +19294,11 @@ function prSellDrop(l) {
       if (o.you && bb && !o.buyBox && tot(o) > tot(bb) + 0.005) note = `<span class="pr-bad">+${prMoney(tot(o) - tot(bb))} over the Buy Box</span>`;
       else if (o.ship > 0) note = `${prMoney(o.price)} + ${prMoney(o.ship)} shipping`;
       else if (o.ship === 0) note = 'Free shipping';
+      else if (o.shipNote) note = esc(o.shipNote);
       const cond = o.condition && !/^new$/i.test(o.condition) ? `<span class="pr-tg">${esc(o.condition)}</span>` : '';
       return `<div class="pr-sdr${o.buyBox ? ' is-bb' : ''}${o.you ? ' is-you' : ''}">
         <span class="pr-sdk">${i + 1}</span>
-        <span class="pr-sdn"><span>${esc(o.seller)}</span>${o.buyBox ? '<span class="pr-tg is-g">Buy Box</span>' : ''}${o.you ? '<span class="pr-tg is-b">You</span>' : ''}${cond}</span>
+        <span class="pr-sdn"><span>${esc(o.seller)}</span>${o.buyBox ? '<span class="pr-tg is-g">Buy Box</span>' : ''}${o.you ? '<span class="pr-tg is-b">You</span>' : ''}${cond}${o.wfs ? '<span class="pr-tg" title="Fulfilled by Walmart">WFS</span>' : ''}</span>
         <b>${prMoney(tot(o))}</b>
         <span class="pr-sdh">${note}</span></div>`;
     }).join('');
@@ -19315,7 +19316,7 @@ async function prSellRead(lk, again) {
   if (!again && s && (s.busy || (s.res && Date.now() - Date.parse(s.res.at) < 600000))) return;
   pr.sell[lk] = { busy: true };
   prPopRender();
-  const res = await window.api.pricingSellers(l.sku, l.itemId || '', l.price || 0).catch(e => ({ ok: false, error: e.message }));
+  const res = await window.api.pricingSellers(l.sku, l.itemId || '').catch(e => ({ ok: false, error: e.message }));
   pr.sell[lk] = res && res.ok ? { res } : { err: (res && res.error) || 'walmart.com did not answer. Try again.' };
   if (pr.pop) prPopRender();
 }
@@ -19394,7 +19395,7 @@ function prBxFrame(r, sub, boxes, kind) {
   return `<div class="pr-pp pr-wm pr-bxd">
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${sub}${r.wm.length ? ` · <button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <div class="pr-bxs">${boxes}${prTrend(r, kind, 900)}</div>
+    <div class="pr-bxs">${boxes}${prTrend(r, kind, 816, 100)}</div>
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 // Walmart alone (the grid's Walmart cell)
@@ -19499,7 +19500,9 @@ function prSettingsOpen() {
     <div class="pr-faint pr-set-n">Walmart's commission-break status file (Excel or CSV). A listing gets its break rate while the break runs and its price is at or under the "Price During Incentive".</div>
     <div class="pr-set-h">eBay and Temu</div><div class="pr-set-g">${f('ebay', 'eBay commission', '%')}${f('ebayAd', 'eBay ads', '%')}${f('temu', 'Temu commission', '%')}</div>
     <div class="pr-set-h">Shipping when a SKU has no orders on that channel yet</div><div class="pr-set-g">${f('shipPhone', 'Phones', '$')}${f('shipTablet', 'Tablets', '$')}${f('shipOther', 'Everything else', '$')}</div>
-    <div class="pr-set-h">Margin</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>`;
+    <div class="pr-set-h">Margin</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>
+    <div class="pr-set-h">Your Walmart store name</div><label class="pr-fld pr-fld-wide"><input id="prSetStore" type="text" spellcheck="false" value="${esc(s.storeName || '')}" /></label>
+    <div class="pr-faint pr-set-n">The seller marked You in a listing's sellers. Several names: separate them with commas.</div>`;
   $('prSetDlg').showModal();
 }
 
@@ -19710,6 +19713,7 @@ $('prSetDlg').addEventListener('click', async (e) => {
 $('prSetSave').addEventListener('click', async () => {
   const vals = {};
   for (const el of document.querySelectorAll('#prSetBody [data-prset]')) { const v = prNum(el); if (v != null && !Number.isNaN(v)) vals[el.dataset.prset] = v; }
+  vals.storeName = $('prSetStore').value;
   const res = await api.pricingSettings(vals);
   if (!res || !res.ok) { toast('Not saved.'); return; }
   if (pr.data) pr.data.settings = res.settings;

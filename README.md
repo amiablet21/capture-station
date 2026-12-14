@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.194 highlights
+
+- **Who sells a Walmart listing, read the way Walmart Listing Browser reads it** (owner: "when checking the buy box, I want you to carefully read the Walmart Lisitng Brwoser repo"; v1.32.188's card showed only the Buy Box seller). The people icon now loads the listing in a window that is never shown but draws itself (so walmart.com renders its sellers link), opens Compare all sellers and reads every seller with price, shipping, condition and WFS, and reads Walmart's all-sellers page when the panel can't be read or the listing claims one seller. The page scripts are that app's own (`src/main/wmsellers.js`). The Buy Box is the seller the page's buy box names. You is your store name, now under Pricing settings (HotDeals unless changed; several names split by commas), no longer a price match.
+- **Smaller pricing pop-ups** (owner: "the scale of the pop up is way to large"): narrower, with smaller type, tighter boxes and shorter charts.
+- Tried: in the preview. Not yet tried: reading walmart.com (this cloud session can't reach it), on a Windows PC.
+
 ## v1.32.192 highlights
 
 - **WFS units by SKU in four plain columns** (owner: "It has to be as simple as reconcile tab. Shipped - Sold - Returned - Other (meaning lost, cases to open up)"). Recovery › WFS › Units by SKU now shows only **Shipped** (what Walmart took in: units you sent plus customer returns, as Walmart's Received counts both), **Sold** (less any the carrier brought back undelivered), **Returned** (sent back to you at your request) and **Other** (lost, damaged or thrown away, less any found; red when it is a case to open, grey and negative when Walmart found more than it lost). Hover a number for its parts. SKUs with nothing in any column are left out.
