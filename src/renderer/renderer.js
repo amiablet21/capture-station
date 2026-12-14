@@ -18908,18 +18908,49 @@ async function prLoad(force) {
   if (!pr.listsRead) { pr.listsRead = true; prSavedLoad(); prListsLoad(); }
   pr.loading = true;
   $('prRefreshBtn').disabled = true;
-  if (!pr.data) { $('prRows').innerHTML = ''; prEmpty('Reading Walmart, eBay and Temu…'); }
+  const first = !pr.data;
+  if (first) prLoadShow();
   try {
     const res = await api.pricingList(force);
-    if (!res || !res.ok) { if (!pr.data) prEmpty((res && res.error) || 'Could not read prices.'); else toast((res && res.error) || 'Could not refresh.'); return; }
+    if (!res || !res.ok) { if (!pr.data) { prLoadHide(); prEmpty((res && res.error) || 'Could not read prices.'); } else toast((res && res.error) || 'Could not refresh.'); return; }
     pr.data = res;
     pr.loadedAt = Date.now();
+    if (first) prLoadHide();
     prRender();
+    if (first) { const tb = $('prRows'); tb.classList.remove('pr-rowsin'); void tb.offsetWidth; tb.classList.add('pr-rowsin'); }
   } finally {
     pr.loading = false;
     $('prRefreshBtn').disabled = false;
+    if (!pr.data) prLoadHide();
   }
 }
+// First read of the tab (owner 2026-12-14 picked B of variants/pricing-loading.html):
+// Linnworks, eBay, Temu and Walmart in a row, each spinning while main reads
+// it and turning into a green tick when that read ends ('pricing:progress').
+const PR_STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
+function prLoadShow() {
+  prEmpty('');
+  $('prRows').classList.remove('pr-rowsin');
+  $('prRows').innerHTML = '';
+  const el = $('prLoad');
+  el.innerHTML = `<div class="pr-lchain">${PR_STEPS.map(([k, n], i) => `${i ? `<span class="pr-llink" data-prlink="${PR_STEPS[i - 1][0]}"><i></i></span>` : ''}<span class="pr-lstep" data-prstep="${k}"><span class="pr-ldot"><b>${i + 1}</b></span><span class="pr-lname">${n}</span></span>`).join('')}</div><div class="pr-lmsg">Reading Walmart, eBay and Temu…</div>`;
+  el.hidden = false;
+}
+function prLoadHide() {
+  $('prLoad').hidden = true;
+  $('prLoad').innerHTML = '';
+}
+api.on('pricing:progress', (p) => {
+  const el = $('prLoad');
+  const s = p && el.querySelector(`[data-prstep="${p.step}"]`);
+  if (!s) return;
+  s.classList.toggle('is-on', p.state === 'on');
+  s.classList.toggle('is-done', p.state === 'done');
+  const ln = el.querySelector(`[data-prlink="${p.step}"]`);
+  if (ln) ln.classList.toggle('is-done', p.state === 'done');
+  const on = PR_STEPS.filter(([k]) => el.querySelector(`[data-prstep="${k}"].is-on`)).pop();
+  el.querySelector('.pr-lmsg').textContent = on ? on[2] : PR_STEPS.every(([k]) => el.querySelector(`[data-prstep="${k}"].is-done`)) ? 'Putting it together…' : '';
+});
 // Check Buy Box: Walmart only, laid over the rows already shown; then the
 // losing filter (owner 2026-12-12)
 async function prBbCheck(only) {
