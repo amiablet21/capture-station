@@ -2,9 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.184 highlights
+## v1.32.185 highlights
 
 - **Fast sellers on What to buy carry our own Hot tag instead of the 🔥 emoji** (owner: "for windows the picture for the flame is ugly, can you make your own"; picked D of `variants/flame-icon.html`): a small drawn flame and "Hot" in a soft orange tag, the same shape as the Dropship tag, so it looks the same on Windows and Mac and in dark mode. Tried: the What to buy table in light and dark. Not yet tried: on a Windows PC.
+
+## v1.32.184 highlights
+
+- **Long Recovery tabs no longer lag** (owner: "The computer gets very laggy with all the refunds, is there a way we can reduce the lag?", then "same with all there resolved"): a Reconcile tab with more than 200 rows (All refunds had 2,064, Resolved 1,039) now draws only the rows on screen and a few dozen either side, adding the next ones as you scroll. The look, the row numbers, the scrollbar, sorting, filters and search are unchanged. On a slowed-down test copy with 2,064 rows, opening All refunds went from about 5 s to 0.4 s, a refresh from 6 s to 0.1 s, and scrolling stopped stuttering. Reconcile is also no longer redrawn behind the other Recovery screens, and a burst of files from other computers reloads Recovery once instead of once per file.
 
 ## v1.32.183 highlights
 
