@@ -760,7 +760,8 @@ function parseInsight(r) {
   const rate = Number(r.buyBoxWinRate);
   return {
     sku: String(r.sku),
-    itemId: String(first(r.itemId, r.itemID, r.wpid) || ''),
+    // the walmart.com item number; a WPID (letters and digits) is not one
+    itemId: String(first(r.itemId, r.itemID, /^\d+$/.test(String(r.wpid || '')) ? r.wpid : '') || ''),
     title: clip(r.itemName, 300),
     price: money2(r.currentPrice),
     bbPrice: money2(r.buyBoxBasePrice),
