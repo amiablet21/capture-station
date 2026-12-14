@@ -434,13 +434,26 @@ function allMarks() {
 }
 // newest write wins (updated_at), same as item_costs; returns the stored
 // row, or null when an older copy was ignored
+// whether a stored mark already says everything an incoming copy says
+const MARK_FIELDS = ['caseOpened', 'caseOpenedAt', 'caseId', 'caseApproved', 'caseApprovedAt', 'adjustment', 'adjustmentAt',
+  'reimbursePending', 'reimbursePendingAt', 'writtenOff', 'writtenOffAt', 'note', 'noteAt', 'removed',
+  'receivedManual', 'receivedManualAt', 'receivedOn', 'neverShipped', 'neverShippedAt', 'paidOut', 'paidOutBy', 'paidOutAt', 'paidOutOn'];
+function sameMarks(stored, rec) {
+  const norm = (k, v) => (['paidOut'].includes(k) ? Number(v) || 0 : typeof v === 'boolean' || ['caseOpened', 'caseApproved', 'adjustment', 'reimbursePending', 'writtenOff', 'removed', 'receivedManual', 'neverShipped'].includes(k) ? !!v : v == null || v === '' ? null : String(v));
+  return MARK_FIELDS.every((k) => norm(k, stored[k]) === norm(k, rec[k]));
+}
 function upsertMarks(rec) {
   const db = d();
   const po = String(rec && rec.po || '').trim();
   if (!po) return null;
   const updatedAt = rec.updated_at && !Number.isNaN(Date.parse(rec.updated_at)) ? new Date(rec.updated_at).toISOString() : new Date().toISOString();
-  const cur = db.prepare('SELECT updated_at FROM wm_marks WHERE po = ?').get(po);
-  if (cur && String(cur.updated_at) >= updatedAt) return null;
+  const cur = db.prepare('SELECT * FROM wm_marks WHERE po = ?').get(po);
+  if (cur && String(cur.updated_at) > updatedAt) return null;
+  // the same stamp is the same mark, but this desktop may hold it without
+  // fields an older version did not know (owner 2026-12-14: a home PC read
+  // 627 "received" marks on Oct 12 before received_manual existed, so they
+  // stayed unreceived there forever): take it again when it says more
+  if (cur && String(cur.updated_at) === updatedAt && sameMarks(marksOut(cur), rec)) return null;
   db.prepare(`INSERT INTO wm_marks (po, case_opened, case_opened_at, case_id, case_approved, case_approved_at, adjustment, adjustment_at,
       reimburse_pending, reimburse_pending_at, written_off, written_off_at, note, note_at, updated_at, station, by, removed,
       received_manual, received_manual_at, received_on, never_shipped, never_shipped_at, paid_out, paid_out_by, paid_out_at, paid_out_on)
