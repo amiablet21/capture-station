@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>What to send to WFS (three ways)</title>
+<!--
+  Owner 2026-12-14: "Determine a way to send items to WFS (whenever something
+  is running low based on sales volume, it will give us predictions on what to
+  send)." Same dark look and columns as What to buy. Sample data only.
+  Open with ?v=A .. ?v=C. Rule: pace = WFS sales per listing, best of 7/14/30
+  days; Lasts = (at WFS + on the way) / pace; Send = 30 days less what's there
+  and on the way, rounded up to 5, capped at the warehouse. Send now < 14 days,
+  Send soon < 21. Each Send opens the existing Send to WFS popup, filled in.
+-->
+<style>
+  :root {
+    --bg: #191919; --side: #202020; --card: #1f1f1f; --line: #2c2c2c; --line2: #262626;
+    --text: #e4e4e2; --muted: #8d8d8a; --faint: #64645f; --red: #e5686b; --redfill: #3a2224;
+    --amber: #d9a85b; --blue: #7aa7dc; --bluefill: #1d2939; --hl: #272b31;
+    --sans: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 var(--sans); }
+  .win { display: flex; height: 900px; overflow: hidden; }
+
+  /* left menu, as in the app */
+  .side { width: 230px; background: var(--side); border-right: 1px solid var(--line2); padding: 16px 12px; flex: none; }
+  .brand { display: flex; gap: 10px; align-items: center; margin: 0 4px 20px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: #2a3a5c; color: #fff; font: 700 10px var(--sans); display: grid; place-items: center; }
+  .brand b { display: block; font-size: 14.5px; font-weight: 600; }
+  .brand small { color: var(--muted); font-size: 11.5px; }
+  .grp { margin-bottom: 6px; }
+  .pg { display: flex; align-items: center; gap: 10px; padding: 7px 8px; color: var(--text); font-size: 14px; }
+  .pg i { width: 16px; height: 16px; border: 1.6px solid var(--muted); border-radius: 4px; opacity: .8; }
+  .sub { padding: 6px 8px 6px 34px; color: var(--muted); font-size: 13.5px; display: flex; justify-content: space-between; border-radius: 6px; }
+  .sub.on { background: #2a2a2a; color: var(--text); }
+  .sub .n { font: 11px var(--mono); background: #333; border-radius: 9px; padding: 1px 7px; color: var(--muted); }
+
+  .main { flex: 1; min-width: 0; padding: 18px 28px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line2); padding-bottom: 12px; margin-bottom: 18px; }
+  .head h1 { font-size: 19px; font-weight: 600; }
+  .head .upd { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .rf { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .link { color: var(--blue); font-size: 13px; text-decoration: none; }
+  .ds { font: 11px var(--sans); color: var(--blue); background: var(--bluefill); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 1px; }
+  .zero { color: var(--red); }
+
+  /* the plain table all five share */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 12px; font-weight: 500; color: var(--muted); text-align: right; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  th.l, td.l { text-align: left; }
+  td { padding: 0 14px; height: 34px; text-align: right; border-bottom: 1px solid var(--line2); font-size: 13.5px; }
+  td.rank { color: var(--faint); width: 44px; }
+  th.rank { width: 44px; }
+  td.num, th.num { width: 120px; }
+  td.buy { color: var(--text); }
+  tr.tot td { color: var(--muted); border-bottom: 0; }
+  .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; }
+
+  .v { display: none; }
+  body.A .vA, body.B .vB, body.C .vC { display: block; }
+  td.buy, th.buy { background: #222428; }
+  td.sku { white-space: nowrap; }
+  td.num, th.num { width: 96px; white-space: nowrap; }
+  .lw { color: var(--faint); font-size: 12px; margin-left: 8px; }
+  .days { display: inline-block; min-width: 34px; }
+  .days.red { color: var(--red); } .days.amb { color: var(--amber); }
+  .way { color: var(--blue); }
+  .go { all: unset; cursor: pointer; font-size: 12.5px; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; background: #262626; }
+  td.act, th.act { width: 74px; text-align: right; }
+  .seg { display: flex; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .seg button { all: unset; padding: 6px 12px; border-radius: 7px; color: var(--muted); font-size: 13.5px; border: 1px solid transparent; }
+  .seg button.on { background: #262626; border-color: var(--line); color: var(--text); }
+  .seg button small { font: 11.5px var(--mono); color: var(--faint); margin-left: 6px; }
+  .seg .r { margin-left: auto; display: flex; gap: 18px; }
+  .how { color: var(--faint); font-size: 12.5px; line-height: 1.6; margin: 14px 2px 0; max-width: 980px; }
+  .how b { color: var(--muted); font-weight: 500; }
+  /* B: tick and send */
+  .ck { width: 15px; height: 15px; border: 1.5px solid #4a4a48; border-radius: 4px; display: inline-block; vertical-align: -3px; }
+  .ck.on { background: var(--blue); border-color: var(--blue); position: relative; }
+  .ck.on::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .bar { position: sticky; bottom: 0; margin-top: 14px; display: flex; align-items: center; gap: 16px; background: #23262c; border: 1px solid #333944; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+  .bar .pri { all: unset; cursor: pointer; background: var(--blue); color: #10151d; font-weight: 600; border-radius: 7px; padding: 6px 14px; margin-left: auto; }
+  .bar .muted { font-size: 12.5px; }
+  /* C: strip on Sent to WFS */
+  .strip { padding: 4px 10px 0; margin-bottom: 18px; }
+  .strip h2 { font-size: 14px; font-weight: 600; padding: 10px 14px 2px; display: flex; gap: 10px; align-items: baseline; }
+  .strip h2 span { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  .ship { padding: 12px 14px; display: grid; grid-template-columns: 150px 160px 1fr 120px; gap: 10px; border-bottom: 1px solid var(--line2); font-size: 13.5px; align-items: center; }
+  .ship:last-child { border-bottom: 0; }
+  .pill { font-size: 11.5px; border-radius: 9px; padding: 2px 8px; background: var(--bluefill); color: var(--blue); justify-self: start; }
+  .pill.rcv { background: #2e2a1f; color: var(--amber); }
+  .ttl { font-size: 13px; color: var(--muted); margin: 0 2px 8px; }
+</style></head>
+<body>
+<div class="win">
+<aside class="side">
+    <div class="brand"><span class="logo">dws.</span><span><b>DWS Stock</b><small>35 captured today</small></span></div>
+    <div class="grp"><div class="pg"><i></i>Overview</div>
+      <div class="sub">What to buy <span class="n">39</span></div>
+      <div class="sub on" id="sWts">What to send <span class="n" id="nSend">9</span></div>
+      <div class="sub" id="sSent">Sent to WFS <span class="n">4</span></div></div>
+    <div class="grp"><div class="pg"><i></i>Orders</div><div class="sub">Open orders</div><div class="sub">History</div></div>
+    <div class="grp"><div class="pg"><i></i>Stock</div></div>
+    <div class="grp"><div class="pg"><i></i>Pricing</div><div class="sub">Prices</div><div class="sub">History</div></div>
+    <div class="grp"><div class="pg"><i></i>Returns</div><div class="sub">Returns log</div><div class="sub">Shelf</div></div>
+    <div class="grp"><div class="pg"><i></i>Recovery</div></div>
+    <div class="grp"><div class="pg"><i></i>Ship</div></div>
+  </aside>
+  <main class="main">
+    <div class="head"><h1>Overview</h1><span class="upd">Updated 2:40 PM <span class="rf"></span></span></div>
+    <div class="v vA" id="A"></div>
+    <div class="v vB" id="B"></div>
+    <div class="v vC" id="C"></div>
+  </main>
+</div>
+<script>
+// [Walmart listing, Linnworks SKU, sold/week at WFS, at WFS, on the way, warehouse, other channels sold/week]
+// sample numbers only
+const L = [
+  ['X230-128GB-GRAY-WM','X230-128GB-GRAY',84,22,0,260,40],
+  ['X210-64GB-GRAY-WFS','X210-64GB-GRAY',38,9,0,210,30],
+  ['X133-128GB-GRAY-WFS','X133-128GB-GRAY',29,14,0,180,25],
+  ['S25-FE-256GB-BLACK-WFS','S25-FE-256GB-BLACK',9,0,0,40,4],
+  ['X236-128GB-SILVER-WM','X236-128GB-SILVER',11,3,0,14,6],
+  ['X230-64GB-BLUE-WM','X230-64GB-BLUE',18,12,10,90,10],
+  ['X135-64GB-GRAY-WFS','X135-64GB-GRAY',12,18,0,76,9],
+  ['IPAD-11-128GB-SILVER-WM','IPAD-11-128GB-SILVER',6,9,0,30,3],
+  ['X133-64GB-GRAY-WFS','X133-64GB-GRAY',21,30,15,64,8],
+  ['X230-256GB-GRAY-WM','X230-256GB-GRAY',15,40,0,70,6],
+  ['S26-FE-256GB-GRAPHITE-WM','S26-FE-256GB-GRAPHITE',7,21,0,5,2],
+];
+const TARGET = 30, NOWD = 14, SOOND = 21;
+const rows = L.map(([ch, sku, wk, at, way, wh, other]) => {
+  const perDay = wk / 7, days = (at + way) / perDay;
+  const need = Math.ceil(perDay * TARGET - at - way);
+  const keep = Math.ceil(other * 2); // two weeks of eBay, Temu and our own Walmart sales stay home
+  const can = Math.max(0, wh - keep);
+  const want = need > 0 ? Math.ceil(need / 5) * 5 : 0;
+  const send = Math.min(can, want);
+  return { ch, sku, wk, at, way, wh, keep, days, send, short: want > can };
+}).filter(r => r.send > 0 && r.days < SOOND).sort((a, b) => a.days - b.days);
+const now = rows.filter(r => r.days < NOWD), soon = rows.filter(r => r.days >= NOWD);
+const fmt = n => n.toLocaleString('en-US');
+const sum = rs => rs.reduce((t, r) => t + r.send, 0);
+const dcls = d => d < 7 ? 'red' : d < NOWD ? 'amb' : '';
+const dtxt = d => d < 1 ? 'Out' : Math.floor(d) + ' d';
+const listing = r => `<span>${r.ch}</span>`;
+const cells = r => `<td class="num mono">${r.wk}</td><td class="num mono${r.at ? '' : ' zero'}">${r.at}</td><td class="num mono${r.way ? ' way' : ' muted'}">${r.way || '–'}</td><td class="num mono"><span class="days ${dcls(r.days)}">${dtxt(r.days)}</span></td><td class="num mono">${r.wh}</td><td class="num buy mono" title="${r.short ? `Would send more, but ${r.keep} stay for eBay, Temu and our own Walmart orders` : ''}">${r.send}${r.short ? '<span class="lw">short</span>' : ''}</td>`;
+const head = (first = '#', act = true) => `<thead><tr><th class="rank">${first}</th><th class="l">Walmart listing</th><th class="num">Sold / week</th><th class="num">At WFS</th><th class="num">On the way</th><th class="num">Lasts</th><th class="num">Warehouse</th><th class="num buy">Send</th>${act ? '<th class="act"></th>' : ''}</tr></thead>`;
+const how = `<p class="how"><b>Sold / week</b>: units WFS shipped for that listing, the best of the last 7, 14 and 30 days, so a week it sat empty doesn't pull it down. <b>On the way</b>: units on WFS shipments Walmart hasn't received yet. <b>Lasts</b>: At WFS + On the way at that pace. <b>Send</b>: enough for ${TARGET} days, less what's there and on the way, rounded up to 5. It always leaves two weeks of eBay, Temu and our own Walmart sales in the warehouse; <b>short</b> means that held it back, so that SKU also needs buying. <b>Send now</b> runs out within ${NOWD} days (about how long a shipment takes to be received); <b>Send soon</b> within ${SOOND}. Days and the target are in Settings › Stock.</p>`;
+const foot = `<a class="link" href="#">Download Excel</a>`;
+
+// A: its own Overview screen, tabs like What to buy, a Send button per row
+A.innerHTML = `<div class="seg"><button class="on">Send now<small>${now.length}</small></button><button>Send soon<small>${soon.length}</small></button><button>Not at WFS yet<small>3</small></button><span class="r">${foot}</span></div>
+  <div class="card" style="padding:6px 10px 0"><table>${head()}<tbody>${now.map((r, i) => `<tr><td class="rank mono">${i + 1}</td><td class="l sku mono">${listing(r)}</td>${cells(r)}<td class="act"><button class="go">Send…</button></td></tr>`).join('')}
+  <tr class="tot"><td></td><td class="l">Runs out at WFS within ${NOWD} days</td><td></td><td></td><td></td><td></td><td></td><td class="num mono">${fmt(sum(now))}</td><td></td></tr></tbody></table></div>${how}`;
+
+// B: tick the ones to send, then one button walks through them
+const tick = new Set([0, 1, 2, 4]);
+const tk = now.filter((_, i) => tick.has(i));
+B.innerHTML = `<div class="seg"><button class="on">Send now<small>${now.length}</small></button><button>Send soon<small>${soon.length}</small></button><span class="r">${foot}</span></div>
+  <div class="card" style="padding:6px 10px 0"><table>${head('<span class="ck on"></span>', false)}<tbody>${now.map((r, i) => `<tr><td class="rank"><span class="ck${tick.has(i) ? ' on' : ''}"></span></td><td class="l sku mono">${listing(r)}</td>${cells(r)}</tr>`).join('')}</tbody></table></div>
+  <div class="bar"><span><b class="mono">${tk.length}</b> listings · <b class="mono">${fmt(sum(tk))}</b> units</span><span class="muted">Each opens Send to WFS with its listing and Send filled in, one after another</span><button class="pri">Send ${tk.length} to WFS…</button></div>`;
+
+// C: no new screen - a short "Running low at WFS" card on top of Sent to WFS
+C.innerHTML = `<div class="card strip"><h2>Running low at WFS <span>runs out within ${NOWD} days · ${now.length} listings · ${fmt(sum(now))} units</span><span style="margin-left:auto">${foot}</span></h2>
+  <table>${head()}<tbody>${now.map((r, i) => `<tr><td class="rank mono">${i + 1}</td><td class="l sku mono">${listing(r)}</td>${cells(r)}<td class="act"><button class="go">Send…</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="ttl">Shipments</div>
+  <div class="card">
+    <div class="ship"><span class="mono">3841479WFB</span><span class="pill">In transit</span><span class="mono muted">X230-64GB-BLUE-WM ×10</span><span class="mono muted">ETA Dec 17</span></div>
+    <div class="ship"><span class="mono">3841288WFB</span><span class="pill rcv">Receiving</span><span class="mono muted">X133-64GB-GRAY-WFS ×15</span><span class="mono muted">15 of 30</span></div>
+    <div class="ship"><span class="mono">3839910WFB</span><span class="pill" style="background:#262626;color:var(--muted)">Closed</span><span class="mono muted">X230-128GB-GRAY-WM ×120</span><span class="mono muted">Dec 6</span></div>
+  </div>`;
+nSend.textContent = now.length;
+const v = new URLSearchParams(location.search).get('v') || 'A';
+document.body.className = v;
+if (v === 'C') { sWts.style.display = 'none'; sSent.classList.add('on'); }
+</script>
+</body></html>
