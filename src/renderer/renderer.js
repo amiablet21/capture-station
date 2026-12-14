@@ -3500,6 +3500,7 @@ function rcShowSub() {
   $('rcReconcile').hidden = rc.sub !== 'reconcile';
   $('rcProfit').hidden = rc.sub !== 'profit';
   $('rcWfs').hidden = rc.sub !== 'wfs';
+  $('rcReconSearchWrap').hidden = rc.sub !== 'import' && rc.sub !== 'reconcile';
 }
 for (const b of document.querySelectorAll('[data-rcsub]')) {
   b.addEventListener('click', async () => {
@@ -3602,7 +3603,12 @@ $('rcProfitTable').addEventListener('click', (e) => {
   rc.profitSort = rc.profitSort && rc.profitSort.key === key ? { key, dir: -rc.profitSort.dir } : { key, dir: first };
   rcRenderProfit();
 });
-$('rcReconSearch').addEventListener('input', () => { rc.reconQ = $('rcReconSearch').value.trim(); rcRenderReconcile(); });
+$('rcReconSearch').addEventListener('input', () => {
+  rc.reconQ = $('rcReconSearch').value.trim();
+  if (!rc.data) return;
+  if (rc.reconQ && rc.sub === 'import') { rc.sub = 'reconcile'; rcShowSub(); }
+  rcRenderReconcile();
+});
 $('rcReconSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('rcReconSearch').value) { $('rcReconSearch').value = ''; rc.reconQ = ''; rcRenderReconcile(); } });
 $('rcProfitSearch').addEventListener('input', () => { rc.profitQ = $('rcProfitSearch').value.trim(); rcRenderProfit(); });
 // Sort by SKU on/off, remembered on this computer; a column header click turns it off

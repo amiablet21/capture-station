@@ -5,7 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.179 highlights
 
 - **Recovery › Import: click a period's Open today count to see only those** (owner: "I just want it to filter which ones are still open"). Reconcile opens with that period's refunds still open, across Not received and WFS pending, and a "Still open: <period>" chip in the filter bar. Its × or Clear all shows every period again.
-- **Reconcile has a search box** (owner: "is it possible to have a search bar in the recovery tab"): it finds a PO, SKU, item, reason or case ID across every tab, and the tab counts show where the hits are. Esc clears it. It works on top of the Still open filter.
+- **Recovery has a search box** in its header, beside the screen names (owner: "is it possible to have a search bar in the recovery tab"; look A of four). Typing on Import goes to Reconcile. It finds a PO, SKU, item, reason or case ID across every tab, and the tab counts show where the hits are. Esc clears it. It works on top of the Still open filter.
 
 ## v1.32.178 highlights
 
