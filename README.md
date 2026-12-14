@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.179 highlights
+
+- **Recovery › Import: click a period's Open today count to see only those** (owner: "I just want it to filter which ones are still open"). Reconcile opens with that period's refunds still open, across Not received and WFS pending, and a "Still open: <period>" chip in the filter bar. Its × or Clear all shows every period again.
+
 ## v1.32.178 highlights
 
 - **Recovery marks reach every computer in full** (owner: "why is it that on my home computer, these are not updated?"): a desktop that first read another computer's marks on an older version kept them without the fields that version did not know, such as "received", and never took them again because the time on them was the same. The home PC showed 627 marks made on the MacBook on Oct 12 as not received. A mark with the same time is now taken again when it says more, so the next start reads them in right.

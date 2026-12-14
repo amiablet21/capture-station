@@ -2617,7 +2617,7 @@ function rcRenderImport() {
       <td class="is-right rc-mono">${b('received').count} <span class="rc-muted">· ${rcMoney(b('received').total)}</span></td>
       <td class="is-right rc-mono">${b('notReceived').count} <span class="rc-muted">· ${rcMoney(b('notReceived').total)}</span></td>
       <td class="is-right rc-mono">${b('wfsWaiting').count} <span class="rc-muted">· ${rcMoney(b('wfsWaiting').total)}</span></td>
-      <td class="is-right rc-mono ${r.open ? 'rc-neg' : 'rc-faint'}">${r.open || 'clear'}</td>
+      <td class="is-right rc-mono ${r.open ? 'rc-neg' : 'rc-faint'}">${r.open ? `<button type="button" class="rc-open-link" data-rcopenrun="${esc(r.id)}" title="Show only this period's ${r.open} still open on Reconcile">${r.open}</button>` : 'clear'}</td>
       <td class="rc-period-actions"><button type="button" class="rc-link is-danger" data-rcremove="${esc(r.id)}">Remove</button></td>
     </tr>`;
   }).join('') : '<tr class="rc-empty-row"><td colspan="9">No period imported yet.</td></tr>';
@@ -3007,21 +3007,25 @@ $('rcFilterDlg').addEventListener('click', (e) => {
 function rcRenderFilterBar(shown, total) {
   const bar = $('rcFilterBar');
   const cols = rcFilterCols();
-  bar.hidden = !cols.length;
-  if (!cols.length) { bar.innerHTML = ''; return; }
+  const run = rc.openRun && (rc.data.runs || []).find(r => r.id === rc.openRun);
+  bar.hidden = !cols.length && !run;
+  if (bar.hidden) { bar.innerHTML = ''; return; }
+  const openChip = run ? `<span class="rc-fl-chip">Still open: ${esc(rcPeriodName(run.label))}<button type="button" data-rcflx="openRun" aria-label="Show every period">×</button></span>` : '';
   const chips = cols.map(c => { const keys = [...rc.rcFilters[c]]; const labels = keys.map(k => { const o = rcFilterOptions(c).find(x => x.key === k); return o ? o.label : k; }); const text = labels.length > 2 ? `${labels.slice(0, 2).join(', ')} +${labels.length - 2}` : labels.join(', '); return `<span class="rc-fl-chip">${esc(RC_FILTER_LABELS[c] || c)}: ${esc(text)}<button type="button" data-rcflx="${c}" aria-label="Remove this filter">×</button></span>`; }).join('');
-  bar.innerHTML = `<span class="rc-fl-bar-l">Filtered</span>${chips}<button type="button" class="rc-link" data-rcflx="*">Clear all</button><span class="rc-fl-bar-n">${shown} of ${total} rows</span>`;
+  bar.innerHTML = `<span class="rc-fl-bar-l">Filtered</span>${openChip}${chips}<button type="button" class="rc-link" data-rcflx="*">Clear all</button><span class="rc-fl-bar-n">${shown} of ${total} rows</span>`;
 }
 $('rcFilterBar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-rcflx]');
   if (!b) return;
-  if (b.dataset.rcflx === '*') rc.rcFilters = {}; else { delete rc.rcFilters[b.dataset.rcflx]; if (b.dataset.rcflx === 'reasonText') delete rc.rcFilters.by; }
+  if (b.dataset.rcflx === '*') { rc.rcFilters = {}; rc.openRun = null; } else if (b.dataset.rcflx === 'openRun') rc.openRun = null; else { delete rc.rcFilters[b.dataset.rcflx]; if (b.dataset.rcflx === 'reasonText') delete rc.rcFilters.by; }
   rcRenderReconcile();
 });
 
 /* ----- Reconcile: one period's result ----- */
 function rcRenderReconcile() {
-  const items = rc.data.items || [];
+  // Open today was clicked: only that period's refunds still open
+  if (rc.openRun && !(rc.data.runs || []).some(r => r.id === rc.openRun)) rc.openRun = null;
+  const items = (rc.data.items || []).filter(it => !rc.openRun || (it.sourceRunId === rc.openRun && it.status === 'outstanding'));
   // not back yet, nothing settled, nothing parked
   const open = items.filter(it => it.status === 'outstanding' && !it.adjustment);
   const pending = open.filter(it => it.wfsWaiting);              // WFS inside its 90 days
@@ -3799,6 +3803,7 @@ async function rcRemovePeriod(id) {
   const r = await api.recoveryRemoveRun(id).catch(e => ({ ok: false, error: e.message }));
   if (!r || !r.ok) { toast((r && r.error) || 'Could not remove that period.', 4000); return; }
   if (rc.runId === id) rc.runId = null;
+  if (rc.openRun === id) rc.openRun = null;
   rc.profit = null;
   rcProgress('');
   await rcLoad();
@@ -3808,8 +3813,12 @@ async function rcExcelPeriod(id) {
   if (r && r.ok) toast('Workbook saved'); else if (r && !r.canceled) toast(r.error || 'Could not save the workbook.', 4000);
 }
 $('rcPeriodsTable').addEventListener('click', async (e) => {
+  // Open today (owner 2026-12-14: "I just want it to filter which ones are
+  // still open"): Reconcile with only that period's open refunds
+  const onlyOpen = e.target.closest('[data-rcopenrun]');
+  if (onlyOpen) { rc.runId = rc.openRun = onlyOpen.dataset.rcopenrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.reconcileSort = null; rc.rcFilters = {}; rc.profit = null; await rcLoad(); return; }
   const open = e.target.closest('[data-rcrun]');
-  if (open) { rc.runId = open.dataset.rcrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
+  if (open) { rc.openRun = null; rc.runId = open.dataset.rcrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
   const xl = e.target.closest('[data-rcexcel]');
   if (xl) { await rcExcelPeriod(xl.dataset.rcexcel); return; }
   const rm = e.target.closest('[data-rcremove]');
