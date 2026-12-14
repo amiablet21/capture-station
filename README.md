@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.181 highlights
+
+- **Reconcile has an All refunds tab** (owner: "have a new tab next to marked call All Refunds"), after Resolved: every refund once, the ones that came back through the Returns log included, with a Status column (Not received, WFS pending, Walmart paid, Came back, Received, Never shipped, Loss) that filters like the other columns. Click a period's name on Import first and it shows where that whole period's refunds went.
+- **Marked is now called Resolved** (owner: "ok call it resolved") and is back to only the refunds closed out by hand (Received, Never shipped, Loss); the returns that came back through the log moved to All refunds.
+
 ## v1.32.180 highlights
 
 - **The update button sits at the foot of the left menu, above Settings** (owner, with a screenshot and an arrow: "Can we make the update button by putting it here please"). It moves there while Settings › General › Appearance › Menu on the left side is ticked, as a menu line like Settings (owner picked look A of three): an up arrow and "Update to vX" in navy, "Updating · 42%" while it downloads, "Restart to vX" once it is ready, and nothing while up to date. Its menu opens above it; with the top menu it stays in the footer beside History.

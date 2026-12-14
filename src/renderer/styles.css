@@ -5463,6 +5463,7 @@ th:last-child > .col-grip { right: 0; }
 .rc-mark-chip { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 1px 9px; margin-right: 6px; }
 .rc-mark-chip.is-recv { color: var(--pos-text); background: var(--bg-eaf3ea); }
 .rc-mark-chip.is-back { color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); }
+.rc-mark-chip.is-st { color: var(--text); background: var(--surface-2); border: 1px solid var(--border); }
 .rc-mark-chip.is-never { color: var(--accent); background: var(--accent-soft); }
 .rc-mark-chip.is-loss { color: var(--neg-text); background: var(--bg-f8dedd); }
 .rc-drop-mark { margin-top: 2px; }
