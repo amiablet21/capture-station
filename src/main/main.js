@@ -5379,28 +5379,29 @@ exit 1
             buf = z.read(name);
           }
           const rows = require('./shipfile.js').parseCsv(buf.toString('utf8').replace(/^\uFEFF/, ''));
-          const items = wmT.parseRepricerReport(rows);
-          const next = items ? { at: new Date().toISOString(), items } : { at: st.at || '', items: st.items || null, error: "Walmart's item report had no Repricer Strategy column." };
+          const itemIds = {};
+          const items = wmT.parseRepricerReport(rows, itemIds);
+          const next = items ? { at: new Date().toISOString(), items, itemIds } : { at: st.at || '', items: st.items || null, itemIds: st.itemIds, error: "Walmart's item report had no Repricer Strategy column." };
           wmRepWrite(next);
           wmSend('walmart:repricer', wmRepPublic(next));
           return;
         }
         if (/ERROR|FAIL/.test(status)) {
-          const next = { at: st.at || '', items: st.items || null, error: 'Walmart could not make the item report. It will be asked for again within the hour.' };
+          const next = { at: st.at || '', items: st.items || null, itemIds: st.itemIds, error: 'Walmart could not make the item report. It will be asked for again within the hour.' };
           wmRepWrite(next);
           wmSend('walmart:repricer', wmRepPublic(next));
           return;
         }
         // still being made: look again in 4 minutes (a request older than
         // 3 hours is given up and asked again)
-        if (Date.now() - new Date(st.requestedAt).getTime() > 3 * 3600 * 1000) { wmRepWrite({ at: st.at || '', items: st.items || null }); return wmRepricerReport(true); }
+        if (Date.now() - new Date(st.requestedAt).getTime() > 3 * 3600 * 1000) { wmRepWrite({ at: st.at || '', items: st.items || null, itemIds: st.itemIds }); return wmRepricerReport(true); }
         clearTimeout(wmRepTimer);
         wmRepTimer = setTimeout(() => { wmRepricerReport().catch(() => {}); }, 4 * 60000);
         return;
       }
       if (!force && st.items && Date.now() - new Date(st.at).getTime() < 12 * 3600 * 1000) return;
       const requestId = await c.requestItemReport();
-      const next = { at: st.at || '', items: st.items || null, requestId, requestedAt: new Date().toISOString() };
+      const next = { at: st.at || '', items: st.items || null, itemIds: st.itemIds, requestId, requestedAt: new Date().toISOString() };
       wmRepWrite(next);
       wmSend('walmart:repricer', wmRepPublic(next));
       clearTimeout(wmRepTimer);
@@ -5408,7 +5409,7 @@ exit 1
     } catch (e) {
       // the limit or a hiccup: try again in 4 minutes while one is pending;
       // one failing for 3 hours is dropped so the next pass asks afresh
-      if (st.requestId && Date.now() - new Date(st.requestedAt).getTime() > 3 * 3600 * 1000) wmRepWrite({ at: st.at || '', items: st.items || null });
+      if (st.requestId && Date.now() - new Date(st.requestedAt).getTime() > 3 * 3600 * 1000) wmRepWrite({ at: st.at || '', items: st.items || null, itemIds: st.itemIds });
       else if (st.requestId) { clearTimeout(wmRepTimer); wmRepTimer = setTimeout(() => { wmRepricerReport().catch(() => {}); }, 4 * 60000); }
       else { wmRepWrite({ ...st, error: `The item report could not be asked for: ${e.message}` }); }
     }
@@ -5419,7 +5420,10 @@ exit 1
   // the report is normally made before Pricing is opened
   const wmRepBackground = () => {
     if (config.load().captureOnly || !wmKeys()) return;
-    wmRepricerReport().catch(() => { /* the next pass retries */ });
+    // a map made before the app kept the report's Item ID column is asked
+    // for again at once: the sellers list needs those item numbers
+    const st = wmRepRead();
+    wmRepricerReport(!!(st.items && !st.itemIds && !st.requestId)).catch(() => { /* the next pass retries */ });
   };
   setTimeout(wmRepBackground, 30000);
   setInterval(wmRepBackground, 60 * 60000);
@@ -5783,20 +5787,26 @@ exit 1
     const k = String(sku || '').trim().toUpperCase();
     if (!k) return '';
     const file = 'walmart-itemids.json';
-    const load = () => { const c = prRead(file, {}); return { map: c.map || {}, at: c.at || 0, cat: c.cat || {}, lwAt: c.lwAt || 0, lw: c.lw || {} }; };
+    // catAt, not at: v1.32.188-195 stamped `at` after reading a catalog
+    // that carried no item numbers, which held the next read off an hour
+    const load = () => { const c = prRead(file, {}); return { map: c.map || {}, catAt: c.catAt || 0, cat: c.cat || {}, lwAt: c.lwAt || 0, lw: c.lw || {} }; };
     let c = load();
     if (wmDigits(c.map[k])) return c.map[k];
     const keep = (id) => { const now = load(); now.map[k] = id; prWrite(file, now); return id; };
     const same = (v) => String(v || '').trim().toUpperCase() === k;
+    // Walmart's Item report (its Item ID column), which the app already asks
+    // for every 12 hours for the repricer map: every listing, ours by SKU
+    const repIds = wmRepRead().itemIds || {};
+    if (wmDigits(repIds[k])) return keep(wmDigits(repIds[k]));
     for (const b of prRead('pricing-breaks.json', { breaks: [] }).breaks || []) if (same(b.sku) && wmDigits(b.itemId)) return keep(wmDigits(b.itemId));
     for (const f of wmReadFeeds()) for (const o of (f && f.offers) || []) if (same(o.sku) && wmDigits(o.itemId)) return keep(wmDigits(o.itemId));
     // Walmart's catalog: item id when it gives one, and the GTIN
-    if (wmKeys() && Date.now() - c.at > 3600000) {
+    if (wmKeys() && Date.now() - c.catAt > 3600000) {
       const items = await wmClient().allItems().catch(() => []);
       if (items.length) {
         const cat = {};
         for (const it of items) if (it.sku) cat[String(it.sku).toUpperCase()] = { id: wmDigits(it.itemId), gtin: String(it.gtin || '') };
-        c = load(); c.cat = cat; c.at = Date.now(); prWrite(file, c);
+        c = load(); c.cat = cat; c.catAt = Date.now(); prWrite(file, c);
       }
     }
     const hit = c.cat[k] || {};
@@ -5831,7 +5841,14 @@ exit 1
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
       const id = wmDigits(itemId) || await wmItemIdFor(sku);
-      if (!id) return { ok: false, error: 'No Walmart item number for this listing yet.' };
+      if (!id) {
+        // an Item report made before the app kept its Item ID column: ask
+        // Walmart for a new one now (it takes 15-45 minutes)
+        const st = wmRepRead();
+        if (!st.itemIds && !st.requestId && wmKeys()) wmRepricerReport(true).catch(() => {});
+        if (!st.itemIds || st.requestId) return { ok: false, error: "Walmart is making its item report, which has this listing's item number. Try again in about 30 minutes." };
+        return { ok: false, error: "Walmart's item report doesn't list this SKU. Is the listing still on Walmart?" };
+      }
       // read the way Walmart Listing Browser reads it (src/main/wmsellers.js)
       const r = await wmSellers.readSellers(id, wmSiteSession());
       if (!r.ok) return r;
