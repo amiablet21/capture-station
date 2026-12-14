@@ -7042,6 +7042,8 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-upd .update-check.is-side:hover { background: var(--accent-soft); }
 .sn-upd .update-check.is-side svg { width: 16px; height: 16px; flex: none; }
 .upd-side-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-upd .update-check.is-side.is-idle { color: var(--muted); font-weight: 400; font-family: var(--mono); font-size: 12px; }
+.sn-upd .update-check.is-side.is-idle:hover { color: var(--text); background: var(--bg-efeeea); }
 .upd-side-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-fill); flex: none; margin-right: 4px; }
 .update-check.is-dl .upd-side-dot { box-shadow: 0 0 0 3px var(--sh-a-1e3a66-180); }
 .sn-set { align-self: flex-start; }

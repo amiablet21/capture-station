@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.182 highlights
+
+- **The update line in the left menu no longer disappears while up to date** (owner: "What hapened to the update button"): it shows this computer's version in grey with a refresh mark, and pressing it checks for a newer one, as the footer chip did. When a new version is out it turns navy, "Update to vX", as before.
+
 ## v1.32.181 highlights
 
 - **Reconcile has an All refunds tab** (owner: "have a new tab next to marked call All Refunds"), after Resolved: every refund once, the ones that came back through the Returns log included, with a Status column (Not received, WFS pending, Walmart paid, Came back, Received, Never shipped, Loss) that filters like the other columns. Click a period's name on Import first and it shows where that whole period's refunds went.

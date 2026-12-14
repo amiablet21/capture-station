@@ -10473,9 +10473,10 @@ $('bulkApply').addEventListener('click', async () => {
 const updEsc = (v) => esc(v || 'latest');
 // the chip: version + state class
 const UPD_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const UPD_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>';
 function updChip() {
   const b = $('updateCheckBtn');
-  b.classList.remove('is-new', 'is-dl', 'is-ready');
+  b.classList.remove('is-new', 'is-dl', 'is-ready', 'is-idle');
   // in the side menu (owner 2026-12-14, look A): a menu line like Settings,
   // up arrow + "Update to vX" in navy, and nothing at all while up to date
   if (b.classList.contains('is-side')) {
@@ -10483,7 +10484,10 @@ function updChip() {
     if (updateReadyVersion) line(`Restart to v${updEsc(updateReadyVersion)}`, 'is-ready', 'The new version is downloaded. Press to restart into it.');
     else if (updVersion && updDownloading) line(`Updating · ${Math.max(0, updPct)}%`, 'is-dl', `v${updEsc(updVersion)} is downloading.`);
     else if (updVersion) line(`Update to v${updEsc(updVersion)}`, 'is-new', 'A new version is out. Press to update.');
-    else { b.innerHTML = ''; b.hidden = true; }
+    // up to date: a quiet grey line with this version, still a button that
+    // checks for a newer one (owner 2026-12-14, when it had vanished: "What
+    // hapened to the update button")
+    else { b.innerHTML = `${UPD_CHECK}<span class="upd-side-t">v${updEsc(updCurrent)}</span>`; b.classList.add('is-idle'); b.title = 'This version. Press to check for a newer one (the app also checks on its own every 30 minutes)'; b.hidden = false; }
     return;
   }
   b.hidden = false;
