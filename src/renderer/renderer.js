@@ -19219,6 +19219,9 @@ function prWmPop(r0) {
 const prPfv = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
 const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
 const prWcHead = (a, b, c, d) => `<div class="pr-wl pr-wheads"><span>${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
+// what we have (owner 2026-12-14: "I can also see the stock and what we have"):
+// Digital World Shop available, plus WFS units at Walmart's warehouse
+const prStockCell = (r) => `<span class="pr-wstock" title="In our warehouse (Digital World Shop), plus units at Walmart's warehouse (WFS)">Stock <b>${Number(r.wh) || 0}</b>${Number(r.wfs) ? `<span class="pr-faint">+ ${Number(r.wfs)} WFS</span>` : ''}</span>`;
 const prPftCell = (p, at) => `<div class="pr-wpft">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : '<span class="pr-faint">type a cost</span>'}</div>`;
 function prWmLines(r0) {
   const r = prOn(r0, 'wm');
@@ -19254,7 +19257,7 @@ function prWmFrame(r, strats, lines) {
   const inp = prPfv;
   return `<div class="pr-pp pr-wm">
     <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">Walmart · ${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}${strats.length ? ' · ' + strats.map(esc).join(', ') : ''} · <button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button></div></div>
-      <div class="pr-wshared"><label>Cost ${inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(r)}">Shipping ${inp(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label></div>
+      <div class="pr-wshared"><label>Cost ${inp(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(r)}">Shipping ${inp(`data-prov="ship" data-prkey="${esc(k)}"`, Number(r.ship || 0).toFixed(2), '$', '')}</label>${prStockCell(r)}</div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     ${prWcHead('Listing', 'Buy Box', 'Min', 'Max')}
     ${lines}
@@ -19297,7 +19300,7 @@ function prAllPop(r0) {
   const sum = (w.wm || w.ebay || w.temu) ? Array.from({ length: Math.max((w.wm || []).length, (w.ebay || []).length, (w.temu || []).length) }, (_, i) => ['wm', 'ebay', 'temu'].reduce((a, c) => a + ((w[c] || [])[i] || 0), 0)) : null;
   return `<div class="pr-pp pr-wm">
     <div class="pr-pp-hd">${r0.image ? `<img class="pr-img pr-img-lg" src="${esc(r0.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r0.sku)}</div><div class="pr-faint">Every marketplace${r0.wm.length ? ` · <button type="button" class="pr-match" data-prbbone="${esc(r0.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
-      <div class="pr-wshared"><label>Cost ${prPfv(`data-prcost="${esc(r0.sku)}"`, r0.cost == null ? '' : Number(r0.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(wm)}">Shipping ${prPfv(`data-prov="ship" data-prkey="${esc(k)}"`, Number(wm.ship || 0).toFixed(2), '$', '')}</label></div>
+      <div class="pr-wshared"><label>Cost ${prPfv(`data-prcost="${esc(r0.sku)}"`, r0.cost == null ? '' : Number(r0.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(wm)}">Shipping ${prPfv(`data-prov="ship" data-prkey="${esc(k)}"`, Number(wm.ship || 0).toFixed(2), '$', '')}</label>${prStockCell(r0)}</div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     ${parts.join('') || '<div class="pr-faint">Not listed anywhere yet.</div>'}
     ${prChart(sum, 770, 70)}
