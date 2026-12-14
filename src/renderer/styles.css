@@ -7856,3 +7856,171 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-tr-h { margin-bottom: 4px; }
 .pr-bxd .pr-tr-f { margin-top: 2px; }
 .pr-bxd .pr-skel { height: 88px; }
+
+/* the sellers box while it reads (owner 2026-12-14 picked C of
+   variants/pricing-sellers-loading.html): one line that moves on, thin bar */
+.pr-sdload { padding: 10px 14px 10px; }
+.pr-sdlrow { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.pr-sdspin { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1.8px solid var(--accent-soft); border-top-color: var(--accent); animation: prSdSpin .8s linear infinite; }
+@keyframes prSdSpin { to { transform: rotate(360deg); } }
+.pr-sdlmsg { transition: opacity .16s ease; }
+.pr-sdlmsg.is-out { opacity: 0; }
+.pr-sdbar { height: 2px; margin-top: 9px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.pr-sdbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .9s ease; }
+@media (prefers-reduced-motion: reduce) { .pr-sdspin { animation: none; } .pr-sdbar i, .pr-sdlmsg { transition: none; } }
+
+/* a middle ground (owner 2026-12-14 on the one-screen pop-up: "This is way
+   too small", "like no space at all"): rows, boxes and type get room back,
+   and 4 Walmart listings + eBay + Temu + the charts still fit 1280x820 */
+.pr-bxd > .pr-pp-hd { padding: 14px 20px; }
+.pr-bxs { gap: 12px; padding: 14px 20px 16px; }
+.pr-bxd .pr-wl { padding: 9px 14px; font-size: 13px; }
+.pr-bxd .pr-bx > .pr-wl.pr-wheads { padding: 7px 14px; font-size: 11px; }
+.pr-pop .pr-bxd .pr-wwho .pr-mono { font-size: 14px; }
+.pr-bxd .pr-pfv input { font-size: 14px; }
+.pr-bxd .pr-wpft b { font-size: 15px; }
+.pr-bxd .pr-wpft { font-size: 12px; }
+.pr-bxd .pr-st { font-size: 11px; padding: 2px 8px; }
+.pr-pop .pr-bxd .pr-pp-sku { font-size: 17px; }
+.pr-bxd .pr-tr > div { padding: 0 14px 8px; }
+.pr-bxd .pr-tr-h { margin: 0 -14px 8px; padding: 7px 14px; font-size: 11px; }
+
+/* a slim header (owner 2026-12-14: "i dont like how large the header is"):
+   one line, SKU and "Every marketplace · Check Buy Box" side by side, Cost /
+   Shipping / Stock with their names beside the values, a small picture */
+.pr-bxd > .pr-pp-hd { padding: 8px 14px 8px 18px; gap: 10px; align-items: center; }
+.pr-bxd .pr-img-lg { width: 26px; height: 26px; border-radius: 6px; }
+.pr-bxd > .pr-pp-hd > div:not(.pr-bxitem) { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pr-pop .pr-bxd .pr-pp-sku { font-size: 15px; white-space: nowrap; }
+.pr-bxd > .pr-pp-hd .pr-faint { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-bxd .pr-pp-hd > .pr-bxitem { align-items: center; gap: 18px; }
+.pr-bxd .pr-pp-hd > .pr-bxitem > *, .pr-bxd .pr-pp-hd > .pr-bxitem > :last-child { width: auto; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.pr-bxd .pr-pp-hd .pr-bxitem > * > span:first-child { font-size: 12px; }
+.pr-bxd .pr-pp-hd .pr-bxitem .pr-pfv { width: 82px; padding-bottom: 1px; }
+.pr-bxd .pr-pp-hd .pr-bxitem .pr-pfv input { font-size: 13.5px; }
+.pr-bxd .pr-pp-hd .pr-bxstock { padding-bottom: 0; display: flex; align-items: baseline; gap: 4px; font-size: 13.5px; }
+.pr-bxd > .pr-pp-hd .pr-x { font-size: 20px; }
+
+/* slimmer column-name bands (owner 2026-12-14 on the pop-up's headers):
+   no capitals, small and quiet, a hairline under them instead of a grey fill */
+.pr-bxd .pr-bx > .pr-wl.pr-wheads { padding: 5px 14px; font-size: 11.5px; letter-spacing: 0; text-transform: none; background: var(--surface); border-bottom: 1px solid var(--border); color: var(--faint); }
+.pr-bxd .pr-bx > .pr-wl.pr-wheads .pr-whm b { font-size: 12.5px; }
+.pr-bxd .pr-tr-h { padding: 5px 14px; font-size: 11.5px; letter-spacing: 0; text-transform: none; background: var(--surface); border-bottom: 1px solid var(--border); color: var(--faint); }
+
+/* the Pricing page's top in two short lines (owner 2026-12-14: "I hate how
+   the top part takes up so much space", "It so large"): the title line,
+   then All / Winning / Losing, the filters and a small "Reading sales…" */
+#pricingPage .wl-head { padding: 8px 16px 6px; }
+#pricingPage .pr-utabs { padding: 0 16px; gap: 10px; min-height: 40px; }
+#pricingPage .pr-utabs .pr-chips { flex: none; gap: 18px; }
+#pricingPage .pr-utab { padding: 9px 0; }
+.pr-utsep { width: 1px; height: 18px; background: var(--border); flex: none; margin: 0 4px; }
+#pricingPage .pr-utabs .pr-fx { padding: 0; border-bottom: none; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+#pricingPage .pr-fxc, #pricingPage .pr-fxbtn { padding: 3px 10px; font-size: 12px; }
+.pr-salesnote { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pr-salesnote[hidden] { display: none; }
+.pr-salesnote .pr-sdspin { width: 12px; height: 12px; }
+#pricingPage .pr-note { margin: 6px 16px; padding: 5px 10px; font-size: 12px; }
+
+/* Today's jobs (Overview; A of variants/staff-jobs.html) */
+.jb-wrap { min-width: 0; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
+.jb-prog { display: flex; align-items: center; gap: 14px; margin: 2px 0 14px; font-size: 13px; }
+.jb-bar { flex: 1; max-width: 260px; height: 6px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+.jb-bar i { display: block; height: 100%; background: var(--badge-green-text); transition: width .3s var(--ease); }
+.jb-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.jb-job { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--border); }
+.jb-job:first-child { border-top: 0; }
+.jb-t { flex: 1; min-width: 0; }
+.jb-t b { font-weight: 600; font-size: 14px; }
+.jb-t p { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+.jb-tag { font-size: 11px; font-weight: 500; border-radius: 4px; padding: 1px 7px; margin-left: 8px; background: var(--badge-blue-bg); color: var(--badge-blue-text); vertical-align: 1px; }
+.jb-n { font: 600 19px var(--mono); font-variant-numeric: tabular-nums; min-width: 60px; text-align: right; line-height: 1.1; }
+.jb-n small { display: block; font: 500 10.5px var(--font); color: var(--faint); }
+.jb-btn { min-width: 64px; }
+.jb-chk { all: unset; box-sizing: border-box; width: 20px; height: 20px; border-radius: 6px; border: 1.6px solid var(--faint); flex: none; display: grid; place-items: center; cursor: pointer; }
+.jb-chk:hover { border-color: var(--badge-green-text); }
+.jb-chk.is-on { background: var(--badge-green-text); border-color: var(--badge-green-text); }
+.jb-chk.is-on::after { content: ''; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg) translate(1px, -1px); }
+.jb-job.is-done .jb-t b { color: var(--muted); text-decoration: line-through; }
+.jb-job.is-done .jb-n { color: var(--faint); }
+.jb-open { padding: 0 16px 14px 50px; }
+.jb-tbl { border: 1px solid var(--border); border-radius: 8px; max-height: 420px; overflow: auto; background: var(--surface-2); }
+.jb-tbl table { width: 100%; border-collapse: collapse; }
+.jb-tbl th { position: sticky; top: 0; background: var(--surface-2); font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.jb-tbl td { padding: 0 12px; height: 32px; text-align: right; border-bottom: 1px solid var(--border-soft); font-size: 12.5px; white-space: nowrap; }
+.jb-tbl th.l, .jb-tbl td.l { text-align: left; }
+.jb-tbl td.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.jb-tbl tr:last-child td { border-bottom: 0; }
+.jb-tbl tr.jb-click { cursor: pointer; }
+.jb-tbl tr.jb-click:hover td { background: var(--accent-soft); }
+.jb-warn { color: var(--badge-yellow-text); }
+.jb-faint { color: var(--faint); }
+.jb-hint { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--faint); font-size: 12px; }
+.jb-go { margin-left: auto; flex: none; }
+
+/* the Excel look (owner 2026-12-14: "I don't like the design at all", then
+   "make it look like excel", "much better tbh"; X of
+   variants/pricing-popup-revamp/): square corners, a grid line around every
+   cell, a grey header row per marketplace, numbers right-aligned, a green
+   frame on the cell being typed in. The sellers drop-down is a small sheet
+   under its row. Last in the file so it wins over the boxed look above. */
+#prPopDlg:has(.pr-bxd) { border-radius: 6px; font-family: "Aptos", "Calibri", "Segoe UI", var(--font); }
+#prPopDlg:has(.pr-bxd) * { font-family: inherit !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxd { background: var(--surface); }
+#prPopDlg:has(.pr-bxd) .pr-pp-hd { background: var(--surface-2) !important; border-bottom: 1px solid var(--border) !important; padding: 10px 18px !important; }
+#prPopDlg:has(.pr-bxd) .pr-img-lg { width: 26px !important; height: 26px !important; border-radius: 3px !important; }
+#prPopDlg:has(.pr-bxd) .pr-pp-sku { font-size: 16px !important; font-weight: 700 !important; letter-spacing: 0; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem { gap: 0 !important; border: 1px solid var(--border); background: var(--surface); }
+#prPopDlg:has(.pr-bxd) .pr-bxitem > * { flex-direction: column; align-items: flex-start !important; gap: 0 !important; padding: 3px 10px !important; width: 108px !important; border-left: 1px solid var(--border); }
+#prPopDlg:has(.pr-bxd) .pr-bxitem > :first-child { border-left: none; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem > * > span:first-child { font-size: 11px !important; color: var(--muted); }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv { border: none !important; padding: 0 !important; margin: 0; width: 100%; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-bxstock { font-size: 14px !important; font-weight: 600; }
+#prPopDlg:has(.pr-bxd) .pr-bxs { background: none !important; gap: 14px !important; padding: 14px 18px 18px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bx { border: 1px solid var(--border) !important; border-radius: 0 !important; overflow: visible !important; box-shadow: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl { gap: 0 !important; padding: 0 !important; border: none !important; border-radius: 0 !important; border-bottom: 1px solid var(--border) !important; background: none !important; align-items: stretch !important; font-size: 13.5px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bx > .pr-wl:last-child { border-bottom: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl > *, #prPopDlg:has(.pr-bxd) .pr-wrt > * { border-right: 1px solid var(--border); padding: 6px 9px !important; display: flex; align-items: center; min-width: 0; }
+#prPopDlg:has(.pr-bxd) .pr-wl > .pr-wrt { padding: 0 !important; gap: 0 !important; border-right: none; display: grid !important; margin: 0 !important; }
+#prPopDlg:has(.pr-bxd) .pr-wrt > :last-child { border-right: none; justify-content: flex-end; }
+#prPopDlg:has(.pr-bxd) .pr-bx > .pr-wl.pr-wheads { background: var(--surface-2) !important; border-bottom: 1px solid var(--border) !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 600 !important; color: var(--muted) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wheads > *, #prPopDlg:has(.pr-bxd) .pr-wheads .pr-wrt > * { padding: 4px 9px !important; }
+#prPopDlg:has(.pr-bxd) .pr-whm b { font-size: 13px !important; font-weight: 700 !important; color: var(--text); }
+#prPopDlg:has(.pr-bxd) .pr-whm span { font-weight: 400; }
+#prPopDlg:has(.pr-bxd) .pr-wwho { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between; gap: 8px !important; }
+#prPopDlg:has(.pr-bxd) .pr-mono { font-size: 13.5px !important; font-weight: 400 !important; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg:has(.pr-bxd) .pr-st { background: none !important; padding: 0 !important; border-radius: 0 !important; font-size: 12px !important; font-weight: 600 !important; }
+#prPopDlg:has(.pr-bxd) .pr-wbbc { justify-content: space-between; gap: 6px; }
+#prPopDlg:has(.pr-bxd) .pr-sic { border: none !important; background: none !important; width: 20px; height: 20px; }
+#prPopDlg:has(.pr-bxd) .pr-wc { flex-direction: column !important; align-items: stretch !important; justify-content: center; gap: 1px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl { flex-direction: column !important; align-items: stretch !important; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl .pr-pfv { width: auto !important; }
+#prPopDlg:has(.pr-bxd) .pr-pfv em { margin-left: 3px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wpft { align-items: baseline !important; }
+#prPopDlg:has(.pr-bxd) .pr-pfv { border: none !important; padding: 0 !important; margin: 0; border-radius: 0; background: none; outline: 2px solid transparent; outline-offset: 4px; }
+#prPopDlg:has(.pr-bxd) .pr-pfv input { text-align: right; font-size: 13.5px !important; }
+#prPopDlg:has(.pr-bxd) .pr-pfv:focus-within { outline-color: var(--pos-text); }
+#prPopDlg:has(.pr-bxd) .pr-pfv.is-warn input { color: var(--badge-yellow-text); }
+#prPopDlg:has(.pr-bxd) .pr-wc small { font-size: 11px; text-align: right; }
+#prPopDlg:has(.pr-bxd) .pr-wpft { flex-direction: row !important; gap: 8px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wpft b { font-size: 13.5px !important; font-weight: 700 !important; }
+#prPopDlg:has(.pr-bxd) .pr-wpft .pr-good { font-size: 12px; }
+#prPopDlg:has(.pr-bxd) .pr-tr { gap: 14px !important; padding: 0 !important; border: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-tr > div { border: 1px solid var(--border) !important; border-radius: 0 !important; background: var(--surface) !important; box-shadow: none !important; padding: 0 12px 8px !important; }
+#prPopDlg:has(.pr-bxd) .pr-tr-h { background: var(--surface-2) !important; border-bottom: 1px solid var(--border) !important; margin: 0 -12px 8px !important; padding: 4px 9px !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 600; color: var(--muted) !important; }
+/* the sellers drop-down as a small sheet under its row: same grid lines,
+   a grey title row, Buy Box row shaded green, our row shaded blue */
+#prPopDlg:has(.pr-bxd) .pr-sdd { margin: 0 !important; border: none !important; border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; box-shadow: none !important; background: var(--surface) !important; padding: 8px 9px 10px 36px; }
+#prPopDlg:has(.pr-bxd) .pr-sdc { display: none; }
+#prPopDlg:has(.pr-bxd) .pr-sdt { display: flex; justify-content: space-between; border: 1px solid var(--border) !important; border-bottom: none !important; background: var(--surface-2); padding: 4px 9px !important; font-size: 12px !important; color: var(--muted); }
+#prPopDlg:has(.pr-bxd) .pr-sdt::before { content: "Sellers on walmart.com"; font-weight: 600; }
+#prPopDlg:has(.pr-bxd) .pr-sdr { gap: 0 !important; padding: 0 !important; border: 1px solid var(--border) !important; border-top: none !important; border-radius: 0 !important; box-shadow: none !important; grid-template-columns: 36px minmax(0, 1fr) 110px 240px !important; font-size: 13px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdt + .pr-sdr, #prPopDlg:has(.pr-bxd) .pr-sdc + .pr-sdt + .pr-sdr { border-top: 1px solid var(--border) !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdr > * { padding: 5px 9px; border-right: 1px solid var(--border); align-self: stretch; display: flex; align-items: center; }
+#prPopDlg:has(.pr-bxd) .pr-sdr > :last-child { border-right: none; justify-content: flex-end; }
+#prPopDlg:has(.pr-bxd) .pr-sdr > b { justify-content: flex-end; }
+#prPopDlg:has(.pr-bxd) .pr-sdk { width: auto !important; height: auto !important; border-radius: 0 !important; background: var(--surface-2) !important; color: var(--muted) !important; justify-content: center; font-size: 11.5px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdr.is-bb { background: var(--badge-green-bg); }
+#prPopDlg:has(.pr-bxd) .pr-sdr.is-you { background: var(--accent-soft); }
+#prPopDlg:has(.pr-bxd) .pr-tg { background: none !important; border-radius: 0 !important; padding: 0 !important; font-size: 11.5px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdn { gap: 8px !important; }
