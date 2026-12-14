@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.190 highlights
+
+- **The pricing pop-ups open and close smoothly** (owner: "I want to make the pop up smoother when clicking on the listing for each marketplace"; picked A of `variants/pricing-popup-motion.html`: "A is good"). A pop-up fades in and lifts a few pixels in a fifth of a second, and fades out when closed (×, Done, Escape or a click outside). While sales are still loading, the two chart boxes show a soft grey placeholder instead of "Reading sales…", and the charts fade in once when they arrive, so the pop-up no longer jumps. Computers set to reduce motion get no animation.
+- Tried: in the preview. Not yet tried: on a Windows PC.
+
 ## v1.32.188 highlights
 
 - **See who you are losing to on Walmart** (owner: "I want to be able to use that same function for Walmart to see what I am losing to. Maybe a small icon"). A small people icon sits beside each Walmart listing's Buy Box in the pricing pop-ups. Click it and a card opens under the listing with every seller walmart.com shows, cheapest first: the Buy Box holder, you, how far over the Buy Box you are, and each seller's shipping. The page is read out of sight, one listing at a time and only on a click, the same read as the old Walmart tab's product view; the card shows when it was read ("Just put the read at time, the rest doesn't matter"). An answer under ten minutes old is shown again without a new read. You are the seller named Digital World Shop, else the offer at your listing's price.

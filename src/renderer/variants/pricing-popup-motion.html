@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!-- Smoother pricing pop-ups (owner 2026-12-14: "I want to make the pop up smoother when clicking on the listing for each marketplace, show me some options").
+     ?v=A soft fade and rise · B grows out of the clicked cell · C slides in from the right as a side panel · D boxes arrive one after another.
+     Click a price to open, × / Escape / the backdrop to close. -->
+<html><head><meta charset="utf-8"><title>Pricing pop-up motion</title><style>
+:root{--bg:#c9c9c7;--surface:#fff;--soft:#f1f2f5;--line:#e2e3e8;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--accentbg:#e4eaf4;--red:#a8322d;--redbg:#fbe6e4;--green:#2f6b3a;--greenbg:#e4f2e6;--amber:#a86b00}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{width:960px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:14px}
+.tag span{font-weight:400;color:#4a4a48;letter-spacing:0;margin-left:8px}
+.pop{width:960px;background:#f7f8fa;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;padding:18px 22px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.img{width:46px;height:46px;border-radius:10px;background:#f4f4f2;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:18px;height:28px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font-size:18px;font-weight:650;letter-spacing:-.01em}.sub{color:var(--faint);font-size:12px;margin-top:2px}.sub a{color:var(--accent)}
+.x{color:var(--faint);font-size:20px}
+.body{padding:16px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.bh b{font-weight:600;color:var(--text)}.bh .sp{flex:1}.bh .r{text-transform:none;letter-spacing:0;font-size:12px}.bh a{color:var(--accent);text-transform:none;letter-spacing:0;font-size:12px}
+.grid{display:grid;align-items:center;column-gap:14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.grid:last-child{border-bottom:none}
+.g-wm{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.g-ch{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.heads{padding:6px 14px;font-size:12px;color:var(--muted)}
+.r{text-align:right}
+.who b{display:block;font-weight:600}
+.pill{display:inline-block;margin-top:4px;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600}
+.pill.lose{background:var(--redbg);color:var(--red)}.pill.win{background:var(--greenbg);color:var(--green)}
+.faint{color:var(--faint)}.muted{color:var(--muted)}
+.in{display:flex;align-items:baseline;gap:5px;border-bottom:1px dashed #cfd0d6;padding:2px 2px 3px;font-variant-numeric:tabular-nums}
+.in i{font-style:normal;color:var(--faint);font-size:12px}.in em{font-style:normal;color:var(--faint);margin-left:auto;font-size:12px}
+.in.warn{border-bottom-color:var(--amber)}
+.note{font-size:11.5px;margin-top:3px}.note.a{color:var(--accent)}.note.w{color:var(--amber)}
+.bb{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.sic{width:24px;height:24px;border:1px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--muted);cursor:pointer}
+.sic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.sic.on{border-color:var(--accent);background:var(--accentbg);color:var(--accent)}
+.sic.bad{color:var(--red);border-color:#e9b9b5}
+.pf b{display:block;font-size:15px;font-weight:600;text-align:right}.pf span{display:block;text-align:right;font-size:12px;color:var(--green)}
+.sell{margin:0 14px 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sell .bh{padding:5px 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:6px 12px;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:none}
+th.n,td.n{text-align:right}
+tr.bbrow td{background:#f3f7f3}
+tr.you td{background:#f4f6fb}
+.t{font-size:10.5px;letter-spacing:.08em;margin-left:6px;font-weight:600}
+.t.bbx{color:var(--green)}.t.you{color:var(--accent)}
+.verdict{padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.verdict b{color:var(--red)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{padding:10px 14px}
+.k2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.k2 .g-wm{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2 .g-ch{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2pop{width:1180px}.k2tag{width:1180px}
+.pill{white-space:nowrap}
+.stock{padding:10px 14px;display:flex;gap:18px;align-items:baseline}.stock b{font-size:18px;font-weight:600}
+.selrow{background:#f4f6fb}
+.ft{display:flex;justify-content:flex-end;padding:12px 22px;background:var(--surface);border-top:1px solid var(--line)}
+.btn{background:var(--accent);color:#fff;border-radius:8px;padding:7px 16px}
+.k3{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+.lst .li{display:flex;flex-direction:column;gap:2px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.lst .li:last-child{border-bottom:none}
+.lst .li.on{background:var(--accentbg);box-shadow:inset 3px 0 0 var(--accent)}
+.lst .li .row1{display:flex;justify-content:space-between;align-items:baseline}
+.lst .li b{font-weight:600;font-size:12.5px}
+.lst .grp{padding:6px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.r{background:var(--red)}.dot.g{background:var(--green)}.dot.n{background:#b9b8b3}
+.fields{display:grid;gap:14px;padding:12px 14px}
+.fields label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.big{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.big b{font-size:22px;font-weight:650}
+</style><style>
+body{display:block;padding:0;background:#f7f6f3;height:100vh;overflow:hidden}
+.app{padding:22px 34px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}.top b{font-size:20px}.label{margin-left:auto;font-size:13px;font-weight:700;letter-spacing:.06em;color:#3d3d3b}.label span{font-weight:400;letter-spacing:0;color:var(--muted);margin-left:6px}
+.grid2{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gr{display:grid;grid-template-columns:60px 1.6fr 110px 220px 150px 150px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);gap:12px}
+.gr.h{font-size:11px;letter-spacing:.08em;color:var(--faint);background:#fafaf8;padding:9px 18px}
+.gr .ph{width:34px;height:34px;border-radius:8px;background:#f4f4f2;border:1px solid var(--line)}
+.gr .m{font-family:ui-monospace,Menlo,monospace;font-weight:600;font-size:13px}
+.cell{color:var(--accent);border-bottom:1px dashed var(--accent);font-weight:600;cursor:pointer;justify-self:start}
+.bd{position:fixed;inset:0;background:rgba(47,52,55,.28);opacity:0;pointer-events:none;transition:opacity .2s ease}
+.bd.on{opacity:1;pointer-events:auto}
+.pop{position:fixed;left:50%;top:50%;width:900px;margin:0;transform:translate(-50%,-50%);visibility:hidden;max-height:88vh;overflow:hidden}
+.pop.on{visibility:visible}
+.pop .body{padding:14px 22px 16px}
+.chart2{height:110px;display:flex;align-items:flex-end;gap:26px;padding:12px 18px}.chart2 i{flex:1;background:#dbe3ef;border-radius:4px}.chart2 i:last-child{background:var(--accent)}
+.skel{height:110px;margin:12px 18px;border-radius:8px;background:linear-gradient(90deg,#f1f2f5 0%,#e6e8ee 50%,#f1f2f5 100%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+@keyframes sh{from{background-position:200% 0}to{background-position:0 0}}
+/* A: soft fade and rise */
+.vA .pop{opacity:0;transform:translate(-50%,-48%) scale(.98);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
+.vA .pop.on{opacity:1;transform:translate(-50%,-50%) scale(1);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+/* B: grows out of the clicked cell */
+.vB .pop{opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s .28s}
+.vB .pop.on{opacity:1;transform:translate(-50%,-50%) scale(1);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .16s ease}
+/* C: side panel from the right */
+.vC .pop{left:auto;right:0;top:0;bottom:0;transform:translateX(100%);width:900px;max-height:none;border-radius:16px 0 0 16px;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;overflow:auto}
+.vC .pop.on{transform:translateX(0);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.vC .bd{background:rgba(47,52,55,.12)}
+/* D: frame fades, boxes arrive one after another */
+.vD .pop{opacity:0;transition:opacity .16s ease,visibility 0s .16s}
+.vD .pop.on{opacity:1;transition:opacity .16s ease}
+.vD .pop .box{opacity:0;transform:translateY(10px)}
+.vD .pop.on .box{opacity:1;transform:none;transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
+.vD .pop.on .box:nth-child(2){transition-delay:.05s}.vD .pop.on .box:nth-child(3){transition-delay:.1s}.vD .pop.on .box:nth-child(4){transition-delay:.15s}
+.fadein{animation:fi .3s ease}@keyframes fi{from{opacity:0}to{opacity:1}}
+</style></head><body>
+<div class="app"><div class="top"><b>Pricing</b><div class="label" id="lbl"></div></div>
+<div class="grid2"><div class="gr h"><span></span><span>SKU</span><span>COST</span><span>WALMART</span><span>EBAY</span><span>TEMU</span></div>
+<div class="gr"><span class="ph"></span><span class="m">X230-256GB-GRAY</span><span>$612.00</span><span class="cell" data-k="Walmart">$742.00</span><span class="cell" data-k="eBay">$759.00</span><span class="cell" data-k="Temu">$699.00</span></div>
+<div class="gr"><span class="ph"></span><span class="m">A16-128GB-BLACK</span><span>$141.00</span><span class="cell" data-k="Walmart">$189.00</span><span class="cell" data-k="eBay">$194.99</span><span class="faint">not listed</span></div>
+<div class="gr"><span class="ph"></span><span class="m">A35-128GB-NAVY</span><span>$188.00</span><span class="cell" data-k="Walmart">$239.00</span><span class="cell" data-k="eBay">$249.00</span><span class="cell" data-k="Temu">$219.00</span></div>
+<div class="gr"><span class="ph"></span><span class="m">T290-64GB-SILVER</span><span>$96.00</span><span class="cell" data-k="Walmart">$139.00</span><span class="faint">not listed</span><span class="cell" data-k="Temu">$119.00</span></div>
+</div></div>
+<div class="bd" id="bd"></div>
+<div class="pop" id="pop"><div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub" id="sub">Walmart</div></div><span class="x" id="x" style="cursor:pointer">×</span></div>
+<div class="body">
+<div class="box"><div class="bh">Item</div><div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr"><div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div><div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div><div><div class="muted" style="font-size:12px">Stock</div><b style="font-size:15px">18</b> <span class="faint">+ 21 WFS</span></div><div></div></div></div>
+<div class="box"><div class="bh"><b id="mk">Walmart</b><span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+<div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+<div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div><div>$729.00</div><div class="in"><i>$</i>739.00</div><div class="in"><i>$</i>789.00</div><div class="in">2<em>%</em></div><div class="pf"><b>$92.62</b><span>12.7%</span></div></div>
+<div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div><div>$735.00</div><div class="in"><i>$</i>719.00</div><div class="in"><i>$</i>789.00</div><div class="in">6<em>%</em></div><div class="pf"><b>$69.10</b><span>9.4%</span></div></div></div>
+<div class="box"><div class="bh">Sold each month</div><div id="ch"></div></div>
+</div><div class="ft"><span class="btn" id="done" style="cursor:pointer">Done</span></div></div>
+<script>
+const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+document.body.classList.add('v' + v);
+const names = { A: 'A · SOFT FADE AND RISE', B: 'B · GROWS OUT OF THE CELL', C: 'C · SIDE PANEL FROM THE RIGHT', D: 'D · BOXES ONE AFTER ANOTHER' };
+const notes = { A: 'fades in and lifts a little, 0.2 s', B: 'opens from the price you clicked', C: 'list stays in view on the left', D: 'frame first, then each box' };
+document.getElementById('lbl').innerHTML = names[v] + '<span>' + notes[v] + '</span>';
+const pop = document.getElementById('pop'), bd = document.getElementById('bd'), ch = document.getElementById('ch');
+let t;
+function open(cell) {
+  const k = cell.dataset.k; document.getElementById('sub').textContent = k; document.getElementById('mk').textContent = k;
+  if (v === 'B') { const r = cell.getBoundingClientRect(); const cx = r.left + r.width / 2 - innerWidth / 2, cy = r.top + r.height / 2 - innerHeight / 2;
+    pop.style.transition = 'none'; pop.style.transform = `translate(calc(-50% + ${cx}px), calc(-50% + ${cy}px)) scale(.12)`; pop.getBoundingClientRect(); pop.style.transition = ''; pop.style.transform = ''; pop.dataset.cx = cx; pop.dataset.cy = cy; }
+  // charts: a soft placeholder, then the chart fades in (no jump)
+  ch.innerHTML = '<div class="skel"></div>'; clearTimeout(t);
+  t = setTimeout(() => { ch.innerHTML = '<div class="chart2 fadein"><i style="height:38%"></i><i style="height:55%"></i><i style="height:100%"></i><i style="height:70%"></i></div>'; }, 700);
+  pop.classList.add('on'); bd.classList.add('on');
+}
+function close() {
+  if (v === 'B') pop.style.transform = `translate(calc(-50% + ${pop.dataset.cx}px), calc(-50% + ${pop.dataset.cy}px)) scale(.12)`;
+  pop.classList.remove('on'); bd.classList.remove('on');
+  if (v === 'B') setTimeout(() => { pop.style.transform = ''; }, 300);
+}
+document.querySelectorAll('.cell').forEach(c => c.addEventListener('click', () => open(c)));
+[bd, document.getElementById('x'), document.getElementById('done')].forEach(e => e.addEventListener('click', close));
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+</script></body></html>
