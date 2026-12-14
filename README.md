@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.201 highlights
+
+- **Today's jobs is gone again** (owner: "remove the todays job thing its stupid for now"). The Overview opens on What to buy as it did before v1.32.199. Ticks already saved in `jobs-<STATION>.jsonl` in returns-sync are left alone, and nothing reads them now. The mock-up stays in `src/renderer/variants/staff-jobs.html`.
+- Tried: e2e suite. Not yet tried: on a PC.
+
 ## v1.32.199 highlights
 
 - **Today's jobs, the day's work for staff in one place** (owner: "I am trying to organize day to day jobs that I can give to an employee", "is there a way we can put these thing in like an overview thing? That way everything is presented to him?"; he picked A of `src/renderer/variants/staff-jobs.html`). The Overview now opens on a Today's jobs screen with one line per job, its count, a tick box and an Open button that unfolds the job's list right there:

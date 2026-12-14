@@ -15275,7 +15275,6 @@ function enterOverview() {
   ovApplyTab();
   ovRenderAll();
   ovFetch();
-  jbEnter();
   // warm the Sent to WFS tab (and its count) from the 10-minute cache
   ovWfsFetch();
 }
@@ -15722,7 +15721,7 @@ $('tabOverview').addEventListener('click', () => showPage('overview'));
    WFS, What to buy and Sold today as Recovery-style sub-tabs, one screen
    at a time. Sent to WFS draws Seller Center's Shipping Plans page from
    the WFS API, each shipment with the channel SKUs that were sent. ----- */
-let ovTab = 'jobs'; // Today's jobs | What to buy | Sent to WFS (Needs attention left the menu 2026-10-30)
+let ovTab = 'buy'; // What to buy | Sent to WFS (Needs attention left the menu 2026-10-30)
 let ovWfs = { plans: null, at: 0, error: '', needsKeys: false, fetching: false };
 let ovWfsQ = '', ovWfsStatus = '', ovWfsQT = null, ovWfsShown = 25;
 let ovWfsPlanOpen = null; // plan id whose in-app detail is open
@@ -15734,9 +15733,7 @@ function ovApplyTab() {
   $('ovList').hidden = ovTab !== 'attn' && ovTab !== 'buy';
   $('ovSold').hidden = ovTab !== 'sold';
   $('ovWfs').hidden = ovTab !== 'wfs';
-  $('ovJobs').hidden = ovTab !== 'jobs';
   $('ovBody').classList.toggle('is-sold', ovTab === 'sold');
-  $('ovBody').classList.toggle('is-jobs', ovTab === 'jobs');
 }
 document.querySelector('.ov-menuhead .rc-subtabs').addEventListener('click', (e) => {
   const b = e.target.closest('[data-ovtab]');
@@ -15748,7 +15745,6 @@ document.querySelector('.ov-menuhead .rc-subtabs').addEventListener('click', (e)
   ovApplyTab();
   ovRenderList();
   if (ovTab === 'wfs') { ovRenderWfs(); ovWfsFetch(); }
-  if (ovTab === 'jobs') jbEnter();
 });
 
 function ovRenderTabs() {
@@ -15758,201 +15754,6 @@ function ovRenderTabs() {
   // the badge counts plans still moving, not the whole history
   set('ovNWfs', ovWfs.plans ? ovWfs.plans.filter(p => p.shipments.some(s => ['transit', 'receiving'].includes(ovWfsStatusCls(s.status)))).length : 0);
 }
-
-/* ----- Today's jobs (owner 2026-12-14: "I am trying to organize day to day
-   jobs that I can give to an employee ... put these thing in like an overview
-   thing? That way everything is presented to him"; picked A of
-   variants/staff-jobs.html, "i like how it is"). One line per job with its
-   count and a tick; the job being worked opens in place. Returns come from
-   the Returns log; Buy Box, slow stock and missing listings from the Pricing
-   tab's own read (pr.data), so the numbers match that tab. Ticks are shared
-   through returns-sync (jobs:marks / jobs:mark). ----- */
-const JB_JOBS = [
-  { k: 'returns', name: 'Scan returns', every: 'day', page: 'returns' },
-  { k: 'buybox', name: 'Win back the Buy Box', every: 'day', page: 'pricing' },
-  { k: 'slow', name: 'Check slow stock', every: 'week', page: 'pricing' },
-  { k: 'listings', name: 'List missing items', every: 'week', page: 'pricing' },
-];
-const JB_SLOW_MIN = 10;   // on hand (warehouse + WFS) before a SKU can be slow
-const JB_SLOW_WEEKS = 12; // weeks of stock at the 30-day pace that count as slow
-const jb = { open: null, marks: {}, me: '', returns: null, loading: false };
-// days are US Eastern; a weekly job's key is that week's Monday
-const jbDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-function jbWeek() {
-  const day = jbDay();
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
-const jbKey = (j) => (j.every === 'week' ? `w${jbWeek()}` : jbDay());
-const jbMark = (j) => { const m = jb.marks[`${jbKey(j)}|${j.k}`]; return m && m.done ? m : null; };
-const jbPricingOn = () => !!(state && state.pages && state.pages.stock && state.pages.pricing !== false && state.pages.profit !== false);
-const jbSku = (sku) => String(sku || '').toUpperCase();
-
-async function jbEnter(force) {
-  jbRender();
-  const keys = [...new Set(JB_JOBS.map(jbKey))];
-  const tasks = [
-    api.jobsMarks(keys).then(r => { if (r && r.ok) { jb.marks = r.marks || {}; jb.me = r.me || ''; } }).catch(() => {}),
-    Promise.resolve(api.returnsList()).then(r => { jb.returns = Array.isArray(r) ? r : (r && r.rows) || []; }).catch(() => { jb.returns = jb.returns || []; }),
-  ];
-  if (jbPricingOn() && (force || !pr.data || Date.now() - (pr.loadedAt || 0) > 15 * 60000)) {
-    jb.loading = true;
-    jbRender();
-    tasks.push(prLoad(!!force).catch(() => {}).finally(() => { jb.loading = false; }));
-  }
-  await Promise.all(tasks);
-  jbRender();
-}
-
-// each job's lines, from data already read
-function jbReturnsToday() {
-  const today = jbDay();
-  return (jb.returns || []).filter(r => r.created_at && jbDay(new Date(r.created_at)) === today);
-}
-function jbBuyBox() {
-  const out = [];
-  for (const r of (pr.data && pr.data.rows) || []) {
-    for (const l of r.wm) {
-      const st = prWmStatus(r, l);
-      if (st !== 'lose' && st !== 'floor') continue;
-      out.push({ r, l, can: st === 'lose', low: prFloor(r, prWmPct(r, l, l.buyBox), 0) });
-    }
-  }
-  return out.sort((a, b) => (b.can - a.can) || (((b.r.sold30 && b.r.sold30.all) || 0) - ((a.r.sold30 && a.r.sold30.all) || 0)));
-}
-function jbSlow() {
-  const out = [];
-  for (const r of (pr.data && pr.data.rows) || []) {
-    if (/^SCRAP-/i.test(r.sku) || !r.sold30) continue;
-    const onHand = (Number(r.wh) || 0) + (Number(r.wfs) || 0);
-    if (onHand < JB_SLOW_MIN) continue;
-    const perWeek = r.sold30.all / 30 * 7;
-    const weeks = perWeek > 0 ? onHand / perWeek : Infinity;
-    if (weeks >= JB_SLOW_WEEKS) out.push({ r, onHand, sold: r.sold30.all, weeks });
-  }
-  return out.sort((a, b) => (b.weeks - a.weeks) || (b.onHand - a.onHand));
-}
-function jbMissing() {
-  const out = [];
-  for (const r of (pr.data && pr.data.rows) || []) {
-    if (/^SCRAP-/i.test(r.sku) || !(Number(r.wh) > 0)) continue;
-    const has = { wm: r.wm.length > 0, ebay: !!r.ebay, temu: !!r.temu };
-    if (has.wm && has.ebay && has.temu) continue;
-    out.push({ r, has });
-  }
-  return out.sort((a, b) => (Number(b.r.wh) || 0) - (Number(a.r.wh) || 0));
-}
-
-// what a job's line says: count, sentence, whether it can be worked yet
-function jbState(j) {
-  const prNote = !jbPricingOn() ? 'Pricing is off on this computer (Settings › General › Pages).'
-    : !pr.data ? (jb.loading ? 'Reading Linnworks, eBay, Temu and Walmart…' : 'Prices not read yet.') : '';
-  if (j.k === 'returns') {
-    if (!jb.returns) return { n: null, sub: 'Reading the Returns log…' };
-    const rs = jbReturnsToday();
-    const units = rs.reduce((a, r) => a + (r.items || []).reduce((b, i) => b + (Number(i.qty) || 1), 0), 0);
-    return { n: units, cap: 'scanned', lines: rs, sub: `Scan every return that comes in today. ${units ? `${units} unit${units === 1 ? '' : 's'} scanned so far.` : 'Nothing scanned yet.'}` };
-  }
-  if (prNote) return { n: null, sub: prNote };
-  if (j.k === 'buybox') {
-    if (!pr.data.walmart || !pr.data.walmart.ok) return { n: null, sub: (pr.data.walmart && pr.data.walmart.error) || 'Walmart prices could not be read.' };
-    const ls = jbBuyBox(), can = ls.filter(x => x.can).length;
-    return { n: ls.length, lines: ls, sub: ls.length ? `${ls.length} Walmart listing${ls.length === 1 ? '' : 's'} losing. ${can} can match and still make profit, ${ls.length - can} go to Imran.` : 'Winning the Buy Box everywhere we can.' };
-  }
-  if (pr.data.salesPending && (j.k === 'slow')) return { n: null, sub: 'Waiting for the last 30 days of sales…' };
-  if (j.k === 'slow') {
-    const ls = jbSlow();
-    return { n: ls.length, lines: ls, sub: ls.length ? `${ls.length} SKU${ls.length === 1 ? '' : 's'} with ${JB_SLOW_MIN}+ on hand and over ${JB_SLOW_WEEKS} weeks of stock at the 30-day pace. Lower the price or send to WFS.` : 'Nothing is sitting still.' };
-  }
-  const ls = jbMissing();
-  return { n: ls.length, lines: ls, sub: ls.length ? `${ls.length} SKU${ls.length === 1 ? '' : 's'} in stock but not listed on every marketplace.` : 'Everything in stock is listed everywhere.' };
-}
-
-const jbTd = (v, cls = '') => `<td class="${cls}">${v}</td>`;
-function jbPanel(j, s) {
-  const lines = s.lines || [];
-  let head = '', body = '', hint = '';
-  if (j.k === 'returns') {
-    head = '<th class="l">Time</th><th class="l">Order</th><th class="l">SKU</th><th class="l">Condition</th><th>Units</th><th class="l">By</th>';
-    body = lines.map(r => {
-      const it = r.items || [];
-      return `<tr>${jbTd(esc(new Date(r.created_at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })), 'l')}${jbTd(esc(r.order_number || ''), 'l mono')}${jbTd(esc(it.map(i => i.sku).filter(Boolean).join(', ') || '—'), 'l mono')}${jbTd(esc(it.map(i => i.condition).filter(Boolean).join(', ')), 'l')}${jbTd(it.reduce((a, i) => a + (Number(i.qty) || 1), 0), 'mono')}${jbTd(esc(r.received_by || r._st || ''), 'l')}</tr>`;
-    }).join('');
-    hint = 'Scan returns on the Returns log. Tick the job once the returns pile is empty.';
-  } else if (j.k === 'buybox') {
-    head = '<th class="l">Listing</th><th>Ours</th><th>Buy Box</th><th>Lowest we can go</th><th></th>';
-    body = lines.map(x => `<tr class="jb-click" data-jbsku="${esc(x.r.sku)}" data-jbkind="wm">${jbTd(esc(x.l.sku), 'l mono')}${jbTd(prMoney(x.l.price), 'mono')}${jbTd(prMoney(x.l.buyBox), 'mono')}${jbTd(x.low != null ? prMoney(x.low) : '—', 'mono')}${jbTd(x.can ? '<span class="pr-st win">Can match</span>' : '<span class="pr-st lose">Ask Imran</span>')}</tr>`).join('');
-    hint = 'Click a listing to open its Pricing pop-up and lower the min. Under the lowest price the profit drops below your margin: leave those for Imran.';
-  } else if (j.k === 'slow') {
-    head = '<th class="l">SKU</th><th>On hand</th><th>Sold 30 days</th><th>Weeks of stock</th>';
-    body = lines.map(x => `<tr class="jb-click" data-jbsku="${esc(x.r.sku)}" data-jbkind="all">${jbTd(esc(x.r.sku), 'l mono')}${jbTd(x.onHand, 'mono')}${jbTd(x.sold, 'mono')}${jbTd(x.weeks === Infinity ? 'No sales' : Math.round(x.weeks), 'mono jb-warn')}</tr>`).join('');
-    hint = 'Click a SKU to see its prices on every marketplace.';
-  } else {
-    const yn = (v) => (v ? '<span class="jb-faint">Listed</span>' : '<span class="pr-st lose">Missing</span>');
-    head = '<th class="l">SKU</th><th>In stock</th><th>Walmart</th><th>eBay</th><th>Temu</th>';
-    body = lines.map(x => `<tr class="jb-click" data-jbsku="${esc(x.r.sku)}" data-jbkind="all">${jbTd(esc(x.r.sku), 'l mono')}${jbTd(Number(x.r.wh) || 0, 'mono')}${jbTd(yn(x.has.wm))}${jbTd(yn(x.has.ebay))}${jbTd(yn(x.has.temu))}</tr>`).join('');
-    hint = 'Click a SKU to see where it is listed. Make the missing listings, named exactly as the SKU, so Linnworks links them.';
-  }
-  const edits = j.page === 'pricing' && typeof prNEdits === 'function' ? prNEdits() : 0;
-  return `<div class="jb-open">${lines.length ? `<div class="jb-tbl"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` : ''}
-    <div class="jb-hint">${hint}${edits ? ` <button type="button" class="btn btn-secondary jb-go" data-jbgo="pricing">Review ${edits} price change${edits === 1 ? '' : 's'} on Pricing</button>` : ` <button type="button" class="btn btn-ghost jb-go" data-jbgo="${j.page}">Go to ${j.page === 'returns' ? 'Returns log' : 'Pricing'}</button>`}</div></div>`;
-}
-
-function jbRender() {
-  const box = $('ovJobs');
-  if (!box) return;
-  const isMon = new Date(`${jbDay()}T12:00:00Z`).getUTCDay() === 1;
-  const st = JB_JOBS.map(j => ({ j, s: jbState(j), m: jbMark(j) }));
-  const done = st.filter(x => x.m).length;
-  const left = JB_JOBS.length - done;
-  const nb = $('ovNJobs');
-  if (nb) { nb.hidden = !left; nb.textContent = String(left); }
-  if (activePage !== 'overview' || ovTab !== 'jobs') { if (typeof snSoon === 'function') snSoon(); return; }
-  const when = (m) => {
-    const d = new Date(m.at);
-    const day = jbDay(d) === jbDay() ? '' : `${d.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long' })}, `;
-    return `Done by ${esc(m.by || 'someone')}, ${day}${d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
-  };
-  box.innerHTML = `<div class="jb-prog"><span>${done} of ${JB_JOBS.length} done</span><div class="jb-bar"><i></i></div></div>
-    <div class="jb-card">${st.map(({ j, s, m }) => {
-      const open = jb.open === j.k;
-      const tag = j.every === 'week' ? `<span class="jb-tag" title="${isMon ? 'A weekly job: due today' : 'A weekly job: due Monday, open until someone ticks it'}">Mondays</span>` : '';
-      return `<div class="jb-job${m ? ' is-done' : ''}${open ? ' is-open' : ''}" data-jbjob="${j.k}">
-        <button type="button" class="jb-chk${m ? ' is-on' : ''}" data-jbtick="${j.k}" aria-label="${m ? 'Mark not done' : 'Mark done'}" title="${m ? 'Mark not done' : 'Mark done'}"></button>
-        <div class="jb-t"><b>${j.name}</b>${tag}<p>${m ? when(m) : esc(s.sub)}</p></div>
-        <span class="jb-n">${s.n == null ? '' : `${s.n}${s.cap ? `<small>${s.cap}</small>` : ''}`}</span>
-        <button type="button" class="btn ${open ? 'btn-secondary' : 'btn-ghost'} jb-btn" data-jbopen="${j.k}">${open ? 'Hide' : 'Open'}</button>
-      </div>${open ? jbPanel(j, s) : ''}`;
-    }).join('')}</div>`;
-  box.querySelector('.jb-bar i').style.width = `${done / JB_JOBS.length * 100}%`; // the CSP refuses style attributes
-  if (typeof snSoon === 'function') snSoon();
-}
-
-$('ovJobs').addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-jbtick]');
-  if (t) {
-    const j = JB_JOBS.find(x => x.k === t.dataset.jbtick);
-    const was = !!jbMark(j);
-    const by = (typeof retReceivedBy === 'string' && retReceivedBy) || jb.me;
-    const r = await api.jobsMark({ key: jbKey(j), job: j.k, done: !was, by }).catch(() => null);
-    if (!r || !r.ok) { toast((r && r.error) || 'Could not save the tick.'); return; }
-    jb.marks[`${r.mark.key}|${r.mark.job}`] = r.mark;
-    if (!was && jb.open === j.k) jb.open = null;
-    jbRender();
-    return;
-  }
-  const o = e.target.closest('[data-jbopen]');
-  if (o) { jb.open = jb.open === o.dataset.jbopen ? null : o.dataset.jbopen; jbRender(); return; }
-  const g = e.target.closest('[data-jbgo]');
-  if (g) { showPage(g.dataset.jbgo); return; }
-  const row = e.target.closest('[data-jbsku]');
-  if (row && pr.data) prOpen(row.dataset.jbsku, row.dataset.jbkind || 'all');
-});
-// a tick made on another computer shows within the minute
-setInterval(() => { if (activePage === 'overview' && ovTab === 'jobs') api.jobsMarks([...new Set(JB_JOBS.map(jbKey))]).then(r => { if (r && r.ok) { jb.marks = r.marks || {}; jbRender(); } }).catch(() => {}); }, 60000);
-// a return scanned on any computer adds to the count
-api.on('returns:syncChanged', () => { if (activePage === 'overview' && ovTab === 'jobs') jbEnter(); });
 
 async function ovWfsFetch(force) {
   if (ovWfs.fetching || !api.wfsPlans) return;
@@ -16172,7 +15973,7 @@ $('ovRefreshBtn').addEventListener('click', async () => {
   if (b.classList.contains('is-spinning')) return;
   b.classList.add('is-spinning');
   const started = Date.now();
-  await (ovTab === 'wfs' ? ovWfsFetch(true) : ovTab === 'jobs' ? jbEnter(true) : ovFetch());
+  await (ovTab === 'wfs' ? ovWfsFetch(true) : ovFetch());
   setTimeout(() => b.classList.remove('is-spinning'), Math.max(0, 700 - (Date.now() - started)));
 });
 // (the Phone button left the Overview 2026-09-25; the phone dashboard itself still runs)
@@ -18930,7 +18731,6 @@ const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
 const SN_GROUPS = [
   { tab: 'tabOverview', label: 'Overview', icon: 'overview', pages: ['overview'], subs: [
-    { label: "Today's jobs", src: '.ov-menuhead [data-ovtab="jobs"]', on: () => ovTab === 'jobs' },
     { label: 'What to buy', src: '.ov-menuhead [data-ovtab="buy"]', on: () => ovTab === 'buy' },
     { label: 'Sent to WFS', src: '.ov-menuhead [data-ovtab="wfs"]', on: () => ovTab === 'wfs' },
   ] },
@@ -19159,7 +18959,6 @@ async function prLoad(force) {
     pr.loading = false;
     $('prRefreshBtn').disabled = false;
     if (!pr.data) prLoadHide();
-    if (activePage === 'overview' && ovTab === 'jobs') jbRender();
   }
 }
 // First read of the tab (owner 2026-12-14 picked B of variants/pricing-loading.html):
