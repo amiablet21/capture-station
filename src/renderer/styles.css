@@ -7786,3 +7786,32 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .cu-tagin input { border: none; outline: none; flex: 1; min-width: 140px; font: inherit; background: none; color: var(--text); padding: 2px 0; }
 .cu-del { margin-right: auto; color: var(--neg-text); }
 .cu-bigin { width: 64px; padding: 2px 6px; margin: 0 2px; }
+/* Customers, smaller scale (owner 2026-12-14: "make the scale smaller, it seems super big") */
+#customersPage { font-size: 12.5px; }
+#customersPage .cu-side { width: 290px; }
+#customersPage .cu-lh { padding: 10px 12px 8px; }
+#customersPage .cu-lt { font-size: 13.5px; }
+#customersPage #cuNew { padding: 3px 10px; font-size: 12px; min-height: 0; height: auto; }
+#customersPage .cu-ls { padding: 0 10px 6px; }
+#customersPage .cu-ls .hx-search { font-size: 12px; padding-top: 4px; padding-bottom: 4px; }
+#customersPage .cu-row { gap: 9px; padding: 7px 12px 7px 9px; }
+#customersPage .cu-row.is-new::after { bottom: 11px; right: 12px; width: 6px; height: 6px; }
+#customersPage .cu-av { width: 26px; height: 26px; font-size: 10px; }
+#customersPage .cu-av.is-big { width: 36px; height: 36px; font-size: 12.5px; }
+#customersPage .cu-r1 b { font-size: 12.5px; }
+#customersPage .cu-d { font-size: 11px; }
+#customersPage .cu-t small { margin-top: 3px; }
+#customersPage .cu-ch, #customersPage .cu-tag { font-size: 10px; line-height: 16px; padding: 0 6px; }
+#customersPage .cu-hd { gap: 11px; padding: 11px 16px 10px; }
+#customersPage .cu-hdt { gap: 5px; }
+#customersPage .cu-name { font-size: 14px; }
+#customersPage .cu-contact { font-size: 11.5px; gap: 4px 16px; }
+#customersPage .cu-contact svg { width: 12px; height: 12px; }
+#customersPage .cu-scroll { padding: 0 16px 14px; }
+#customersPage .cu-sec { padding: 12px 0 4px; font-size: 10px; }
+#customersPage .cu-tbl { font-size: 11.5px; }
+#customersPage .cu-tbl th { font-size: 10px; padding-bottom: 4px; }
+#customersPage .cu-tbl td { padding: 5px 8px 5px 0; }
+#customersPage .cu-tbl td:first-child { width: 60px; }
+#customersPage .cu-dim { font-size: 11.5px; }
+#customersPage .cu-note { font-size: 12px; }
