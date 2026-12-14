@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.180 highlights
+
+- **The update button sits at the foot of the left menu, above Settings** (owner, with a screenshot and an arrow: "Can we make the update button by putting it here please"). It moves there while Settings › General › Appearance › Menu on the left side is ticked, and its menu opens above it; with the top menu it stays in the footer beside History.
+
 ## v1.32.179 highlights
 
 - **Recovery › Import: click a period's Open today count to see only those** (owner: "I just want it to filter which ones are still open"). Reconcile opens with that period's refunds still open, across Not received and WFS pending, and a "Still open: <period>" chip in the filter bar. Its × or Clear all shows every period again.

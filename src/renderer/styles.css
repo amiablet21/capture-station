@@ -7011,7 +7011,10 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-n[hidden] { display: none; }
 .sn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); margin-left: auto; }
 .sn-dot[hidden] { display: none; }
-.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; }
+.sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.sn-upd:empty { display: none; }
+.sn-upd .update-check.is-side { width: 100%; justify-content: flex-start; }
+.sn-set { align-self: flex-start; }
 .sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
 .sn-set svg { width: 16px; height: 16px; }

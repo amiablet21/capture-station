@@ -10454,11 +10454,24 @@ function updChip() {
   else if (updVersion) { b.innerHTML = `<span class="upd-v">v${updEsc(updVersion)}</span><span>available</span>`; b.classList.add('is-new'); b.title = 'A new version is out. Press to update.'; }
   else { b.innerHTML = `<span class="upd-v">v${updEsc(updCurrent)}</span>`; b.title = 'This version. Press to check for a newer one (the app also checks on its own every 30 minutes)'; }
 }
+// with the menu on the left the chip sits above Settings at the foot of the
+// side menu (owner 2026-12-14, a screenshot with an arrow: "putting it here");
+// with the top menu it stays in the footer beside History
+function updPlace() {
+  const b = $('updateCheckBtn');
+  const left = document.documentElement.dataset.menu === 'left' && $('snFootUpd');
+  const home = left ? $('snFootUpd') : $('historyBtn').parentNode;
+  if (b.parentNode === home) return;
+  if (left) home.appendChild(b); else home.insertBefore(b, $('historyBtn'));
+  b.classList.toggle('is-side', !!left);
+  updClose();
+}
 // the menu: rows + optional action + Close, anchored above the chip
 function updMenu(rows, action) {
   const c = $('updCard');
   const r = $('updateCheckBtn').getBoundingClientRect();
-  c.style.right = `${Math.max(14, Math.round(window.innerWidth - r.right))}px`;
+  if ($('updateCheckBtn').classList.contains('is-side')) { c.style.right = 'auto'; c.style.left = `${Math.round(r.left)}px`; c.style.bottom = `${Math.round(window.innerHeight - r.top + 6)}px`; }
+  else { c.style.left = ''; c.style.bottom = ''; c.style.right = `${Math.max(14, Math.round(window.innerWidth - r.right))}px`; }
   c.innerHTML = `${rows.join('')}<div class="upd-sep"></div>${action ? `<button class="upd-it is-act" id="updGo">${action}</button>` : ''}<button class="upd-it is-close" id="updClose">Close</button>`;
   c.hidden = false;
   const bar = c.querySelector('.upd-bar i');
@@ -18697,10 +18710,12 @@ function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame
   snSync();
 })();
 $('snSettings').addEventListener('click', () => $('settingsBtn').click());
+updPlace();
 $('setMenuLeft').addEventListener('change', () => {
   if (!window.uiMenu) return;
   window.uiMenu.set($('setMenuLeft').checked ? 'left' : 'top');
   snSync();
+  updPlace();
   // every pane measured against the window (the marketplace view, the find
   // bar, anchored menus) measures again for the new left edge
   window.dispatchEvent(new Event('resize'));
