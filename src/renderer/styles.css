@@ -5065,7 +5065,7 @@ th:last-child > .col-grip { right: 0; }
    CSSOM. No emoji or symbol glyphs, no colored left borders, no pills. */
 
 .rc-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.rc-scroll { flex: 1; min-height: 0; overflow: auto; }
+.rc-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; } /* a short tab and a long one keep the same width: the scrollbar coming and going moved the whole page (owner 2026-12-14) */
 /* Owner 2026-10-12, after two rounds of scaling: "the same as the capture
    page". No zoom — the design's 13px type at 1:1 — and the sheet spans the
    window with the Capture page's 24px side margins instead of a centered
