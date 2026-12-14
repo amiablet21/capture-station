@@ -52,6 +52,8 @@
   --badge-yellow-bg: #FBF3DB; --badge-yellow-text: #956400;
   --badge-red-bg: #FDEBEC;    --badge-red-text: #9F2F2D;
   --badge-green-bg: #EDF3EC;  --badge-green-text: #346538;
+  /* the Hot tag on fast sellers (What to buy) */
+  --flame-bg: #FFF0E6;        --flame-text: #D9480F;
 
   --r-card: 8px;
   --r-ctl: 6px;
@@ -6465,7 +6467,8 @@ tr.os-open > td { background: var(--accent-soft); }
 .ovb-table td.is-zero { color: var(--neg-text); }
 .ovb-table tfoot td { padding: 8px 10px; text-align: right; color: var(--muted); }
 .ovb-ds { font-family: var(--font); font-size: 10.5px; color: var(--badge-blue-text); background: var(--badge-blue-bg); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
-.ovb-hot { margin-left: 6px; font-size: 12px; cursor: default; }
+.ovb-hot { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-family: var(--font); font-size: 10.5px; line-height: 1.5; color: var(--flame-text); background: var(--flame-bg); border-radius: 4px; padding: 1px 5px 1px 3px; cursor: default; }
+.ovb-hot svg { width: 12px; height: 12px; display: block; fill: currentColor; }
 .ovb-how { margin: 0; padding: 4px 18px 14px; font-size: 11.5px; color: var(--faint); max-width: 100ch; line-height: 1.5; }
 @media (max-width: 720px) { .ovb { padding: 4px 10px 6px; } .ovb-table col.c-rank { width: 30px; } .ovb-table col.c-num { width: 70px; } .ovb-table col.c-buy { width: 62px; } }
 
