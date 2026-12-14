@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<!-- Sellers drop-down looks for K1 (owner 2026-12-14: "I like boxed k1, but I want the drop down to look better", "I dont want ebay and temy side by side, stacked would be better"). Built on K1 of pricing-boxed.html.
+     Pricing pop-up in boxes (owner 2026-12-14, with a screenshot of Walmart
+     Listing Browser's side panel: "I like the way the boxed structure looks.
+     Can you draw some inspiration?", and "I want to be able to use that same
+     function for Walmart to see what I am losing to. Maybe a small icon.").
+     K1: one column of boxes; the sellers icon opens a Sellers box under that listing.
+     K2: two columns; marketplaces on the left, Sellers / Stock / sales on the right.
+     K3: like the Listing Browser panel: a list of every listing on the left, and
+         the picked listing as a stack of boxes (Sellers, Repricer, Profit, Sales). -->
+<html><head><meta charset="utf-8"><title>Pricing pop-up, boxed</title>
+<style>
+:root{--bg:#c9c9c7;--surface:#fff;--soft:#f1f2f5;--line:#e2e3e8;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--accentbg:#e4eaf4;--red:#a8322d;--redbg:#fbe6e4;--green:#2f6b3a;--greenbg:#e4f2e6;--amber:#a86b00}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{width:960px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:14px}
+.tag span{font-weight:400;color:#4a4a48;letter-spacing:0;margin-left:8px}
+.pop{width:960px;background:#f7f8fa;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;padding:18px 22px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.img{width:46px;height:46px;border-radius:10px;background:#f4f4f2;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:18px;height:28px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font-size:18px;font-weight:650;letter-spacing:-.01em}.sub{color:var(--faint);font-size:12px;margin-top:2px}.sub a{color:var(--accent)}
+.x{color:var(--faint);font-size:20px}
+.body{padding:16px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.bh b{font-weight:600;color:var(--text)}.bh .sp{flex:1}.bh .r{text-transform:none;letter-spacing:0;font-size:12px}.bh a{color:var(--accent);text-transform:none;letter-spacing:0;font-size:12px}
+.grid{display:grid;align-items:center;column-gap:14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.grid:last-child{border-bottom:none}
+.g-wm{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.g-ch{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.heads{padding:6px 14px;font-size:12px;color:var(--muted)}
+.r{text-align:right}
+.who b{display:block;font-weight:600}
+.pill{display:inline-block;margin-top:4px;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600}
+.pill.lose{background:var(--redbg);color:var(--red)}.pill.win{background:var(--greenbg);color:var(--green)}
+.faint{color:var(--faint)}.muted{color:var(--muted)}
+.in{display:flex;align-items:baseline;gap:5px;border-bottom:1px dashed #cfd0d6;padding:2px 2px 3px;font-variant-numeric:tabular-nums}
+.in i{font-style:normal;color:var(--faint);font-size:12px}.in em{font-style:normal;color:var(--faint);margin-left:auto;font-size:12px}
+.in.warn{border-bottom-color:var(--amber)}
+.note{font-size:11.5px;margin-top:3px}.note.a{color:var(--accent)}.note.w{color:var(--amber)}
+.bb{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.sic{width:24px;height:24px;border:1px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--muted);cursor:pointer}
+.sic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.sic.on{border-color:var(--accent);background:var(--accentbg);color:var(--accent)}
+.sic.bad{color:var(--red);border-color:#e9b9b5}
+.pf b{display:block;font-size:15px;font-weight:600;text-align:right}.pf span{display:block;text-align:right;font-size:12px;color:var(--green)}
+.sell{margin:0 14px 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sell .bh{padding:5px 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:6px 12px;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:none}
+th.n,td.n{text-align:right}
+tr.bbrow td{background:#f3f7f3}
+tr.you td{background:#f4f6fb}
+.t{font-size:10.5px;letter-spacing:.08em;margin-left:6px;font-weight:600}
+.t.bbx{color:var(--green)}.t.you{color:var(--accent)}
+.verdict{padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.verdict b{color:var(--red)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{padding:10px 14px}
+.k2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.k2 .g-wm{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2 .g-ch{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2pop{width:1180px}.k2tag{width:1180px}
+.pill{white-space:nowrap}
+.stock{padding:10px 14px;display:flex;gap:18px;align-items:baseline}.stock b{font-size:18px;font-weight:600}
+.selrow{background:#f4f6fb}
+.ft{display:flex;justify-content:flex-end;padding:12px 22px;background:var(--surface);border-top:1px solid var(--line)}
+.btn{background:var(--accent);color:#fff;border-radius:8px;padding:7px 16px}
+.k3{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+.lst .li{display:flex;flex-direction:column;gap:2px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.lst .li:last-child{border-bottom:none}
+.lst .li.on{background:var(--accentbg);box-shadow:inset 3px 0 0 var(--accent)}
+.lst .li .row1{display:flex;justify-content:space-between;align-items:baseline}
+.lst .li b{font-weight:600;font-size:12.5px}
+.lst .grp{padding:6px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.r{background:var(--red)}.dot.g{background:var(--green)}.dot.n{background:#b9b8b3}
+.fields{display:grid;gap:14px;padding:12px 14px}
+.fields label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.big{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.big b{font-size:22px;font-weight:650}
+</style><style>
+.dd1{position:relative;margin:2px 14px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfbfd;box-shadow:0 6px 18px rgba(31,58,104,.08)}
+.dd1 .caret{position:absolute;top:-7px;left:calc(37% + 66px);width:12px;height:12px;background:#fbfbfd;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.dd1-h{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line)}.dd1-h b{color:var(--red)}
+.dd1-r{display:grid;grid-template-columns:28px 1fr 100px 200px;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dd1-r:last-child{border-bottom:none;border-radius:0 0 10px 10px}
+.dd1-r .rk{width:22px;height:22px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)}
+.dd1-r .pr{text-align:right;font-weight:600}.dd1-r .sh{color:var(--faint);font-size:12px;text-align:right}
+.dd1-r.bbx{box-shadow:inset 3px 0 0 var(--green)}.dd1-r.bbx .rk{background:var(--greenbg);color:var(--green)}
+.dd1-r.me{background:#f4f6fb;box-shadow:inset 3px 0 0 var(--accent)}.dd1-r.me .rk{background:var(--accentbg);color:var(--accent)}.dd1-r.me .sh{color:var(--red)}
+.tg{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px}.tg.g{background:var(--greenbg);color:var(--green)}.tg.b{background:var(--accentbg);color:var(--accent)}.tg.n{background:var(--soft);color:var(--muted);margin:0}
+.dd2{margin:2px 14px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfbfd;padding:10px 16px 14px}
+.dd2-h b{color:var(--red)}
+.ladder{position:relative;height:74px;margin:10px 40px 0}
+.lline{position:absolute;left:0;right:0;top:27px;height:2px;background:var(--line)}
+.pt{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px}
+.pt b{font-variant-numeric:tabular-nums;font-weight:600;margin-bottom:3px}
+.pt i{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #b9b8b3}
+.pt span{color:var(--muted);margin-top:6px;line-height:1.25;white-space:nowrap}
+.pt.g i{border-color:var(--green);background:var(--green)}.pt.g b,.pt.g span{color:var(--green)}
+.pt.b i{border-color:var(--accent);background:var(--accent)}.pt.b b,.pt.b span{color:var(--accent);font-weight:600}
+.gap{position:absolute;top:24px;height:8px;background:var(--redbg);border-radius:4px}
+.gap span{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:11px;color:var(--red);white-space:nowrap}
+.dd3{margin:2px 14px 14px;border:1px solid var(--line);border-radius:10px;background:#fbfbfd;padding:10px 14px 14px}
+.dd3-h{display:flex;align-items:baseline;gap:8px}.dd3-h b{color:var(--red)}.dd3-h .sp{flex:1}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.cd{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.cd .tg{margin:0;align-self:flex-start}.cd b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}.cd span:not(.tg){font-size:12.5px}.cd em{font-style:normal;font-size:12px;color:var(--faint)}
+.cd.g{border-color:#b8d8bd;background:#f6fbf6}.cd.b{border-color:#b9c7e3;background:#f6f8fc}.cd.b em{color:var(--red)}
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ppl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6.2 4.6 1.8 5.1 4.8"/></symbol></svg>
+
+<div class="tag">D1 · LIST WITH A POINTER <span>A card hanging from the icon: rank circles, Buy Box and You tags, and how far you are over. eBay and Temu stacked below.</span></div>
+<div class="pop">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Every marketplace · <a>Check Buy Box</a></div></div><span class="x">×</span></div>
+  <div class="body">
+    <div class="box"><div class="bh">Item<span class="sp"></span></div>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr">
+        <div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div>
+        <div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div>
+        <div><div class="muted" style="font-size:12px">Stock</div><div style="padding-top:2px"><b style="font-size:15px;font-weight:600">18</b> <span class="faint">+ 21 WFS</span></div></div>
+        <div></div>
+      </div></div>
+
+    <div class="box"><div class="bh"><b>Walmart</b> IMRAN BUY BOX 2<span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+      <div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+      <div class="grid g-wm" style="border-bottom:none">
+        <div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div>
+        <div class="bb">$729.00 <span class="sic on bad" title="Who has the Buy Box"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>739.00</div><div class="note a">Match Buy Box</div></div>
+        <div><div class="in warn"><i>$</i>789.00</div><div class="note w">over the $769.00 cap</div></div>
+        <div><div class="in">2<em>%</em></div><div class="note faint">break to 12/31</div></div>
+        <div class="pf"><b>$92.62</b><span>12.7%</span></div>
+      </div>
+      <div class="dd1"><span class="caret"></span>
+  <div class="dd1-h"><div><b>Losing by $20.00</b> to TechHub Direct</div><div class="faint">4 sellers · read 12:41 PM · <a>Read again</a></div></div>
+  <div class="dd1-r bbx"><span class="rk">1</span><span class="nm">TechHub Direct <span class="tg g">Buy Box</span></span><span class="pr">$729.00</span><span class="sh">Free shipping</span></div>
+  <div class="dd1-r"><span class="rk">2</span><span class="nm">Gadget Outlet</span><span class="pr">$735.00</span><span class="sh">Free shipping</span></div>
+  <div class="dd1-r me"><span class="rk">3</span><span class="nm">HotDeals <span class="tg b">You</span></span><span class="pr">$749.00</span><span class="sh">+$20.00 over the Buy Box</span></div>
+  <div class="dd1-r"><span class="rk">4</span><span class="nm">Prime Mobile LLC</span><span class="pr">$760.98</span><span class="sh">$754.99 + $5.99 shipping</span></div></div>
+
+<div class="grid g-wm" style="border-top:1px solid var(--line)">
+        <div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div>
+        <div class="bb">$735.00 <span class="sic" title="Who else sells it"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>719.00</div></div><div><div class="in"><i>$</i>789.00</div></div><div><div class="in">6<em>%</em></div></div>
+        <div class="pf"><b>$69.10</b><span>9.4%</span></div>
+      </div></div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="box"><div class="bh"><b>eBay</b><span class="sp"></span><span class="r">shipping $12.40</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Price</span><span>Ads</span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">146012345678</span></div><span></span><div class="in"><i>$</i>759.00</div><div class="in">3<em>%</em></div><div class="in">13<em>%</em></div><div class="pf"><b>$13.16</b><span>1.7%</span></div></div></div>
+      <div class="box"><div class="bh"><b>Temu</b><span class="sp"></span><span class="r">shipping $11.00</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Base price</span><span></span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">601099512345</span></div><span></span><div class="in"><i>$</i>699.00</div><span></span><div class="in">0<em>%</em></div><div class="pf"><b>$76.00</b><span>10.9%</span></div></div></div>
+    </div>
+
+    <div class="cols2">
+      <div class="box"><div class="bh">Sold each month</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><g fill="#dbe3ef"><rect x="20" y="70" width="70" height="30" rx="4"/><rect x="120" y="58" width="70" height="42" rx="4"/><rect x="220" y="22" width="70" height="78" rx="4"/><rect x="320" y="46" width="70" height="54" rx="4" fill="#1f3a68"/></g>
+        <g font-size="11.5" text-anchor="middle" fill="#1f1f1e"><text x="55" y="64">212</text><text x="155" y="52">305</text><text x="255" y="16">556</text><text x="355" y="40">384</text></g><g font-size="11" text-anchor="middle" fill="#9a9893"><text x="55" y="116">Sep</text><text x="155" y="116">Oct</text><text x="255" y="116">Nov</text><text x="355" y="116">Dec</text></g></svg>
+        <div style="font-size:12px;color:var(--green)">▲ 44% Oct · ▲ 82% Nov · ▲ 32% Dec so far</div></div></div>
+      <div class="box"><div class="bh">Average price and cost</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><polyline points="40,30 150,34 260,40 370,38" fill="none" stroke="#1f3a68" stroke-width="2.2"/><g font-size="11" fill="#1f3a68" text-anchor="middle"><text x="40" y="22">$752</text><text x="150" y="26">$748</text><text x="260" y="32">$739</text><text x="370" y="30">$741</text></g>
+        <polyline points="10,86 170,86 170,78 410,78" fill="none" stroke="#a86b00" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="170" cy="78" r="5" fill="#fff" stroke="#a86b00" stroke-width="2"/><circle cx="300" cy="39" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/><text x="12" y="102" font-size="11" fill="#a86b00">cost $598.00</text><text x="408" y="72" font-size="11" fill="#a86b00" text-anchor="end">$612.00</text>
+        <g font-size="11" text-anchor="middle" fill="#9a9893"><text x="40" y="116">Sep</text><text x="150" y="116">Oct</text><text x="260" y="116">Nov</text><text x="370" y="116">Dec</text></g></svg>
+        <div style="font-size:12px" class="muted">Last change Dec 5: Walmart max $799.00 → $789.00</div></div></div>
+    </div>
+  </div>
+  <div class="ft"><span class="btn">Done</span></div>
+</div>
+
+<div class="tag">D2 · PRICE LADDER <span>Every seller on one price line, so the gap from you to the Buy Box is plain to see. eBay and Temu stacked below.</span></div>
+<div class="pop">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Every marketplace · <a>Check Buy Box</a></div></div><span class="x">×</span></div>
+  <div class="body">
+    <div class="box"><div class="bh">Item<span class="sp"></span></div>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr">
+        <div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div>
+        <div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div>
+        <div><div class="muted" style="font-size:12px">Stock</div><div style="padding-top:2px"><b style="font-size:15px;font-weight:600">18</b> <span class="faint">+ 21 WFS</span></div></div>
+        <div></div>
+      </div></div>
+
+    <div class="box"><div class="bh"><b>Walmart</b> IMRAN BUY BOX 2<span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+      <div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+      <div class="grid g-wm" style="border-bottom:none">
+        <div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div>
+        <div class="bb">$729.00 <span class="sic on bad" title="Who has the Buy Box"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>739.00</div><div class="note a">Match Buy Box</div></div>
+        <div><div class="in warn"><i>$</i>789.00</div><div class="note w">over the $769.00 cap</div></div>
+        <div><div class="in">2<em>%</em></div><div class="note faint">break to 12/31</div></div>
+        <div class="pf"><b>$92.62</b><span>12.7%</span></div>
+      </div>
+      <div class="dd2"><div class="dd2-h"><b>Losing by $20.00</b> to TechHub Direct · <span class="faint">4 sellers · read 12:41 PM · <a>Read again</a></span></div>
+  <div class="ladder"><div class="lline"></div>
+    <div class="gap" style="left:4%;width:62%"><span>$20.00</span></div>
+    <div class="pt g" style="left:4%"><b>$729</b><i></i><span>TechHub Direct<br>Buy Box</span></div>
+    <div class="pt" style="left:23%"><b>$735</b><i></i><span>Gadget Outlet</span></div>
+    <div class="pt b" style="left:66%"><b>$749</b><i></i><span>You<br>HotDeals</span></div>
+    <div class="pt" style="left:96%"><b>$761</b><i></i><span>Prime Mobile</span></div></div></div>
+
+<div class="grid g-wm" style="border-top:1px solid var(--line)">
+        <div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div>
+        <div class="bb">$735.00 <span class="sic" title="Who else sells it"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>719.00</div></div><div><div class="in"><i>$</i>789.00</div></div><div><div class="in">6<em>%</em></div></div>
+        <div class="pf"><b>$69.10</b><span>9.4%</span></div>
+      </div></div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="box"><div class="bh"><b>eBay</b><span class="sp"></span><span class="r">shipping $12.40</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Price</span><span>Ads</span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">146012345678</span></div><span></span><div class="in"><i>$</i>759.00</div><div class="in">3<em>%</em></div><div class="in">13<em>%</em></div><div class="pf"><b>$13.16</b><span>1.7%</span></div></div></div>
+      <div class="box"><div class="bh"><b>Temu</b><span class="sp"></span><span class="r">shipping $11.00</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Base price</span><span></span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">601099512345</span></div><span></span><div class="in"><i>$</i>699.00</div><span></span><div class="in">0<em>%</em></div><div class="pf"><b>$76.00</b><span>10.9%</span></div></div></div>
+    </div>
+
+    <div class="cols2">
+      <div class="box"><div class="bh">Sold each month</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><g fill="#dbe3ef"><rect x="20" y="70" width="70" height="30" rx="4"/><rect x="120" y="58" width="70" height="42" rx="4"/><rect x="220" y="22" width="70" height="78" rx="4"/><rect x="320" y="46" width="70" height="54" rx="4" fill="#1f3a68"/></g>
+        <g font-size="11.5" text-anchor="middle" fill="#1f1f1e"><text x="55" y="64">212</text><text x="155" y="52">305</text><text x="255" y="16">556</text><text x="355" y="40">384</text></g><g font-size="11" text-anchor="middle" fill="#9a9893"><text x="55" y="116">Sep</text><text x="155" y="116">Oct</text><text x="255" y="116">Nov</text><text x="355" y="116">Dec</text></g></svg>
+        <div style="font-size:12px;color:var(--green)">▲ 44% Oct · ▲ 82% Nov · ▲ 32% Dec so far</div></div></div>
+      <div class="box"><div class="bh">Average price and cost</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><polyline points="40,30 150,34 260,40 370,38" fill="none" stroke="#1f3a68" stroke-width="2.2"/><g font-size="11" fill="#1f3a68" text-anchor="middle"><text x="40" y="22">$752</text><text x="150" y="26">$748</text><text x="260" y="32">$739</text><text x="370" y="30">$741</text></g>
+        <polyline points="10,86 170,86 170,78 410,78" fill="none" stroke="#a86b00" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="170" cy="78" r="5" fill="#fff" stroke="#a86b00" stroke-width="2"/><circle cx="300" cy="39" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/><text x="12" y="102" font-size="11" fill="#a86b00">cost $598.00</text><text x="408" y="72" font-size="11" fill="#a86b00" text-anchor="end">$612.00</text>
+        <g font-size="11" text-anchor="middle" fill="#9a9893"><text x="40" y="116">Sep</text><text x="150" y="116">Oct</text><text x="260" y="116">Nov</text><text x="370" y="116">Dec</text></g></svg>
+        <div style="font-size:12px" class="muted">Last change Dec 5: Walmart max $799.00 → $789.00</div></div></div>
+    </div>
+  </div>
+  <div class="ft"><span class="btn">Done</span></div>
+</div>
+
+<div class="tag">D3 · SELLER CARDS <span>One small card per seller, side by side, Buy Box first. eBay and Temu stacked below.</span></div>
+<div class="pop">
+  <div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Every marketplace · <a>Check Buy Box</a></div></div><span class="x">×</span></div>
+  <div class="body">
+    <div class="box"><div class="bh">Item<span class="sp"></span></div>
+      <div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr">
+        <div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div>
+        <div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div>
+        <div><div class="muted" style="font-size:12px">Stock</div><div style="padding-top:2px"><b style="font-size:15px;font-weight:600">18</b> <span class="faint">+ 21 WFS</span></div></div>
+        <div></div>
+      </div></div>
+
+    <div class="box"><div class="bh"><b>Walmart</b> IMRAN BUY BOX 2<span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+      <div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+      <div class="grid g-wm" style="border-bottom:none">
+        <div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div>
+        <div class="bb">$729.00 <span class="sic on bad" title="Who has the Buy Box"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>739.00</div><div class="note a">Match Buy Box</div></div>
+        <div><div class="in warn"><i>$</i>789.00</div><div class="note w">over the $769.00 cap</div></div>
+        <div><div class="in">2<em>%</em></div><div class="note faint">break to 12/31</div></div>
+        <div class="pf"><b>$92.62</b><span>12.7%</span></div>
+      </div>
+      <div class="dd3"><div class="dd3-h"><b>Losing by $20.00</b> to TechHub Direct<span class="sp"></span><span class="faint">read 12:41 PM · <a>Read again</a></span></div>
+  <div class="cards">
+    <div class="cd g"><span class="tg g">Buy Box</span><b>$729.00</b><span>TechHub Direct</span><em>Free shipping</em></div>
+    <div class="cd"><span class="tg n">#2</span><b>$735.00</b><span>Gadget Outlet</span><em>Free shipping</em></div>
+    <div class="cd b"><span class="tg b">You · #3</span><b>$749.00</b><span>HotDeals</span><em>+$20.00 over</em></div>
+    <div class="cd"><span class="tg n">#4</span><b>$760.98</b><span>Prime Mobile LLC</span><em>+$5.99 shipping</em></div></div></div>
+
+<div class="grid g-wm" style="border-top:1px solid var(--line)">
+        <div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div>
+        <div class="bb">$735.00 <span class="sic" title="Who else sells it"><svg><use href="#ppl"/></svg></span></div>
+        <div><div class="in"><i>$</i>719.00</div></div><div><div class="in"><i>$</i>789.00</div></div><div><div class="in">6<em>%</em></div></div>
+        <div class="pf"><b>$69.10</b><span>9.4%</span></div>
+      </div></div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="box"><div class="bh"><b>eBay</b><span class="sp"></span><span class="r">shipping $12.40</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Price</span><span>Ads</span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">146012345678</span></div><span></span><div class="in"><i>$</i>759.00</div><div class="in">3<em>%</em></div><div class="in">13<em>%</em></div><div class="pf"><b>$13.16</b><span>1.7%</span></div></div></div>
+      <div class="box"><div class="bh"><b>Temu</b><span class="sp"></span><span class="r">shipping $11.00</span></div>
+        <div class="grid g-wm heads"><span>Listing</span><span></span><span>Base price</span><span></span><span>Commission</span><span class="r">Profit</span></div>
+        <div class="grid g-wm"><div class="who"><b>X230-256GB-GRAY</b><span class="faint" style="font-size:12px">601099512345</span></div><span></span><div class="in"><i>$</i>699.00</div><span></span><div class="in">0<em>%</em></div><div class="pf"><b>$76.00</b><span>10.9%</span></div></div></div>
+    </div>
+
+    <div class="cols2">
+      <div class="box"><div class="bh">Sold each month</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><g fill="#dbe3ef"><rect x="20" y="70" width="70" height="30" rx="4"/><rect x="120" y="58" width="70" height="42" rx="4"/><rect x="220" y="22" width="70" height="78" rx="4"/><rect x="320" y="46" width="70" height="54" rx="4" fill="#1f3a68"/></g>
+        <g font-size="11.5" text-anchor="middle" fill="#1f1f1e"><text x="55" y="64">212</text><text x="155" y="52">305</text><text x="255" y="16">556</text><text x="355" y="40">384</text></g><g font-size="11" text-anchor="middle" fill="#9a9893"><text x="55" y="116">Sep</text><text x="155" y="116">Oct</text><text x="255" y="116">Nov</text><text x="355" y="116">Dec</text></g></svg>
+        <div style="font-size:12px;color:var(--green)">▲ 44% Oct · ▲ 82% Nov · ▲ 32% Dec so far</div></div></div>
+      <div class="box"><div class="bh">Average price and cost</div><div class="chart">
+        <svg viewBox="0 0 420 120" width="100%" height="120"><polyline points="40,30 150,34 260,40 370,38" fill="none" stroke="#1f3a68" stroke-width="2.2"/><g font-size="11" fill="#1f3a68" text-anchor="middle"><text x="40" y="22">$752</text><text x="150" y="26">$748</text><text x="260" y="32">$739</text><text x="370" y="30">$741</text></g>
+        <polyline points="10,86 170,86 170,78 410,78" fill="none" stroke="#a86b00" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="170" cy="78" r="5" fill="#fff" stroke="#a86b00" stroke-width="2"/><circle cx="300" cy="39" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/><text x="12" y="102" font-size="11" fill="#a86b00">cost $598.00</text><text x="408" y="72" font-size="11" fill="#a86b00" text-anchor="end">$612.00</text>
+        <g font-size="11" text-anchor="middle" fill="#9a9893"><text x="40" y="116">Sep</text><text x="150" y="116">Oct</text><text x="260" y="116">Nov</text><text x="370" y="116">Dec</text></g></svg>
+        <div style="font-size:12px" class="muted">Last change Dec 5: Walmart max $799.00 → $789.00</div></div></div>
+    </div>
+  </div>
+  <div class="ft"><span class="btn">Done</span></div>
+</div>
+
+</body></html>

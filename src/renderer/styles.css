@@ -7571,3 +7571,63 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-tr-cm { fill: var(--surface); stroke: var(--badge-yellow-text); stroke-width: 2; cursor: default; }
 .pr-tr-pm { fill: var(--surface); stroke: var(--accent); stroke-width: 2; cursor: default; }
 .pr-tr-none { height: 124px; display: flex; align-items: center; }
+
+/* Pricing pop-ups in boxes (owner 2026-12-14, K1 of variants/pricing-boxed.html):
+   an Item box, one box per marketplace stacked, the charts as boxes; the
+   Walmart sellers card is D1 of variants/pricing-boxed-sellers.html */
+.pr-pop.is-wmt { width: min(980px, 96vw); }
+.pr-pp.pr-bxd { padding: 0; gap: 0; }
+.pr-bxd > .pr-pp-hd { padding: 18px 22px 14px; margin: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+.pr-bxs { display: flex; flex-direction: column; gap: 12px; padding: 16px 22px 18px; background: var(--canvas); }
+.pr-bx { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pr-bh { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; background: var(--bg-f2f4f7); border-bottom: 1px solid var(--border); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.pr-bh b { font-weight: 600; color: var(--text); }
+.pr-bhsp { flex: 1; }
+.pr-bhr { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.pr-bxitem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.4fr; gap: 20px; padding: 10px 14px 12px; }
+.pr-bxitem > * > span:first-child { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.pr-bxstock { display: flex; align-items: baseline; gap: 6px; padding-top: 1px; }
+.pr-bxstock b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-bxd .pr-wl { grid-template-columns: minmax(0, 2fr) 118px 104px 112px 220px; padding: 10px 14px; margin: 0; }
+.pr-bxd .pr-wl.pr-wheads { padding: 6px 14px; border-bottom: 1px solid var(--border); }
+.pr-bxd .pr-wl:last-child { border-bottom: none; }
+.pr-bxd .pr-wl.is-open { border-bottom: none; }
+.pr-bxd .pr-wrt { margin: 0; padding: 0; grid-template-columns: 92px 1fr; }
+.pr-bxd .pr-wbbc { display: flex; align-items: center; gap: 6px; }
+.pr-sic { width: 24px; height: 24px; flex: none; border: 1px solid var(--border); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
+.pr-sic svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.pr-sic:hover { border-color: var(--accent); color: var(--accent); }
+.pr-sic.is-bad { color: var(--neg-text); border-color: var(--bd-f0c8c8); }
+.pr-sic.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pr-sic.is-on.is-bad { color: var(--neg-text); }
+.pr-sdd { position: relative; margin: 2px 14px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-f5f7fb); box-shadow: 0 6px 18px var(--sh-a-2f3437-080); }
+.pr-sdd:not(:last-child) { margin-bottom: 14px; }
+.pr-sdc { position: absolute; top: -7px; left: 40%; width: 12px; height: 12px; background: var(--bg-f5f7fb); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+.pr-sdr { display: grid; grid-template-columns: 28px minmax(0, 1fr) 110px 210px; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.pr-sdc + .pr-sdr { border-radius: 10px 10px 0 0; }
+.pr-sdr:last-child { border-bottom: none; border-radius: 0 0 10px 10px; }
+.pr-sdr > b { text-align: right; font-weight: 600; }
+.pr-sdk { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--muted); }
+.pr-sdn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pr-sdn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-sdh { text-align: right; font-size: 12px; color: var(--faint); }
+.pr-sdr.is-bb { box-shadow: inset 3px 0 0 var(--badge-green-text); }
+.pr-sdr.is-bb .pr-sdk { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-sdr.is-you { background: var(--bg-f4f6fa); box-shadow: inset 3px 0 0 var(--accent); }
+.pr-sdr.is-you .pr-sdk { background: var(--accent-soft); color: var(--accent); }
+.pr-sdr.pr-sdmsg { display: flex; align-items: center; gap: 10px; border-radius: 10px; }
+.pr-tg { flex: none; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.pr-tg.is-g { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-tg.is-b { background: var(--accent-soft); color: var(--accent); }
+.pr-bxd .pr-tr { padding: 0; gap: 12px; }
+.pr-bxd .pr-tr > div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; padding: 0 14px 10px; }
+.pr-bxd .pr-tr-h { margin: 0 -14px 10px; padding: 7px 14px; background: var(--bg-f2f4f7); border-bottom: 1px solid var(--border); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.pr-bxd > .pr-pp-ft { margin: 0; }
+.pr-sdt { padding: 6px 14px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--faint); text-align: right; }
+/* suggested filters (Open box, New, On a commission break): dashed until on,
+   each with a × that hides it; a named filter's × deletes it */
+.pr-fxs:not(.is-on) { border-style: dashed; color: var(--muted); }
+.pr-fxc .pr-fxx { color: var(--faint); opacity: 0; margin-right: -4px; padding: 0 2px; border-radius: 50%; }
+.pr-fxc:hover .pr-fxx, .pr-fxc.is-on .pr-fxx { opacity: 1; }
+.pr-fxc .pr-fxx:hover { color: var(--neg-text); }
+.pr-fxc.is-on .pr-fxx { color: var(--accent-soft-text); }

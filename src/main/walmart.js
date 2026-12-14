@@ -760,6 +760,7 @@ function parseInsight(r) {
   const rate = Number(r.buyBoxWinRate);
   return {
     sku: String(r.sku),
+    itemId: String(first(r.itemId, r.itemID, r.wpid) || ''),
     title: clip(r.itemName, 300),
     price: money2(r.currentPrice),
     bbPrice: money2(r.buyBoxBasePrice),
