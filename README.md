@@ -2,10 +2,18 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.183 highlights
+## v1.32.185 highlights
 
 - **A new start-up animation** (owner: "I want to change the animation of the software at loadup"; picked A, "A is good"): a thin navy outline draws the logo's tile, the tile fills, the letters come up and the orange dot lands once. Then a hairline under DWS Stock fills slowly in place of the sliding bar. It follows Light and Dark like before.
 - Tried: filmed the real start-up page in light and dark, frame by frame. Not yet tried: the installed app on a Windows PC.
+
+## v1.32.184 highlights
+
+- **Long Recovery tabs no longer lag** (owner: "The computer gets very laggy with all the refunds, is there a way we can reduce the lag?", then "same with all there resolved"): a Reconcile tab with more than 200 rows (All refunds had 2,064, Resolved 1,039) now draws only the rows on screen and a few dozen either side, adding the next ones as you scroll. The look, the row numbers, the scrollbar, sorting, filters and search are unchanged. On a slowed-down test copy with 2,064 rows, opening All refunds went from about 5 s to 0.4 s, a refresh from 6 s to 0.1 s, and scrolling stopped stuttering. Reconcile is also no longer redrawn behind the other Recovery screens, and a burst of files from other computers reloads Recovery once instead of once per file.
+
+## v1.32.183 highlights
+
+- **All refunds now holds every refund of a period** (owner: "So there are 164 refund, am I looking at this correctly?" when All refunds showed 98): the refunds that were already back in the Returns log when the period was imported never joined the tracker, so they were missing. They now show as Came back, and a period's All refunds count matches its Refunds number on Import.
 
 ## v1.32.182 highlights
 
