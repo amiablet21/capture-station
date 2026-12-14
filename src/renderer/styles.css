@@ -7679,3 +7679,41 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-tr-wait > div { padding-bottom: 14px; }
 .pr-tr-wait:not(.pr-bxd *) { padding: 12px 14px; }
 @media (prefers-reduced-motion: reduce) { #prPopDlg[open], #prPopDlg[open]::backdrop, .pr-skel, .pr-tr.is-fresh > div > * { animation: none; } }
+.pr-fld-wide input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font: inherit; background: var(--surface); color: var(--text); }
+.pr-fld-wide input:focus { outline: none; border-color: var(--accent); }
+
+/* the boxed pop-ups at a smaller scale (owner 2026-12-14: "the scale of the
+   pop up is way to large") */
+.pr-pop.is-wmt { width: min(860px, 94vw); }
+.pr-bxd > .pr-pp-hd { padding: 12px 18px 10px; gap: 10px; }
+.pr-bxd .pr-img-lg { width: 40px; height: 40px; }
+.pr-pop .pr-bxd .pr-pp-sku { font-size: 15px; }
+.pr-bxd .pr-pp-hd .pr-faint { font-size: 11.5px; }
+.pr-bxs { gap: 10px; padding: 12px 16px 14px; }
+.pr-bh { padding: 5px 12px; font-size: 10.5px; }
+.pr-bhr { font-size: 11.5px; }
+.pr-bxitem { gap: 16px; padding: 8px 12px 10px; }
+.pr-bxitem > * > span:first-child { font-size: 11.5px; margin-bottom: 2px; }
+.pr-bxstock b { font-size: 14px; }
+.pr-bxd .pr-wl { grid-template-columns: minmax(0, 2fr) 100px 92px 118px 184px; gap: 12px; padding: 7px 12px; font-size: 12.5px; }
+.pr-bxd .pr-wl.pr-wheads { padding: 5px 12px; font-size: 11.5px; }
+.pr-bxd .pr-wrt { grid-template-columns: 80px 1fr; gap: 12px; }
+.pr-pop .pr-bxd .pr-wwho .pr-mono { font-size: 13px; }
+.pr-bxd .pr-wwho { gap: 3px; }
+.pr-bxd .pr-st { font-size: 10.5px; padding: 1px 7px; }
+.pr-bxd .pr-pfv input { font-size: 13px; }
+.pr-bxd .pr-pfv i { font-size: 11px; }
+.pr-bxd .pr-wpft b { font-size: 14px; }
+.pr-bxd .pr-wpft { font-size: 11.5px; }
+.pr-bxd .pr-wc small { font-size: 10.5px; }
+.pr-bxd .pr-sic { width: 22px; height: 22px; }
+.pr-bxd .pr-sic svg { width: 13px; height: 13px; }
+.pr-bxd .pr-sdd { margin: 2px 12px 10px; }
+.pr-bxd .pr-sdr { padding: 6px 12px; font-size: 12.5px; grid-template-columns: 26px minmax(0, 1fr) 96px 190px; }
+.pr-bxd .pr-sdk { width: 20px; height: 20px; font-size: 11px; }
+.pr-bxd .pr-sdt { padding: 4px 12px; font-size: 11px; }
+.pr-bxd .pr-tr > div { padding: 0 12px 8px; }
+.pr-bxd .pr-tr-h { margin: 0 -12px 8px; padding: 5px 12px; font-size: 10.5px; }
+.pr-bxd .pr-tr-f { font-size: 11.5px; }
+.pr-bxd .pr-skel { height: 100px; }
+.pr-bxd > .pr-pp-ft { padding: 10px 18px; }
