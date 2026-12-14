@@ -7456,3 +7456,19 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-listrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .pr-listmsg { font-size: 12px; min-height: 16px; margin-top: 6px; }
 .pr-listdel { margin-right: auto; color: var(--neg-text); }
+
+/* Pricing pop-ups, look A of variants/pricing-wm-fonts (owner 2026-12-14:
+   "I like how this looks"): Geist everywhere, plain lines instead of boxes */
+.pr-pop .pr-pp-sku { font-family: var(--font); font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.pr-pop .pr-wl .pr-mono { font-family: var(--font); letter-spacing: -0.01em; }
+.pr-pop .pr-wwho .pr-mono { font-size: 14px; font-weight: 600; }
+.pr-wl.pr-wheads { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; color: var(--muted); }
+.pr-wl:not(.pr-wheads) { border: none; border-bottom: 1px solid var(--border); border-radius: 0; }
+.pr-wl .pr-wrt { background: none; border-left: none; }
+.pr-wpft b { font-size: 16px; font-weight: 600; }
+.pr-pop .pr-pfv { border-bottom-style: dashed; }
+.pr-pop .pr-pfv:focus-within { border-bottom-style: solid; }
+.pr-wheads .pr-ash { color: var(--text); font-size: 14px; }
+.pr-wheads .pr-ash b { font-weight: 650; }
+.pr-asec { gap: 2px; }
+.pr-asec + .pr-asec { margin-top: 14px; }
