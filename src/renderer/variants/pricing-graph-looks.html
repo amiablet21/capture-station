@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- The sales graph in the pricing pop-ups (owner 2026-12-14: "we need to
+     improve the graph", "it seems unncessary tbh, maybe if we include month
+     of month sales and the price changes", "price and cost changes, you can
+     see the costs from the software").
+     G1: one chart, monthly bars + average price line + cost step, change dots.
+     G2: two small charts side by side: sales by month, price vs cost.
+     G3: no chart: a month-by-month table and a list of changes. -->
+<html><head><meta charset="utf-8"><title>Pricing pop-up graph looks</title>
+<style>
+:root{--bg:#f3f2ef;--surface:#fff;--line:#e6e5e1;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--accent2:#6f8fbf;--red:#a8322d;--green:#2f6b3a;--amber:#a86b00}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{width:820px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:18px}
+.tag span{font-weight:400;color:var(--muted);letter-spacing:0;margin-left:8px}
+.box{width:820px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.hd{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.hd b{font-size:15px;font-weight:600}.hd .sp{flex:1}
+.up{color:var(--green)}.down{color:var(--red)}.muted{color:var(--muted)}.faint{color:var(--faint)}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg text{font-family:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.two h5{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.ch{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.ch div{display:flex;gap:12px}.ch .d{width:52px;color:var(--faint)}.ch .w{width:70px;color:var(--muted)}
+</style></head><body>
+
+<div class="tag">G1 · ONE CHART <span>Bars: units sold each month. Line: average price we sold at. Dashed: our cost. Dots: a price or cost change.</span></div>
+<div class="box">
+  <div class="hd"><b>784 sold in December so far</b><span class="up">▲ 41% vs November at this point</span><span class="sp"></span>
+    <span class="key"><span><i style="background:#dbe3ef"></i>Sold</span><span><i style="background:var(--accent)"></i>Avg price</span><span><i style="background:var(--amber)"></i>Cost</span></span></div>
+  <svg viewBox="0 0 780 200" width="780" height="200">
+    <g fill="#dbe3ef"><rect x="40" y="130" width="120" height="50" rx="4"/><rect x="230" y="110" width="120" height="70" rx="4"/><rect x="420" y="60" width="120" height="120" rx="4"/><rect x="610" y="45" width="120" height="135" rx="4"/></g>
+    <g font-size="12" fill="#6f6d68" text-anchor="middle"><text x="100" y="124">212</text><text x="290" y="104">305</text><text x="480" y="54">556</text><text x="670" y="39">784</text>
+      <text x="100" y="196">September</text><text x="290" y="196">October</text><text x="480" y="196">November</text><text x="670" y="196">December</text></g>
+    <polyline points="100,70 290,78 480,96 670,92" fill="none" stroke="#1f3a68" stroke-width="2.5"/>
+    <g fill="#1f3a68"><circle cx="100" cy="70" r="3.5"/><circle cx="290" cy="78" r="3.5"/><circle cx="480" cy="96" r="3.5"/><circle cx="670" cy="92" r="3.5"/></g>
+    <g font-size="11.5" fill="#1f3a68" text-anchor="middle"><text x="100" y="62">$139</text><text x="290" y="70">$137</text><text x="480" y="88">$133</text><text x="670" y="84">$134</text></g>
+    <polyline points="40,150 330,150 330,142 730,142" fill="none" stroke="#a86b00" stroke-width="2" stroke-dasharray="5 4"/>
+    <g font-size="11.5" fill="#a86b00"><text x="44" y="166">cost $108</text><text x="600" y="136">$112</text></g>
+    <g><circle cx="330" cy="142" r="5" fill="#fff" stroke="#a86b00" stroke-width="2"/><circle cx="455" cy="94" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/><circle cx="640" cy="91" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/></g>
+  </svg>
+  <div class="ch"><div><span class="d">Dec 3</span><span class="w">Min</span><span>$136.50 → $134.98 <span class="faint">· SM-X133-64GB-GREY</span></span></div>
+    <div><span class="d">Nov 18</span><span class="w">Min</span><span>$139.00 → $136.50</span></div>
+    <div><span class="d">Oct 21</span><span class="w">Cost</span><span>$108.00 → $112.00</span></div></div>
+</div>
+
+<div class="tag">G2 · TWO SMALL CHARTS <span>Left: sold each month with the change. Right: average price against cost, with each change marked.</span></div>
+<div class="box">
+  <div class="two">
+    <div><h5>Sold each month</h5>
+      <svg viewBox="0 0 370 150" width="370" height="150">
+        <g fill="#dbe3ef"><rect x="10" y="100" width="70" height="30" rx="4"/><rect x="100" y="85" width="70" height="45" rx="4"/><rect x="190" y="50" width="70" height="80" rx="4"/><rect x="280" y="22" width="70" height="108" rx="4" fill="#1f3a68"/></g>
+        <g font-size="12" text-anchor="middle" fill="#1f1f1e"><text x="45" y="94">212</text><text x="135" y="79">305</text><text x="225" y="44">556</text><text x="315" y="16">784</text></g>
+        <g font-size="11.5" text-anchor="middle" fill="#9a9893"><text x="45" y="146">Sep</text><text x="135" y="146">Oct</text><text x="225" y="146">Nov</text><text x="315" y="146">Dec</text></g>
+      </svg>
+      <div class="muted" style="font-size:12px"><span class="up">▲ 44%</span> Oct · <span class="up">▲ 82%</span> Nov · <span class="up">▲ 41%</span> Dec so far</div></div>
+    <div><h5>Average price and cost</h5>
+      <svg viewBox="0 0 370 150" width="370" height="150">
+        <polyline points="45,30 135,40 225,62 315,56" fill="none" stroke="#1f3a68" stroke-width="2.5"/>
+        <g font-size="11.5" fill="#1f3a68" text-anchor="middle"><text x="45" y="22">$139</text><text x="135" y="32">$137</text><text x="225" y="54">$133</text><text x="315" y="48">$134</text></g>
+        <polyline points="10,112 160,112 160,100 360,100" fill="none" stroke="#a86b00" stroke-width="2" stroke-dasharray="5 4"/>
+        <g font-size="11.5" fill="#a86b00"><text x="12" y="128">cost $108</text><text x="300" y="94">$112</text></g>
+        <g><circle cx="160" cy="100" r="5" fill="#fff" stroke="#a86b00" stroke-width="2"/><circle cx="205" cy="57" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/><circle cx="292" cy="57" r="5" fill="#fff" stroke="#1f3a68" stroke-width="2"/></g>
+        <g font-size="11.5" text-anchor="middle" fill="#9a9893"><text x="45" y="146">Sep</text><text x="135" y="146">Oct</text><text x="225" y="146">Nov</text><text x="315" y="146">Dec</text></g>
+      </svg>
+      <div class="muted" style="font-size:12px">○ a change: hover for what moved (Nov 18 min $139 → $136.50)</div></div>
+  </div>
+</div>
+
+<div class="tag">G3 · NO CHART <span>Month by month in a table, then the price and cost changes underneath.</span></div>
+<div class="box">
+  <table><thead><tr><th>Month</th><th>Sold</th><th>vs month before</th><th>Avg price</th><th>Cost</th><th>Profit each</th></tr></thead><tbody>
+    <tr><td>December <span class="faint">so far</span></td><td><b>784</b></td><td class="up">▲ 41%</td><td>$134.10</td><td>$112.00</td><td>$11.40</td></tr>
+    <tr><td>November</td><td>556</td><td class="up">▲ 82%</td><td>$133.20</td><td>$112.00</td><td>$10.60</td></tr>
+    <tr><td>October</td><td>305</td><td class="up">▲ 44%</td><td>$137.40</td><td>$108.00 → $112.00</td><td>$15.10</td></tr>
+    <tr><td>September</td><td>212</td><td class="faint">–</td><td>$139.00</td><td>$108.00</td><td>$20.20</td></tr></tbody></table>
+  <div class="ch"><div class="muted" style="font-weight:500">Changes</div>
+    <div><span class="d">Dec 3</span><span class="w">Min</span><span>$136.50 → $134.98 <span class="faint">· SM-X133-64GB-GREY</span></span></div>
+    <div><span class="d">Nov 18</span><span class="w">Min</span><span>$139.00 → $136.50</span></div>
+    <div><span class="d">Oct 21</span><span class="w">Cost</span><span>$108.00 → $112.00</span></div></div>
+</div>
+</body></html>
