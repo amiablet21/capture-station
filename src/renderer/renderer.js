@@ -18853,7 +18853,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', fx: new Set(), lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -18902,7 +18902,7 @@ async function prEnter() {
 }
 async function prLoad(force) {
   if (pr.loading) return;
-  if (!pr.listsRead) { pr.listsRead = true; prListsLoad(); }
+  if (!pr.listsRead) { pr.listsRead = true; prSavedLoad(); prListsLoad(); }
   pr.loading = true;
   $('prRefreshBtn').disabled = true;
   if (!pr.data) { $('prRows').innerHTML = ''; prEmpty('Reading Walmart, eBay and Temu…'); }
@@ -19005,27 +19005,88 @@ function prFxTest(k) {
   }
   return () => true;
 }
+// Rules (owner picked B of variants/pricing-filter-logic.html, 2026-12-14):
+// each rule is Includes / Does not include + a filter; every rule must hold.
+// A set of rules can be named and saved as a filter chip ("I can name the
+// filter as well"). Saved filters are kept per computer.
+const PR_FX_BASE = [['open', 'Open box'], ['new', 'New'], ['brk', 'On a commission break']];
+const prFxName = (k) => { const b = PR_FX_BASE.find(x => x[0] === k); if (b) return b[1]; const l = k.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === k); return l ? l.name : ''; };
+const prRulesOk = (rules) => (rules || []).filter(x => x && prFxName(x.k));
+function prRulesTest(rules) {
+  const fs = prRulesOk(rules).map(x => { const f = prFxTest(x.k); return x.op === 'out' ? (r) => !f(r) : f; });
+  return (r) => fs.every(f => f(r));
+}
+function prSavedLoad() { try { const v = JSON.parse(localStorage.getItem('prFilters') || '[]'); pr.saved = Array.isArray(v) ? v : []; } catch { pr.saved = []; } }
+const prSavedStore = () => { try { localStorage.setItem('prFilters', JSON.stringify(pr.saved)); } catch { /* full */ } };
 function prFxRender() {
   const box = $('prFx');
   if (!box || !pr.data) return;
-  for (const k of [...pr.fx]) if (k.startsWith('list:') && !pr.lists.some(l => 'list:' + l.id === k)) pr.fx.delete(k);
   const rows = pr.data.rows;
-  const chip = (k, label, title) => {
-    const n = rows.filter(prFxTest(k)).length;
-    const on = pr.fx.has(k);
-    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfx="${esc(k)}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}<b>${n}</b>${on ? '<span class="pr-fxx" aria-hidden="true">×</span>' : ''}</button>`;
-  };
-  box.innerHTML = '<span class="pr-fxl">Filters</span>'
-    + chip('open', 'Open box') + chip('new', 'New') + chip('brk', 'On a commission break', 'A Walmart listing with a commission break running')
-    + (pr.lists.length ? '<span class="pr-fxsep"></span>' : '')
-    + pr.lists.map(l => chip('list:' + l.id, l.name, `${l.skus.length} SKUs. Right-click to change or delete.`)).join('')
-    + '<button type="button" class="pr-fxc pr-fxadd" data-prfxnew>+ New list</button>';
+  pr.rules = prRulesOk(pr.rules);
+  if (pr.savedOn && !pr.saved.some(f => f.id === pr.savedOn)) pr.savedOn = null;
+  const n = pr.rules.length;
+  let html = `<button type="button" class="pr-fxbtn${pr.draft ? ' is-open' : ''}" data-prfxopen>Filters${n ? `<span class="pr-fxn">${n}</span>` : ''}</button>`;
+  html += pr.saved.map(f => {
+    const on = pr.savedOn === f.id;
+    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfsaved="${esc(f.id)}" title="Right-click to change or delete">${esc(f.name)}<b>${rows.filter(prRulesTest(f.rules)).length}</b>${on ? '<span class="pr-fxx" aria-hidden="true">×</span>' : ''}</button>`;
+  }).join('');
+  if (n && !pr.savedOn) html += `<button type="button" class="pr-fxc is-on" data-prfxoff title="Turn the filter off">Filter on<b>${prShown().length}</b><span class="pr-fxx" aria-hidden="true">×</span></button>`;
+  box.innerHTML = html;
+  prFxPopRender();
+}
+function prFxOpen(id) {
+  const f = id ? pr.saved.find(x => x.id === id) : (pr.savedOn && pr.saved.find(x => x.id === pr.savedOn));
+  pr.draft = f ? { id: f.id, name: f.name, rules: f.rules.map(x => ({ ...x })) }
+    : { id: null, name: '', rules: pr.rules.length ? pr.rules.map(x => ({ ...x })) : [{ op: 'in', k: 'open' }] };
+  prRender();
+}
+function prFxPopRender() {
+  const pop = $('prFxPop');
+  if (!pop) return;
+  const d = pr.draft;
+  pop.hidden = !d;
+  if (!d) { pop.innerHTML = ''; return; }
+  const rows = pr.data.rows;
+  const fx = $('prFx');
+  pop.style.top = `${fx.offsetTop + fx.offsetHeight + 6}px`;
+  const opts = (k) => PR_FX_BASE.map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('')
+    + (pr.lists.length ? `<optgroup label="Your lists">${pr.lists.map(l => `<option value="list:${esc(l.id)}"${'list:' + l.id === k ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>` : '');
+  const m = rows.filter(prRulesTest(d.rules)).length;
+  pop.innerHTML = `<div class="pr-fxph">${d.id ? 'Change filter' : 'Filters'}</div>
+    ${d.rules.map((x, i) => `<div class="pr-fxrule">
+      <select class="pr-fxsel${x.op === 'out' ? ' is-out' : ' is-in'}" data-prfrop="${i}"><option value="in"${x.op !== 'out' ? ' selected' : ''}>Includes</option><option value="out"${x.op === 'out' ? ' selected' : ''}>Does not include</option></select>
+      <select class="pr-fxsel" data-prfrk="${i}">${opts(x.k)}</select>
+      <button type="button" class="pr-fxdel" data-prfrdel="${i}" aria-label="Remove">×</button></div>`).join('')}
+    <div class="pr-fxrow"><button type="button" class="pr-match" data-prfradd>+ Add a rule</button></div>
+    <label class="pr-fxname">Name <input id="prFxName" type="text" maxlength="40" spellcheck="false" placeholder="Name it to keep it as a filter" value="${esc(d.name || '')}" /></label>
+    <div class="pr-fxrow pr-fxlists"><span class="pr-faint">Lists</span>${pr.lists.map(l => `<button type="button" class="pr-match" data-prfxlist="${esc(l.id)}" title="Change or delete this list">${esc(l.name)}</button>`).join('<span class="pr-faint">·</span>')}<button type="button" class="pr-match" data-prfxnew>+ New list</button></div>
+    <div class="pr-fxft"><span class="pr-faint">${m} of ${rows.length} items</span><span class="pr-headsp"></span>
+      ${d.id ? '<button type="button" class="btn btn-ghost pr-listdel" data-prfxdelsaved>Delete</button>' : ''}
+      <button type="button" class="btn btn-ghost" data-prfxclear>Clear</button>
+      <button type="button" class="btn btn-primary" data-prfxapply>Show ${m}</button></div>`;
+}
+function prFxApply() {
+  const d = pr.draft;
+  if (!d) return;
+  const rules = prRulesOk(d.rules).map(x => ({ op: x.op === 'out' ? 'out' : 'in', k: x.k }));
+  const name = String(($('prFxName') && $('prFxName').value) || d.name || '').trim();
+  pr.rules = rules;
+  pr.savedOn = null;
+  if (name && rules.length) {
+    let f = d.id && pr.saved.find(x => x.id === d.id);
+    if (f) Object.assign(f, { name, rules });
+    else { f = { id: `f${Date.now().toString(36)}`, name, rules }; pr.saved.push(f); }
+    prSavedStore();
+    pr.savedOn = f.id;
+  }
+  pr.draft = null;
+  prRender();
 }
 // the rows the search, the All / Winning / Losing tab and the filters leave on screen
 function prShown() {
   const rows = (pr.data && pr.data.rows) || [];
   const q = pr.q.trim().toUpperCase();
-  const fx = [...pr.fx].map(prFxTest);
+  const fx = [prRulesTest(pr.rules)];
   return rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
     && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r)))
     && fx.every(f => f(r)));
@@ -19033,7 +19094,7 @@ function prShown() {
 // Check Buy Box checks only what is on screen when a search, a tab or a
 // filter narrows the list (owner 2026-12-12: "for certain items, not everything")
 function prBbScope() {
-  if (!pr.data || (pr.chip === 'all' && !pr.q.trim() && !pr.fx.size)) return null;
+  if (!pr.data || (pr.chip === 'all' && !pr.q.trim() && !prRulesOk(pr.rules).length)) return null;
   return prShown().filter(r => r.wm.length);
 }
 function prBbLabel() {
@@ -19368,23 +19429,40 @@ $('prListSave').addEventListener('click', async () => {
   const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value) });
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
   pr.lists = res.lists || [];
-  if (!pr.listId) { const nw = pr.lists[pr.lists.length - 1]; if (nw) pr.fx.add('list:' + nw.id); }
+  if (!pr.listId && pr.draft) { const nw = pr.lists[pr.lists.length - 1]; if (nw) pr.draft.rules.push({ op: 'in', k: 'list:' + nw.id }); }
   $('prListDlg').close();
   prRender();
 });
 $('prListDel').addEventListener('click', async () => {
   if (!pr.listId) return;
   const res = await api.pricingListDelete(pr.listId);
-  if (res && res.ok) { pr.lists = res.lists || []; pr.fx.delete('list:' + pr.listId); }
+  if (res && res.ok) { pr.lists = res.lists || []; const k = 'list:' + pr.listId; const drop = (rs) => rs.filter(x => x.k !== k); pr.rules = drop(pr.rules); if (pr.draft) pr.draft.rules = drop(pr.draft.rules); for (const f of pr.saved) f.rules = drop(f.rules); prSavedStore(); }
   $('prListDlg').close();
   prRender();
 });
 $('prFx').addEventListener('contextmenu', (e) => {
-  const t = e.target.closest('[data-prfx^="list:"]');
+  const t = e.target.closest('[data-prfsaved]');
   if (!t) return;
   e.preventDefault();
-  prListOpen(t.dataset.prfx.slice(5));
+  prFxOpen(t.dataset.prfsaved);
 });
+$('prFxPop').addEventListener('change', (e) => {
+  const t = e.target, d = pr.draft;
+  if (!d) return;
+  if (t.dataset.prfrop) d.rules[+t.dataset.prfrop].op = t.value;
+  else if (t.dataset.prfrk) d.rules[+t.dataset.prfrk].k = t.value;
+  else return;
+  d.name = $('prFxName').value;
+  prFxPopRender();
+});
+$('prFxPop').addEventListener('input', (e) => { if (e.target.id === 'prFxName' && pr.draft) pr.draft.name = e.target.value; });
+$('prFxPop').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'prFxName') prFxApply(); });
+document.addEventListener('mousedown', (e) => {
+  if (!pr.draft || e.target.closest('#prFxPop, [data-prfxopen], #prListDlg')) return;
+  pr.draft = null;
+  prRender();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft && !$('prListDlg').open) { pr.draft = null; prRender(); } });
 
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
@@ -19392,8 +19470,16 @@ $('pricingPage').addEventListener('click', (e) => {
   if (!t) return;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); }
-  else if (t.dataset.prfx) { const k = t.dataset.prfx; if (pr.fx.has(k)) pr.fx.delete(k); else pr.fx.add(k); prRender(); }
-  else if ('prfxnew' in t.dataset) prListOpen(null);
+  else if ('prfxopen' in t.dataset) { if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
+  else if (t.dataset.prfsaved) { const f = pr.saved.find(x => x.id === t.dataset.prfsaved); if (pr.savedOn === f.id) { pr.savedOn = null; pr.rules = []; } else { pr.savedOn = f.id; pr.rules = f.rules.map(x => ({ ...x })); } pr.draft = null; prRender(); }
+  else if ('prfxoff' in t.dataset) { pr.rules = []; pr.savedOn = null; prRender(); }
+  else if ('prfradd' in t.dataset && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.push({ op: 'in', k: 'new' }); prFxPopRender(); }
+  else if (t.dataset.prfrdel && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.splice(+t.dataset.prfrdel, 1); prFxPopRender(); }
+  else if ('prfxclear' in t.dataset && pr.draft) { pr.draft.rules = []; pr.draft.name = ''; prFxPopRender(); }
+  else if ('prfxapply' in t.dataset) prFxApply();
+  else if ('prfxdelsaved' in t.dataset && pr.draft) { const id = pr.draft.id; pr.saved = pr.saved.filter(f => f.id !== id); prSavedStore(); if (pr.savedOn === id) { pr.savedOn = null; pr.rules = []; } pr.draft = null; prRender(); }
+  else if (t.dataset.prfxlist) { if (pr.draft) pr.draft.name = $('prFxName').value; prListOpen(t.dataset.prfxlist); }
+  else if ('prfxnew' in t.dataset) { if (pr.draft) pr.draft.name = $('prFxName').value; prListOpen(null); }
   else if (t.dataset.propen) prOpen(t.dataset.propen, t.dataset.prkind);
   else if ('prclear' in t.dataset) { pr.edits = { wm: {}, wmx: {}, ch: {} }; prRender(); }
   else if ('prreview' in t.dataset) prReview();
