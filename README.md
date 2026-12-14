@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.197 highlights
+
+- **Pricing pop-ups fit on one screen, no scrolling** (owner: "Can we reduce the scale of the pop up it is so large", "I dont want to have to scroll"). Cost, shipping and stock moved into the pop-up's header. Each marketplace's name now sits in its column-name row instead of a band of its own. Each listing is one line: the Winning / Losing tag sits beside the SKU, the profit % beside the profit, and the eBay / Temu listing number beside the SKU. The commission's reset or break note sits beside the box. The charts are shorter, and the Done bar is gone (× and Esc close it). A product with 4 Walmart listings, eBay, Temu and the charts went from 1005px tall to about 600px. It only scrolls while a sellers list is open.
+- Tried: e2e suite, preview screenshots in light and dark at 1280×820. Not yet tried: on his Mac.
+
 ## v1.32.196 highlights
 
 - **Customers page** (owner: "a CRM with some customers and what they have purchased with us before"). A new page in the menu, laid out like an inbox (owner picked O1 of `variants/crm-beta.html`): customers down the left, newest order first, each with its channel and a tag; click one for their email, phone and address at the top, a pencil to edit and "+ Tag", then their orders (date, item, quantity, price and how many are in stock now) and notes. **+ New** makes a customer by hand, with tags such as Wholesaler. **Large orders make a customer by themselves** (owner: "whenever it sees a large order, it will automatically make a new customer"): any order of 5 or more units (Settings › General › Pages) adds its buyer with the name, email, phone and address Linnworks holds, tagged Large order, with a dot in the list for two weeks. Three sample customers come with it. Customers are shared between the computers through the returns-sync folder. Tick: Settings › General › Pages › Customers.
