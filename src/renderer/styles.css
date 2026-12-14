@@ -7815,3 +7815,5 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #customersPage .cu-tbl td:first-child { width: 60px; }
 #customersPage .cu-dim { font-size: 11.5px; }
 #customersPage .cu-note { font-size: 12px; }
+/* contact stacked, one per line (owner 2026-12-14: "make their information stacked") */
+#customersPage .cu-contact { flex-direction: column; align-items: flex-start; gap: 3px; }
