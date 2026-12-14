@@ -19047,9 +19047,10 @@ function prAllPop(r0) {
   const k = String(r0.sku).toUpperCase();
   const wm = prOn(r0, 'wm');
   const strats = [...new Set(r0.wm.map(l => l.strategy).filter(Boolean))];
-  const sec = (name, note, body) => `<div class="pr-asec"><div class="pr-ash"><b>${name}</b>${note ? `<span class="pr-faint">${note}</span>` : ''}</div>${body}</div>`;
+  // each marketplace's name sits in its own header row (one line, not a title + a header)
+  const sec = (name, note, head, body) => `<div class="pr-asec">${prWcHead(`<span class="pr-ash"><b>${name}</b>${note ? `<span class="pr-faint">${note}</span>` : ''}</span>`, ...head)}${body}</div>`;
   const parts = [];
-  if (r0.wm.length) parts.push(sec('Walmart', strats.map(esc).join(', '), prWcHead('Listing', 'Buy Box', 'Min', 'Max') + prWmLines(r0)));
+  if (r0.wm.length) parts.push(sec('Walmart', strats.map(esc).join(', '), ['Buy Box', 'Min', 'Max'], prWmLines(r0)));
   for (const kind of ['ebay', 'temu']) {
     const li = r0[kind];
     if (!li) continue;
@@ -19067,7 +19068,7 @@ function prAllPop(r0) {
       ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
       <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
     </div>`;
-    parts.push(sec(kind === 'ebay' ? 'eBay' : 'Temu', `shipping ${prMoney(r.ship || 0)}`, prWcHead('Listing', '', kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : '') + line));
+    parts.push(sec(kind === 'ebay' ? 'eBay' : 'Temu', `shipping ${prMoney(r.ship || 0)}`, ['', kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : ''], line));
   }
   const w = r0.weeks || {};
   const sum = (w.wm || w.ebay || w.temu) ? Array.from({ length: Math.max((w.wm || []).length, (w.ebay || []).length, (w.temu || []).length) }, (_, i) => ['wm', 'ebay', 'temu'].reduce((a, c) => a + ((w[c] || [])[i] || 0), 0)) : null;
