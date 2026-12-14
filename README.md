@@ -2,13 +2,22 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.198 highlights
+## v1.32.200 highlights
 
 - **The sellers box says where the read is** (owner on "Reading walmart.com…": "I dont like how this reads"; he picked C of `variants/pricing-sellers-loading.html`). While it reads, the box shows one line that moves on with the real read: Finding the item on Walmart, Opening the Walmart page, Reading the Buy Box, Opening Compare all sellers, Checking Walmart's all-sellers page (only when needed), Reading N sellers. A thin bar under it fills as it goes. `wmsellers.readSellers` reports each step and `pricing:sellersStep` carries it to the page.
 - **The pop-ups get room back** (owner on v1.32.197: "This is way too small", "like no space at all"). Rows, boxes and type are larger again (row padding, 14px SKUs and inputs, 17px title), while 4 Walmart listings + eBay + Temu + the charts still fit a 1280×820 window (714px).
 - **The pop-up's header is one slim line** (owner: "i dont like how large the header is"). SKU, "Every marketplace · Check Buy Box", then Cost, Shipping and Stock with their names beside the values, a small picture and the ×. It went from about 100px to about 52px tall.
 - **The Pricing page's top is two short lines** (owner: "I hate how the top part takes up so much space", "It so large"). All / Winning / Losing and the filter chips share one line. The yellow "Reading 12 weeks of sales" banner is now a small "Reading sales…" with a spinner at the end of that line. Walmart warnings still show as a note, now slimmer.
 - Tried: e2e suite, preview screenshots, a preview run with the steps played in (the slim header is CSS only, checked in preview). Not yet tried: a live read on walmart.com.
+## v1.32.199 highlights
+
+- **Today's jobs, the day's work for staff in one place** (owner: "I am trying to organize day to day jobs that I can give to an employee", "is there a way we can put these thing in like an overview thing? That way everything is presented to him?"; he picked A of `src/renderer/variants/staff-jobs.html`). The Overview now opens on a Today's jobs screen with one line per job, its count, a tick box and an Open button that unfolds the job's list right there:
+  - **Scan returns** (daily): every return scanned today on any computer, with who scanned it.
+  - **Win back the Buy Box** (daily): every Walmart listing that is losing, with our price, the Buy Box and the lowest price that still keeps the margin set under Pricing settings. "Can match" lines can be lowered. "Ask Imran" lines would go under the margin. Click one for its Pricing pop-up.
+  - **Check slow stock** (Mondays): SKUs with 10 or more on hand (warehouse plus WFS) and over 12 weeks of stock at the last 30 days' pace.
+  - **List missing items** (Mondays): SKUs in the warehouse that are missing on Walmart, eBay or Temu.
+  A tick says who did it and when ("Done by RETURNS-ROOM-PC, 11:20 AM"). Every computer sees it through the returns-sync folder (`jobs-<STATION>.jsonl`). Daily jobs start fresh each day. A Mondays job stays open until someone ticks it that week. The menu shows how many jobs are left. Buy Box, slow stock and missing listings use the Pricing tab's own read, so they need Pricing switched on for that computer.
+- Tried: e2e suite, and the screen in the page preview with sample data. Not yet tried: on live data on a PC.
 
 ## v1.32.197 highlights
 
