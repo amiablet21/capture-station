@@ -118,6 +118,8 @@ module.exports = function run(check) {
 
     let st = recovery.state();
     check('recovery: state lists the run with its counts', st.runs.length === 1 && st.runs[0].counts.notReceived.count === 5 && st.runs[0].open === 7, st.runs[0] && st.runs[0].counts);
+    // All refunds (owner 2026-12-14): the tracker plus every refund already back at import adds up to the period's refunds
+    check('recovery: tracker + logged = every refund of the period', st.items.length + st.logged.length === st.runs[0].totalRefunds && st.logged.every((i) => i.status === 'received' && i.logged && i.sourceRunId === st.runs[0].id), { items: st.items.length, logged: st.logged.length, total: st.runs[0].totalRefunds });
     check('recovery: tracker holds every not-received PO (missing + lost + WFS waiting)',
       st.items.map((i) => i.po).sort().join(',') === '002,003,006,007,008,010,011', st.items.map((i) => i.po));
     const by = Object.fromEntries(st.items.map((i) => [i.po, i]));
