@@ -2,9 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.189 highlights
+## v1.32.191 highlights
 
 - **Full SKUs in Recovery › Reconcile on a smaller screen** (owner, on a MacBook: "I can't see the SKUS, is there a sliding bar for smaller screens"). The other columns have set widths, so on a laptop the Item column was squeezed down to "S2…". Item now always keeps room for a full SKU, and when the window is too narrow the table slides sideways inside its box (two-finger swipe on a trackpad, Shift + wheel on a mouse) instead. Tried: the Walmart paid table at a MacBook's width in the preview. Not yet tried: on the MacBook.
+
+## v1.32.190 highlights
+
+- **The pricing pop-ups open and close smoothly** (owner: "I want to make the pop up smoother when clicking on the listing for each marketplace"; picked A of `variants/pricing-popup-motion.html`: "A is good"). A pop-up fades in and lifts a few pixels in a fifth of a second, and fades out when closed (×, Done, Escape or a click outside). While sales are still loading, the two chart boxes show a soft grey placeholder instead of "Reading sales…", and the charts fade in once when they arrive, so the pop-up no longer jumps. Computers set to reduce motion get no animation.
+- Tried: in the preview. Not yet tried: on a Windows PC.
 
 ## v1.32.188 highlights
 
