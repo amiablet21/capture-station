@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Start-up animation options</title>
+<!-- Mock-ups for a new start-up animation (owner 2026-12-14: "I want to change
+     the animation of the software at loadup"). Each box is the 300 x 260
+     start-up window. The animation is a function of time (setT), so the page
+     can be filmed frame by frame; opened normally it plays on its own.
+     Add ?dark to see the dark theme. -->
+<style>
+  @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+  @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+  :root { color-scheme: only light;
+    --canvas: #F7F6F3; --page: #EDECE8; --win: #F7F7F6; --border: #EAEAEA; --text: #2F3437; --muted: #787774; --faint: #A5A29C; --accent: #1E3A66; --line: #E2E1DD; }
+  body.dark { --page: #101010; --win: #181817; --border: #363634; --text: #E7E5E0; --muted: #A3A19B; --faint: #75736E; --accent: #8DB1F0; --line: #2C2C2A; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Geist', sans-serif; background: var(--page); color: var(--text); padding: 26px 30px 30px; }
+  .row { display: flex; gap: 26px; }
+  .opt { display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+  .lab span { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .win { position: relative; width: 300px; height: 260px; background: var(--win); border-radius: 10px; box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.08); overflow: hidden; display: grid; place-items: center; }
+  .stack { display: flex; flex-direction: column; align-items: center; }
+  .name { margin-top: 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+  svg { display: block; overflow: visible; }
+  /* current */
+  .bar { position: relative; width: 132px; height: 3px; margin-top: 18px; border-radius: 3px; background: var(--border); overflow: hidden; }
+  .bar span { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 3px; background: var(--accent); }
+  /* hairline */
+  .hair { position: relative; width: 132px; height: 1px; margin-top: 20px; background: var(--line); }
+  .hair span { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .word { display: flex; align-items: baseline; font-weight: 750; font-size: 54px; letter-spacing: -0.045em; color: var(--accent); line-height: 1; }
+  .word i { font-style: normal; display: inline-block; }
+  .word b { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #FF7A1A; margin-left: 3px; }
+  .sub { margin-top: 10px; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="opt"><div class="lab">Now <span>logo, sliding bar</span></div>
+    <div class="win"><div class="stack" id="n">
+      <svg width="112" height="112" viewBox="0 0 256 256"><use href="#logo"/></svg>
+      <div class="name">DWS Stock</div>
+      <div class="bar"><span id="nBar"></span></div>
+    </div></div></div>
+
+  <div class="opt"><div class="lab">A <span>logo draws in</span></div>
+    <div class="win"><div class="stack" id="a">
+      <svg width="112" height="112" viewBox="0 0 256 256">
+        <defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34436C"/><stop offset="1" stop-color="#0D1837"/></linearGradient></defs>
+        <rect id="aFill" x="25" y="25" width="206" height="206" rx="46" fill="url(#gA)"/>
+        <rect id="aLine" x="25" y="25" width="206" height="206" rx="46" fill="none" stroke="currentColor" stroke-width="3.5" pathLength="100" stroke-dasharray="100 100"/>
+        <text id="aText" x="40" y="154" font-family="Geist" font-weight="700" font-size="81" letter-spacing="-3" fill="#fff">dws</text>
+        <circle id="aDot" cx="209.5" cy="145" r="7.5" fill="#FF7A1A"/>
+      </svg>
+      <div class="name" id="aName">DWS Stock</div>
+      <div class="hair"><span id="aHair"></span></div>
+    </div></div></div>
+
+  <div class="opt"><div class="lab">B <span>thin line circles the logo</span></div>
+    <div class="win"><div class="stack" id="b">
+      <svg width="112" height="112" viewBox="0 0 256 256">
+        <use href="#logo"/>
+        <rect x="11" y="11" width="234" height="234" rx="58" fill="none" stroke="var(--line)" stroke-width="3"/>
+        <rect id="bArc" x="11" y="11" width="234" height="234" rx="58" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="22 78"/>
+      </svg>
+      <div class="name" style="margin-top:12px">DWS Stock</div>
+    </div></div></div>
+
+  <div class="opt"><div class="lab">C <span>name only, letters rise</span></div>
+    <div class="win"><div class="stack" id="c">
+      <div class="word"><i id="c0">d</i><i id="c1">w</i><i id="c2">s</i><b id="cDot"></b></div>
+      <div class="sub" id="cSub">Stock</div>
+      <div class="hair" style="width:110px;margin-top:18px"><span id="cHair"></span></div>
+    </div></div></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34436C"/><stop offset="1" stop-color="#0D1837"/></linearGradient>
+    <g id="logo">
+      <rect x="25" y="25" width="206" height="206" rx="46" fill="url(#gL)"/>
+      <text x="40" y="154" font-family="Geist" font-weight="700" font-size="81" letter-spacing="-3" fill="#fff">dws</text>
+      <circle cx="209.5" cy="145" r="7.5" fill="#FF7A1A"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+if (location.search.includes('dark')) document.body.classList.add('dark');
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = (x) => 1 - Math.pow(1 - x, 4);           // like the app's --ease
+const inout = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const back = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+// a load bar that never claims to be done: creeps toward 92%
+const creep = (ms) => 0.92 * (1 - Math.exp(-ms / 1400));
+const fade = (el, k, dy = 6) => { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * dy}px)`; };
+const LOOP = 4200;
+
+function setT(t) {
+  // the app's own window opens fresh each time; the preview fades out and starts again
+  const end = 1 - seg(t, LOOP - 260, LOOP);
+
+  // Now: the splash as it is today
+  fade($('n'), out(seg(t, 0, 420)) * end);
+  const p = inout(((t % 1200) / 1200));
+  $('nBar').style.transform = `translateX(${-100 + p * 350}%)`;
+
+  // A: the tile's outline draws, it fills, the letters come up, the dot lands once
+  $('a').style.opacity = end;
+  $('a').style.color = getComputedStyle(document.body).getPropertyValue('--accent');
+  $('aLine').style.strokeDashoffset = 100 - 100 * out(seg(t, 0, 750));
+  $('aLine').style.opacity = 1 - seg(t, 650, 950);
+  $('aFill').style.opacity = out(seg(t, 450, 900));
+  const tx = out(seg(t, 750, 1150)); $('aText').style.opacity = tx; $('aText').setAttribute('y', 154 + (1 - tx) * 14);
+  const d = seg(t, 1100, 1450); $('aDot').setAttribute('r', 7.5 * (d > 0 ? back(d) : 0));
+  fade($('aName'), out(seg(t, 1250, 1650)));
+  $('aHair').parentElement.style.opacity = out(seg(t, 1300, 1700));
+  $('aHair').style.width = 100 * creep(Math.max(0, t - 1400)) + '%';
+
+  // B: logo still, one thin line goes round its edge
+  fade($('b'), out(seg(t, 0, 420)) * end);
+  $('bArc').style.strokeDashoffset = -((t / 1500) * 100) % 100;
+
+  // C: no tile, the name in navy, letters rise one after another, dot lands once
+  $('c').style.opacity = end;
+  ['c0', 'c1', 'c2'].forEach((id, i) => fade($(id), out(seg(t, 80 + i * 110, 560 + i * 110)), 14));
+  const cd = seg(t, 520, 860); $('cDot').style.transform = `scale(${cd > 0 ? back(cd) : 0})`;
+  fade($('cSub'), out(seg(t, 700, 1100)));
+  $('cHair').parentElement.style.opacity = out(seg(t, 800, 1200));
+  $('cHair').style.width = 100 * creep(Math.max(0, t - 900)) + '%';
+}
+window.setT = setT;
+if (!location.search.includes('film')) {
+  const t0 = performance.now();
+  const tick = (now) => { setT((now - t0) % LOOP); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+} else setT(0);
+</script>
+</body>
+</html>
