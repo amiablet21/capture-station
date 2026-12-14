@@ -7868,3 +7868,35 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sdbar { height: 2px; margin-top: 9px; background: var(--border); border-radius: 2px; overflow: hidden; }
 .pr-sdbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .9s ease; }
 @media (prefers-reduced-motion: reduce) { .pr-sdspin { animation: none; } .pr-sdbar i, .pr-sdlmsg { transition: none; } }
+
+/* a middle ground (owner 2026-12-14 on the one-screen pop-up: "This is way
+   too small", "like no space at all"): rows, boxes and type get room back,
+   and 4 Walmart listings + eBay + Temu + the charts still fit 1280x820 */
+.pr-bxd > .pr-pp-hd { padding: 14px 20px; }
+.pr-bxs { gap: 12px; padding: 14px 20px 16px; }
+.pr-bxd .pr-wl { padding: 9px 14px; font-size: 13px; }
+.pr-bxd .pr-bx > .pr-wl.pr-wheads { padding: 7px 14px; font-size: 11px; }
+.pr-pop .pr-bxd .pr-wwho .pr-mono { font-size: 14px; }
+.pr-bxd .pr-pfv input { font-size: 14px; }
+.pr-bxd .pr-wpft b { font-size: 15px; }
+.pr-bxd .pr-wpft { font-size: 12px; }
+.pr-bxd .pr-st { font-size: 11px; padding: 2px 8px; }
+.pr-pop .pr-bxd .pr-pp-sku { font-size: 17px; }
+.pr-bxd .pr-tr > div { padding: 0 14px 8px; }
+.pr-bxd .pr-tr-h { margin: 0 -14px 8px; padding: 7px 14px; font-size: 11px; }
+
+/* the Pricing page's top in two short lines (owner 2026-12-14: "I hate how
+   the top part takes up so much space", "It so large"): the title line,
+   then All / Winning / Losing, the filters and a small "Reading sales…" */
+#pricingPage .wl-head { padding: 8px 16px 6px; }
+#pricingPage .pr-utabs { padding: 0 16px; gap: 10px; min-height: 40px; }
+#pricingPage .pr-utabs .pr-chips { flex: none; gap: 18px; }
+#pricingPage .pr-utab { padding: 9px 0; }
+.pr-utsep { width: 1px; height: 18px; background: var(--border); flex: none; margin: 0 4px; }
+#pricingPage .pr-utabs .pr-fx { padding: 0; border-bottom: none; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+#pricingPage .pr-fxc, #pricingPage .pr-fxbtn { padding: 3px 10px; font-size: 12px; }
+.pr-salesnote { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pr-salesnote[hidden] { display: none; }
+.pr-salesnote .pr-sdspin { width: 12px; height: 12px; }
+#pricingPage .pr-note { margin: 6px 16px; padding: 5px 10px; font-size: 12px; }
+

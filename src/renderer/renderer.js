@@ -19048,7 +19048,9 @@ function prRender() {
   if (!w.ok) notes.push(`Walmart: ${esc(w.error || 'not read')}`);
   else if (w.stale) notes.push('Walmart answered with its request limit, so its numbers are from the last good read.');
   else if (w.partial) notes.push(w.filled ? `Walmart stopped part-way (its request limit). ${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} the last full read${w.filledAt ? ', ' + prClock(w.filledAt) : ''}. Check Buy Box again in a minute.` : 'Walmart stopped part-way (its request limit). Some listings are missing. Check Buy Box again in a minute.');
-  if (pr.data.salesPending) notes.push('Reading 12 weeks of sales from Linnworks…');
+  // a small note on the filter line, not a banner (owner 2026-12-14: "It so large")
+  $('prSalesNote').hidden = !pr.data.salesPending;
+  $('prSalesNote').title = 'Reading 12 weeks of sales from Linnworks';
   $('prNote').hidden = !notes.length;
   $('prNote').innerHTML = notes.join(' ');
   prFxRender();
