@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.194 highlights
+
+- **Who sells a Walmart listing, read the way Walmart Listing Browser reads it** (owner: "when checking the buy box, I want you to carefully read the Walmart Lisitng Brwoser repo"; v1.32.188's card showed only the Buy Box seller). The people icon now loads the listing in a window that is never shown but draws itself (so walmart.com renders its sellers link), opens Compare all sellers and reads every seller with price, shipping, condition and WFS, and reads Walmart's all-sellers page when the panel can't be read or the listing claims one seller. The page scripts are that app's own (`src/main/wmsellers.js`). The Buy Box is the seller the page's buy box names. You is your store name, now under Pricing settings (HotDeals unless changed; several names split by commas), no longer a price match.
+- **Smaller pricing pop-ups** (owner: "the scale of the pop up is way to large"): narrower, with smaller type, tighter boxes and shorter charts.
+- Tried: in the preview. Not yet tried: reading walmart.com (this cloud session can't reach it), on a Windows PC.
+
 ## v1.32.193 highlights
 
 - **Loading animation on the Pricing tab** (owner: "can we add a loading animation to make it cool"; he picked B of `src/renderer/variants/pricing-loading.html`). While the tab reads for the first time, Linnworks, eBay, Temu and Walmart sit in a row under the column names; each circle spins while the app reads that one and turns into a green tick when it's done, with a line under them saying what is being read. When all four are in, the rows fade in. The ticks follow the real reads (`pricing:progress` from `buildPricingList`), not a timer.

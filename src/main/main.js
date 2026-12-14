@@ -22,6 +22,7 @@ const pricing = require('./pricing.js');
 const ups = require('./ups');
 const tracking = require('./tracking');
 const walmart = require('./walmart');
+const wmSellers = require('./wmsellers');
 const hubx = require('./hubx');
 const webserve = require('./webserve');
 const officeserver = require('./officeserver');
@@ -5622,7 +5623,7 @@ exit 1
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])) };
     return {
-      ok: true, at: new Date().toISOString(), rows: list, settings: st, salesPending: !sales,
+      ok: true, at: new Date().toISOString(), rows: list, settings: { ...st, storeName: (cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
@@ -5672,7 +5673,7 @@ exit 1
   // sellers page when the product page names fewer). One listing, on a
   // click; never a bulk scan. Our offer is the one under our store name,
   // else the one at this listing's price.
-  const WM_STORE_DEFAULT = 'Digital World Shop';
+  const WM_STORE_DEFAULT = 'HotDeals';
   async function wmItemIdFor(sku) {
     const k = String(sku || '').toUpperCase();
     const file = 'walmart-itemids.json';
@@ -5688,7 +5689,7 @@ exit 1
     prWrite(file, c);
     return map[k] || '';
   }
-  ipcMain.handle('pricing:sellers', async (_e, { sku, itemId, price } = {}) => {
+  ipcMain.handle('pricing:sellers', async (_e, { sku, itemId } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     const cfg = config.load();
@@ -5696,16 +5697,23 @@ exit 1
     try {
       const id = String(itemId || '').replace(/\D/g, '') || await wmItemIdFor(sku);
       if (!id) return { ok: false, error: 'No Walmart item number for this listing yet.' };
-      const r = await wmProductView(id, price > 0 ? [price] : []);
+      // read the way Walmart Listing Browser reads it (src/main/wmsellers.js)
+      const r = await wmSellers.readSellers(id, wmSiteSession());
       if (!r.ok) return r;
-      const store = String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).trim().toLowerCase();
-      const offers = (r.offers || []).map(o => ({ seller: o.seller, price: o.price, ship: o.ship, condition: o.condition, buyBox: !!o.buyBox, atMyPrice: !!o.atMyPrice }));
-      const byName = offers.findIndex(o => String(o.seller || '').trim().toLowerCase() === store);
-      const you = byName >= 0 ? byName : offers.findIndex(o => o.atMyPrice);
-      // cheapest total first, as a shopper compares them; the Buy Box tagged
-      const tot = (o) => o.price + (o.ship || 0);
-      const list = offers.map((o, i) => ({ ...o, you: i === you })).sort((a, b) => tot(a) - tot(b) || b.buyBox - a.buyBox);
-      return { ok: true, itemId: id, sku, at: new Date().toISOString(), buyBoxSeller: r.buyBoxSeller || '', price: r.price || null, offers: list };
+      const low = (x) => String(x || '').trim().toLowerCase();
+      const tot = (o) => o.price + (o.shipping || 0);
+      const offers = r.offers.map(o => ({ seller: o.seller, price: o.price, ship: o.shipping ?? null, shipNote: o.shipNote || '', condition: o.condition || '', wfs: !!o.wfs }));
+      // the Buy Box: the seller the page's buy box names, at its price if it has several offers
+      const bbName = low(r.buyBoxSeller);
+      const named = offers.filter(o => bbName && low(o.seller) === bbName);
+      const bb = named.find(o => r.price && Math.abs(o.price - r.price) < 0.005) || named[0] || null;
+      if (bb) bb.buyBox = true;
+      // ours: the store names under Pricing settings (Walmart Listing
+      // Browser's "my store" is HotDeals), several split by commas
+      const stores = String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).split(',').map(low).filter(Boolean);
+      for (const o of offers) o.you = stores.includes(low(o.seller));
+      offers.sort((a, b) => tot(a) - tot(b) || (b.buyBox ? 1 : 0) - (a.buyBox ? 1 : 0));
+      return { ok: true, itemId: id, sku, at: new Date().toISOString(), buyBoxSeller: r.buyBoxSeller, price: r.price, offers, why: r.why };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -5730,13 +5738,14 @@ exit 1
   ipcMain.handle('pricing:settings', (_e, values = {}) => {
     const cfg = config.load();
     const next = { ...(cfg.pricing || {}) };
+    if ('storeName' in values) next.storeName = String(values.storeName || '').trim().slice(0, 80);
     for (const k of Object.keys(pricing.DEFAULTS)) {
       if (!(k in values)) continue;
       const v = Number(values[k]);
       if (Number.isFinite(v) && v >= 0) next[k] = Math.round(v * 100) / 100;
     }
     config.save({ pricing: next });
-    return { ok: true, settings: pricing.settings(next) };
+    return { ok: true, settings: { ...pricing.settings(next), storeName: next.storeName || WM_STORE_DEFAULT } };
   });
   // Walmart's commission-break status file (CSV or Excel), kept in the data
   // folder; each Walmart listing's commission follows it while it runs
