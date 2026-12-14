@@ -2,6 +2,16 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.199 highlights
+
+- **Today's jobs, the day's work for staff in one place** (owner: "I am trying to organize day to day jobs that I can give to an employee", "is there a way we can put these thing in like an overview thing? That way everything is presented to him?"; he picked A of `src/renderer/variants/staff-jobs.html`). The Overview now opens on a Today's jobs screen with one line per job, its count, a tick box and an Open button that unfolds the job's list right there:
+  - **Scan returns** (daily): every return scanned today on any computer, with who scanned it.
+  - **Win back the Buy Box** (daily): every Walmart listing that is losing, with our price, the Buy Box and the lowest price that still keeps the margin set under Pricing settings. "Can match" lines can be lowered. "Ask Imran" lines would go under the margin. Click one for its Pricing pop-up.
+  - **Check slow stock** (Mondays): SKUs with 10 or more on hand (warehouse plus WFS) and over 12 weeks of stock at the last 30 days' pace.
+  - **List missing items** (Mondays): SKUs in the warehouse that are missing on Walmart, eBay or Temu.
+  A tick says who did it and when ("Done by RETURNS-ROOM-PC, 11:20 AM"). Every computer sees it through the returns-sync folder (`jobs-<STATION>.jsonl`). Daily jobs start fresh each day. A Mondays job stays open until someone ticks it that week. The menu shows how many jobs are left. Buy Box, slow stock and missing listings use the Pricing tab's own read, so they need Pricing switched on for that computer.
+- Tried: e2e suite, and the screen in the page preview with sample data. Not yet tried: on live data on a PC.
+
 ## v1.32.197 highlights
 
 - **Pricing pop-ups fit on one screen, no scrolling** (owner: "Can we reduce the scale of the pop up it is so large", "I dont want to have to scroll"). Cost, shipping and stock moved into the pop-up's header. Each marketplace's name now sits in its column-name row instead of a band of its own. Each listing is one line: the Winning / Losing tag sits beside the SKU, the profit % beside the profit, and the eBay / Temu listing number beside the SKU. The commission's reset or break note sits beside the box. The charts are shorter, and the Done bar is gone (× and Esc close it). A product with 4 Walmart listings, eBay, Temu and the charts went from 1005px tall to about 600px. It only scrolls while a sellers list is open.

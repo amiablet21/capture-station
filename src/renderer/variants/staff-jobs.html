@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Today's jobs for staff (three ways)</title>
+<!--
+  Owner 2026-12-14: jobs for an employee: Returns; Check pricing (losing the
+  Buy Box, can we match); stock we have a lot of that isn't moving; items not
+  listed on a marketplace. "is there a way we can put these thing in like an
+  overview thing? That way everything is presented to him? Give me some
+  options/mockups". Dark theme, left menu as in the app. Sample data only.
+  Open with ?v=A, ?v=B or ?v=C.
+-->
+<style>
+  :root {
+    --bg: #191919; --side: #202020; --card: #1f1f1f; --line: #2c2c2c; --line2: #262626;
+    --text: #e4e4e2; --muted: #8d8d8a; --faint: #64645f; --red: #e5686b; --redfill: #3a2224;
+    --green: #6fbf8a; --greenfill: #1f3127; --amber: #d9a85b; --amberfill: #362c1c;
+    --blue: #7aa7dc; --bluefill: #1d2939;
+    --sans: -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 var(--sans); }
+  .win { display: flex; height: 900px; overflow: hidden; }
+  .side { width: 230px; background: var(--side); border-right: 1px solid var(--line2); padding: 16px 12px; flex: none; }
+  .brand { display: flex; gap: 10px; align-items: center; margin: 0 4px 20px; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: #2a3a5c; color: #fff; font: 700 10px var(--sans); display: grid; place-items: center; }
+  .brand b { display: block; font-size: 14.5px; font-weight: 600; }
+  .brand small { color: var(--muted); font-size: 11.5px; }
+  .grp { margin-bottom: 6px; }
+  .pg { display: flex; align-items: center; gap: 10px; padding: 7px 8px; font-size: 14px; }
+  .pg i { width: 16px; height: 16px; border: 1.6px solid var(--muted); border-radius: 4px; opacity: .8; }
+  .sub { padding: 6px 8px 6px 34px; color: var(--muted); font-size: 13.5px; display: flex; justify-content: space-between; border-radius: 6px; }
+  .sub.on { background: #2a2a2a; color: var(--text); }
+  .sub .n { font: 11px var(--mono); background: #333; border-radius: 9px; padding: 1px 7px; color: var(--muted); }
+  .sub.on .n { background: var(--redfill); color: var(--red); }
+  .main { flex: 1; min-width: 0; padding: 18px 28px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line2); padding-bottom: 12px; margin-bottom: 18px; }
+  .head h1 { font-size: 19px; font-weight: 600; }
+  .head h1 small { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
+  .head .upd { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .rf { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; }
+  .btn { all: unset; font-size: 13px; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); color: var(--text); background: #262626; white-space: nowrap; }
+  .btn.pri { background: var(--bluefill); border-color: #2d4260; color: var(--blue); }
+  .tag { font-size: 11.5px; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+  .tag.wk { background: var(--bluefill); color: var(--blue); }
+  .tag.ok { background: var(--greenfill); color: var(--green); }
+  .tag.bad { background: var(--redfill); color: var(--red); }
+  .tag.am { background: var(--amberfill); color: var(--amber); }
+  .chk { width: 20px; height: 20px; border-radius: 6px; border: 1.6px solid var(--faint); flex: none; display: grid; place-items: center; }
+  .chk.on { background: var(--green); border-color: var(--green); }
+  .chk.on::after { content: ''; width: 9px; height: 5px; border: solid #16261c; border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg) translate(1px,-1px); }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 12px; font-weight: 500; color: var(--muted); text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  td { padding: 0 12px; height: 32px; text-align: right; border-bottom: 1px solid var(--line2); font-size: 13px; }
+  th.l, td.l { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  .v { display: none; }
+  body.A .vA, body.B .vB, body.C .vC { display: block; }
+
+  /* A: checklist, one row per job, opens in place */
+  .prog { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .bar { flex: 1; max-width: 260px; height: 6px; background: #2a2a2a; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--green); }
+  .job { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line2); }
+  .job:last-child { border-bottom: 0; }
+  .job .t { flex: 1; min-width: 0; }
+  .job .t b { font-weight: 600; font-size: 14.5px; }
+  .job .t p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .job .cnt { font: 600 20px var(--mono); width: 60px; text-align: right; }
+  .job.done .t b { color: var(--muted); text-decoration: line-through; }
+  .job.done .cnt { color: var(--faint); }
+  .open { padding: 0 16px 14px 50px; border-bottom: 1px solid var(--line2); }
+  .open .card { background: #1b1b1b; }
+  .who { color: var(--faint); font-size: 12px; }
+
+  /* B: four tiles */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .tile { padding: 16px 18px 12px; display: flex; flex-direction: column; min-height: 380px; }
+  .tile h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .tile h2 .tag { font-weight: 400; }
+  .tile .big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 12px; }
+  .tile .big b { font: 600 30px var(--mono); }
+  .tile .big span { color: var(--muted); font-size: 13px; }
+  .tile table { flex: 1; }
+  .tile .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line2); }
+  .tile.done { opacity: .55; }
+
+  /* C: one work list */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .tabs button { all: unset; padding: 6px 12px; border-radius: 7px; color: var(--muted); font-size: 13.5px; border: 1px solid transparent; }
+  .tabs button.on { background: #262626; border-color: var(--line); color: var(--text); }
+  .tabs button small { font: 11.5px var(--mono); color: var(--faint); margin-left: 6px; }
+  .tabs .r { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .vC td { height: 40px; }
+  .vC td.what { text-align: left; color: var(--muted); }
+  .vC td.what b { color: var(--text); font-weight: 500; }
+  .vC td.kind { text-align: left; width: 120px; }
+  .vC td.act { width: 150px; }
+  .vC tr.gone td { opacity: .45; }
+</style></head>
+<body>
+<div class="win">
+  <aside class="side">
+    <div class="brand"><span class="logo">dws.</span><span><b>DWS Stock</b><small>35 captured today</small></span></div>
+    <div class="grp"><div class="pg"><i></i>Overview</div>
+      <div class="sub on">Today's jobs <span class="n" id="nJobs">3</span></div>
+      <div class="sub">What to buy <span class="n">39</span></div>
+      <div class="sub">Sent to WFS <span class="n">17</span></div></div>
+    <div class="grp"><div class="pg"><i></i>Orders</div><div class="sub">Open orders</div><div class="sub">History</div></div>
+    <div class="grp"><div class="pg"><i></i>Stock</div></div>
+    <div class="grp"><div class="pg"><i></i>Pricing</div></div>
+    <div class="grp"><div class="pg"><i></i>Returns</div><div class="sub">Returns log</div><div class="sub">Shelf</div></div>
+    <div class="grp"><div class="pg"><i></i>Recovery</div></div>
+    <div class="grp"><div class="pg"><i></i>Customers</div></div>
+  </aside>
+  <main class="main">
+    <div class="head"><h1>Today's jobs<small>Monday, Dec 14</small></h1><span class="upd">Updated 4:55 PM <span class="rf"></span></span></div>
+    <div class="v vA" id="A"></div>
+    <div class="v vB" id="B"></div>
+    <div class="v vC" id="C"></div>
+  </main>
+</div>
+<script>
+// sample data
+const RET = [['Walmart','1081245539912','X230-128GB-GRAY','Arrived today'],['Walmart','1081245102231','S25-FE-256GB-BLACK','Arrived today'],
+  ['eBay','24-12091-55120','X135-64GB-GRAY','Arrived today'],['Walmart','1081244870015','S26-256GB-NAVY','Arrived Fri'],['Temu','PO-211-0442','X210-64GB-GRAY','Arrived Fri']];
+// sku, ours, winner, lowest we can go (profit floor), seller
+const BB = [['S26-FE-256GB-PURPLE',389.00,379.99,372.00,'TechDirect'],['X230-128GB-GRAY',129.99,126.50,121.00,'PhoneHub'],
+  ['S25-FE-256GB-BLACK',349.00,344.00,339.50,'Mobile Outlet'],['X135-64GB-GRAY',84.99,79.00,82.40,'CellDeals'],
+  ['S26-512GB-VIOLET',619.00,589.00,604.00,'Walmart'],['IPAD-11-128GB-SILVER',279.00,276.99,268.00,'Gadget Pros']];
+// sku, on hand, sold 30 days, weeks left
+const SLOW = [['X133-128GB-GRAY',170,9,'79'],['IPAD-11-64GB-BLUE',64,4,'69'],['S25-256GB-MINT',38,3,'54'],['X210-128GB-GRAY',52,6,'37'],['OPEN-BOX-X230-64GB-BLUE',41,5,'35']];
+// sku, walmart, ebay, temu (1 listed, 0 missing)
+const MISS = [['S26-FE-256GB-PISTACHIO',1,0,0],['S26-ULTRA-512GB-WHITE',1,1,0],['X236-64GB-BLACK',1,0,1],['S25-ULTRA-256GB-SILVERBLUE',1,1,0],['IPAD-11-128GB-GRAY',1,0,0]];
+const money = n => '$' + n.toFixed(2);
+const can = r => r[3] <= r[2];
+const canN = BB.filter(can).length;
+
+const JOBS = [
+  { k: 'ret', name: 'Scan returns', sub: `${RET.length} returns waiting. Scan each one and pick its condition.`, n: RET.length, page: 'Returns log', done: true, by: 'Done by Omer, 11:20 AM' },
+  { k: 'bb', name: 'Win back the Buy Box', sub: `${BB.length} Walmart listings losing. ${canN} can match and still make profit, ${BB.length - canN} go to Imran.`, n: BB.length, page: 'Pricing › Losing' },
+  { k: 'slow', name: 'Check slow stock', sub: `${SLOW.length} SKUs with over 30 weeks of stock. Lower the price or send to WFS.`, n: SLOW.length, page: 'Stock', weekly: 'Mondays' },
+  { k: 'miss', name: 'List missing items', sub: `${MISS.length} SKUs sell on Walmart but aren't on eBay or Temu yet.`, n: MISS.length, page: 'Pricing › Not listed', weekly: 'Mondays' },
+];
+const left = JOBS.filter(j => !j.done).length;
+nJobs.textContent = left;
+
+const tblBB = (rows = BB) => `<table><thead><tr><th class="l">SKU</th><th>Ours</th><th>Winner</th><th>Lowest we can go</th><th></th></tr></thead><tbody>${rows.map(r =>
+  `<tr><td class="l mono">${r[0]}</td><td class="mono">${money(r[1])}</td><td class="mono">${money(r[2])}</td><td class="mono">${money(r[3])}</td><td>${can(r) ? '<span class="tag ok">Can match</span>' : '<span class="tag bad">Ask Imran</span>'}</td></tr>`).join('')}</tbody></table>`;
+const tblRet = (rows = RET) => `<table><thead><tr><th class="l">Channel</th><th class="l">Order</th><th class="l">SKU</th><th></th></tr></thead><tbody>${rows.map(r =>
+  `<tr><td class="l">${r[0]}</td><td class="l mono">${r[1]}</td><td class="l mono">${r[2]}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table>`;
+const tblSlow = (rows = SLOW) => `<table><thead><tr><th class="l">SKU</th><th>On hand</th><th>Sold 30 days</th><th>Weeks of stock</th></tr></thead><tbody>${rows.map(r =>
+  `<tr><td class="l mono">${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td class="mono" style="color:var(--amber)">${r[3]}</td></tr>`).join('')}</tbody></table>`;
+const yn = v => v ? '<span class="muted">Listed</span>' : '<span class="tag bad">Missing</span>';
+const tblMiss = (rows = MISS) => `<table><thead><tr><th class="l">SKU</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead><tbody>${rows.map(r =>
+  `<tr><td class="l mono">${r[0]}</td><td>${yn(r[1])}</td><td>${yn(r[2])}</td><td>${yn(r[3])}</td></tr>`).join('')}</tbody></table>`;
+
+// A: a checklist. One line per job with its count; the one being worked opens in place.
+A.innerHTML = `<div class="prog"><span>${JOBS.length - left} of ${JOBS.length} done</span><div class="bar"><i style="width:${(JOBS.length - left) / JOBS.length * 100}%"></i></div></div>
+  <div class="card">${JOBS.map(j => `<div class="job${j.done ? ' done' : ''}"><span class="chk${j.done ? ' on' : ''}"></span>
+    <div class="t"><b>${j.name}</b> ${j.weekly ? `<span class="tag wk">${j.weekly}</span>` : ''}<p>${j.done ? j.by : j.sub}</p></div>
+    <span class="cnt">${j.done ? 0 : j.n}</span><button class="btn${j.k === 'bb' ? ' pri' : ''}">${j.k === 'bb' ? 'Hide' : 'Open'}</button></div>
+    ${j.k === 'bb' ? `<div class="open"><div class="card" style="padding:4px 6px">${tblBB()}</div><p class="who" style="margin-top:8px">Click a SKU to open its Pricing pop-up. Tick the job once every line is matched or sent to Imran.</p></div>` : ''}`).join('')}</div>`;
+
+// B: four tiles, each with its first few lines and a button to its page.
+const tile = (j, body) => `<div class="card tile${j.done ? ' done' : ''}"><h2><span class="chk${j.done ? ' on' : ''}"></span>${j.name}${j.weekly ? `<span class="tag wk">${j.weekly}</span>` : ''}</h2>
+  <div class="big"><b>${j.done ? 0 : j.n}</b><span>${j.done ? j.by : j.sub}</span></div>${body}
+  <div class="ft"><span class="who">${j.done ? '' : 'Opens ' + j.page}</span><button class="btn${j.done ? '' : ' pri'}">Open ${j.page.split(' ›')[0]}</button></div></div>`;
+B.innerHTML = `<div class="grid">${tile(JOBS[0], tblRet(RET.slice(0, 5)))}${tile(JOBS[1], tblBB(BB.slice(0, 5)).replace('Lowest we can go', 'Lowest'))}${tile(JOBS[2], tblSlow(SLOW.slice(0, 5)))}${tile(JOBS[3], tblMiss(MISS.slice(0, 5)))}</div>`;
+
+// C: one work list, every task a line, with the button that does it.
+const items = [
+  ...BB.map(r => ['bb', `<b class="mono">${r[0]}</b> · losing to ${r[4]} at ${money(r[2])}, we're ${money(r[1])}`, can(r) ? `<button class="btn pri">Match ${money(r[2])}</button>` : '<button class="btn">Send to Imran</button>']),
+  ...RET.slice(3).map(r => ['ret', `<b class="mono">${r[2]}</b> · ${r[0]} return ${r[1]}, ${r[3].replace("Arrived", "arrived")}`, '<button class="btn">Scan</button>']),
+  ...MISS.slice(0, 3).map(r => ['miss', `<b class="mono">${r[0]}</b> · not on ${[r[2] ? '' : 'eBay', r[3] ? '' : 'Temu'].filter(Boolean).join(' or ')}`, '<button class="btn">Make listing</button>']),
+  ...SLOW.slice(0, 2).map(r => ['slow', `<b class="mono">${r[0]}</b> · ${r[1]} on hand, ${r[2]} sold in 30 days`, '<button class="btn">Look at price</button>']),
+];
+const KIND = { bb: '<span class="tag am">Buy Box</span>', ret: '<span class="tag wk">Return</span>', miss: '<span class="tag bad">Not listed</span>', slow: '<span class="tag" style="background:#2a2a2a;color:var(--muted)">Slow</span>' };
+const doneRows = RET.slice(0, 3).map(r => `<tr class="gone"><td class="kind">${KIND.ret}</td><td class="what"><b class="mono">${r[2]}</b> · scanned by Omer</td><td class="act"><span class="tag ok">Done</span></td></tr>`).join('');
+C.innerHTML = `<div class="tabs"><button class="on">To do<small>${items.length}</small></button><button>Done today<small>3</small></button>
+  <span class="r">Worked top to bottom: Buy Box first, then returns, listings, slow stock</span></div>
+  <div class="card" style="padding:4px 8px"><table><tbody>${items.map(i => `<tr><td class="kind">${KIND[i[0]]}</td><td class="what">${i[1]}</td><td class="act">${i[2]}</td></tr>`).join('')}${doneRows}</tbody></table></div>`;
+
+document.body.className = new URLSearchParams(location.search).get('v') || 'A';
+</script>
+</body></html>
