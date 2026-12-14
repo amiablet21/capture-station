@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>Selling-fast flame: our own icon (mock-up, 2026-12-14)</title>
+<!--
+  Owner 2026-12-14: "for windows the picture for the flame is ugly, can you
+  make your own". The 🔥 beside a SKU on Overview › What to buy (ovb-hot in
+  renderer.js) draws as Windows' Segoe emoji. Four drawn flames, inline SVG,
+  so it looks the same on Windows and Mac. The table is the real What to buy
+  markup and stylesheet; the rows are made up for the picture.
+  ?v=A..D shows one; no v shows all four. ?theme=dark for dark mode.
+-->
+<link rel="stylesheet" href="../theme.css" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  :root { --flame: #D9480F; --flame-2: #F59F00; --flame-soft: #FFF0E6; }
+  :root[data-theme="dark"] { --flame: #FF8A4C; --flame-2: #FFC24D; --flame-soft: #3A2618; }
+  html, body { height: auto; overflow: auto; }
+  body { padding: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 680px); gap: 18px; }
+  .one .grid { grid-template-columns: 720px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  .card h3 { font-size: 13px; font-weight: 600; padding: 12px 18px 0; }
+  .card h3 b { display: inline-block; width: 20px; color: var(--muted); font-weight: 600; }
+  .card .what { font-size: 11.5px; color: var(--muted); padding: 2px 18px 0 38px; }
+  .ovb { padding: 4px 8px 8px; }
+  .big { display: flex; align-items: center; gap: 14px; padding: 8px 18px 2px 38px; color: var(--faint); font-size: 11px; }
+  .big svg { width: 40px; height: 40px; }
+  .big .s16 svg { width: 16px; height: 16px; }
+  .ovb-hot { display: inline-flex; vertical-align: -2px; }
+  .ovb-hot svg { width: 15px; height: 15px; display: block; }
+  .ovb-hot.chip { align-items: center; gap: 3px; font-family: var(--font); font-size: 10.5px; color: var(--flame); background: var(--flame-soft); border-radius: 4px; padding: 1px 5px 1px 3px; vertical-align: 0; }
+  .ovb-hot.chip svg { width: 12px; height: 12px; }
+</style></head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+  // outer flame and the inner tongue, drawn on a 24 grid
+  const OUT = 'M12 2.6c.6 3.4 3.6 5.2 5.2 8.3 1.9 3.8.6 9.1-5.2 10.6-5.8-1.5-7-6.6-5.3-10 .7-1.4 1.7-2.3 2.2-3.7.8 1.5 1 2.8.8 4.2 2-1.9 2.9-5.4 2.3-9.4z';
+  const IN = 'M12.1 12.6c.9 1.8 2.6 2.7 2.4 4.9-.2 1.9-1.4 2.9-2.5 3.1-1.2-.2-2.4-1.2-2.5-2.9-.1-1.5.9-2.2 1.6-3.1.5-.6.9-1.2 1-2z';
+  const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+  const V = {
+    A: { name: 'Thin line', what: 'Outline only, like the app\'s other icons (Settings gear, menu). Orange line.',
+      icon: svg(`<path d="${OUT}" fill="none" stroke="var(--flame)" stroke-width="1.8" stroke-linejoin="round"/><path d="${IN}" fill="none" stroke="var(--flame)" stroke-width="1.6" stroke-linejoin="round"/>`) },
+    B: { name: 'Solid', what: 'One filled orange shape with the inner tongue cut out. Reads best when small.',
+      icon: svg(`<path d="${OUT} ${IN}" fill="var(--flame)" fill-rule="evenodd"/>`) },
+    C: { name: 'Two-tone', what: 'Orange outside, amber inside. Closest to the emoji, but flat and the same everywhere.',
+      icon: svg(`<path d="${OUT}" fill="var(--flame)"/><path d="${IN}" fill="var(--flame-2)"/>`) },
+    D: { name: 'Small tag', what: 'The solid flame in a soft orange tag with "Hot", the same shape as the Dropship tag.',
+      icon: svg(`<path d="${OUT} ${IN}" fill="var(--flame)" fill-rule="evenodd"/>`), chip: 'Hot' },
+  };
+  const rows = [
+    { rank: 1, sku: 'X230-256GB-GRAY', week: 31, left: 4, buy: 125, hot: true },
+    { rank: 2, sku: 'X135-64GB-GRAY', week: 22, left: 0, buy: 90, hot: true },
+    { rank: 3, sku: 'P8-128GB-BLACK', week: 14, left: 19, buy: 40, ds: true },
+    { rank: 4, sku: 'X200-128GB-BLUE', week: 9, left: 7, buy: 30, hot: true },
+    { rank: 5, sku: 'T10-32GB-SILVER', week: 6, left: 15, buy: 10 },
+  ];
+  const hot = v => v.chip ? `<span class="ovb-hot chip" title="Selling quickly">${v.icon}${v.chip}</span>` : `<span class="ovb-hot" title="Selling quickly">${v.icon}</span>`;
+  const table = v => `<table class="ovb-table"><colgroup><col class="c-rank"><col><col class="c-num"><col class="c-num"><col class="c-buy"></colgroup>
+    <thead><tr><th>#</th><th class="l">SKU</th><th>Sold / week</th><th>Left</th><th>Buy</th></tr></thead><tbody>${rows.map(r => `<tr><td class="rank mono">${r.rank}</td><td class="l sku mono"><span data-ovsku>${r.sku}</span>${r.ds ? '<span class="ovb-ds">Dropship</span>' : ''}${r.hot ? hot(v) : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}">${r.left}</td><td class="buy mono">${r.buy}</td></tr>`).join('')}</tbody></table>`;
+  const pick = q.get('v');
+  if (pick) document.body.classList.add('one');
+  document.getElementById('grid').innerHTML = Object.entries(V).filter(([k]) => !pick || k === pick).map(([k, v]) => `<div class="card">
+    <h3><b>${k}</b>${v.name}</h3><div class="what">${v.what}</div>
+    <div class="big">${v.icon}<span class="s16">${v.icon}</span><span>large · actual size</span></div>
+    <div class="ovb">${table(v)}</div></div>`).join('');
+</script>
+</body></html>
