@@ -3503,7 +3503,6 @@ function rcShowSub() {
   $('rcReconcile').hidden = rc.sub !== 'reconcile';
   $('rcProfit').hidden = rc.sub !== 'profit';
   $('rcWfs').hidden = rc.sub !== 'wfs';
-  $('rcReconSearchWrap').hidden = rc.sub !== 'import' && rc.sub !== 'reconcile';
 }
 for (const b of document.querySelectorAll('[data-rcsub]')) {
   b.addEventListener('click', async () => {
