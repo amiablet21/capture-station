@@ -188,6 +188,12 @@ const API = {
   walmartTest: (creds) => ipcRenderer.invoke('walmart:test', creds),
   // HubX stock tab (owner 2026-12-12), read only
   hubxList: (refresh) => ipcRenderer.invoke('hubx:list', { refresh: !!refresh }),
+  // Customers (owner 2026-12-14)
+  customersList: () => ipcRenderer.invoke('customers:list'),
+  customersScan: () => ipcRenderer.invoke('customers:scan'),
+  customersSave: (rec) => ipcRenderer.invoke('customers:save', rec),
+  customersDelete: (gid) => ipcRenderer.invoke('customers:delete', { gid }),
+  customersHistory: (gid) => ipcRenderer.invoke('customers:history', { gid }),
   hubxTest: (creds) => ipcRenderer.invoke('hubx:test', creds),
   // Browser access (owner 2026-10-20)
   webInfo: () => ipcRenderer.invoke('web:info'),

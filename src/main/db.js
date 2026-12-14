@@ -207,6 +207,26 @@ function open() {
       deleted INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS idx_ws_ser_inv ON wholesale_serials(invoice_gid, sku);
+    -- Customers (owner 2026-12-14): people and companies we sell to, made by
+    -- hand or by the large-order rule, with their tags, notes and the orders
+    -- found for them. Same gid / updated_at / tombstone contract as wholesale,
+    -- shared as customers-<STATION>.jsonl snapshots. orders rides as JSON.
+    CREATE TABLE IF NOT EXISTS customers (
+      gid TEXT PRIMARY KEY,
+      name TEXT NOT NULL DEFAULT '',
+      company TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      phone TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      channel TEXT NOT NULL DEFAULT '',
+      tags TEXT NOT NULL DEFAULT '[]',
+      notes TEXT NOT NULL DEFAULT '',
+      orders TEXT NOT NULL DEFAULT '[]',
+      auto INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
     CREATE TABLE IF NOT EXISTS item_costs (
       sku TEXT PRIMARY KEY,
       cost REAL NOT NULL DEFAULT 0,
@@ -1088,6 +1108,67 @@ function wsGetCustomer(gid) {
   return open().prepare('SELECT * FROM wholesale_customers WHERE gid = ?').get(String(gid || '')) || null;
 }
 
+/* ---------- customers (owner 2026-12-14) ---------- */
+
+// orders: [{ orderId, reference, source, day, lines: [{ sku, qty, price }] }]
+function cuCleanOrders(orders) {
+  const out = [];
+  const seen = new Set();
+  for (const o of Array.isArray(orders) ? orders : []) {
+    const id = wsStr(o && (o.orderId || o.reference), 80);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      orderId: id, reference: wsStr(o.reference, 80), source: wsStr(o.source, 40), day: wsStr(o.day, 10),
+      lines: (Array.isArray(o.lines) ? o.lines : []).slice(0, 200).map(l => ({
+        sku: wsStr(l && l.sku, 80), qty: Math.max(0, Math.round(Number(l && l.qty) || 0)),
+        price: Math.round((Number(l && l.price) || 0) * 100) / 100,
+      })).filter(l => l.sku),
+    });
+  }
+  return out.sort((a, b) => String(b.day).localeCompare(String(a.day))).slice(0, 500);
+}
+function cuTags(tags) {
+  const out = [];
+  for (const t of Array.isArray(tags) ? tags : []) {
+    const v = wsStr(t, 40);
+    if (v && !out.some(x => x.toLowerCase() === v.toLowerCase())) out.push(v);
+  }
+  return out.slice(0, 20);
+}
+function cuRow(r) {
+  if (!r) return null;
+  let tags = [], orders = [];
+  try { tags = JSON.parse(r.tags || '[]'); } catch { /* bad row: no tags */ }
+  try { orders = JSON.parse(r.orders || '[]'); } catch { /* bad row: no orders */ }
+  return { ...r, tags, orders };
+}
+function cuUpsert(rec) {
+  const d = open();
+  const gid = wsStr(rec.gid, 120);
+  if (!gid) return null;
+  const row = {
+    gid, name: wsStr(rec.name, 120), company: wsStr(rec.company, 120), email: wsStr(rec.email, 160),
+    phone: wsStr(rec.phone, 60), address: wsStr(rec.address, 400), channel: wsStr(rec.channel, 40),
+    tags: JSON.stringify(cuTags(rec.tags)), notes: wsStr(rec.notes, 2000), orders: JSON.stringify(cuCleanOrders(rec.orders)),
+    auto: rec.auto ? 1 : 0, created_at: wsIso(rec.created_at), updated_at: wsIso(rec.updated_at), deleted: rec.deleted ? 1 : 0,
+  };
+  if (!wsNewer(d, 'customers', gid, row.updated_at)) return null;
+  d.prepare(`INSERT INTO customers (gid, name, company, email, phone, address, channel, tags, notes, orders, auto, created_at, updated_at, deleted)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(gid) DO UPDATE SET name = excluded.name, company = excluded.company, email = excluded.email, phone = excluded.phone,
+      address = excluded.address, channel = excluded.channel, tags = excluded.tags, notes = excluded.notes, orders = excluded.orders,
+      auto = excluded.auto, updated_at = excluded.updated_at, deleted = excluded.deleted`)
+    .run(row.gid, row.name, row.company, row.email, row.phone, row.address, row.channel, row.tags, row.notes, row.orders, row.auto, row.created_at, row.updated_at, row.deleted);
+  return cuRow(row);
+}
+function cuList() {
+  return open().prepare('SELECT * FROM customers WHERE deleted = 0 ORDER BY updated_at DESC').all().map(cuRow);
+}
+function cuGet(gid) {
+  return cuRow(open().prepare('SELECT * FROM customers WHERE gid = ?').get(String(gid || '')));
+}
+
 // lines: [{ sku, title, qty, rate }] — rate null/'' = no price given
 function wsCleanLines(lines) {
   return (Array.isArray(lines) ? lines : []).map(l => {
@@ -1423,6 +1504,7 @@ module.exports = {
   lowStockCrossings, logStockChanges, stockHistory, stockHistoryToday, stockHistoryRange, historyRowsRange, rowsInDays, stockRowsFromBulkEntry, stockLogOwnRows, stockLogFixTimes,
   stockLogGet, stockLogLinkMap, stockLogEffective, annotateStockRows, stockLogLaterSet, planStockCorrection, STOCK_LOG_EDITABLE,
   overviewToday, overviewSeriesDay, overviewSeriesMonth, overviewSeriesYear, overviewRecent,
+  cuUpsert, cuList, cuGet, cuCleanOrders,
   wsGid, wsUpsertCustomer, wsListCustomers, wsGetCustomer, wsUpsertInvoice, wsListInvoices, wsGetInvoice, wsNextNumber, wsCleanLines,
   wsUpsertSerial, wsListSerials, wsGetSerial, wsSerialCounts, wsOwnRows,
   costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows,
