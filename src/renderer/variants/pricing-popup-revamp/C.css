@@ -1,0 +1,32 @@
+/* C "Ledger": a dark navy header that carries the SKU, cost, shipping and
+   stock, then plain tables: thin column names, every other row lightly
+   shaded, prices in thin outlined boxes, profit in a coloured tag. */
+#prPopDlg.lk-C { border-radius: 12px; overflow: hidden; }
+#prPopDlg.lk-C .pr-pp-hd { background: var(--accent) !important; border-bottom: none !important; padding: 14px 22px !important; color: white; }
+#prPopDlg.lk-C .pr-pp-hd .pr-faint { color: white !important; opacity: .7; }
+#prPopDlg.lk-C .pr-pp-hd .pr-match, #prPopDlg.lk-C .pr-pp-hd .pr-x { color: white !important; }
+#prPopDlg.lk-C .pr-pp-hd .pr-match { text-decoration: underline; text-underline-offset: 3px; opacity: 1; }
+#prPopDlg.lk-C .pr-img-lg { width: 32px !important; height: 32px !important; border-radius: 7px !important; }
+#prPopDlg.lk-C .pr-pp-sku { font-family: var(--font) !important; font-size: 17px !important; font-weight: 650 !important; color: white; }
+#prPopDlg.lk-C .pr-bxitem { gap: 24px !important; }
+#prPopDlg.lk-C .pr-bxitem > * { flex-direction: column; align-items: flex-start !important; gap: 1px !important; }
+#prPopDlg.lk-C .pr-bxitem > * > span:first-child { font-size: 10.5px !important; color: white !important; opacity: .65; text-transform: uppercase; letter-spacing: .06em; }
+#prPopDlg.lk-C .pr-bxitem .pr-pfv { border: none !important; border-bottom: 1px solid var(--bg-a-ffffff-550) !important; border-radius: 0; padding: 0 0 2px !important; background: none !important; width: 90px; }
+#prPopDlg.lk-C .pr-bxitem .pr-pfv i, #prPopDlg.lk-C .pr-bxitem .pr-faint { color: white !important; opacity: .7; }
+#prPopDlg.lk-C .pr-bxitem .pr-pfv input, #prPopDlg.lk-C .pr-bxstock b { color: white !important; font-size: 15px !important; font-weight: 600; }
+#prPopDlg.lk-C .pr-bxs { background: var(--surface) !important; gap: 18px !important; padding: 16px 22px 20px !important; }
+#prPopDlg.lk-C .pr-bx { border: 1px solid var(--border) !important; border-radius: 8px !important; }
+#prPopDlg.lk-C .pr-bx > .pr-wl.pr-wheads { background: var(--surface) !important; border-bottom: 1px solid var(--border) !important; padding: 8px 14px !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 11.5px !important; color: var(--muted) !important; }
+#prPopDlg.lk-C .pr-whm b { font-size: 13.5px !important; font-weight: 700 !important; color: var(--accent) !important; }
+#prPopDlg.lk-C .pr-wl:not(.pr-wheads) { padding: 7px 14px !important; border: none !important; }
+#prPopDlg.lk-C .pr-bx > .pr-wl:nth-child(odd):not(.pr-wheads) { background: var(--surface-2) !important; }
+#prPopDlg.lk-C .pr-mono { font-size: 13px !important; font-weight: 600; }
+#prPopDlg.lk-C .pr-pfv { border: 1px solid var(--border) !important; border-radius: 6px; padding: 3px 8px !important; background: var(--surface); }
+#prPopDlg.lk-C .pr-pfv:focus-within { border-color: var(--accent) !important; }
+#prPopDlg.lk-C .pr-pfv.is-warn { border-color: var(--badge-yellow-text) !important; }
+#prPopDlg.lk-C .pr-st { border-radius: 4px !important; font-size: 10.5px !important; text-transform: uppercase; letter-spacing: .04em; }
+#prPopDlg.lk-C .pr-wpft b { font-size: 14px !important; font-weight: 700 !important; background: var(--badge-green-bg); color: var(--badge-green-text); padding: 2px 8px; border-radius: 6px; }
+#prPopDlg.lk-C .pr-wpft .pr-good { font-size: 11.5px; }
+#prPopDlg.lk-C .pr-tr { gap: 18px !important; }
+#prPopDlg.lk-C .pr-tr > div { border: 1px solid var(--border) !important; border-radius: 8px !important; }
+#prPopDlg.lk-C .pr-tr-h { background: var(--surface) !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 700; color: var(--accent) !important; }
