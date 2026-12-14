@@ -7631,3 +7631,16 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-fxc:hover .pr-fxx, .pr-fxc.is-on .pr-fxx { opacity: 1; }
 .pr-fxc .pr-fxx:hover { color: var(--neg-text); }
 .pr-fxc.is-on .pr-fxx { color: var(--accent-soft-text); }
+/* the pricing pop-ups open and close softly (owner picked A of variants/pricing-popup-motion.html) */
+@keyframes prPopIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes prFadeIn { from { opacity: 0; } to { opacity: 1; } }
+#prPopDlg[open] { animation: prPopIn .22s cubic-bezier(.2, .8, .2, 1); }
+#prPopDlg[open]::backdrop { animation: prFadeIn .2s ease; }
+#prPopDlg.is-out { opacity: 0; transform: translateY(6px) scale(.98); transition: opacity .16s ease, transform .16s ease; }
+#prPopDlg.is-out::backdrop { opacity: 0; transition: opacity .16s ease; }
+.pr-skel { height: 124px; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: prSkel 1.2s linear infinite; }
+@keyframes prSkel { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.pr-tr.is-fresh > div > :not(.pr-tr-h) { animation: prFadeIn .3s ease; }
+.pr-bxd .pr-tr-wait > div { padding-bottom: 14px; }
+.pr-tr-wait:not(.pr-bxd *) { padding: 12px 14px; }
+@media (prefers-reduced-motion: reduce) { #prPopDlg[open], #prPopDlg[open]::backdrop, .pr-skel, .pr-tr.is-fresh > div > * { animation: none; } }

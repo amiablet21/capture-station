@@ -19163,7 +19163,10 @@ const prDayLbl = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'Ame
 const prMonName = (key) => PR_MON[Number(String(key).slice(5, 7)) - 1] || key;
 function prTrend(r, kind, width) {
   const months = r.months && r.months[kind];
-  if (!months) return '<div class="pr-chart pr-faint">Reading sales…</div>';
+  // a soft placeholder while sales load, then the charts fade in once
+  if (!months) { if (pr.pop) pr.pop.waited = true; }
+  if (!months) return `<div class="pr-chart pr-tr pr-tr-wait${width < 600 ? ' is-narrow' : ''}" title="Reading sales…"><div><div class="pr-tr-h">Sold each month</div><div class="pr-skel"></div></div><div><div class="pr-tr-h">Average price and cost</div><div class="pr-skel"></div></div></div>`;
+  const fresh = pr.pop && pr.pop.waited && !pr.pop.shown; if (pr.pop && pr.pop.waited) pr.pop.shown = true;
   const narrow = width < 600;
   const W = narrow ? width - 28 : Math.floor((width - 28 - 22) / 2), H = 124;
   const n = months.length, slot = W / n, bw = Math.min(64, slot * .66), mxs = Math.max(1, ...months.map(m => m.sold));
@@ -19212,13 +19215,29 @@ function prTrend(r, kind, width) {
   const chg = [...pch.map(e => ({ at: e.at, t: `${e.where === 'walmart' ? `Walmart ${e.field}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'} ${prMoney(e.was)} → ${prMoney(e.now)}` })),
     ...steps.filter((c, i) => i && !c.start).map(c => ({ at: c.at, t: `cost ${prMoney(steps[steps.indexOf(c) - 1].cost)} → ${prMoney(c.cost)}` }))].sort((a, b) => b.at - a.at);
   const note = chg.length ? `Last change ${prDayLbl(chg[0].at)}: ${esc(chg[0].t)}${chg.length > 1 ? ` <span class="pr-faint">· ${chg.length - 1} more, hover the circles</span>` : ''}` : `<span class="pr-faint">No price or cost changes since ${prDayLbl(from)}</span>`;
-  return `<div class="pr-chart pr-tr${narrow ? ' is-narrow' : ''}">
+  return `<div class="pr-chart pr-tr${narrow ? ' is-narrow' : ''}${fresh ? ' is-fresh' : ''}">
     <div><div class="pr-tr-h">Sold each month</div><svg width="${W}" height="${H}" class="pr-svg">${bars}</svg><div class="pr-tr-f">${moms || '<span class="pr-faint">Not enough months yet</span>'}</div></div>
     <div><div class="pr-tr-h">Average price and cost</div>${right}<div class="pr-tr-f">${note}</div></div></div>`;
 }
 
 /* ----- pop-ups ----- */
-function prOpen(sku, kind) { pr.pop = { sku, kind }; pr.sellOpen = null; prPopRender(); if (!$('prPopDlg').open) $('prPopDlg').showModal(); }
+// look A of variants/pricing-popup-motion.html (owner 2026-12-14: "A is
+// good"): the pop-up fades in and lifts a few pixels, and fades out on close
+function prOpen(sku, kind) {
+  const dlg = $('prPopDlg');
+  pr.pop = { sku, kind }; pr.sellOpen = null;
+  clearTimeout(prPopT); dlg.classList.remove('is-out');
+  prPopRender();
+  if (!dlg.open) dlg.showModal();
+}
+let prPopT = 0;
+function prPopClose() {
+  const dlg = $('prPopDlg');
+  if (!dlg.open || dlg.classList.contains('is-out')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dlg.close(); return; }
+  dlg.classList.add('is-out');
+  prPopT = setTimeout(() => { dlg.classList.remove('is-out'); dlg.close(); }, 160);
+}
 function prPopRender() {
   const r = pr.pop && prRow(pr.pop.sku);
   if (!r) { if ($('prPopDlg').open) $('prPopDlg').close(); return; }
@@ -19597,10 +19616,10 @@ $('prRefreshBtn').addEventListener('click', () => prLoad(true));
 $('prSettingsBtn').addEventListener('click', prSettingsOpen);
 $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRender(); });
 $('prPopDlg').addEventListener('click', async (e) => {
-  if (e.target === $('prPopDlg')) { $('prPopDlg').close(); return; }
+  if (e.target === $('prPopDlg')) { prPopClose(); return; }
   const t = e.target.closest('button, a');
   if (!t) return;
-  if ('prpopclose' in t.dataset) $('prPopDlg').close();
+  if ('prpopclose' in t.dataset) prPopClose();
   else if (t.dataset.prbbone) { const r = prRow(t.dataset.prbbone); if (r) prBbCheck([r]); }
   else if (t.dataset.prsellers) {
     const lk = t.dataset.prsellers;
@@ -19613,6 +19632,7 @@ $('prPopDlg').addEventListener('click', async (e) => {
   else if (t.dataset.prwmreset) { e.preventDefault(); await prOverride('wm', t.dataset.prwmreset, null); }
 });
 $('prPopDlg').addEventListener('close', () => { pr.pop = null; prRender(); });
+$('prPopDlg').addEventListener('cancel', (e) => { e.preventDefault(); prPopClose(); });
 // a typed value lands when the box is left (or Enter)
 async function prOverride(kind, key, value) {
   const res = await api.pricingOverride(kind, key, value);
