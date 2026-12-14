@@ -6,8 +6,9 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - **The sellers box says where the read is** (owner on "Reading walmart.com…": "I dont like how this reads"; he picked C of `variants/pricing-sellers-loading.html`). While it reads, the box shows one line that moves on with the real read: Finding the item on Walmart, Opening the Walmart page, Reading the Buy Box, Opening Compare all sellers, Checking Walmart's all-sellers page (only when needed), Reading N sellers. A thin bar under it fills as it goes. `wmsellers.readSellers` reports each step and `pricing:sellersStep` carries it to the page.
 - **The pop-ups get room back** (owner on v1.32.197: "This is way too small", "like no space at all"). Rows, boxes and type are larger again (row padding, 14px SKUs and inputs, 17px title), while 4 Walmart listings + eBay + Temu + the charts still fit a 1280×820 window (714px).
+- **The pop-up's header is one slim line** (owner: "i dont like how large the header is"). SKU, "Every marketplace · Check Buy Box", then Cost, Shipping and Stock with their names beside the values, a small picture and the ×. It went from about 100px to about 52px tall.
 - **The Pricing page's top is two short lines** (owner: "I hate how the top part takes up so much space", "It so large"). All / Winning / Losing and the filter chips share one line. The yellow "Reading 12 weeks of sales" banner is now a small "Reading sales…" with a spinner at the end of that line. Walmart warnings still show as a note, now slimmer.
-- Tried: e2e suite, preview screenshots, a preview run with the steps played in. Not yet tried: a live read on walmart.com.
+- Tried: e2e suite, preview screenshots, a preview run with the steps played in (the slim header is CSS only, checked in preview). Not yet tried: a live read on walmart.com.
 
 ## v1.32.197 highlights
 
