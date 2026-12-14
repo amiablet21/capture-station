@@ -1,0 +1,9 @@
+/* A: Geist everywhere (no typewriter SKUs), plain lines instead of boxes */
+#prPopDlg .pr-mono, #prPopDlg .pr-pp-sku { font-family: var(--font) !important; letter-spacing: -0.01em; }
+#prPopDlg .pr-pp-sku { font-size: 18px; font-weight: 650; }
+#prPopDlg .pr-wheads { text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--muted) !important; }
+#prPopDlg .pr-wl:not(.pr-wheads) { border: none !important; border-bottom: 1px solid var(--border) !important; border-radius: 0 !important; }
+#prPopDlg .pr-wrt { background: none !important; border-left: none !important; }
+#prPopDlg .pr-wwho .pr-mono { font-size: 14px; font-weight: 600; }
+#prPopDlg .pr-wpft b { font-size: 16px !important; font-weight: 600 !important; }
+#prPopDlg .pr-pfv { border-bottom-style: dashed !important; }

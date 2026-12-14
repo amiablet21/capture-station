@@ -1,0 +1,12 @@
+/* C: Inter Display headings + JetBrains Mono numbers, ledger rows */
+#prPopDlg, #prPopDlg input, #prPopDlg button { font-family: 'Inter', sans-serif !important; }
+#prPopDlg .pr-pp-sku { font-family: 'Inter Display', 'Inter', sans-serif !important; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+#prPopDlg .pr-mono { font-family: 'Inter', sans-serif !important; font-weight: 600; }
+#prPopDlg .pr-pfv input, #prPopDlg .pr-wbbc, #prPopDlg .pr-wpft b, #prPopDlg .pr-wpft span { font-family: 'JetBrains Mono', monospace !important; }
+#prPopDlg .pr-wheads { font-size: 10.5px !important; }
+#prPopDlg .pr-wl:not(.pr-wheads) { border: none !important; border-radius: 0 !important; border-top: 1px solid var(--border) !important; }
+#prPopDlg .pr-wl:not(.pr-wheads):nth-of-type(odd) { background: var(--surface-2); }
+#prPopDlg .pr-wrt { background: none !important; border-left: 1px dashed var(--border) !important; }
+#prPopDlg .pr-wpft b { font-size: 15px !important; font-weight: 600 !important; }
+#prPopDlg .pr-pfv { border-bottom-color: transparent !important; }
+#prPopDlg .pr-pfv:focus-within { border-bottom-color: var(--accent) !important; }

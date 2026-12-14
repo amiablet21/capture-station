@@ -2,6 +2,19 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.177 highlights
+
+- **Walmart pop-up names each listing by its whole SKU** (owner, on a listing that read just "1"): the box used to cut the item's SKU off the front of the listing SKU.
+- **A loss reads −$0.89**, not $-0.89, everywhere on the Pricing tab.
+- **Check Buy Box for some items only** (owner: "I want to have a buy box check for certain items, not everything"): search, or pick Winning or Losing, and the button reads "Check N shown" and asks Walmart for just those listings. Each Walmart pop-up has its own Check Buy Box link.
+- **Walmart's request limit** (owner's screenshot: "Walmart stopped part-way"): the read now waits for Walmart's refill, up to a minute, twice, before it gives up, and the listings it still missed show the last full read instead of going blank. The note says how many.
+- **eBay and Temu cells say "loading" or "no price"** instead of "$ —": loading while the price is read from Linnworks, no price when Linnworks has none for that listing.
+- **Walmart pop-up as one line per listing** (owner picked T3 of `variants/pricing-wm-split2.html`, "but I want the buy box to be a column itself"): column names once (Listing, Buy Box, Min, Max, Commission, Profit), each listing one line with the repricer on the left and commission and profit shaded on the right; cost and shipping sit in the top bar.
+- **Click a SKU for every marketplace at once** (owner: "when I press on the SKU itself, I can see all the prices across all the marketplaces"): one pop-up with cost and shipping at the top, the Walmart listings (Buy Box, min, max), eBay (price, ads) and Temu (base price), each with its commission and profit in the same columns, and the sales of all three.
+- **Filters on the Pricing tab** (owner: "filtering for open box, maybe we have an incetnives list … that I need buy box information for"): a row of chips under All / Winning / Losing: Open box, New, On a commission break, then your own lists. + New list takes a name and SKUs (Linnworks or Walmart, pasted one per line) or Load from a spreadsheet, which reads Walmart's commission-break status file as it is (its Walmart SKUs, rejected rows left out) and adds its breaks to the break list too. Right-click a list to change or delete it. Picked filters stack, and Check Buy Box then checks only what they leave. Lists are kept on each computer.
+- **Left menu: the page's name opens and closes its list too** while you are on that page (owner: "when I click on the header, I also want it collpase"), not just the arrow.
+- Tried: the pop-up in the preview with sample listings. Not yet tried: on the real account.
+
 ## v1.32.176 highlights
 
 - **HubX tab: HubX's stock and a search bar** (owner: "for hubx inventory, I just want to see the stock, that is all", "and the search bar"). One read-only list of everything HubX has in stock: item and MPN, condition, packaging and warranty, units, price, and where it ships from with the lead time. Most units first. The search matches every word anywhere in the name, MPN, part number or maker, and answers as you type. Refresh reads HubX again; otherwise a read is kept for 30 minutes. Nothing is ordered from HubX.

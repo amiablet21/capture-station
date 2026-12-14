@@ -5370,6 +5370,14 @@ exit 1
       }
       const partial = !!c.insightsPartial;
       let items = first;
+      // stopped part-way: the listings not reached keep the last full read
+      let filled = 0;
+      if (partial && cached && Array.isArray(cached.items)) {
+        const got = new Set(items.map(x => String(x.sku).toUpperCase()));
+        const old = cached.items.filter(x => !got.has(String(x.sku).toUpperCase()));
+        filled = old.length;
+        items = items.concat(old.map(x => ({ ...x })));
+      }
       let source = 'insights';
       // nothing back (the owner's first run, 2026-10-23): ask again SKU by
       // SKU from the catalog; failing that, show the catalog's prices alone
@@ -5388,7 +5396,7 @@ exit 1
       const at = new Date().toISOString();
       if (!partial) { try { fs.writeFileSync(cacheFile, JSON.stringify({ items, strategies, source, at })); } catch { /* the cache is optional */ } }
       if (!items.some(it => it.strategy) && strategies.some(x => x.count > 0)) wmRepricerReport().catch(() => {});
-      return { ok: true, items, strategies, source, at, partial, repricer: wmRepPublic(wmRepRead()), ...wmPricingCosts(items) };
+      return { ok: true, items, strategies, source, at, partial, filled, filledAt: filled ? cached.at : null, repricer: wmRepPublic(wmRepRead()), ...wmPricingCosts(items) };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -5542,7 +5550,7 @@ exit 1
         if (!li || li.price) continue;
         const c = lwp[r.stockItemId];
         if (!c || force || Date.now() - c.at > 6 * 3600000) need.push(r.stockItemId);
-        if (!c) continue;
+        if (!c) { li.priceSrc = 'wait'; continue; }
         const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
         const hit = c.prices.find(x => same(x.source, li.source) && same(x.subSource, li.subSource)) || c.prices.find(x => same(x.source, li.source) && !String(x.subSource || '').trim());
         li.price = hit && hit.price > 0 ? Math.round(hit.price * 100) / 100 : (r.retail || null);
@@ -5571,7 +5579,7 @@ exit 1
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])) };
     return {
       ok: true, at: new Date().toISOString(), rows: list, settings: st, salesPending: !sales,
-      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, at: wm.at || '' },
+      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
   }
@@ -5584,11 +5592,22 @@ exit 1
   // Walmart listing, without Linnworks; the page lays the new Buy Box,
   // price and min / max over its rows. Send reads them from prLast, so
   // they go there too.
-  ipcMain.handle('pricing:wmCheck', async () => {
+  // skus: only those Walmart listings (owner 2026-12-12: "a buy box check
+  // for certain items, not everything"), asked 100 at a time by SKU
+  ipcMain.handle('pricing:wmCheck', async (_e, { skus } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     if (!wmKeys()) return { ok: false, error: 'Walmart is not connected (Settings › Shipping).' };
-    const wm = await wmPricingRead();
+    let wm;
+    if (Array.isArray(skus) && skus.length) {
+      try {
+        const c = wmClient();
+        const got = await c.insightsBySku([...new Set(skus.map(String))].slice(0, 2000));
+        wm = { ok: true, items: got, at: new Date().toISOString(), partial: !!c.insightsPartial };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+    } else wm = await wmPricingRead();
     if (!wm.ok) return wm;
     const rep = (wmRepRead().items) || {};
     const items = wm.items.map(it => {
@@ -5599,7 +5618,7 @@ exit 1
       const by = new Map(items.map(x => [String(x.sku).toUpperCase(), x]));
       for (const r of prLast.rows.values()) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
     }
-    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', items };
+    return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', partial: !!wm.partial, filled: wm.filled || 0, items };
   });
   // a commission, ad rate or shipping typed on a line (null clears it)
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {
@@ -5644,6 +5663,68 @@ exit 1
       prWrite('pricing-breaks.json', rec);
       const day = prDay(new Date());
       return { ok: true, count: rec.breaks.length, running: rec.breaks.filter(b => b.start && b.end && b.start <= day && day <= b.end).length, skipped: best.skipped, file: rec.file };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  // Pricing filters: saved SKU lists (owner 2026-12-12: "create filters …
+  // an incentives list … that I need buy box information for"). Kept per
+  // computer in pricing-lists.json; SKUs are Linnworks or Walmart SKUs.
+  const prLists = () => { const v = prRead('pricing-lists.json', { lists: [] }); return Array.isArray(v.lists) ? v : { lists: [] }; };
+  ipcMain.handle('pricing:lists', () => ({ ok: true, lists: prLists().lists }));
+  ipcMain.handle('pricing:listSave', (_e, { id, name, skus } = {}) => {
+    const nm = String(name || '').trim().slice(0, 60);
+    const list = [...new Set((skus || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean))];
+    if (!nm) return { ok: false, error: 'Give the list a name.' };
+    if (!list.length) return { ok: false, error: 'Add at least one SKU.' };
+    const v = prLists();
+    const at = new Date().toISOString();
+    const old = id && v.lists.find(l => l.id === id);
+    if (old) Object.assign(old, { name: nm, skus: list, at });
+    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at });
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  ipcMain.handle('pricing:listDelete', (_e, { id } = {}) => {
+    const v = prLists();
+    v.lists = v.lists.filter(l => l.id !== id);
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  // Load a list's SKUs from a spreadsheet. Walmart's commission-break status
+  // file is read as-is (its Walmart SKU column, rows not rejected) and its
+  // breaks join the break list too; any other sheet gives its SKU column, else
+  // its first column.
+  ipcMain.handle('pricing:listFile', async () => {
+    const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+    if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+    try {
+      const file = pick.filePaths[0];
+      const name = path.basename(file).replace(/\.[^.]+$/, '');
+      const sheets = require('./shipfile.js').fileSheets(file);
+      let best = null;
+      for (const rows of sheets) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
+      if (best && best.breaks.length) {
+        const skus = [...new Set(best.breaks.map(b => b.sku).filter(Boolean))];
+        // merge into the break list: same listing + same start replaces
+        const cur = prRead('pricing-breaks.json', { breaks: [] });
+        const key = (b) => `${b.sku || ''}|${b.itemId || ''}|${b.start || ''}`;
+        const m = new Map((cur.breaks || []).map(b => [key(b), b]));
+        for (const b of best.breaks) m.set(key(b), b);
+        prWrite('pricing-breaks.json', { breaks: [...m.values()], file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), at: new Date().toISOString() });
+        return { ok: true, name, skus, isBreaks: true, breaks: best.breaks.length };
+      }
+      const rows = sheets.find(r => r && r.length) || [];
+      const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
+      let col = 0, start = 0;
+      for (let i = 0; i < Math.min(10, rows.length); i++) {
+        const h = (rows[i] || []).map(norm);
+        const c = ['walmartsku', 'sku', 'sellersku', 'linnworkssku'].map(n => h.indexOf(n)).find(x => x >= 0);
+        if (c != null) { col = c; start = i + 1; break; }
+      }
+      const skus = [...new Set(rows.slice(start).map(r => String((r || [])[col] ?? '').trim().toUpperCase()).filter(x => x && x.length <= 80))];
+      if (!skus.length) return { ok: false, error: 'No SKUs found in that file.' };
+      return { ok: true, name, skus, isBreaks: false };
     } catch (e) {
       return { ok: false, error: e.message };
     }
