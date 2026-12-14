@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.184 highlights
+
+- **Fast sellers on What to buy carry our own Hot tag instead of the 🔥 emoji** (owner: "for windows the picture for the flame is ugly, can you make your own"; picked D of `variants/flame-icon.html`): a small drawn flame and "Hot" in a soft orange tag, the same shape as the Dropship tag, so it looks the same on Windows and Mac and in dark mode. Tried: the What to buy table in light and dark. Not yet tried: on a Windows PC.
+
 ## v1.32.183 highlights
 
 - **All refunds now holds every refund of a period** (owner: "So there are 164 refund, am I looking at this correctly?" when All refunds showed 98): the refunds that were already back in the Returns log when the period was imported never joined the tracker, so they were missing. They now show as Came back, and a period's All refunds count matches its Refunds number on Import.
