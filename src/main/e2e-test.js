@@ -2245,6 +2245,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
         vo[0].condition === 'New' && vo[0].arrives === '' && /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$/.test(vo[1].arrives)
           && vv.length === 3 && vv[0].current && vv[0].labels.join('/') === 'Gray/64 GB' && vv[1].price === 259 && vv[2].itemId === '30000000001' && vv[2].inStock === false, { vo, vv });
       const rep = w.parseRepricerReport(require('./shipfile.js').parseCsv('\uFEFFSKU,Product Name,Repricer Strategy,Minimum Seller Allowed Price,Maximum Seller Allowed Price,Repricer Status\nX230-A,"Tab, gray",IMRAN BUY BOX,199.00,289.00,Active\nX230-B,Tab,,,,\n'.replace(/^\uFEFF/, '')));
+      const repIds = {};
+      w.parseRepricerReport(require('./shipfile.js').parseCsv('SKU,Item ID,Repricer Strategy,Item Page URL\nX230-A,17977102065,IMRAN BUY BOX,\nX230-B,,,https://www.walmart.com/ip/Tab-Gray/712535618\nX230-C,5AB3XZ1QWEH9,,\n'), repIds);
+      check('walmart item report: every SKU’s item number, from Item ID or the item page link (the sellers list needs it)',
+        repIds['X230-A'] === '17977102065' && repIds['X230-B'] === '712535618' && !('X230-C' in repIds), repIds);
       const vs = w.parseVariantSet([vpage], '20944924919');
       check('walmart pricing: the Item report gives each SKU its strategy and min / max; versions come back as Walmart\'s axes',
         JSON.stringify(rep) === JSON.stringify({ 'X230-A': { strategy: 'IMRAN BUY BOX', min: 199, max: 289, status: 'Active' } })

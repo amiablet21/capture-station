@@ -1090,17 +1090,27 @@ function parseVariants(json = [], itemId = '') {
 }
 
 // the Item report's rows -> { SKU: { strategy, min, max, status } } for
-// every SKU with a repricer strategy; headers matched loosely
-function parseRepricerReport(rows) {
+// every SKU with a repricer strategy; headers matched loosely. ids, when
+// given, is filled with every row's walmart.com item number ({ SKU: itemId },
+// the report's "Item ID" column): Pricing Insights doesn't carry it, and the
+// sellers list needs it (owner 2026-12-14: "Still giving me errors")
+function parseRepricerReport(rows, ids) {
   const out = {};
   const hi = arr(rows).findIndex(r => r.some(c => /^sku$/i.test(String(c).trim())) && r.some(c => /repricer\s*strategy/i.test(String(c))));
   if (hi < 0) return null;
   const h = rows[hi].map(c => String(c).trim().toLowerCase());
   const col = (re) => h.findIndex(c => re.test(c));
+  const iId = col(/^item\s*id$/), iUrl = col(/item\s*page\s*url/);
   const iSku = col(/^sku$/), iStrat = col(/repricer\s*strategy/), iMin = col(/minimum.*price|min.*allowed/), iMax = col(/maximum.*price|max.*allowed/), iSt = col(/repricer\s*status/);
   const money = (v) => { const n = Number(String(v ?? '').replace(/[^0-9.]/g, '')); return String(v ?? '').trim() && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
   for (const r of rows.slice(hi + 1)) {
     const sku = String(r[iSku] || '').trim();
+    if (ids && sku) {
+      const byCol = iId >= 0 ? String(r[iId] || '').trim() : '';
+      const byUrl = iUrl >= 0 ? (String(r[iUrl] || '').match(/\/ip\/(?:[^/?#]+\/)?(\d{4,15})(?:[/?#]|$)/) || [])[1] || '' : '';
+      const id = /^\d{4,15}$/.test(byCol) ? byCol : byUrl;
+      if (id) ids[sku.toUpperCase()] = id;
+    }
     const strategy = String(r[iStrat] || '').trim();
     if (!sku || !strategy || /^(n\/?a|none|-|no strategy)$/i.test(strategy)) continue;
     out[sku.toUpperCase()] = { strategy: clip(strategy, 120), min: iMin >= 0 ? money(r[iMin]) : null, max: iMax >= 0 ? money(r[iMax]) : null, status: iSt >= 0 ? clip(r[iSt], 40) : '' };

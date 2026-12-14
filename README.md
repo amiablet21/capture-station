@@ -5,7 +5,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.197 highlights
 
 - **Pricing pop-ups fit on one screen, no scrolling** (owner: "Can we reduce the scale of the pop up it is so large", "I dont want to have to scroll"). Cost, shipping and stock moved into the pop-up's header. Each marketplace's name now sits in its column-name row instead of a band of its own. Each listing is one line: the Winning / Losing tag sits beside the SKU, the profit % beside the profit, and the eBay / Temu listing number beside the SKU. The commission's reset or break note sits beside the box. The charts are shorter, and the Done bar is gone (× and Esc close it). A product with 4 Walmart listings, eBay, Temu and the charts went from 1005px tall to about 600px. It only scrolls while a sellers list is open.
-- Tried: e2e suite, preview screenshots in light and dark at 1280×820. Not yet tried: on his Mac.
+- **The sellers list finds every listing's item number** (owner on v1.32.196: "Still giving me errors", "No Walmart item number for this listing yet" on X230-128GB-GRAY-GLOBAL). Walmart's Pricing Insights doesn't carry it. The app now keeps it from Walmart's own Item report (its Item ID column, else the item page link), the report it already asks for every 12 hours for the repricer map. A map made before this is asked for again shortly after start, and Walmart takes 15 to 45 minutes to make it. Until it arrives, the sellers list says so instead of "No Walmart item number". The catalog fallback no longer waits on an hour stamped by older versions.
+- Tried: e2e suite, preview screenshots in light and dark at 1280×820. Not yet tried: on his Mac, or a live Item report.
 
 ## v1.32.196 highlights
 
