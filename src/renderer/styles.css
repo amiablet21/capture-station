@@ -7817,3 +7817,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #customersPage .cu-note { font-size: 12px; }
 /* contact stacked, one per line (owner 2026-12-14: "make their information stacked") */
 #customersPage .cu-contact { flex-direction: column; align-items: flex-start; gap: 3px; }
+/* search as a flat line, no rounded box (owner 2026-12-14) */
+#customersPage .cu-ls { padding: 0 0 2px; }
+#customersPage .cu-ls .hx-search { border: none; border-radius: 0; border-bottom: 1px solid var(--border); background: none; box-shadow: none; padding-left: 36px; }
+#customersPage .cu-ls .hx-search:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-fill); }
+#customersPage .cu-ls .hx-sbox svg { left: 14px; width: 13px; height: 13px; }
