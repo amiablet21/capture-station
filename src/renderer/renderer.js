@@ -20036,11 +20036,10 @@ function cuRender() {
   else if (!shown.length) list.innerHTML = `<div class="cu-empty">${cu.list.length ? 'No customer matches that search.' : 'No customers yet. Add one, or wait for a large order.'}</div>`;
   else {
     list.innerHTML = shown.map(c => {
-      const n = (c.orders || []).length;
       const tag = (c.tags || []).find(t => t.toLowerCase() !== 'sample' && t.toLowerCase() !== 'wholesaler') || ((c.tags || []).includes('Sample') ? 'Sample' : '');
       return `<button type="button" class="cu-row${c.gid === cu.pick ? ' is-on' : ''}" data-gid="${cuEsc(c.gid)}">
         <span class="cu-av">${cuEsc(cuInitials(c))}</span>
-        <span class="cu-t"><b>${cuEsc(cuTitle(c))}</b><small>${cuChip(c.channel)}<span>${n} order${n === 1 ? '' : 's'}</span>${tag ? `<span class="cu-tag">${cuEsc(tag)}</span>` : ''}</small></span>
+        <span class="cu-t"><b>${cuEsc(cuTitle(c))}</b><small>${cuChip(c.channel)}${tag ? `<span class="cu-tag">${cuEsc(tag)}</span>` : ''}</small></span>
       </button>`;
     }).join('');
   }
