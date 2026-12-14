@@ -5420,8 +5420,11 @@ exit 1
   // 84 days of Linnworks sales, as weekly units per SKU and marketplace.
   // From the shared sales cache when it holds them; otherwise the read runs
   // behind the page and 'pricing:refreshed' repaints when it lands.
+  // four calendar months back (the pop-ups' month by month), but never past
+  // what the 120-day sales cache keeps
+  const prSalesFrom = () => { const n = new Date(); return Math.max(new Date(n.getFullYear(), n.getMonth() - 3, 1).getTime(), Date.now() - 115 * 86400000); };
   async function prSales(wait) {
-    const from = prDay(new Date(Date.now() - 83 * 86400000));
+    const from = prDay(new Date(prSalesFrom()));
     const to = prDay(new Date());
     const run = querySales(from, to).catch(e => ({ ok: false, error: e.message }));
     const res = wait ? await run : await Promise.race([run, new Promise(r => setTimeout(() => r(null), 2500))]);
@@ -5487,6 +5490,28 @@ exit 1
     syncCosts();
     const costs = db.costsAll();
     const sales = await prSales(false);
+    // cost history per SKU (every write rides costs-<STATION>.jsonl) and the
+    // price changes sent from this tab, for the pop-ups' price and cost chart
+    const histFrom = prSalesFrom();
+    const costHist = {};
+    for (const c of retsync.readAux('costs')) {
+      const k = String(c.sku || '').toUpperCase(), at = Date.parse(c.updated_at || '') || 0;
+      if (k && at) (costHist[k] = costHist[k] || []).push({ at, cost: Math.round((Number(c.cost) || 0) * 100) / 100 });
+    }
+    const costSteps = (k) => {
+      const all = (costHist[k] || []).sort((a, b) => a.at - b.at);
+      const steps = [];
+      for (const c of all) if (!steps.length || steps[steps.length - 1].cost !== c.cost) steps.push(c);
+      const before = steps.filter(c => c.at < histFrom).pop();
+      return [...(before ? [{ at: histFrom, cost: before.cost, start: true }] : []), ...steps.filter(c => c.at >= histFrom)].slice(-12);
+    };
+    const priceLog = {};
+    for (const e of prRead('pricing-log.json', [])) {
+      const at = Date.parse(e.at || '') || 0;
+      if (at < histFrom || e.dry) continue;
+      const k = String(e.sku || '').toUpperCase();
+      (priceLog[k] = priceLog[k] || []).push({ at, where: e.where, listing: e.listing || '', field: e.field || 'price', was: e.was, now: e.now });
+    }
     const rows = new Map();
     const rowFor = (inv) => {
       const k = String(inv.sku).toUpperCase();
@@ -5567,9 +5592,14 @@ exit 1
         if (Date.now() - s.at > 3 * 86400000 || (r[kind].price && Math.abs(r[kind].price - s.price) < 0.005)) continue;
         r[kind].price = s.price; r[kind].pending = true;
       }
+      r.costHist = costSteps(String(r.sku).toUpperCase());
+      r.priceLog = (priceLog[String(r.sku).toUpperCase()] || []).sort((a, b) => a.at - b.at).slice(-12);
+      r.histFrom = histFrom;
       const sl = sales && sales[String(r.sku).toUpperCase()];
       if (sales) {
         r.weeks = { wm: pricing.weekly(sl && sl.wm, Date.now()), ebay: pricing.weekly(sl && sl.ebay, Date.now()), temu: pricing.weekly(sl && sl.temu, Date.now()) };
+        const mo = (ls) => pricing.monthly(ls, Date.now(), 4, histFrom);
+        r.months = { all: mo([...(sl && sl.wm) || [], ...(sl && sl.ebay) || [], ...(sl && sl.temu) || [], ...(sl && sl.other) || []]), wm: mo(sl && sl.wm), ebay: mo(sl && sl.ebay), temu: mo(sl && sl.temu) };
         const cut = Date.now() - 30 * 86400000;
         const n30 = (ls) => (ls || []).filter(l => (Date.parse(l.processedOn) || 0) >= cut).reduce((a, l) => a + (Number(l.qty) || 0), 0);
         r.sold30 = { wm: n30(sl && sl.wm), ebay: n30(sl && sl.ebay), temu: n30(sl && sl.temu), all: n30(sl && sl.wm) + n30(sl && sl.ebay) + n30(sl && sl.temu) + n30(sl && sl.other) };

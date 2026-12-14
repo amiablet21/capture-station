@@ -19137,28 +19137,70 @@ function prFoot() {
 /* ----- weekly sales chart (12 weeks, this week highlighted) ----- */
 // weekly sales as a smooth line (look A of variants/pricing-chart-looks.html,
 // owner 2026-12-12): peak and this week labelled, the last 4 weeks marked off
-let prChartN = 0;
-function prChart(weeks, width, height = 96) {
-  if (!weeks) return '<div class="pr-chart pr-faint">Reading sales…</div>';
-  const u = weeks, w = width, h = height, top = 18, bot = 18, n = u.length, mx = Math.max(...u, 1);
-  const x = (i) => (n > 1 ? 6 + i * (w - 12) / (n - 1) : w / 2), y = (v) => h - bot - v / mx * (h - bot - top);
-  const pts = u.map((v, i) => [x(i), y(v)]);
-  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++) {
-    const [a, b] = pts[i - 1], [c, e] = pts[i], m = ((a + c) / 2).toFixed(1);
-    d += ` C${m},${b.toFixed(1)} ${m},${e.toFixed(1)} ${c.toFixed(1)},${e.toFixed(1)}`;
-  }
-  const gid = 'prg' + (++prChartN), base = h - bot, li = n - 1, pk = u.indexOf(mx);
-  const split = n > 4 ? `<line x1="${((x(n - 5) + x(n - 4)) / 2).toFixed(1)}" x2="${((x(n - 5) + x(n - 4)) / 2).toFixed(1)}" y1="4" y2="${base}" class="pr-ln-split" />` : '';
-  const peak = pk !== li && u[pk] ? `<circle cx="${x(pk).toFixed(1)}" cy="${y(mx).toFixed(1)}" r="3" class="pr-ln-dot" /><text x="${x(pk).toFixed(1)}" y="${(y(mx) - 8).toFixed(1)}" text-anchor="middle" class="pr-ln-n">${mx}</text>` : '';
-  const dots = u.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="8" class="pr-ln-hit"><title>${v} sold</title></circle>`).join('');
-  const now4 = u.slice(-4).reduce((a, b) => a + b, 0), was4 = u.slice(-8, -4).reduce((a, b) => a + b, 0);
-  const tr = now4 > was4 ? `<span class="pr-trend up">▲ ${now4 - was4} vs the 4 weeks before</span>` : now4 < was4 ? `<span class="pr-trend dn">▼ ${was4 - now4} vs the 4 weeks before</span>` : '<span class="pr-trend">same as the 4 weeks before</span>';
-  return `<div class="pr-chart"><div class="pr-chart-h"><span><b>${now4}</b> sold in the last 4 weeks</span>${tr}</div>
-    <svg width="${w}" height="${h}" class="pr-svg"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="pr-ln-g0" /><stop offset="1" class="pr-ln-g1" /></linearGradient></defs>
-    ${split}<path d="${d} L${x(li).toFixed(1)},${base} L${x(0).toFixed(1)},${base}Z" fill="url(#${gid})" /><path d="${d}" class="pr-ln" />${peak}
-    <circle cx="${x(li).toFixed(1)}" cy="${y(u[li]).toFixed(1)}" r="4.5" class="pr-ln-now" /><text x="${x(li).toFixed(1)}" y="${(y(u[li]) - 10).toFixed(1)}" text-anchor="end" class="pr-ln-n pr-ln-nn">${u[li]}</text>${dots}
-    <text x="2" y="${h - 2}" class="pr-axis">12 weeks ago</text>${n > 4 ? `<text x="${((x(n - 5) + x(n - 4)) / 2 + 6).toFixed(1)}" y="${h - 2}" class="pr-axis">last 4 weeks</text>` : ''}<text x="${w - 2}" y="${h - 2}" class="pr-axis" text-anchor="end">This week</text></svg></div>`;
+
+// Month by month, and price against cost (owner 2026-12-14 picked G2 of
+// variants/pricing-graph-looks.html: "month of month sales and the price
+// changes", "price and cost changes, you can see the costs from the
+// software"). Left: units sold each month. Right: the average price we sold
+// at each month, our cost as a dashed step, and a circle for every cost
+// change and every price change sent from this tab (hover for what moved).
+const PR_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const prDayLbl = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+const prMonName = (key) => PR_MON[Number(String(key).slice(5, 7)) - 1] || key;
+function prTrend(r, kind, width) {
+  const months = r.months && r.months[kind];
+  if (!months) return '<div class="pr-chart pr-faint">Reading sales…</div>';
+  const narrow = width < 600;
+  const W = narrow ? width - 28 : Math.floor((width - 28 - 22) / 2), H = 124;
+  const n = months.length, slot = W / n, bw = Math.min(64, slot * .66), mxs = Math.max(1, ...months.map(m => m.sold));
+  const top = 18, bot = 18, base = H - bot;
+  const bars = months.map((m, i) => {
+    const h = m.sold / mxs * (base - top), x = i * slot + (slot - bw) / 2;
+    return `<rect x="${x.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="4" class="pr-tr-bar${m.now ? ' is-now' : ''}"><title>${m.sold} sold in ${prMonName(m.key)}${m.now ? ' so far' : ''}${m.part ? ' (only part of the month read)' : ''}</title></rect>`
+      + `<text x="${(x + bw / 2).toFixed(1)}" y="${(base - h - 5).toFixed(1)}" text-anchor="middle" class="pr-ln-n pr-ln-nn">${m.sold}</text>`
+      + `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" class="pr-axis">${prMonName(m.key)}${m.part ? '*' : ''}</text>`;
+  }).join('');
+  const pctOf = (a, b) => (b > 0 ? Math.round((a - b) / b * 100) : null);
+  const moms = months.map((m, i) => {
+    if (!i || m.part || months[i - 1].part) return '';
+    const p = m.now ? pctOf(m.sold, m.prevSoFar) : pctOf(m.sold, months[i - 1].sold);
+    if (p == null) return '';
+    return `<span class="pr-trend ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}" title="${m.now ? `${m.sold} so far against ${m.prevSoFar} by the same day of ${prMonName(months[i - 1].key)}` : `${m.sold} against ${months[i - 1].sold}`}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% ${prMonName(m.key)}${m.now ? ' so far' : ''}</span>`;
+  }).filter(Boolean).join('<span class="pr-faint"> · </span>');
+  // price and cost
+  const from = r.histFrom || Date.now() - 100 * 86400000, to = Date.now();
+  const xt = (t) => 6 + (Math.min(Math.max(t, from), to) - from) / Math.max(1, to - from) * (W - 12);
+  const mid = (m) => { const [y, mo] = m.key.split('-').map(Number); const a = Math.max(new Date(y, mo - 1, 1).getTime(), from), b = Math.min(new Date(y, mo, 1).getTime(), to); return (a + b) / 2; };
+  const pts = months.filter(m => m.avg > 0).map(m => ({ t: mid(m), v: m.avg, m }));
+  let steps = (r.costHist || []).slice();
+  if (!steps.length && r.cost != null) steps = [{ at: from, cost: Number(r.cost), start: true }];
+  const wh = { wm: 'walmart', ebay: 'ebay', temu: 'temu' }[kind];
+  const pch = (r.priceLog || []).filter(e => kind === 'all' || e.where === wh);
+  const vals = [...pts.map(p => p.v), ...steps.map(c => c.cost)].filter(v => v > 0);
+  let right = '';
+  if (vals.length) {
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = Math.max((hi - lo) * .25, hi * .03, 1); lo -= pad; hi += pad;
+    const yv = (v) => base - (v - lo) / (hi - lo) * (base - top);
+    const avgAt = (t) => { if (!pts.length) return null; if (t <= pts[0].t) return pts[0].v; for (let i = 1; i < pts.length; i++) if (t <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t); } return pts[pts.length - 1].v; };
+    const line = pts.length > 1 ? `<polyline points="${pts.map(p => `${xt(p.t).toFixed(1)},${yv(p.v).toFixed(1)}`).join(' ')}" class="pr-tr-avg" />` : '';
+    const dots = pts.map(p => `<circle cx="${xt(p.t).toFixed(1)}" cy="${yv(p.v).toFixed(1)}" r="3" class="pr-ln-dot"><title>Average ${prMoney(p.v)} in ${prMonName(p.m.key)}</title></circle><text x="${xt(p.t).toFixed(1)}" y="${(yv(p.v) - 8).toFixed(1)}" text-anchor="middle" class="pr-tr-avgn">${prMoney(Math.round(p.v)).replace('.00', '')}</text>`).join('');
+    let cpath = '';
+    steps.forEach((c, i) => { const x0 = xt(c.at), x1 = i + 1 < steps.length ? xt(steps[i + 1].at) : W - 6; cpath += `${i ? 'L' : 'M'}${x0.toFixed(1)},${yv(c.cost).toFixed(1)} L${x1.toFixed(1)},${yv(c.cost).toFixed(1)} `; });
+    const clast = steps[steps.length - 1];
+    const cl = steps.length ? `<path d="${cpath}" class="pr-tr-cost" /><text x="${(xt(steps[0].at) + 2).toFixed(1)}" y="${(yv(steps[0].cost) + 14).toFixed(1)}" class="pr-tr-costn">cost ${prMoney(steps[0].cost)}</text>${steps.length > 1 ? `<text x="${W - 6}" y="${(yv(clast.cost) - 6).toFixed(1)}" text-anchor="end" class="pr-tr-costn">${prMoney(clast.cost)}</text>` : ''}` : '';
+    const cmarks = steps.filter((c, i) => i && !c.start).map((c, i) => `<circle cx="${xt(c.at).toFixed(1)}" cy="${yv(c.cost).toFixed(1)}" r="5" class="pr-tr-cm"><title>${prDayLbl(c.at)} · cost ${prMoney(steps[steps.indexOf(c) - 1].cost)} → ${prMoney(c.cost)}</title></circle>`).join('');
+    const fld = (e) => (e.where === 'walmart' ? `Walmart ${e.field}` : e.where === 'ebay' ? 'eBay price' : 'Temu price');
+    const pmarks = pch.map(e => { const v = avgAt(e.at); return v == null ? '' : `<circle cx="${xt(e.at).toFixed(1)}" cy="${yv(v).toFixed(1)}" r="5" class="pr-tr-pm"><title>${prDayLbl(e.at)} · ${fld(e)} ${prMoney(e.was)} → ${prMoney(e.now)}${e.listing ? ` · ${esc(e.listing)}` : ''}</title></circle>`; }).join('');
+    const axis = months.map(m => `<text x="${xt(mid(m)).toFixed(1)}" y="${H - 3}" text-anchor="middle" class="pr-axis">${prMonName(m.key)}</text>`).join('');
+    right = `<svg width="${W}" height="${H}" class="pr-svg">${cl}${line}${dots}${cmarks}${pmarks}${axis}</svg>`;
+  } else right = '<div class="pr-faint pr-tr-none">No prices or cost yet.</div>';
+  const chg = [...pch.map(e => ({ at: e.at, t: `${e.where === 'walmart' ? `Walmart ${e.field}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'} ${prMoney(e.was)} → ${prMoney(e.now)}` })),
+    ...steps.filter((c, i) => i && !c.start).map(c => ({ at: c.at, t: `cost ${prMoney(steps[steps.indexOf(c) - 1].cost)} → ${prMoney(c.cost)}` }))].sort((a, b) => b.at - a.at);
+  const note = chg.length ? `Last change ${prDayLbl(chg[0].at)}: ${esc(chg[0].t)}${chg.length > 1 ? ` <span class="pr-faint">· ${chg.length - 1} more, hover the circles</span>` : ''}` : `<span class="pr-faint">No price or cost changes since ${prDayLbl(from)}</span>`;
+  return `<div class="pr-chart pr-tr${narrow ? ' is-narrow' : ''}">
+    <div><div class="pr-tr-h">Sold each month</div><svg width="${W}" height="${H}" class="pr-svg">${bars}</svg><div class="pr-tr-f">${moms || '<span class="pr-faint">Not enough months yet</span>'}</div></div>
+    <div><div class="pr-tr-h">Average price and cost</div>${right}<div class="pr-tr-f">${note}</div></div></div>`;
 }
 
 /* ----- pop-ups ----- */
@@ -19199,7 +19241,7 @@ function prChPop(r0, kind) {
       <div class="pr-cl pr-ctot ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}"><span>Profit</span><span class="pr-ce pr-ce-ro">${p != null && v > 0 ? `<em>${Math.round(p / v * 100)}</em><i>%</i>` : ''}</span><b>${p == null ? 'type a cost' : prMoney(p)}</b></div>
     </div>
     ${kind === 'temu' && r.temu && r.temu.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : ''}
-    ${prChart(r.weeks && r.weeks[kind], 400)}
+    ${prTrend(r, kind, 400)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 // Walmart pop-up, look P of variants/pricing-wm-calm.html (owner 2026-12-12:
@@ -19261,7 +19303,7 @@ function prWmFrame(r, strats, lines) {
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     ${prWcHead('Listing', 'Buy Box', 'Min', 'Max')}
     ${lines}
-    ${prChart(r.weeks && r.weeks.wm, 770, 70)}
+    ${prTrend(r, 'wm', 770)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 
@@ -19296,14 +19338,12 @@ function prAllPop(r0) {
     </div>`;
     parts.push(sec(kind === 'ebay' ? 'eBay' : 'Temu', `shipping ${prMoney(r.ship || 0)}`, ['', kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : ''], line));
   }
-  const w = r0.weeks || {};
-  const sum = (w.wm || w.ebay || w.temu) ? Array.from({ length: Math.max((w.wm || []).length, (w.ebay || []).length, (w.temu || []).length) }, (_, i) => ['wm', 'ebay', 'temu'].reduce((a, c) => a + ((w[c] || [])[i] || 0), 0)) : null;
   return `<div class="pr-pp pr-wm">
     <div class="pr-pp-hd">${r0.image ? `<img class="pr-img pr-img-lg" src="${esc(r0.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r0.sku)}</div><div class="pr-faint">Every marketplace${r0.wm.length ? ` · <button type="button" class="pr-match" data-prbbone="${esc(r0.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
       <div class="pr-wshared"><label>Cost ${prPfv(`data-prcost="${esc(r0.sku)}"`, r0.cost == null ? '' : Number(r0.cost).toFixed(2), '$', '')}</label><label title="${prShipNote(wm)}">Shipping ${prPfv(`data-prov="ship" data-prkey="${esc(k)}"`, Number(wm.ship || 0).toFixed(2), '$', '')}</label>${prStockCell(r0)}</div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     ${parts.join('') || '<div class="pr-faint">Not listed anywhere yet.</div>'}
-    ${prChart(sum, 770, 70)}
+    ${prTrend(r0, 'all', 770)}
     <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
 }
 
