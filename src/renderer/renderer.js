@@ -2617,7 +2617,7 @@ function rcRenderImport() {
       <td class="is-right rc-mono">${b('received').count} <span class="rc-muted">· ${rcMoney(b('received').total)}</span></td>
       <td class="is-right rc-mono">${b('notReceived').count} <span class="rc-muted">· ${rcMoney(b('notReceived').total)}</span></td>
       <td class="is-right rc-mono">${b('wfsWaiting').count} <span class="rc-muted">· ${rcMoney(b('wfsWaiting').total)}</span></td>
-      <td class="is-right rc-mono ${r.open ? 'rc-neg' : 'rc-faint'}">${r.open || 'clear'}</td>
+      <td class="is-right rc-mono ${r.open ? 'rc-neg' : 'rc-faint'}">${r.open ? `<button type="button" class="rc-open-link" data-rcopenrun="${esc(r.id)}" title="Show only this period's ${r.open} still open on Reconcile">${r.open}</button>` : 'clear'}</td>
       <td class="rc-period-actions"><button type="button" class="rc-link is-danger" data-rcremove="${esc(r.id)}">Remove</button></td>
     </tr>`;
   }).join('') : '<tr class="rc-empty-row"><td colspan="9">No period imported yet.</td></tr>';
@@ -3007,21 +3007,28 @@ $('rcFilterDlg').addEventListener('click', (e) => {
 function rcRenderFilterBar(shown, total) {
   const bar = $('rcFilterBar');
   const cols = rcFilterCols();
-  bar.hidden = !cols.length;
-  if (!cols.length) { bar.innerHTML = ''; return; }
+  const run = rc.openRun && (rc.data.runs || []).find(r => r.id === rc.openRun);
+  bar.hidden = !cols.length && !run;
+  if (bar.hidden) { bar.innerHTML = ''; return; }
+  const openChip = run ? `<span class="rc-fl-chip">Still open: ${esc(rcPeriodName(run.label))}<button type="button" data-rcflx="openRun" aria-label="Show every period">×</button></span>` : '';
   const chips = cols.map(c => { const keys = [...rc.rcFilters[c]]; const labels = keys.map(k => { const o = rcFilterOptions(c).find(x => x.key === k); return o ? o.label : k; }); const text = labels.length > 2 ? `${labels.slice(0, 2).join(', ')} +${labels.length - 2}` : labels.join(', '); return `<span class="rc-fl-chip">${esc(RC_FILTER_LABELS[c] || c)}: ${esc(text)}<button type="button" data-rcflx="${c}" aria-label="Remove this filter">×</button></span>`; }).join('');
-  bar.innerHTML = `<span class="rc-fl-bar-l">Filtered</span>${chips}<button type="button" class="rc-link" data-rcflx="*">Clear all</button><span class="rc-fl-bar-n">${shown} of ${total} rows</span>`;
+  bar.innerHTML = `<span class="rc-fl-bar-l">Filtered</span>${openChip}${chips}<button type="button" class="rc-link" data-rcflx="*">Clear all</button><span class="rc-fl-bar-n">${shown} of ${total} rows</span>`;
 }
 $('rcFilterBar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-rcflx]');
   if (!b) return;
-  if (b.dataset.rcflx === '*') rc.rcFilters = {}; else { delete rc.rcFilters[b.dataset.rcflx]; if (b.dataset.rcflx === 'reasonText') delete rc.rcFilters.by; }
+  if (b.dataset.rcflx === '*') { rc.rcFilters = {}; rc.openRun = null; } else if (b.dataset.rcflx === 'openRun') rc.openRun = null; else { delete rc.rcFilters[b.dataset.rcflx]; if (b.dataset.rcflx === 'reasonText') delete rc.rcFilters.by; }
   rcRenderReconcile();
 });
 
 /* ----- Reconcile: one period's result ----- */
 function rcRenderReconcile() {
-  const items = rc.data.items || [];
+  // Open today was clicked: only that period's refunds still open
+  if (rc.openRun && !(rc.data.runs || []).some(r => r.id === rc.openRun)) rc.openRun = null;
+  // the search box looks at every tab, so the counts show where the hits are
+  const q = (rc.reconQ || '').toLowerCase();
+  const hit = (it) => !q || [it.po, it.sku, it.item, it.reason, it.caseId, it.note, it.refundedBy].some(v => String(v || '').toLowerCase().includes(q));
+  const items = (rc.data.items || []).filter(it => (!rc.openRun || (it.sourceRunId === rc.openRun && it.status === 'outstanding')) && hit(it));
   // not back yet, nothing settled, nothing parked
   const open = items.filter(it => it.status === 'outstanding' && !it.adjustment);
   const pending = open.filter(it => it.wfsWaiting);              // WFS inside its 90 days
@@ -3033,6 +3040,8 @@ function rcRenderReconcile() {
   // full or in part (owner 2026-10-13: a lost-in-transit PO with a partial
   // payout was nowhere on Reconcile; the gap can still go to UPS or a case)
   const paid = items.filter(it => it.status === 'reimbursed' || it.status === 'reimbursed_pending');
+  // a search with no hit in this tab moves to the first tab that has one
+  if (q) { const has = { notReceived: notReceived.length, wfsPending: pending.length, marked: marked.length, paid: paid.length }; if (!has[rc.bucket]) { const k = Object.keys(has).find(x => has[x]); if (k) rc.bucket = k; } }
   if (!['notReceived', 'wfsPending', 'marked', 'paid'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length)) rc.bucket = 'notReceived';
   const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : [])];
   $('rcBucketTabs').innerHTML = tabs.map(([k, label, n]) =>
@@ -3081,7 +3090,7 @@ function rcRenderReconcile() {
       <td class="rc-muted" title="${esc([String(it.reason || ''), it.refundedBy ? `refunded by: ${it.refundedBy}` : ''].filter(Boolean).join(' · '))}">${esc(String(it.reason || '').toLowerCase().replace(/^./, ch => ch.toUpperCase())) + rcIssuerWord(it) + caseSub(it)}</td>
       ${isMarked ? (m => `<td title="${esc(m.title)}">${m.html}</td>`)(markCell(it)) : ''}
       <td class="rc-actions"><button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button></td>
-    </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
+    </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${q && !items.length ? 'Nothing matches the search.' : items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
   $('rcBucketTable').classList.toggle('is-marked', isMarked);
   $('rcBucketTable').classList.toggle('is-paid', isPaid);
   rcKeepScroll($('rcBucketTable'), () => { $('rcBucketTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`; });
@@ -3491,6 +3500,7 @@ function rcShowSub() {
   $('rcReconcile').hidden = rc.sub !== 'reconcile';
   $('rcProfit').hidden = rc.sub !== 'profit';
   $('rcWfs').hidden = rc.sub !== 'wfs';
+  $('rcReconSearchWrap').hidden = rc.sub !== 'import' && rc.sub !== 'reconcile';
 }
 for (const b of document.querySelectorAll('[data-rcsub]')) {
   b.addEventListener('click', async () => {
@@ -3593,6 +3603,13 @@ $('rcProfitTable').addEventListener('click', (e) => {
   rc.profitSort = rc.profitSort && rc.profitSort.key === key ? { key, dir: -rc.profitSort.dir } : { key, dir: first };
   rcRenderProfit();
 });
+$('rcReconSearch').addEventListener('input', () => {
+  rc.reconQ = $('rcReconSearch').value.trim();
+  if (!rc.data) return;
+  if (rc.reconQ && rc.sub === 'import') { rc.sub = 'reconcile'; rcShowSub(); }
+  rcRenderReconcile();
+});
+$('rcReconSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('rcReconSearch').value) { $('rcReconSearch').value = ''; rc.reconQ = ''; rcRenderReconcile(); } });
 $('rcProfitSearch').addEventListener('input', () => { rc.profitQ = $('rcProfitSearch').value.trim(); rcRenderProfit(); });
 // Sort by SKU on/off, remembered on this computer; a column header click turns it off
 $('rcProfitStackBtn').addEventListener('click', () => {
@@ -3799,6 +3816,7 @@ async function rcRemovePeriod(id) {
   const r = await api.recoveryRemoveRun(id).catch(e => ({ ok: false, error: e.message }));
   if (!r || !r.ok) { toast((r && r.error) || 'Could not remove that period.', 4000); return; }
   if (rc.runId === id) rc.runId = null;
+  if (rc.openRun === id) rc.openRun = null;
   rc.profit = null;
   rcProgress('');
   await rcLoad();
@@ -3808,8 +3826,12 @@ async function rcExcelPeriod(id) {
   if (r && r.ok) toast('Workbook saved'); else if (r && !r.canceled) toast(r.error || 'Could not save the workbook.', 4000);
 }
 $('rcPeriodsTable').addEventListener('click', async (e) => {
+  // Open today (owner 2026-12-14: "I just want it to filter which ones are
+  // still open"): Reconcile with only that period's open refunds
+  const onlyOpen = e.target.closest('[data-rcopenrun]');
+  if (onlyOpen) { rc.runId = rc.openRun = onlyOpen.dataset.rcopenrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.reconcileSort = null; rc.rcFilters = {}; rc.profit = null; await rcLoad(); return; }
   const open = e.target.closest('[data-rcrun]');
-  if (open) { rc.runId = open.dataset.rcrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
+  if (open) { rc.openRun = null; rc.runId = open.dataset.rcrun; rc.sub = 'reconcile'; rc.bucket = 'notReceived'; rc.profit = null; await rcLoad(); return; }
   const xl = e.target.closest('[data-rcexcel]');
   if (xl) { await rcExcelPeriod(xl.dataset.rcexcel); return; }
   const rm = e.target.closest('[data-rcremove]');
