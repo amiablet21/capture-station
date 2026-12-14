@@ -7013,7 +7013,14 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .sn-dot[hidden] { display: none; }
 .sn-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 10px 2px 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .sn-upd:empty { display: none; }
-.sn-upd .update-check.is-side { width: 100%; justify-content: flex-start; }
+.sn-upd .update-check.is-side { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 6px; border: none; border-radius: 6px; background: none; cursor: pointer; font-family: var(--font); font-size: 12.5px; font-weight: 600; color: var(--accent); text-align: left; }
+.sn-upd .update-check.is-side[hidden] { display: none; }
+.sn-upd .update-check.is-side::before { display: none; }
+.sn-upd .update-check.is-side:hover { background: var(--accent-soft); }
+.sn-upd .update-check.is-side svg { width: 16px; height: 16px; flex: none; }
+.upd-side-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-side-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-fill); flex: none; margin-right: 4px; }
+.update-check.is-dl .upd-side-dot { box-shadow: 0 0 0 3px var(--sh-a-1e3a66-180); }
 .sn-set { align-self: flex-start; }
 .sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .sn-set:hover { color: var(--text); background: var(--bg-efeeea); }

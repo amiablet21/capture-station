@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.180 highlights
 
-- **The update button sits at the foot of the left menu, above Settings** (owner, with a screenshot and an arrow: "Can we make the update button by putting it here please"). It moves there while Settings › General › Appearance › Menu on the left side is ticked, and its menu opens above it; with the top menu it stays in the footer beside History.
+- **The update button sits at the foot of the left menu, above Settings** (owner, with a screenshot and an arrow: "Can we make the update button by putting it here please"). It moves there while Settings › General › Appearance › Menu on the left side is ticked, as a menu line like Settings (owner picked look A of three): an up arrow and "Update to vX" in navy, "Updating · 42%" while it downloads, "Restart to vX" once it is ready, and nothing while up to date. Its menu opens above it; with the top menu it stays in the footer beside History.
 
 ## v1.32.179 highlights
 

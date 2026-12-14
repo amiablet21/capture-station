@@ -10446,9 +10446,21 @@ $('bulkApply').addEventListener('click', async () => {
 // its own; downloads run quietly and the chip's text follows.
 const updEsc = (v) => esc(v || 'latest');
 // the chip: version + state class
+const UPD_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 function updChip() {
   const b = $('updateCheckBtn');
   b.classList.remove('is-new', 'is-dl', 'is-ready');
+  // in the side menu (owner 2026-12-14, look A): a menu line like Settings,
+  // up arrow + "Update to vX" in navy, and nothing at all while up to date
+  if (b.classList.contains('is-side')) {
+    const line = (text, cls, tip) => { b.innerHTML = `${UPD_ARROW}<span class="upd-side-t">${text}</span><span class="upd-side-dot"></span>`; b.classList.add(cls); b.title = tip; b.hidden = false; };
+    if (updateReadyVersion) line(`Restart to v${updEsc(updateReadyVersion)}`, 'is-ready', 'The new version is downloaded. Press to restart into it.');
+    else if (updVersion && updDownloading) line(`Updating · ${Math.max(0, updPct)}%`, 'is-dl', `v${updEsc(updVersion)} is downloading.`);
+    else if (updVersion) line(`Update to v${updEsc(updVersion)}`, 'is-new', 'A new version is out. Press to update.');
+    else { b.innerHTML = ''; b.hidden = true; }
+    return;
+  }
+  b.hidden = false;
   if (updateReadyVersion) { b.innerHTML = `<span class="upd-v">v${updEsc(updateReadyVersion)}</span><span>ready</span>`; b.classList.add('is-ready'); b.title = 'The new version is downloaded. Press to restart into it.'; }
   else if (updVersion && updDownloading) { b.innerHTML = `<span class="upd-v">v${updEsc(updVersion)}</span><span class="upd-pct">${Math.max(0, updPct)}%</span>`; b.classList.add('is-dl'); b.title = 'The new version is downloading.'; }
   else if (updVersion) { b.innerHTML = `<span class="upd-v">v${updEsc(updVersion)}</span><span>available</span>`; b.classList.add('is-new'); b.title = 'A new version is out. Press to update.'; }
@@ -10464,7 +10476,9 @@ function updPlace() {
   if (b.parentNode === home) return;
   if (left) home.appendChild(b); else home.insertBefore(b, $('historyBtn'));
   b.classList.toggle('is-side', !!left);
+  b.classList.toggle('btn', !left); b.classList.toggle('btn-ghost', !left); b.classList.toggle('mono', !left);
   updClose();
+  updChip();
 }
 // the menu: rows + optional action + Close, anchored above the chip
 function updMenu(rows, action) {
