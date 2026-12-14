@@ -19018,6 +19018,10 @@ function prRulesTest(rules) {
 }
 function prSavedLoad() { try { const v = JSON.parse(localStorage.getItem('prFilters') || '[]'); pr.saved = Array.isArray(v) ? v : []; } catch { pr.saved = []; } }
 const prSavedStore = () => { try { localStorage.setItem('prFilters', JSON.stringify(pr.saved)); } catch { /* full */ } };
+const prFxHidden = () => { try { return JSON.parse(localStorage.getItem('prFxHide') || '[]'); } catch { return []; } };
+const prFxHideSet = (list) => { try { localStorage.setItem('prFxHide', JSON.stringify(list)); } catch { /* full */ } };
+// the suggestion that is on: the rules are exactly "Includes <it>"
+const prFxSugOn = () => (!pr.savedOn && pr.rules.length === 1 && pr.rules[0].op !== 'out' && PR_FX_BASE.some(([k]) => k === pr.rules[0].k) ? pr.rules[0].k : null);
 function prFxRender() {
   const box = $('prFx');
   if (!box || !pr.data) return;
@@ -19028,9 +19032,18 @@ function prFxRender() {
   let html = `<button type="button" class="pr-fxbtn${pr.draft ? ' is-open' : ''}" data-prfxopen>Filters${n ? `<span class="pr-fxn">${n}</span>` : ''}</button>`;
   html += pr.saved.map(f => {
     const on = pr.savedOn === f.id;
-    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfsaved="${esc(f.id)}" title="Right-click to change or delete">${esc(f.name)}<b>${rows.filter(prRulesTest(f.rules)).length}</b>${on ? '<span class="pr-fxx" aria-hidden="true">×</span>' : ''}</button>`;
+    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfsaved="${esc(f.id)}" title="Right-click to change it">${esc(f.name)}<b>${rows.filter(prRulesTest(f.rules)).length}</b><span class="pr-fxx" data-prfxrm="${esc(f.id)}" title="Delete this filter">×</span></button>`;
   }).join('');
-  if (n && !pr.savedOn) html += `<button type="button" class="pr-fxc is-on" data-prfxoff title="Turn the filter off">Filter on<b>${prShown().length}</b><span class="pr-fxx" aria-hidden="true">×</span></button>`;
+  // the basic filters as one-click suggestions (owner 2026-12-14: "I want
+  // their to be suggestions on the basic filters (open box, new, etc)"),
+  // each one hidden by its × ("the option remove some of these")
+  const sugOn = prFxSugOn();
+  const hide = prFxHidden();
+  html += PR_FX_BASE.filter(([k]) => !hide.includes(k) || sugOn === k).map(([k, l]) => {
+    const on = sugOn === k;
+    return `<button type="button" class="pr-fxc pr-fxs${on ? ' is-on' : ''}" data-prfsug="${k}">${esc(l)}<b>${rows.filter(prRulesTest([{ op: 'in', k }])).length}</b><span class="pr-fxx" data-prfxhide="${k}" title="${on ? 'Turn off' : 'Remove this suggestion'}">×</span></button>`;
+  }).join('');
+  if (n && !pr.savedOn && !sugOn) html += `<button type="button" class="pr-fxc is-on" data-prfxoff title="Turn the filter off">Filter on<b>${prShown().length}</b><span class="pr-fxx" aria-hidden="true">×</span></button>`;
   box.innerHTML = html;
   prFxPopRender();
 }
@@ -19060,6 +19073,7 @@ function prFxPopRender() {
     <div class="pr-fxrow"><button type="button" class="pr-match" data-prfradd>+ Add a rule</button></div>
     <label class="pr-fxname">Name <input id="prFxName" type="text" maxlength="40" spellcheck="false" placeholder="Name it to keep it as a filter" value="${esc(d.name || '')}" /></label>
     <div class="pr-fxrow pr-fxlists"><span class="pr-faint">Lists</span>${pr.lists.map(l => `<button type="button" class="pr-match" data-prfxlist="${esc(l.id)}" title="Change or delete this list">${esc(l.name)}</button>`).join('<span class="pr-faint">·</span>')}<button type="button" class="pr-match" data-prfxnew>+ New list</button></div>
+    ${prFxHidden().length ? '<div class="pr-fxrow"><button type="button" class="pr-match" data-prfxunhide>Show the removed suggestions again</button></div>' : ''}
     <div class="pr-fxft"><span class="pr-faint">${m} of ${rows.length} items</span><span class="pr-headsp"></span>
       ${d.id ? '<button type="button" class="btn btn-ghost pr-listdel" data-prfxdelsaved>Delete</button>' : ''}
       <button type="button" class="btn btn-ghost" data-prfxclear>Clear</button>
@@ -19209,8 +19223,8 @@ function prPopRender() {
   const r = pr.pop && prRow(pr.pop.sku);
   if (!r) { if ($('prPopDlg').open) $('prPopDlg').close(); return; }
   const dlg = $('prPopDlg');
-  dlg.classList.toggle('is-wmt', pr.pop.kind === 'wm' || pr.pop.kind === 'all');
-  $('prPopBody').innerHTML = pr.pop.kind === 'all' ? prAllPop(r) : pr.pop.kind === 'wm' ? prWmPop(r) : prChPop(r, pr.pop.kind);
+  dlg.classList.toggle('is-wmt', true);
+  $('prPopBody').innerHTML = pr.pop.kind === 'all' ? prAllPop(r) : pr.pop.kind === 'wm' ? prWmPop(r) : prChBoxPop(r, pr.pop.kind);
   // the sellers card's pointer sits under the icon that opened it
   const dd = $('prPopBody').querySelector('.pr-sdd'), ic = $('prPopBody').querySelector('.pr-sic.is-on');
   if (dd && ic) {
@@ -19226,30 +19240,6 @@ function prOn(r, kind) {
   return b ? { ...r, ship: b.ship, shipSrc: b.src, shipN: b.n } : r;
 }
 const prShipNote = (r) => (r.shipSrc === 'labels' ? `average of the last ${r.shipN} order${r.shipN > 1 ? 's' : ''}` : r.shipSrc === 'typed' ? 'typed' : 'default, no orders yet');
-function prChPop(r0, kind) {
-  const r = prOn(r0, kind);
-  const li = r[kind];
-  const k = String(r.sku).toUpperCase();
-  const v = prChPrice(r, kind);
-  const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
-  const ad = kind === 'ebay' ? prEbAd(r) : 0;
-  const p = prProfit(r, v, pct, ad);
-  const low = p != null && v > 0 && p / v * 100 < (prSt().minMargin || 0);
-  const name = kind === 'ebay' ? 'eBay' : 'Temu';
-  return `<div class="pr-pp">
-    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${name}${li.refId ? ` · ${esc(li.refId)}` : ''}${li.listingSku && String(li.listingSku).toUpperCase() !== k ? ` · ${esc(li.listingSku)}` : ''}${li.more ? ` · +${li.more} more` : ''}</div></div><button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <div class="pr-cbd">
-      <label class="pr-cl pr-cprice"><span>${kind === 'temu' ? 'Base price' : 'Price'}</span><span class="pr-ce pr-cpin"><i>$</i><input data-prch="${esc(k)}|${kind}" value="${v ? Number(v).toFixed(2) : ''}" inputmode="decimal" /></span></label>
-      <div class="pr-cl"><span>Commission</span><span class="pr-ce"><input data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}" value="${pct}" inputmode="decimal" /><i>%</i></span><b>${v > 0 ? '−' + prMoney(v * (pct || 0) / 100) : '—'}</b></div>
-      ${kind === 'ebay' ? `<div class="pr-cl"><span>Ads</span><span class="pr-ce"><input data-prov="ebayAd" data-prkey="${esc(k)}" value="${ad}" inputmode="decimal" /><i>%</i></span><b>${v > 0 ? '−' + prMoney(v * (ad || 0) / 100) : '—'}</b></div>` : ''}
-      <div class="pr-cl" title="${prShipNote(r)}"><span>Shipping</span><span class="pr-ce"><i>$</i><input data-prov="ship" data-prkey="${esc(k)}" value="${Number(r.ship || 0).toFixed(2)}" inputmode="decimal" /></span><b>−${prMoney(r.ship || 0)}</b></div>
-      <div class="pr-cl"><span>Cost</span><span class="pr-ce"><i>$</i><input data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" inputmode="decimal" /></span><b>${r.cost == null ? '—' : '−' + prMoney(r.cost)}</b></div>
-      <div class="pr-cl pr-ctot ${p == null ? '' : low ? 'pr-bad' : 'pr-good'}"><span>Profit</span><span class="pr-ce pr-ce-ro">${p != null && v > 0 ? `<em>${Math.round(p / v * 100)}</em><i>%</i>` : ''}</span><b>${p == null ? 'type a cost' : prMoney(p)}</b></div>
-    </div>
-    ${kind === 'temu' && r.temu && r.temu.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : ''}
-    ${prTrend(r, kind, 400)}
-    <div class="pr-pp-ft"><button type="button" class="btn btn-primary" data-prpopclose>Done</button></div></div>`;
-}
 const prPfv = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
 const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
 const prWcHead = (a, b, c, d) => `<div class="pr-wl pr-wheads"><span>${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
@@ -19358,7 +19348,7 @@ function prWmBox(r0) {
   return prBx(`<b>Walmart</b>${strats.length ? `<span>${strats.map(esc).join(', ')}</span>` : ''}`, right,
     prWcHead('Listing', 'Buy Box', 'Min', 'Max') + prWmLines(r0), ' is-wm');
 }
-function prChBox(r0, kind) {
+function prChBox(r0, kind, solo) {
   const k = String(r0.sku).toUpperCase();
   const li = r0[kind];
   const r = prOn(r0, kind);
@@ -19375,7 +19365,7 @@ function prChBox(r0, kind) {
     ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
     <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
   </div>`;
-  return prBx(`<b>${kind === 'ebay' ? 'eBay' : 'Temu'}</b>`, `shipping ${prMoney(r.ship || 0)}`,
+  return prBx(`<b>${kind === 'ebay' ? 'eBay' : 'Temu'}</b>`, solo ? '' : `shipping ${prMoney(r.ship || 0)}`,
     prWcHead('Listing', '', kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : '') + line);
 }
 function prBxFrame(r, sub, boxes, kind) {
@@ -19388,6 +19378,13 @@ function prBxFrame(r, sub, boxes, kind) {
 // Walmart alone (the grid's Walmart cell)
 function prWmPop(r0) {
   return prBxFrame(r0, `Walmart · ${r0.wm.length} listing${r0.wm.length > 1 ? 's' : ''}`, prItemBox(r0, prOn(r0, 'wm')) + prWmBox(r0), 'wm');
+}
+// eBay or Temu alone (the grid's eBay / Temu cell), in the same boxes
+function prChBoxPop(r0, kind) {
+  const li = r0[kind];
+  const sub = `${kind === 'ebay' ? 'eBay' : 'Temu'}${li.more ? ` · +${li.more} more listing${li.more > 1 ? 's' : ''}` : ''}`;
+  const note = kind === 'temu' && li.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : '';
+  return prBxFrame({ ...r0, wm: [] }, sub, prItemBox(r0, prOn(r0, kind)) + prChBox(r0, kind, true) + note, kind);
 }
 // every marketplace in one pop-up, opened from the SKU (owner 2026-12-12:
 // "when I press on the SKU itself, I can see all the prices across all the
@@ -19564,7 +19561,22 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft
 $('pricingPage').addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-propen]');
   if (!t) return;
+  const x = e.target.closest('[data-prfxhide], [data-prfxrm]');
+  if (x && x.dataset.prfxhide) {
+    const k = x.dataset.prfxhide;
+    if (prFxSugOn() === k) pr.rules = [];
+    else prFxHideSet([...new Set([...prFxHidden(), k])]);
+    prRender(); return;
+  }
+  if (x && x.dataset.prfxrm) {
+    const id = x.dataset.prfxrm, f = pr.saved.find(y => y.id === id);
+    pr.saved = pr.saved.filter(y => y.id !== id); prSavedStore();
+    if (pr.savedOn === id) { pr.savedOn = null; pr.rules = []; }
+    prRender(); if (f) toast(`Deleted the filter "${f.name}".`); return;
+  }
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
+  else if (t.dataset.prfsug) { const k = t.dataset.prfsug; pr.rules = prFxSugOn() === k ? [] : [{ op: 'in', k }]; pr.savedOn = null; pr.draft = null; prRender(); }
+  else if ('prfxunhide' in t.dataset) { prFxHideSet([]); if (pr.draft) pr.draft.name = $('prFxName').value; prRender(); }
   else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); }
   else if ('prfxopen' in t.dataset) { if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
   else if (t.dataset.prfsaved) { const f = pr.saved.find(x => x.id === t.dataset.prfsaved); if (pr.savedOn === f.id) { pr.savedOn = null; pr.rules = []; } else { pr.savedOn = f.id; pr.rules = f.rules.map(x => ({ ...x })); } pr.draft = null; prRender(); }

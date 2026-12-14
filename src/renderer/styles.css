@@ -7624,3 +7624,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-tr-h { margin: 0 -14px 10px; padding: 7px 14px; background: var(--bg-f2f4f7); border-bottom: 1px solid var(--border); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .pr-bxd > .pr-pp-ft { margin: 0; }
 .pr-sdt { padding: 6px 14px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--faint); text-align: right; }
+/* suggested filters (Open box, New, On a commission break): dashed until on,
+   each with a × that hides it; a named filter's × deletes it */
+.pr-fxs:not(.is-on) { border-style: dashed; color: var(--muted); }
+.pr-fxc .pr-fxx { color: var(--faint); opacity: 0; margin-right: -4px; padding: 0 2px; border-radius: 50%; }
+.pr-fxc:hover .pr-fxx, .pr-fxc.is-on .pr-fxx { opacity: 1; }
+.pr-fxc .pr-fxx:hover { color: var(--neg-text); }
+.pr-fxc.is-on .pr-fxx { color: var(--accent-soft-text); }
