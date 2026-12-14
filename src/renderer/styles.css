@@ -5319,6 +5319,22 @@ th:last-child > .col-grip { right: 0; }
 .rc-by.is-seller { color: var(--accent); }
 .rc-by.is-care { color: var(--badge-yellow-text); font-weight: 500; }
 .rc-table-reconcile td:nth-child(9) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Not received and WFS pending hold their columns still (owner 2026-12-14:
+   "Everytime I click between these 2 it always shifts a lot"): fixed widths,
+   Item and Reason share what is left, long text ends in an ellipsis */
+.rc-table-reconcile:not(.is-marked):not(.is-paid) { table-layout: fixed; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(1) { width: 36px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(2) { width: 180px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(3) { width: 76px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(5) { width: 78px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(6) { width: 164px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(7) { width: 124px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(8) { width: 108px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) th:nth-child(10) { width: 56px; }
+.rc-table-reconcile:not(.is-marked):not(.is-paid) td:nth-child(4), .rc-table-reconcile:not(.is-marked):not(.is-paid) td:nth-child(6) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a tab's label keeps its bold width while not picked, so the tabs beside it never move */
+.rc-tab-l { display: inline-grid; }
+.rc-tab-l::after { content: attr(data-t); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
 .rc-st-by .rc-st-l { padding-left: 18px; color: var(--muted); } .rc-st-by .rc-st-v { color: var(--muted); }
 .rc-st-by.is-care .rc-st-l, .rc-st-by.is-care .rc-st-v { color: var(--badge-yellow-text); }
 .rc-case-pop { min-width: 300px; max-width: 360px; padding: 10px 8px 6px; }
