@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.188 highlights
+
+- **Full SKUs in Recovery › Reconcile on a smaller screen** (owner, on a MacBook: "I can't see the SKUS, is there a sliding bar for smaller screens"). The other columns have set widths, so on a laptop the Item column was squeezed down to "S2…". Item now always keeps room for a full SKU, and when the window is too narrow the table slides sideways inside its box (two-finger swipe on a trackpad, Shift + wheel on a mouse) instead. Tried: the Walmart paid table at a MacBook's width in the preview. Not yet tried: on the MacBook.
+
 ## v1.32.187 highlights
 
 - **Filters on the Pricing tab, as rules you can name** (owner: "filtering for open box, maybe we have an incetnives list … that I need buy box information for"; then picked B of `variants/pricing-filter-logic.html`: "Includes / Do not include", "I can name the filter as well"). A Filters button opens a pop-up of rules, each Includes or Does not include plus Open box, New, On a commission break or one of your lists; every rule must hold. Give it a name and it stays as a chip beside the button (right-click to change or delete it). + New list takes a name and SKUs (Linnworks or Walmart, pasted one per line) or Load from a spreadsheet, which reads Walmart's commission-break status file as it is (its Walmart SKUs, rejected rows left out) and adds its breaks to the break list too. Check Buy Box then checks only what the filter leaves. Lists and named filters are kept on each computer.
