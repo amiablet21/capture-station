@@ -4976,6 +4976,9 @@ exit 1
   // of them: a price match, not proof the offer is theirs
   ipcMain.handle('walmart:productView', async (_e, { itemId, myPrices = [] } = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    return wmProductView(itemId, myPrices);
+  });
+  async function wmProductView(itemId, myPrices = []) {
     const id = String(itemId || '').replace(/\D/g, '');
     if (!id) return { ok: false, error: 'Pick a Walmart item first.' };
     try {
@@ -5019,7 +5022,7 @@ exit 1
     } catch (e) {
       return { ok: false, error: e.message };
     }
-  });
+  }
   ipcMain.handle('walmart:itemDetails', async (_e, { itemId } = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     const id = String(itemId || '').replace(/\D/g, '');
@@ -5544,7 +5547,7 @@ exit 1
       const m = rep[String(it.sku).toUpperCase()] || {};
       const b = pricing.breakFor(breaksFile.breaks, { sku: it.sku }, day);
       r.wm.push({
-        sku: it.sku, price: it.price, buyBox: it.bbPrice, winRate: it.winRate,
+        sku: it.sku, itemId: it.itemId || '', price: it.price, buyBox: it.bbPrice, winRate: it.winRate,
         strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null,
         typed: ov.wm[String(it.sku).toUpperCase()] ?? null,
         brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
@@ -5651,6 +5654,51 @@ exit 1
     return { ok: true, at: wm.at, stale: !!wm.stale, staleWhy: wm.staleWhy || '', partial: !!wm.partial, filled: wm.filled || 0, items };
   });
   // a commission, ad rate or shipping typed on a line (null clears it)
+  // who else sells a Walmart listing (owner 2026-12-14: "use that same
+  // function for Walmart to see what I am losing to. Maybe a small icon"):
+  // the listing's walmart.com page read out of sight, the same read as the
+  // old Walmart tab's product view (every seller's offer, the Compare all
+  // sellers page when the product page names fewer). One listing, on a
+  // click; never a bulk scan. Our offer is the one under our store name,
+  // else the one at this listing's price.
+  const WM_STORE_DEFAULT = 'Digital World Shop';
+  async function wmItemIdFor(sku) {
+    const k = String(sku || '').toUpperCase();
+    const file = 'walmart-itemids.json';
+    let c = prRead(file, { at: 0, map: {} });
+    if (c.map[k]) return c.map[k];
+    // not known (a new listing, or never read): the catalog once an hour at most
+    if (Date.now() - (c.at || 0) < 3600000 || !wmKeys()) return '';
+    const items = await wmClient().allItems().catch(() => []);
+    if (!items.length) return '';
+    const map = {};
+    for (const it of items) if (it.sku && it.itemId) map[String(it.sku).toUpperCase()] = String(it.itemId);
+    c = { at: Date.now(), map };
+    prWrite(file, c);
+    return map[k] || '';
+  }
+  ipcMain.handle('pricing:sellers', async (_e, { sku, itemId, price } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    try {
+      const id = String(itemId || '').replace(/\D/g, '') || await wmItemIdFor(sku);
+      if (!id) return { ok: false, error: 'No Walmart item number for this listing yet.' };
+      const r = await wmProductView(id, price > 0 ? [price] : []);
+      if (!r.ok) return r;
+      const store = String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).trim().toLowerCase();
+      const offers = (r.offers || []).map(o => ({ seller: o.seller, price: o.price, ship: o.ship, condition: o.condition, buyBox: !!o.buyBox, atMyPrice: !!o.atMyPrice }));
+      const byName = offers.findIndex(o => String(o.seller || '').trim().toLowerCase() === store);
+      const you = byName >= 0 ? byName : offers.findIndex(o => o.atMyPrice);
+      // cheapest total first, as a shopper compares them; the Buy Box tagged
+      const tot = (o) => o.price + (o.ship || 0);
+      const list = offers.map((o, i) => ({ ...o, you: i === you })).sort((a, b) => tot(a) - tot(b) || b.buyBox - a.buyBox);
+      return { ok: true, itemId: id, sku, at: new Date().toISOString(), buyBoxSeller: r.buyBoxSeller || '', price: r.price || null, offers: list };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {
     if (!['wm', 'ebayFee', 'ebayAd', 'temu', 'ship'].includes(kind) || !key) return { ok: false, error: 'Nothing to change.' };
     const o = prOverrides();
