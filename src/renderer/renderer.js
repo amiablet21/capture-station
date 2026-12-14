@@ -20078,8 +20078,8 @@ function cuRenderMain() {
   box.innerHTML = `<div class="cu-hd">
       <span class="cu-av is-big cu-${cuTint(c.channel)}">${cuEsc(cuInitials(c))}</span>
       <div class="cu-hdt">
-        <div class="cu-hd1"><span class="cu-name">${cuEsc(cuTitle(c))}</span>${cuSub(c) ? `<span class="cu-dim">${cuEsc(cuSub(c))}</span>` : ''}${cuChip(c.channel)}${(c.tags || []).map(t => `<span class="cu-tag">${cuEsc(t)}</span>`).join('')}<button type="button" class="cu-tag cu-add" id="cuAddTag">+ Tag</button></div>
-        ${contact ? `<div class="cu-contact">${contact}</div>` : ''}
+        <div class="cu-hd1"><span class="cu-name">${cuEsc(cuTitle(c))}</span>${cuSub(c) ? `<span class="cu-dim">${cuEsc(cuSub(c))}</span>` : ''}${cuChip(c.channel)}</div>
+        <div class="cu-contact">${contact}<span class="cu-tagrow">${svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>')}${(c.tags || []).map(t => `<span class="cu-tag">${cuEsc(t)}</span>`).join('')}<button type="button" class="cu-tag cu-add" id="cuAddTag">+ Tag</button></span></div>
       </div>
       <button type="button" class="btn-icon" id="cuEdit" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
     </div>

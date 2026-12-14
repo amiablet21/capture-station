@@ -7822,3 +7822,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #customersPage .cu-ls .hx-search { border: none; border-radius: 0; border-bottom: 1px solid var(--border); background: none; box-shadow: none; padding-left: 36px; }
 #customersPage .cu-ls .hx-search:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-fill); }
 #customersPage .cu-ls .hx-sbox svg { left: 14px; width: 13px; height: 13px; }
+/* tags on their own row under the contact lines (owner 2026-12-14) */
+#customersPage .cu-tagrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 2px; }
+#customersPage .cu-tagrow svg { margin-right: 2px; }
