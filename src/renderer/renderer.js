@@ -3060,7 +3060,8 @@ function rcRenderReconcile() {
   // a search with no hit in this tab moves to the first tab that has one
   if (q) { const has = { notReceived: notReceived.length, wfsPending: pending.length, marked: marked.length, paid: paid.length, all: all.length }; if (!has[rc.bucket]) { const k = Object.keys(has).find(x => has[x]); if (k) rc.bucket = k; } }
   if (!['notReceived', 'wfsPending', 'marked', 'paid', 'all'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length) || (rc.bucket === 'all' && !all.length)) rc.bucket = 'notReceived';
-  const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : []), ...(all.length ? [['all', 'All refunds', all.length]] : [])];
+  // the hand-marked tab is called Resolved (owner 2026-12-14: "ok call it resolved"); its key stays 'marked'
+  const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Resolved', marked.length]] : []), ...(all.length ? [['all', 'All refunds', all.length]] : [])];
   $('rcBucketTabs').innerHTML = tabs.map(([k, label, n]) =>
     `<button type="button" class="rc-tab ${rc.bucket === k ? 'is-active' : ''}" data-rcbucket="${k}"><span class="rc-tab-l" data-t="${label}">${label}</span> <span class="rc-tab-count ${rc.bucket === k && k === 'notReceived' && n ? 'is-red' : ''}">${n}</span></button>`).join('');
   const isAll = rc.bucket === 'all';
@@ -3083,7 +3084,7 @@ function rcRenderReconcile() {
     + fTh('units', 'Units', true, false, 1) + fTh('refundTs', 'Refunded', false) + fTh('amount', 'Net refund', true)
     + (isMarked ? '' : isPaid ? fTh('paid', 'Walmart paid', true) + fTh('gap', 'Still lost', true) : fTh('left', 'Days left', true, false, 1))
     // Marked shows the reason too (owner 2026-11-12: "just like Not received")
-    + fTh('reasonText', 'Reason', false, true) + (isMarked ? fTh('markText', isAll ? 'Status' : 'Mark', false, true) : '') + '<th></th>';
+    + fTh('reasonText', 'Reason', false, true) + (isMarked ? fTh('markText', isAll ? 'Status' : 'Resolved as', false, true) : '') + '<th></th>';
   const markCell = (it) => {
     if (it.logged) return { html: '<span class="rc-mark-chip is-back">Came back</span> <span class="rc-muted rc-small">Returns log</span>', title: 'Came back · in the Returns log' };
     // All refunds: the ones nobody has dealt with yet say where they sit
@@ -3375,7 +3376,7 @@ async function rcDoAction(po, act) {
     return;
   }
   if (act === 'writeOff') {
-    if (!(await rcConfirm({ title: 'Mark as a loss', body: `PO ${po} — ${it.item || ''} · ${rcMoney(it.amount)}. The unit's cost is charged on the Profit page, the row moves to Marked, and nothing is chased. Undo from the Marked tab.`, ok: 'Mark loss' }))) return;
+    if (!(await rcConfirm({ title: 'Mark as a loss', body: `PO ${po} — ${it.item || ''} · ${rcMoney(it.amount)}. The unit's cost is charged on the Profit page, the row moves to Marked, and nothing is chased. Undo from the Resolved tab.`, ok: 'Mark loss' }))) return;
     await rcMark(po, 'writeOff');
     return;
   }

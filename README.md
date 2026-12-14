@@ -4,8 +4,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.181 highlights
 
-- **Reconcile has an All refunds tab** (owner: "have a new tab next to marked call All Refunds"): every refund once, the ones that came back through the Returns log included, with a Status column (Not received, WFS pending, Walmart paid, Came back, Received, Never shipped, Loss) that filters like the other columns. Click a period's name on Import first and it shows where that whole period's refunds went.
-- **Marked is back to only the marks made by hand** (Received, Never shipped, Loss); the returns that came back through the log moved to All refunds.
+- **Reconcile has an All refunds tab** (owner: "have a new tab next to marked call All Refunds"), after Resolved: every refund once, the ones that came back through the Returns log included, with a Status column (Not received, WFS pending, Walmart paid, Came back, Received, Never shipped, Loss) that filters like the other columns. Click a period's name on Import first and it shows where that whole period's refunds went.
+- **Marked is now called Resolved** (owner: "ok call it resolved") and is back to only the refunds closed out by hand (Received, Never shipped, Loss); the returns that came back through the log moved to All refunds.
 
 ## v1.32.180 highlights
 
