@@ -5,6 +5,15 @@ if (!window.api) {
   // Browser preview without Electron: static demo data, all actions inert.
   const now = Date.now();
   const at = (minAgo) => new Date(now - minAgo * 60000).toISOString();
+  // Customers page preview (the main process seeds the same samples)
+  var PREVIEW_CUSTOMERS = [
+    { gid: 'SAMPLE:1', name: 'Kevin Tran', company: 'Bay Area Wireless', email: 'kevin@bayareawireless.example', phone: '(510) 555-0142', address: '2210 International Blvd, Oakland, CA 94606', channel: 'Wholesale', tags: ['Sample', 'Wholesaler', 'Tablets'], notes: 'Buys 20 to 50 at a time. Call before shipping.', auto: 0, updated_at: at(5),
+      orders: [{ orderId: 'S1-3', reference: 'INV-1042', source: 'Wholesale', day: '2026-12-02', lines: [{ sku: 'T10-128GB-BLACK', qty: 30, price: 104 }] }, { orderId: 'S1-2', reference: 'INV-1017', source: 'Wholesale', day: '2026-11-06', lines: [{ sku: 'X230-256GB-GRAY', qty: 20, price: 172 }, { sku: 'OPEN-BOX-X135-64GB-GRAY', qty: 10, price: 82 }] }] },
+    { gid: 'SAMPLE:2', name: 'Marcus Reed', company: '', email: 'm.reed@example.com', phone: '(713) 555-0198', address: '4410 Westheimer Rd, Houston, TX 77027', channel: 'EBAY', tags: ['Sample', 'Repeat buyer'], notes: 'Buys every 2 to 3 months, mostly X230 and X135.', auto: 0, updated_at: at(9),
+      orders: [{ orderId: 'S2-2', reference: '24-11982-55103', source: 'EBAY', day: '2026-11-28', lines: [{ sku: 'X230-256GB-GRAY', qty: 2, price: 189 }] }, { orderId: 'S2-1', reference: '24-10377-01822', source: 'EBAY', day: '2026-10-02', lines: [{ sku: 'OPEN-BOX-X135-64GB-GRAY', qty: 1, price: 94 }] }] },
+    { gid: 'SAMPLE:3', name: 'Devon King', company: 'DK Mobile', email: 'dking@example.com', phone: '(973) 555-0110', address: '88 Ferry St, Newark, NJ 07105', channel: 'WALMART', tags: ['Sample', 'Large order'], notes: '', auto: 1, updated_at: at(20),
+      orders: [{ orderId: 'S3-2', reference: '108829441207731', source: 'WALMART', day: '2026-12-02', lines: [{ sku: 'X230-256GB-GRAY', qty: 5, price: 186 }] }, { orderId: 'S3-1', reference: '108828870031985', source: 'WALMART', day: '2026-10-30', lines: [{ sku: 'X230-256GB-GRAY', qty: 1, price: 189 }] }] },
+  ];
   const demo = {
     rows: [
       { id: 4, created_at: at(2), channel: 'ebay', order_number: '02-13457-88190', tracking: '', carrier: '', serials: [], notes: '', status: 'pending', fail_reason: '', synced_at: '' },
@@ -104,6 +113,11 @@ if (!window.api) {
     wfsUnignore: async () => ({ ok: false, error: 'Preview mode' }),
     setStockCost: async () => ({ ok: false, error: 'Preview mode' }),
     wholesaleCustomers: async () => ({ ok: true, customers: [] }),
+    customersList: async () => ({ ok: true, customers: PREVIEW_CUSTOMERS, bigOrderUnits: 5 }),
+    customersScan: async () => ({ ok: true, added: 0, customers: PREVIEW_CUSTOMERS }),
+    customersSave: async () => ({ ok: false, error: 'Preview mode' }),
+    customersDelete: async () => ({ ok: false, error: 'Preview mode' }),
+    customersHistory: async (gid) => ({ ok: true, customer: PREVIEW_CUSTOMERS.find(c => c.gid === gid) }),
     wholesaleCustomerSave: async (rec) => ({ ok: true, customer: { gid: `PREVIEW:${Math.random()}`, name: rec.name, contact: rec.contact || '', email: rec.email || '', phone: rec.phone || '', address: rec.address || '' } }),
     wholesaleCustomerDelete: async () => ({ ok: true }),
     wholesaleList: async () => ({ ok: true, invoices: [], serialCounts: {}, nextNumber: '1001', station: 'PREVIEW' }),
@@ -376,7 +390,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && pages.customers !== false, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -399,6 +413,7 @@ function render() {
   rcProfitGate(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
   $('tabShip').hidden = !pages.ship; // UPS labels, per-station opt-in (owner 2026-10-19)
   $('tabHubx').hidden = !pages.hubx; // HubX stock, per-station opt-in (owner 2026-12-12)
+  $('tabCustomers').hidden = !pageEnabled.customers; // Customers (owner 2026-12-14), on unless unticked
   // List on Walmart: its own tick, on by default wherever Stock is (it reads the Linnworks inventory)
   // the Walmart tab gave way to Pricing (owner 2026-12-09: "drop everything
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
@@ -1657,6 +1672,8 @@ async function openSettings(group) {
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
   $('setPagePricing').checked = pg.pricing !== false; // Pricing: on unless unticked (owner 2026-12-12: "just make it pricing")
+  $('setPageCustomers').checked = pg.customers !== false; // Customers: on unless unticked (owner 2026-12-14)
+  $('setCuBig').value = Number((cfg.customers || {}).bigOrderUnits) || 5;
   $('setPageHubx').checked = !!pg.hubx; // HubX stock: opt-in (owner 2026-12-12)
   fillUpsSettings(cfg.ups || {});
   const rcv = cfg.receiving || {};
@@ -1840,7 +1857,9 @@ $('settingsSave').addEventListener('click', async () => {
       ship: $('setPageShip').checked,
       pricing: $('setPagePricing').checked,
       hubx: $('setPageHubx').checked,
+      customers: $('setPageCustomers').checked,
     },
+    customers: { bigOrderUnits: Math.max(2, Math.min(999, Math.round(Number($('setCuBig').value) || 5))) },
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
     hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
@@ -1995,6 +2014,7 @@ function showPage(page) {
   $('walmartPage').hidden = page !== 'walmart';
   $('pricingPage').hidden = page !== 'pricing';
   $('hubxPage').hidden = page !== 'hubx';
+  $('customersPage').hidden = page !== 'customers';
   wlSiteSync(); // walmart.com is a native view: it leaves with the page
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
@@ -2005,6 +2025,7 @@ function showPage(page) {
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
   $('tabPricing').classList.toggle('is-active', page === 'pricing');
   $('tabHubx').classList.toggle('is-active', page === 'hubx');
+  $('tabCustomers').classList.toggle('is-active', page === 'customers');
   // the VISUAL switch is instant (pill, fade, hidden flags); each page's
   // heavy entry work — table renders, data refreshes — waits until the user
   // SETTLES here for a beat, so flying across tabs never stacks re-renders
@@ -2052,6 +2073,8 @@ function showPage(page) {
       prEnter();
     } else if (page === 'hubx') {
       hxEnter();
+    } else if (page === 'customers') {
+      cuEnter();
     } else if (page === 'returns') {
       applySheetWidth($('retMain'), 'retSheetWidth');
       enterReturns();
@@ -2101,6 +2124,7 @@ $('tabShip').addEventListener('click', () => showPage('ship'));
 $('tabWalmart').addEventListener('click', () => showPage('walmart'));
 $('tabPricing').addEventListener('click', () => showPage('pricing'));
 $('tabHubx').addEventListener('click', () => showPage('hubx'));
+$('tabCustomers').addEventListener('click', () => showPage('customers'));
 // Returns is a dropdown (Returns log | Shelf): first click lands on the log
 // as always; the caret — or a click while already on either page — opens the
 // in-app menu (a <dialog>, so the native marketplace pane yields while it is
@@ -18700,6 +18724,7 @@ const SN_ICON = {
   recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
   hubx: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  customers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
   pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const snQ = (sel) => document.querySelector(sel);
@@ -18728,6 +18753,7 @@ const SN_GROUPS = [
   })) },
   { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
   { tab: 'tabHubx', label: 'HubX', icon: 'hubx', pages: ['hubx'], subs: [] },
+  { tab: 'tabCustomers', label: 'Customers', icon: 'customers', pages: ['customers'], subs: [] },
 ];
 const snOpen = new Set((() => { try { return JSON.parse(localStorage.getItem('snOpen') || '[]'); } catch { return []; } })());
 const snSeen = new Set(); // pages visited this session: a list closed by hand stays closed on the next visit
@@ -19968,3 +19994,228 @@ function snSoloOpen() {
   if (s) snPick(g, s);
   else $(g.tab).click();
 }
+
+
+// ---------- Customers (owner 2026-12-14: "a CRM with some customers and
+// what they have purchased with us before"; mock-up A-two-columns of
+// variants/crm-beta.html). The list on the left; the picked customer on the
+// right: name, channel, tags and a pencil, then email, phone and address,
+// then Purchases (with what is in stock now) and Notes. "Whenever it sees a
+// large order, it will automatically make a new customer": the main process
+// does that (customersScan), and the page asks it to look on every open.
+const cu = { list: [], pick: '', search: '', stock: null, loaded: false, scanning: false, edit: null, tags: [] };
+const cuEsc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const CU_CH = { WALMART: ['Walmart', 'blue'], 'WALMART MISSED': ['Walmart', 'blue'], EBAY: ['eBay', 'green'], TEMU: ['Temu', 'yellow'], WHOLESALE: ['Wholesale', 'purple'] };
+function cuChip(src) {
+  const k = String(src || '').trim().toUpperCase();
+  if (!k) return '';
+  const [label, tint] = CU_CH[k] || [String(src).trim(), 'grey'];
+  return `<span class="cu-ch cu-${tint}">${cuEsc(label)}</span>`;
+}
+const cuTitle = (c) => c.company || c.name || c.email || 'Customer';
+const cuSub = (c) => (c.company && c.name ? c.name : '');
+const cuInitials = (c) => (cuTitle(c).split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).map(w => w[0].toUpperCase()).join('').slice(0, 2)) || '?';
+const cuDay = (d) => { const t = Date.parse(`${d}T12:00:00`); return Number.isNaN(t) ? (d || '') : new Date(t).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
+const cuMoney = (n) => `$${(Number(n) || 0).toFixed(2)}`;
+
+// newest order first (mock-up O1); a customer with no orders by when it was made
+const cuLast = (c) => (c.orders || []).reduce((m, o) => (o.day && o.day > m ? o.day : m), '') || String(c.created_at || '').slice(0, 10);
+const CU_AV = { blue: 'blue', green: 'green', yellow: 'yellow', purple: 'purple' };
+const cuTint = (src) => { const k = String(src || '').trim().toUpperCase(); return CU_AV[(CU_CH[k] || [])[1]] || 'grey'; };
+// a customer a large order made by itself in the last 14 days carries a dot
+const cuIsNew = (c) => c.auto && Date.now() - Date.parse(c.created_at || 0) < 14 * 864e5;
+
+function cuMatches(c, q) {
+  if (!q) return true;
+  const hay = [c.name, c.company, c.email, c.phone, c.address, ...(c.tags || []), ...(c.orders || []).flatMap(o => [o.reference, ...(o.lines || []).map(l => l.sku)])].join(' ').toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function cuShown() {
+  const q = cu.search.trim().toLowerCase();
+  return cu.list.filter(c => cuMatches(c, q)).sort((a, b) => cuLast(b).localeCompare(cuLast(a)) || cuTitle(a).localeCompare(cuTitle(b), undefined, { sensitivity: 'base' }));
+}
+
+function cuRender() {
+  const shown = cuShown();
+  if (!shown.some(c => c.gid === cu.pick)) cu.pick = shown.length ? shown[0].gid : '';
+  const list = $('cuList');
+  if (!cu.loaded) list.innerHTML = '<div class="cu-empty">Loading customers…</div>';
+  else if (!shown.length) list.innerHTML = `<div class="cu-empty">${cu.list.length ? 'No customer matches that search.' : 'No customers yet. Add one, or wait for a large order.'}</div>`;
+  else {
+    list.innerHTML = shown.map(c => {
+      const tag = (c.tags || []).find(t => t.toLowerCase() !== 'sample' && t.toLowerCase() !== 'wholesaler') || ((c.tags || []).includes('Sample') ? 'Sample' : '');
+      const last = cuLast(c);
+      return `<button type="button" class="cu-row${c.gid === cu.pick ? ' is-on' : ''}${cuIsNew(c) ? ' is-new' : ''}" data-gid="${cuEsc(c.gid)}">
+        <span class="cu-av cu-${cuTint(c.channel)}">${cuEsc(cuInitials(c))}</span>
+        <span class="cu-t"><span class="cu-r1"><b>${cuEsc(cuTitle(c))}</b><span class="cu-d">${last ? cuEsc(cuDay(last)) : ''}</span></span><small>${cuChip(c.channel)}${tag ? `<span class="cu-tag">${cuEsc(tag)}</span>` : ''}</small></span>
+      </button>`;
+    }).join('');
+  }
+  $('cuCount').textContent = cu.loaded && cu.list.length ? cu.list.length.toLocaleString('en-US') : '';
+  cuRenderMain();
+  $('cuNote').textContent = cu.scanning ? 'Looking for large orders…' : '';
+}
+
+function cuRenderMain() {
+  const box = $('cuMain');
+  const c = cu.list.find(x => x.gid === cu.pick);
+  if (!c) { box.innerHTML = cu.loaded ? '<div class="cu-empty">Pick a customer on the left.</div>' : ''; return; }
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const contact = [
+    c.email && `<a href="mailto:${cuEsc(c.email)}">${svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')}${cuEsc(c.email)}</a>`,
+    c.phone && `<span>${svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}${cuEsc(c.phone)}</span>`,
+    c.address && `<span>${svg('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')}${cuEsc(c.address)}</span>`,
+  ].filter(Boolean).join('');
+  const stockOf = (sku) => {
+    if (!cu.stock) return '';
+    const n = cu.stock.get(String(sku).toUpperCase());
+    return n > 0 ? `<span class="cu-in">${n} in stock</span>` : '<span class="cu-out">Out of stock</span>';
+  };
+  const orders = (c.orders || []).slice().sort((a, b) => String(b.day || '').localeCompare(String(a.day || '')));
+  const rows = orders.flatMap(o => (o.lines || []).map(l => `<tr>
+    <td class="cu-dim">${cuEsc(cuDay(o.day))}</td><td class="cu-sku">${cuEsc(l.sku)}</td>
+    <td class="r mono cu-dim">${cuEsc(l.qty)}</td><td class="r mono">${l.price ? cuMoney(l.price) : ''}</td>${cu.stock ? `<td class="r">${stockOf(l.sku)}</td>` : ''}</tr>`)).join('');
+  box.innerHTML = `<div class="cu-hd">
+      <span class="cu-av is-big cu-${cuTint(c.channel)}">${cuEsc(cuInitials(c))}</span>
+      <div class="cu-hdt">
+        <div class="cu-hd1"><span class="cu-name">${cuEsc(cuTitle(c))}</span>${cuSub(c) ? `<span class="cu-dim">${cuEsc(cuSub(c))}</span>` : ''}${cuChip(c.channel)}</div>
+        <div class="cu-contact">${contact}<span class="cu-tagrow">${svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>')}${(c.tags || []).map(t => `<span class="cu-tag">${cuEsc(t)}</span>`).join('')}<button type="button" class="cu-tag cu-add" id="cuAddTag">+ Tag</button></span></div>
+      </div>
+      <button type="button" class="btn-icon" id="cuEdit" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    </div>
+    <div class="cu-scroll">
+      <div class="cu-sec">Orders</div>
+      ${rows ? `<table class="cu-tbl"><thead><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Price</th>${cu.stock ? '<th class="r">Now</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`
+        : `<div class="cu-note">${cu.histBusy === c.gid ? 'Looking for their orders in Linnworks…' : 'No orders found for them yet.'}</div>`}
+      ${c.notes ? `<div class="cu-sec">Notes</div><div class="cu-note cu-notes">${cuEsc(c.notes)}</div>` : ''}
+    </div>`;
+  $('cuAddTag').addEventListener('click', () => { cuOpenDlg(c); setTimeout(() => { const t = $('cuFTag'); if (t) t.focus(); }, 0); });
+  $('cuEdit').addEventListener('click', () => cuOpenDlg(c));
+}
+
+async function cuLoad() {
+  const res = await api.customersList();
+  cu.loaded = true;
+  if (!res || !res.ok) { cu.list = []; $('cuList').innerHTML = `<div class="cu-empty">${cuEsc((res && res.error) || 'Could not read customers.')}</div>`; return; }
+  cu.list = res.customers || [];
+  cuRender();
+}
+async function cuScan() {
+  if (cu.scanning) return;
+  cu.scanning = true; cuRender();
+  const res = await api.customersScan().catch(() => null);
+  cu.scanning = false;
+  if (res && res.customers) cu.list = res.customers;
+  cuRender();
+  if (res && res.added) $('cuNote').textContent = `${res.added} new from large orders`;
+}
+async function cuStock() {
+  const res = await api.getStock().catch(() => null);
+  if (!res || !res.ok) return;
+  const m = new Map();
+  for (const it of res.items || []) {
+    const k = String(it.sku || '').toUpperCase();
+    // "on hand": the warehouse's available plus WFS (CLAUDE.md)
+    const n = (it.levels || []).filter(l => l.locationId === res.locationId || /^WFS/i.test(String(l.locationName || '')))
+      .reduce((a, l) => a + (Number(l.available) || 0), 0);
+    m.set(k, (m.get(k) || 0) + n);
+  }
+  cu.stock = m;
+  cuRenderMain();
+}
+// a customer's full history from Linnworks, once per open of the page
+const cuHistDone = new Set();
+async function cuHistory(gid) {
+  if (!gid || cuHistDone.has(gid) || String(gid).startsWith('SAMPLE:')) return;
+  cuHistDone.add(gid);
+  cu.histBusy = gid; cuRenderMain();
+  const res = await api.customersHistory(gid).catch(() => null);
+  cu.histBusy = '';
+  if (res && res.customer) cu.list = cu.list.map(c => c.gid === gid ? res.customer : c);
+  cuRender();
+}
+function cuEnter() {
+  cuHistDone.clear();
+  cuRender();
+  cuLoad().then(() => { cuHistory(cu.pick); cuScan(); });
+  cuStock();
+  const ae = document.activeElement;
+  if (!ae || ae === document.body) $('cuSearch').focus();
+}
+$('cuSearch').addEventListener('input', () => { cu.search = $('cuSearch').value; cuRender(); });
+$('cuList').addEventListener('click', (e) => {
+  const b = e.target.closest('.cu-row');
+  if (!b) return;
+  cu.pick = b.dataset.gid;
+  cuRender();
+  cuHistory(cu.pick);
+});
+
+// New customer / edit: company, contact, email, phone, address, tags, notes
+const CU_TAG_SUG = ['Wholesaler', 'Repeat buyer', 'Phones', 'Tablets', 'Net 30', 'Local pickup'];
+function cuTagsDraw() {
+  const box = $('cuFTagBox');
+  box.querySelectorAll('.cu-tag').forEach(x => x.remove());
+  for (const t of cu.tags) {
+    const el = document.createElement('span');
+    el.className = 'cu-tag is-set';
+    el.innerHTML = `${cuEsc(t)} <button type="button" aria-label="Remove ${cuEsc(t)}">×</button>`;
+    el.querySelector('button').addEventListener('click', () => { cu.tags = cu.tags.filter(x => x !== t); cuTagsDraw(); });
+    box.insertBefore(el, $('cuFTag'));
+  }
+  $('cuFTagSug').innerHTML = CU_TAG_SUG.filter(t => !cu.tags.some(x => x.toLowerCase() === t.toLowerCase()))
+    .map(t => `<button type="button" class="cu-tag cu-add" data-tag="${cuEsc(t)}">+ ${cuEsc(t)}</button>`).join('');
+}
+function cuTagAdd(v) {
+  const t = String(v || '').trim().slice(0, 40);
+  if (t && !cu.tags.some(x => x.toLowerCase() === t.toLowerCase())) cu.tags.push(t);
+  cuTagsDraw();
+}
+$('cuFTagSug').addEventListener('click', (e) => { const b = e.target.closest('[data-tag]'); if (b) cuTagAdd(b.dataset.tag); });
+$('cuFTag').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); cuTagAdd($('cuFTag').value); $('cuFTag').value = ''; }
+  else if (e.key === 'Backspace' && !$('cuFTag').value && cu.tags.length) { cu.tags.pop(); cuTagsDraw(); }
+});
+function cuOpenDlg(c) {
+  cu.edit = c ? c.gid : null;
+  $('cuDlgTitle').textContent = c ? 'Edit customer' : 'New customer';
+  $('cuFCompany').value = (c && c.company) || '';
+  $('cuFName').value = (c && c.name) || '';
+  $('cuFEmail').value = (c && c.email) || '';
+  $('cuFPhone').value = (c && c.phone) || '';
+  $('cuFAddress').value = (c && c.address) || '';
+  $('cuFNotes').value = (c && c.notes) || '';
+  $('cuFTag').value = '';
+  cu.tags = [...((c && c.tags) || [])];
+  cuTagsDraw();
+  $('cuFDelete').hidden = !c;
+  $('cuFErr').hidden = true;
+  $('cuDlg').showModal();
+  $('cuFCompany').focus();
+}
+$('cuNew').addEventListener('click', () => cuOpenDlg(null));
+$('cuFCancel').addEventListener('click', () => $('cuDlg').close());
+$('cuFSave').addEventListener('click', async () => {
+  if ($('cuFTag').value.trim()) { cuTagAdd($('cuFTag').value); $('cuFTag').value = ''; }
+  const res = await api.customersSave({
+    gid: cu.edit, company: $('cuFCompany').value, name: $('cuFName').value, email: $('cuFEmail').value,
+    phone: $('cuFPhone').value, address: $('cuFAddress').value, notes: $('cuFNotes').value, tags: cu.tags,
+  });
+  if (!res || !res.ok) { $('cuFErr').textContent = (res && res.error) || 'Could not save.'; $('cuFErr').hidden = false; return; }
+  cu.list = [res.customer, ...cu.list.filter(c => c.gid !== res.customer.gid)];
+  cu.pick = res.customer.gid;
+  $('cuDlg').close();
+  cuRender();
+  cuHistory(cu.pick);
+});
+$('cuFDelete').addEventListener('click', async () => {
+  if (!cu.edit) return;
+  if ($('cuFDelete').dataset.armed !== '1') { $('cuFDelete').dataset.armed = '1'; $('cuFDelete').textContent = 'Delete: are you sure?'; return; }
+  const res = await api.customersDelete(cu.edit);
+  $('cuFDelete').dataset.armed = ''; $('cuFDelete').textContent = 'Delete';
+  if (!res || !res.ok) { $('cuFErr').textContent = (res && res.error) || 'Could not delete.'; $('cuFErr').hidden = false; return; }
+  cu.list = cu.list.filter(c => c.gid !== cu.edit);
+  $('cuDlg').close();
+  cuRender();
+});
+$('cuDlg').addEventListener('close', () => { $('cuFDelete').dataset.armed = ''; $('cuFDelete').textContent = 'Delete'; });

@@ -4623,6 +4623,28 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('closing the New Window leaves the main window open', !!win && !win.isDestroyed() && !(solo && !solo.isDestroyed()));
     }
 
+    // Customers (owner 2026-12-14): newest-wins records, samples, save, delete
+    {
+      const a = db.cuUpsert({ gid: 'E2E:cu1', name: 'Test Buyer', email: 'tb@example.com', tags: ['Wholesaler', 'wholesaler', ''], orders: [{ orderId: 'o1', day: '2026-12-01', lines: [{ sku: 'X1', qty: 6, price: 10 }] }, { orderId: 'o1' }], created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' });
+      const old = db.cuUpsert({ gid: 'E2E:cu1', name: 'Older', updated_at: '2026-11-01T00:00:00Z' });
+      const got = db.cuGet('E2E:cu1');
+      check('a customer keeps one copy of each tag and order, and an older snapshot never rolls it back',
+        !!a && a.tags.length === 1 && a.orders.length === 1 && old === null && got.name === 'Test Buyer', { a, old, got });
+      const list = await exec('api.customersList()');
+      if (list && list.ok) {
+        check('the Customers page lists the sample customers', list.customers.some(c => c.gid === 'SAMPLE:1') && list.customers.some(c => c.gid === 'E2E:cu1'), list.customers.map(c => c.gid));
+        const saved = await exec('api.customersSave({ company: "E2E Wireless", name: "Pat", email: "pat@example.com", tags: ["Wholesaler"] })');
+        check('a new customer saves with its tags', saved && saved.ok && saved.customer.company === 'E2E Wireless' && saved.customer.tags[0] === 'Wholesaler', saved);
+        const del = saved && saved.ok ? await exec(`api.customersDelete(${JSON.stringify(saved.customer.gid)})`) : null;
+        const after = await exec('api.customersList()');
+        check('a deleted customer leaves the list', del && del.ok && !after.customers.some(c => c.company === 'E2E Wireless'), { del });
+        const noName = await exec('api.customersSave({ email: "x@example.com" })');
+        check('a customer needs a name or a company', noName && noName.ok === false, noName);
+      } else {
+        check('the Customers page answers (or says why it is off)', !!list && typeof list.error === 'string', list);
+      }
+    }
+
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);
   } catch (e) {
     console.log(`E2E_CRASH ${e.stack}`);

@@ -76,6 +76,37 @@ function dayOf(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// one Linnworks order (GetOrdersById shape) as a customer's order with its
+// buyer (ordersWithBuyer)
+function buyerOrder(o) {
+  const ci = o.CustomerInfo || {};
+  const a = ci.Address || {};
+  const gi = o.GeneralInfo || {};
+  const t = (v) => String(v || '').trim();
+  const street = [a.Address1, a.Address2, a.Address3].map(t).filter(Boolean).join(', ');
+  const city = [t(a.Town), [t(a.Region), t(a.PostCode)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const lines = (o.Items || []).filter(it => !it.IsService).map(it => {
+    const qty = it.Quantity || 1;
+    return { sku: it.SKU || it.ItemNumber || '', qty, price: Math.round((lineExTax(it, qty) / qty) * 100) / 100 };
+  });
+  return {
+    orderId: o.OrderId,
+    reference: t(gi.ReferenceNum),
+    source: t(gi.Source),
+    day: dayOf(gi.ReceivedDate) || dayOf(o.ProcessedDateTime),
+    units: lines.reduce((n, l) => n + l.qty, 0),
+    buyer: {
+      name: t(a.FullName || ci.ChannelBuyerName),
+      company: t(a.Company),
+      email: t(a.EmailAddress || ci.EmailAddress),
+      phone: t(a.PhoneNumber),
+      address: [street, city, t(a.Country)].filter(Boolean).join(', '),
+      postcode: t(a.PostCode),
+    },
+    lines,
+  };
+}
+
 function labelOrder(o, status, ref) {
   const ci = o.CustomerInfo || {};
   const gi = o.GeneralInfo || {};
@@ -1086,6 +1117,38 @@ class LinnworksClient {
   // removes an OPEN order outright (no cancellation is recorded)
   async deleteOrder(orderId) {
     return this.call('Orders/DeleteOrder', { orderId });
+  }
+
+  // Customers (owner 2026-12-14): full orders with their buyer, for the
+  // large-order rule and a customer's history. GetOrdersById, 50 a call.
+  // [{ orderId, reference, source, day, units, buyer: { name, company, email,
+  //   phone, address }, lines: [{ sku, qty, price }] }]
+  async ordersWithBuyer(orderIds) {
+    const out = [];
+    const ids = [...new Set((orderIds || []).filter(Boolean))];
+    for (let i = 0; i < ids.length; i += 50) {
+      const full = await this.call('Orders/GetOrdersById', { pkOrderIds: ids.slice(i, i + 50) });
+      for (const o of full || []) out.push(buyerOrder(o));
+    }
+    return out;
+  }
+
+  // processed order ids whose search hits `term` (a buyer's email or name),
+  // any age, newest first; the caller checks each order's buyer itself
+  async searchProcessedIds(term, max = 200) {
+    const ids = [];
+    for (let page = 1; page <= Math.ceil(max / 100); page++) {
+      const data = await this.call('ProcessedOrders/SearchProcessedOrders', {
+        request: {
+          SearchTerm: String(term), DateField: 'processed', FromDate: '2000-01-01T00:00:00Z',
+          ToDate: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), PageNumber: page, ResultsPerPage: 100,
+        },
+      });
+      const po = (data && data.ProcessedOrders) || {};
+      for (const o of po.Data || []) if (o.pkOrderID) ids.push(o.pkOrderID);
+      if (!(po.Data || []).length || page >= (po.TotalPages || 1)) break;
+    }
+    return ids.slice(0, max);
   }
 
   // processed orders whose references hold `term`:

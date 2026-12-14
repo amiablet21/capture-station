@@ -112,7 +112,7 @@ const DEFAULTS = {
   // page; the third tab is Returns.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
-  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false },
+  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the
@@ -142,6 +142,10 @@ const DEFAULTS = {
   // HubX's onboarding email; live=false reads HubX's sandbox. Encrypted like
   // the Walmart pair (hubxEnc).
   hubx: { clientId: '', clientSecret: '', live: false },
+  // Customers page (owner 2026-12-14): an order of bigOrderUnits or more
+  // makes its buyer a customer by itself; samplesSeeded = the sample
+  // customers were put in once on this computer
+  customers: { bigOrderUnits: 5, samplesSeeded: false },
   // Browser access (owner 2026-10-20): the whole app at http://localhost:<port>
   // on this computer only, opened with a private key (the link in Settings)
   web: { enabled: false, port: 47391, key: '' },

@@ -31,6 +31,8 @@
       <button id="tabPricing" class="tab" hidden>Pricing</button>
       <!-- HubX stock (owner 2026-12-12): read only, per-station opt-in -->
       <button id="tabHubx" class="tab" hidden>HubX</button>
+      <!-- Customers (owner 2026-12-14): on unless unticked, needs Stock -->
+      <button id="tabCustomers" class="tab" hidden>Customers</button>
       <button id="tabWalmart" class="tab" hidden>Walmart</button>
       <!-- Returns carries a dropdown: Returns log | Shelf (owner 2026-08-25) -->
       <button id="tabReturns" class="tab" hidden>Returns <span class="tab-caret">▾</span></button>
@@ -241,6 +243,47 @@
       </div>
     </div>
   </section>
+
+  <!-- Customers (owner 2026-12-14; mock-up "A-two-columns" of
+       variants/crm-beta.html): the list on the left, the picked customer on
+       the right with contact details, tags, purchases and notes. renderer.js
+       draws it (cu…). -->
+  <section id="customersPage" class="wlp" hidden>
+    <div class="wlp-card cu-card">
+      <div class="cu-cols">
+        <div class="cu-side">
+          <div class="cu-lh"><h2 class="cu-lt">Customers</h2><span class="cu-count" id="cuCount"></span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" id="cuNew">+ New</button></div>
+          <div class="cu-ls"><div class="hx-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cuSearch" class="input hx-search" type="search" placeholder="Search customers" spellcheck="false" aria-label="Search customers" /></div></div>
+          <div class="cu-note cu-scan" id="cuNote"></div>
+          <div class="cu-list" id="cuList"></div>
+        </div>
+        <div class="cu-main" id="cuMain"></div>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="cuDlg" class="dlg cu-dlg">
+    <div class="dlg-body">
+      <h2 class="dlg-title" id="cuDlgTitle">New customer</h2>
+      <div class="cu-fgrid">
+        <label class="field"><span class="field-label">Company</span><input id="cuFCompany" class="input" maxlength="120" /></label>
+        <label class="field"><span class="field-label">Contact name</span><input id="cuFName" class="input" maxlength="120" /></label>
+        <label class="field"><span class="field-label">Email</span><input id="cuFEmail" class="input" type="email" maxlength="160" /></label>
+        <label class="field"><span class="field-label">Phone</span><input id="cuFPhone" class="input" maxlength="60" /></label>
+        <label class="field cu-span"><span class="field-label">Address</span><input id="cuFAddress" class="input" maxlength="400" /></label>
+        <div class="field cu-span"><span class="field-label">Tags</span>
+          <div class="cu-tagin" id="cuFTagBox"><input id="cuFTag" placeholder="Type a tag, then Enter" maxlength="40" /></div>
+          <div class="cu-tags" id="cuFTagSug"></div></div>
+        <label class="field cu-span"><span class="field-label">Notes</span><textarea id="cuFNotes" class="input" rows="3" maxlength="2000"></textarea></label>
+      </div>
+      <div class="dlg-note is-fail" id="cuFErr" hidden></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost cu-del" id="cuFDelete" hidden>Delete</button>
+        <button type="button" class="btn btn-ghost" id="cuFCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="cuFSave">Save customer</button>
+      </div>
+    </div>
+  </dialog>
 
   <section id="pricingPage" class="wlp" hidden>
     <div class="wlp-card">
@@ -1300,8 +1343,9 @@
         <label class="check"><input id="setPageShip" type="checkbox" /> Ship</label>
         <label class="check"><input id="setPagePricing" type="checkbox" /> Pricing</label>
         <label class="check"><input id="setPageHubx" type="checkbox" /> HubX</label>
+        <label class="check"><input id="setPageCustomers" type="checkbox" /> Customers</label>
       </div>
-      <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
+      <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery; Customers needs Stock. An order of <input id="setCuBig" class="input cu-bigin" type="number" min="2" max="999" step="1" /> units or more makes its buyer a customer by itself. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
 
       <!-- owner 2026-11-30: light, dark, or follow the computer. Per computer,
            applied the moment it is picked (theme.js) -->

@@ -350,6 +350,99 @@ function wsPut(kind, rec) {
 }
 const wsNow = () => new Date().toISOString();
 
+// Customers (owner 2026-12-14): the same snapshot contract as wholesale,
+// in customers-<STATION>.jsonl
+let cuSyncBusy = false;
+function syncCustomers() {
+  if (cuSyncBusy || !retsync.enabled()) return;
+  cuSyncBusy = true;
+  try {
+    for (const rec of retsync.readAuxNew('customers', auxState('customers'))) { if (rec && rec.gid) db.cuUpsert(rec); }
+    retsync.auxBackfill('customers', () => db.wsOwnRows('customers', [retsync.stationName(), os.hostname(), stockLogComputer()])
+      .map(r => db.cuGet(r.gid)).filter(Boolean));
+  } catch { /* folder unreachable: the local records stand alone */ }
+  cuSyncBusy = false;
+}
+function cuPut(rec) {
+  const row = db.cuUpsert(rec);
+  if (row) retsync.appendAux('customers', row);
+  return row;
+}
+const cuOn = (cfg) => !cfg.captureOnly && !!(cfg.pages && cfg.pages.stock) && cfg.pages.customers !== false;
+const cuKeyOf = (b) => {
+  const email = String((b && b.email) || '').trim().toLowerCase();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return email;
+  const name = String((b && b.name) || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return name ? `${name}|${String((b && b.postcode) || '').trim().toLowerCase()}` : '';
+};
+// an order's buyer becomes (or adds to) a customer. A customer someone
+// deleted stays deleted; what a person typed is never overwritten.
+function cuFromOrder(o, tag) {
+  const key = cuKeyOf(o.buyer);
+  if (!key) return null;
+  const email = String(o.buyer.email || '').trim().toLowerCase();
+  const all = db.cuList();
+  const gid = `AUTO:${require('crypto').createHash('sha1').update(key).digest('hex').slice(0, 16)}`;
+  const prev = db.cuGet(gid) || (email && all.find(c => String(c.email).trim().toLowerCase() === email)) || null;
+  if (prev && prev.deleted) return null;
+  const now = new Date().toISOString();
+  const order = { orderId: o.orderId, reference: o.reference, source: o.source, day: o.day, lines: o.lines };
+  const base = prev || { gid, created_at: now, tags: [], orders: [], auto: 1, notes: '' };
+  const fill = (k, v) => (base[k] && String(base[k]).trim()) ? base[k] : (v || '');
+  return cuPut({
+    ...base,
+    name: fill('name', o.buyer.name), company: fill('company', o.buyer.company), email: fill('email', o.buyer.email),
+    phone: fill('phone', o.buyer.phone), address: fill('address', o.buyer.address), channel: fill('channel', o.source),
+    tags: tag && !(base.tags || []).some(t => t.toLowerCase() === tag.toLowerCase()) ? [...(base.tags || []), tag] : base.tags,
+    orders: [order, ...(base.orders || []).filter(x => x.orderId !== o.orderId)],
+    updated_at: now, deleted: 0,
+  });
+}
+// The large-order rule: every processed order in the sales cache with
+// bigOrderUnits or more units, looked at once (customers-scan.json), makes
+// its buyer a customer with the details Linnworks holds. Runs after each
+// sales read, in the same queue, so it never walks Linnworks beside one.
+const cuScanPath = () => path.join(app.getPath('userData'), 'customers-scan.json');
+let cuScanned = null;
+function cuScanSave() { try { fs.writeFileSync(cuScanPath(), JSON.stringify([...cuScanned].slice(-20000))); } catch { /* next run looks again */ } }
+async function customersScan() {
+  const cfg = config.load();
+  if (!cuOn(cfg)) return { ok: true, added: 0 };
+  if (!cuScanned) { try { cuScanned = new Set(JSON.parse(fs.readFileSync(cuScanPath(), 'utf8'))); } catch { cuScanned = new Set(); } }
+  salesCacheLoad();
+  const min = Math.max(2, Math.round(Number(cfg.customers && cfg.customers.bigOrderUnits) || 5));
+  const units = new Map();
+  for (const l of salesCache.lines || []) if (l.orderId) units.set(l.orderId, (units.get(l.orderId) || 0) + (Number(l.qty) || 0));
+  const todo = [...units].filter(([id, n]) => n >= min && !cuScanned.has(id)).map(([id]) => id).slice(0, 500);
+  if (!todo.length) return { ok: true, added: 0 };
+  let added = 0;
+  try {
+    const orders = await new LinnworksClient(cfg.linnworks).ordersWithBuyer(todo);
+    for (const o of orders) if (o.units >= min && cuFromOrder(o, 'Large order')) added++;
+    for (const id of todo) cuScanned.add(id);
+    cuScanSave();
+  } catch (e) { return { ok: false, error: e.message, added }; }
+  return { ok: true, added };
+}
+const customersScanQueued = () => { const run = salesWalk.then(() => customersScan()); salesWalk = run.catch(() => {}); return run; };
+// sample customers (owner 2026-12-14: "add sample customers"), put in once
+// per computer under fixed gids so every station's copy is the same record
+// and a delete anywhere sticks
+const CU_SAMPLES = [
+  { gid: 'SAMPLE:1', name: 'Kevin Tran', company: 'Bay Area Wireless', email: 'kevin@bayareawireless.example', phone: '(510) 555-0142', address: '2210 International Blvd, Oakland, CA 94606', channel: 'Wholesale', tags: ['Sample', 'Wholesaler', 'Tablets'], notes: 'Buys 20 to 50 at a time. Call before shipping.',
+    orders: [{ orderId: 'S1-3', reference: 'INV-1042', source: 'Wholesale', day: '2026-12-02', lines: [{ sku: 'T10-128GB-BLACK', qty: 30, price: 104 }] }, { orderId: 'S1-2', reference: 'INV-1017', source: 'Wholesale', day: '2026-11-06', lines: [{ sku: 'X230-256GB-GRAY', qty: 20, price: 172 }, { sku: 'OPEN-BOX-X135-64GB-GRAY', qty: 10, price: 82 }] }] },
+  { gid: 'SAMPLE:2', name: 'Marcus Reed', company: '', email: 'm.reed@example.com', phone: '(713) 555-0198', address: '4410 Westheimer Rd, Houston, TX 77027', channel: 'EBAY', tags: ['Sample', 'Repeat buyer'], notes: 'Buys every 2 to 3 months, mostly X230 and X135.',
+    orders: [{ orderId: 'S2-2', reference: '24-11982-55103', source: 'EBAY', day: '2026-11-28', lines: [{ sku: 'X230-256GB-GRAY', qty: 2, price: 189 }] }, { orderId: 'S2-1', reference: '24-10377-01822', source: 'EBAY', day: '2026-10-02', lines: [{ sku: 'OPEN-BOX-X135-64GB-GRAY', qty: 1, price: 94 }] }] },
+  { gid: 'SAMPLE:3', name: 'Devon King', company: 'DK Mobile', email: 'dking@example.com', phone: '(973) 555-0110', address: '88 Ferry St, Newark, NJ 07105', channel: 'WALMART', tags: ['Sample', 'Large order'], notes: '', auto: 1,
+    orders: [{ orderId: 'S3-2', reference: '108829441207731', source: 'WALMART', day: '2026-12-02', lines: [{ sku: 'X230-256GB-GRAY', qty: 5, price: 186 }] }, { orderId: 'S3-1', reference: '108828870031985', source: 'WALMART', day: '2026-10-30', lines: [{ sku: 'X230-256GB-GRAY', qty: 1, price: 189 }] }] },
+];
+function cuSeedSamples() {
+  const cfg = config.load();
+  if (cfg.customers && cfg.customers.samplesSeeded) return;
+  for (const s of CU_SAMPLES) cuPut({ auto: 0, ...s, created_at: '2026-12-14T00:00:00.000Z', updated_at: '2026-12-14T00:00:00.000Z', deleted: 0 });
+  config.save({ customers: { samplesSeeded: true } });
+}
+
 // Item costs live in the software, not in Linnworks (owner 2026-10-07):
 // one row per SKU in SQLite, newest write wins, every station's writes
 // appended to costs-<STATION>.jsonl in the shared folder and merged on read
@@ -2444,6 +2537,8 @@ async function querySalesWalk(cfg, f, t, force, onProgress) {
       salesCache = { from: f, to: t, at: Date.now(), lines };
     }
     salesCacheSave();
+    // the large-order rule looks at what this read brought (customers)
+    setTimeout(() => { customersScanQueued().catch(() => {}); }, 0);
     return { ok: true, lines: salesSlice(f, t) };
   } catch (e) {
     return { ok: false, error: e.message };
@@ -7626,6 +7721,68 @@ exit 1
     writeWfsCsv();
     return id;
   }
+  /* ---- Customers (owner 2026-12-14) ---- */
+  const cuOff = () => !cuOn(config.load());
+  ipcMain.handle('customers:list', () => {
+    if (cuOff()) return { ok: false, error: 'Customers is off on this computer.' };
+    cuSeedSamples();
+    syncCustomers();
+    return { ok: true, customers: db.cuList(), bigOrderUnits: Number((config.load().customers || {}).bigOrderUnits) || 5 };
+  });
+  // look for large orders now (the page's first open, or its refresh)
+  ipcMain.handle('customers:scan', async () => {
+    if (cuOff()) return { ok: false, error: 'Customers is off on this computer.' };
+    const res = await customersScanQueued();
+    return { ...res, customers: db.cuList() };
+  });
+  ipcMain.handle('customers:save', (_e, rec) => {
+    if (cuOff()) return { ok: false, error: 'Customers is off on this computer.' };
+    const name = String((rec && rec.name) || '').trim();
+    const company = String((rec && rec.company) || '').trim();
+    if (!name && !company) return { ok: false, error: 'Give the customer a name or a company.' };
+    const prev = rec && rec.gid ? db.cuGet(rec.gid) : null;
+    const now = new Date().toISOString();
+    const row = cuPut({
+      ...(prev || { gid: db.wsGid(stockLogComputer()), created_at: now, orders: [], auto: 0, channel: '' }),
+      name, company, email: rec.email, phone: rec.phone, address: rec.address, notes: rec.notes, tags: rec.tags,
+      updated_at: now, deleted: 0,
+    });
+    return row ? { ok: true, customer: row } : { ok: false, error: 'Could not save the customer.' };
+  });
+  ipcMain.handle('customers:delete', (_e, { gid }) => {
+    if (cuOff()) return { ok: false, error: 'Customers is off on this computer.' };
+    const prev = db.cuGet(gid);
+    if (!prev || prev.deleted) return { ok: false, error: 'That customer is gone already.' };
+    cuPut({ ...prev, deleted: 1, updated_at: new Date().toISOString() });
+    return { ok: true };
+  });
+  // every processed order Linnworks finds for this customer, any age: a
+  // search by their email, else their name, keeping only the orders whose
+  // buyer really is them (the search also matches other fields)
+  ipcMain.handle('customers:history', async (_e, { gid }) => {
+    const cfg = config.load();
+    if (!cuOn(cfg)) return { ok: false, error: 'Customers is off on this computer.' };
+    const c = db.cuGet(gid);
+    if (!c || c.deleted) return { ok: false, error: 'That customer is gone.' };
+    if (String(gid).startsWith('SAMPLE:')) return { ok: true, customer: c };
+    const email = String(c.email || '').trim().toLowerCase();
+    const name = String(c.name || '').trim().toLowerCase();
+    const term = email || String(c.name || '').trim();
+    if (!term) return { ok: true, customer: c };
+    const run = salesWalk.then(async () => {
+      const client = new LinnworksClient(cfg.linnworks);
+      const ids = await client.searchProcessedIds(term, 200);
+      const known = new Set((c.orders || []).map(o => o.orderId));
+      const orders = await client.ordersWithBuyer(ids.filter(id => !known.has(id)));
+      const mine = orders.filter(o => email ? String(o.buyer.email).trim().toLowerCase() === email : String(o.buyer.name).trim().toLowerCase() === name);
+      if (!mine.length) return db.cuGet(gid);
+      const cur = db.cuGet(gid);
+      return cuPut({ ...cur, orders: [...mine.map(o => ({ orderId: o.orderId, reference: o.reference, source: o.source, day: o.day, lines: o.lines })), ...(cur.orders || [])], updated_at: new Date().toISOString() }) || db.cuGet(gid);
+    });
+    salesWalk = run.catch(() => {});
+    try { return { ok: true, customer: await run }; } catch (e) { return { ok: false, error: e.message, customer: c }; }
+  });
+
   /* ---- wholesale invoices: customers, invoices, serial numbers ---- */
   const wsStation = () => stockLogComputer();
   const wsOff = () => { const c = config.load(); return c.captureOnly || !(c.pages && c.pages.wholesale); };

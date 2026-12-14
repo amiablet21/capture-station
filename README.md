@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.196 highlights
+
+- **Customers page** (owner: "a CRM with some customers and what they have purchased with us before"). A new page in the menu, laid out like an inbox (owner picked O1 of `variants/crm-beta.html`): customers down the left, newest order first, each with its channel and a tag; click one for their email, phone and address at the top, a pencil to edit and "+ Tag", then their orders (date, item, quantity, price and how many are in stock now) and notes. **+ New** makes a customer by hand, with tags such as Wholesaler. **Large orders make a customer by themselves** (owner: "whenever it sees a large order, it will automatically make a new customer"): any order of 5 or more units (Settings › General › Pages) adds its buyer with the name, email, phone and address Linnworks holds, tagged Large order, with a dot in the list for two weeks. Three sample customers come with it. Customers are shared between the computers through the returns-sync folder. Tick: Settings › General › Pages › Customers.
+- Tried: e2e suite (customers saved, tags kept, newer copy wins, delete). Not yet tried: on live Linnworks data (whether Linnworks' order search finds a customer's past orders by email or name).
+
 ## v1.32.195 highlights
 
 - **Sellers for every Walmart listing, even without an item number from Pricing Insights** (owner: "Not reading some of these"; X230-128GB-GRAY-1 said "No Walmart item number for this listing yet"). Walmart's API reads prices by SKU, but the sellers list is read from the walmart.com page, whose address is the item number. When Pricing Insights doesn't give one, the app now looks it up from the SKU: the commission-break file's Item ID, listings sent from the old Walmart tab, Walmart's item list, the Walmart listing Linnworks downloaded, and last Walmart's search by the listing's barcode. A WPID (letters and digits) is no longer taken for an item number.
