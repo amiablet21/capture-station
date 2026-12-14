@@ -1,0 +1,67 @@
+/* Terminal looks for the Pricing pop-up (owner 2026-12-14: "Maybe we can make
+   it look like a terminal"). Same layout and fields as the Excel look. Each
+   look only swaps the colour tokens on the pop-up itself, then the shared
+   part below adds the terminal touches: monospace type, a title bar with three
+   window dots, lower-case column names, [WINNING] tags, a block caret. */
+#prPopDlg.lk-T1 { /* green screen */
+  --surface: #0a0e0a; --surface-2: #0f160f; --canvas: #0a0e0a; --bg-f2f4f7: #0f160f; --bg-f5f7fb: #0c120c; --bg-f4f6fa: #0f160f;
+  --text: #b8f5b0; --muted: #7fc779; --faint: #4f8a4b; --border: #1c351c; --border-soft: #152815;
+  --accent: #5dff7a; --accent-soft: #143a1b; --pos-text: #5dff7a; --neg-text: #ff6b6b;
+  --badge-green-bg: #123a19; --badge-green-text: #5dff7a; --badge-red-bg: #3a1212; --badge-red-text: #ff6b6b;
+  --badge-yellow-bg: #3a3212; --badge-yellow-text: #f5c542; --badge-blue-bg: #12243a; --badge-blue-text: #7cc4ff;
+  --t-r: #ff5f57; --t-y: #febc2e; --t-g: #28c840; }
+#prPopDlg.lk-T2 { /* modern dark */
+  --surface: #11131a; --surface-2: #171a23; --canvas: #11131a; --bg-f2f4f7: #171a23; --bg-f5f7fb: #141720; --bg-f4f6fa: #1b1f2a;
+  --text: #e3e6ee; --muted: #a2abbd; --faint: #6c7489; --border: #252a36; --border-soft: #1d212b;
+  --accent: #7aa2f7; --accent-soft: #1e2a45; --pos-text: #9ece6a; --neg-text: #f7768e;
+  --badge-green-bg: #1d2b1a; --badge-green-text: #9ece6a; --badge-red-bg: #33191f; --badge-red-text: #f7768e;
+  --badge-yellow-bg: #33291a; --badge-yellow-text: #e0af68; --badge-blue-bg: #1e2a45; --badge-blue-text: #7aa2f7;
+  --t-r: #ff5f57; --t-y: #febc2e; --t-g: #28c840; }
+#prPopDlg.lk-T3 { /* light, paper terminal */
+  --surface: #fbfaf6; --surface-2: #f1efe8; --canvas: #fbfaf6; --bg-f2f4f7: #f1efe8; --bg-f5f7fb: #f6f4ee; --bg-f4f6fa: #eceae2;
+  --text: #1f1f1c; --muted: #5d5b55; --faint: #8f8c84; --border: #d9d5ca; --border-soft: #e6e3da;
+  --accent: #1f1f1c; --accent-soft: #e3e0d6; --pos-text: #2f7d32; --neg-text: #c0392b;
+  --badge-green-bg: #e3efdc; --badge-green-text: #2f7d32; --badge-red-bg: #f6dfdb; --badge-red-text: #c0392b;
+  --badge-yellow-bg: #f5ead0; --badge-yellow-text: #9a6b00; --badge-blue-bg: #e3e0d6; --badge-blue-text: #1f1f1c;
+  --t-r: #ff5f57; --t-y: #febc2e; --t-g: #28c840; }
+
+#prPopDlg.lk-T { background: var(--surface) !important; color: var(--text); border: 1px solid var(--border); border-radius: 10px !important; font-family: var(--mono) !important; }
+#prPopDlg.lk-T * { font-family: var(--mono) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-bxd { background: var(--surface) !important; }
+#prPopDlg.lk-T .pr-bxd::before { content: ""; display: block; height: 26px; border-bottom: 1px solid var(--border);
+  background: radial-gradient(circle at 16px 13px, var(--t-r) 5px, transparent 5.5px), radial-gradient(circle at 34px 13px, var(--t-y) 5px, transparent 5.5px), radial-gradient(circle at 52px 13px, var(--t-g) 5px, transparent 5.5px), var(--surface-2); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pp-hd { background: var(--surface) !important; border-bottom: 1px dashed var(--border) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pp-sku { font-size: 15px !important; font-weight: 700 !important; color: var(--text); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pp-sku::before { content: "$ "; color: var(--accent); font-weight: 500; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pp-hd .pr-faint { font-size: 12px; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-match { color: var(--accent) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-bxitem { background: var(--surface) !important; border-color: var(--border) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-bxitem > * > span:first-child { text-transform: lowercase; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-bx, #prPopDlg.lk-T:has(.pr-bxd) .pr-tr > div { background: var(--surface) !important; border-color: var(--border) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-bx > .pr-wl.pr-wheads, #prPopDlg.lk-T:has(.pr-bxd) .pr-tr-h, #prPopDlg.lk-T:has(.pr-bxd) .pr-sdt { background: var(--surface-2) !important; text-transform: lowercase !important; font-weight: 500 !important; color: var(--faint) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-whm b { text-transform: none; color: var(--accent) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-whm b::before { content: "# "; color: var(--faint); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wl { font-size: 13px !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wl > :not(:last-child), #prPopDlg.lk-T:has(.pr-bxd) .pr-wrt > :not(:last-child), #prPopDlg.lk-T:has(.pr-bxd) .pr-sdr > :not(:last-child) { border-right-style: dashed !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wl { border-bottom-style: dashed !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-mono { font-size: 13px !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-st { font-size: 11.5px !important; text-transform: uppercase; letter-spacing: .02em; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-st::before { content: "["; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-st::after { content: "]"; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pfv input { color: var(--text); caret-color: var(--accent); font-size: 13px !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pfv:focus-within { outline-color: var(--accent) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wpft b { font-size: 13px !important; color: var(--pos-text); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sic { color: var(--faint) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sdd { background: var(--surface) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sdr { background: var(--surface) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sdr.is-bb { background: var(--badge-green-bg) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sdr.is-you { background: var(--badge-blue-bg) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-sdk { background: var(--surface-2) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-tr-bar { fill: var(--accent-soft); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-tr-bar.is-now { fill: var(--accent); }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-x { color: var(--faint) !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wl, #prPopDlg.lk-T:has(.pr-bxd) .pr-mono, #prPopDlg.lk-T:has(.pr-bxd) .pr-pfv input, #prPopDlg.lk-T:has(.pr-bxd) .pr-wpft b { font-size: 12.5px !important; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wc small, #prPopDlg.lk-T:has(.pr-bxd) .pr-wc .pr-match { font-size: 10.5px !important; letter-spacing: -0.02em; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-wpft .pr-good { font-size: 11px; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-st { font-size: 11px !important; letter-spacing: 0; }
+#prPopDlg.lk-T:has(.pr-bxd) .pr-pp-hd .pr-faint { font-size: 11px !important; }
