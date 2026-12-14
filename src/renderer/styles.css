@@ -7856,3 +7856,15 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-tr-h { margin-bottom: 4px; }
 .pr-bxd .pr-tr-f { margin-top: 2px; }
 .pr-bxd .pr-skel { height: 88px; }
+
+/* the sellers box while it reads (owner 2026-12-14 picked C of
+   variants/pricing-sellers-loading.html): one line that moves on, thin bar */
+.pr-sdload { padding: 10px 14px 10px; }
+.pr-sdlrow { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.pr-sdspin { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1.8px solid var(--accent-soft); border-top-color: var(--accent); animation: prSdSpin .8s linear infinite; }
+@keyframes prSdSpin { to { transform: rotate(360deg); } }
+.pr-sdlmsg { transition: opacity .16s ease; }
+.pr-sdlmsg.is-out { opacity: 0; }
+.pr-sdbar { height: 2px; margin-top: 9px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.pr-sdbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .9s ease; }
+@media (prefers-reduced-motion: reduce) { .pr-sdspin { animation: none; } .pr-sdbar i, .pr-sdlmsg { transition: none; } }

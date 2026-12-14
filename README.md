@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.198 highlights
+
+- **The sellers box says where the read is** (owner on "Reading walmart.com…": "I dont like how this reads"; he picked C of `variants/pricing-sellers-loading.html`). While it reads, the box shows one line that moves on with the real read: Finding the item on Walmart, Opening the Walmart page, Reading the Buy Box, Opening Compare all sellers, Checking Walmart's all-sellers page (only when needed), Reading N sellers. A thin bar under it fills as it goes. `wmsellers.readSellers` reports each step and `pricing:sellersStep` carries it to the page.
+- Tried: e2e suite, a preview run with the steps played in. Not yet tried: a live read on walmart.com.
+
 ## v1.32.197 highlights
 
 - **Pricing pop-ups fit on one screen, no scrolling** (owner: "Can we reduce the scale of the pop up it is so large", "I dont want to have to scroll"). Cost, shipping and stock moved into the pop-up's header. Each marketplace's name now sits in its column-name row instead of a band of its own. Each listing is one line: the Winning / Losing tag sits beside the SKU, the profit % beside the profit, and the eBay / Temu listing number beside the SKU. The commission's reset or break note sits beside the box. The charts are shorter, and the Done bar is gone (× and Esc close it). A product with 4 Walmart listings, eBay, Temu and the charts went from 1005px tall to about 600px. It only scrolls while a sellers list is open.

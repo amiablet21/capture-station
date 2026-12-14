@@ -19327,6 +19327,7 @@ function prPopRender() {
     const a = dd.getBoundingClientRect(), b = ic.getBoundingClientRect();
     dd.querySelector('.pr-sdc').style.left = `${Math.round(b.left + b.width / 2 - a.left - 6)}px`;
   }
+  prSellBars();
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
 // a row as one channel sees it: that channel's shipping (typed, else the
@@ -19358,7 +19359,7 @@ function prSellDrop(l) {
   const lk = String(l.sku).toUpperCase();
   const s = pr.sell[lk] || {};
   let body;
-  if (s.busy) body = '<div class="pr-sdr pr-sdmsg"><span class="pr-faint">Reading walmart.com…</span></div>';
+  if (s.busy) { const [t, w] = prSellStepOf(s); body = `<div class="pr-sdload" data-prsload="${esc(lk)}"><div class="pr-sdlrow"><span class="pr-sdspin"></span><span class="pr-sdlmsg">${esc(t)}</span></div><div class="pr-sdbar"><i data-w="${w}"></i></div></div>`; }
   else if (s.err) body = `<div class="pr-sdr pr-sdmsg"><span class="pr-bad">${esc(s.err)}</span><button type="button" class="pr-match" data-prsellers="${esc(lk)}" data-again="1">Try again</button></div>`;
   else if (!s.res || !s.res.offers.length) body = '<div class="pr-sdr pr-sdmsg"><span class="pr-faint">walmart.com shows no sellers for this item.</span></div>';
   else {
@@ -19383,6 +19384,31 @@ function prSellDrop(l) {
   const when = s.res && s.res.offers.length ? `<div class="pr-sdt">read ${prClock(s.res.at)}</div>` : '';
   return `<div class="pr-sdd"><span class="pr-sdc"></span>${when}${body}</div>`;
 }
+// the sellers box while it reads: one line that moves on with the read, and
+// a thin bar under it (owner 2026-12-14 picked C of
+// variants/pricing-sellers-loading.html over "Reading walmart.com…")
+const PR_SELL_STEPS = {
+  find: ['Finding the item on Walmart…', 8], page: ['Opening the Walmart page…', 25], price: ['Reading the Buy Box…', 45],
+  panel: ['Opening Compare all sellers…', 65], all: ['Checking Walmart’s all-sellers page…', 82],
+};
+const prSellStepOf = (s) => (s.step === 'done' ? [`Reading ${s.n || 0} seller${s.n === 1 ? '' : 's'}…`, 96] : PR_SELL_STEPS[s.step] || PR_SELL_STEPS.find);
+// the bar's width is set through el.style (the page's CSP drops style="")
+function prSellBars() {
+  for (const i of document.querySelectorAll('.pr-sdbar i[data-w]')) i.style.width = `${i.dataset.w}%`;
+}
+api.on('pricing:sellersStep', (p) => {
+  const lk = p && String(p.sku || '').toUpperCase();
+  const s = lk && pr.sell[lk];
+  if (!s || !s.busy || p.step === 'wait') return;
+  s.step = p.step; s.n = p.n;
+  const box = document.querySelector(`[data-prsload="${CSS.escape(lk)}"]`);
+  if (!box) return;
+  const [t, w] = prSellStepOf(s);
+  const m = box.querySelector('.pr-sdlmsg');
+  m.classList.add('is-out');
+  setTimeout(() => { m.textContent = t; m.classList.remove('is-out'); }, 160);
+  box.querySelector('.pr-sdbar i').style.width = `${w}%`;
+});
 async function prSellRead(lk, again) {
   const r = prRow(pr.pop && pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
@@ -19390,7 +19416,7 @@ async function prSellRead(lk, again) {
   const s = pr.sell[lk];
   // an answer under ten minutes old is shown as it is
   if (!again && s && (s.busy || (s.res && Date.now() - Date.parse(s.res.at) < 600000))) return;
-  pr.sell[lk] = { busy: true };
+  pr.sell[lk] = { busy: true, step: 'find' };
   prPopRender();
   const res = await window.api.pricingSellers(l.sku, l.itemId || '').catch(e => ({ ok: false, error: e.message }));
   pr.sell[lk] = res && res.ok ? { res } : { err: (res && res.error) || 'walmart.com did not answer. Try again.' };

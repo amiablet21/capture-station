@@ -361,18 +361,23 @@ async function readSellersPage(w, itemId) {
 }
 
 let busy = Promise.resolve();
-// one read at a time, in a fresh window each time (closed after)
-function readSellers(itemId, ses) {
-  const job = busy.then(() => readNow(String(itemId), ses));
+// one read at a time, in a fresh window each time (closed after). step(name)
+// is told where the read is, for the sellers box's moving line (owner
+// 2026-12-14 picked C of variants/pricing-sellers-loading.html)
+function readSellers(itemId, ses, step = () => {}) {
+  step('wait');
+  const job = busy.then(() => readNow(String(itemId), ses, step));
   busy = job.catch(() => {});
   return job;
 }
-async function readNow(itemId, ses) {
+async function readNow(itemId, ses, step = () => {}) {
   const w = new BrowserWindow({ show: false, width: 1024, height: 768, webPreferences: { session: ses, offscreen: true, backgroundThrottling: false, contextIsolation: true, sandbox: true } });
   try {
     w.webContents.setFrameRate(10);
     w.webContents.setUserAgent(CHROME_UA);
+    step('page');
     await loadAndWait(w, customerUrl(itemId));
+    step('price');
     // the price first (walmart.com fills the page in late), ≤ ~20 s
     let price = null, stock = null;
     for (let i = 0; i < 40; i++) {
@@ -395,10 +400,12 @@ async function readNow(itemId, ses) {
     // pause, then Walmart's all-sellers page; a listing claiming one seller is
     // checked on that page too
     const deep = s.others !== 0;
+    step('panel');
     let r = await readOffers(w, deep, true, false);
     if (!r.list.length && r.why !== 'no-link' && r.why !== 'link-page' && r.why !== 'robot') { await wait(2500); r = await readOffers(w, deep, true, false); }
     if (r.why === 'robot') return { ok: false, robot: true, error: 'walmart.com asked to check this computer is not a robot. Open walmart.com in a browser on this computer, then try again.' };
     if (r.list.length <= 1) {
+      step('all');
       const page = await readSellersPage(w, itemId);
       if (page.list.length > r.list.length) r = page;
     }
