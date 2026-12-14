@@ -2631,17 +2631,22 @@ function rcRenderImport() {
 // Walmart's Inventory Reconciliation report, one row per SKU (fulfillment
 // centers added together), beside the units the WFS Shipments log sent in
 // the report's days. Only the columns the file has are shown.
-const RC_WFS_GROUPS = [
-  { cls: 'rc-b-start', label: 'Start', cols: [['start', 'On hand', '@start']] },
-  { cls: 'rc-b-in', label: 'Sent in', cols: [['shipped', 'Shipped', ''], ['recv', 'Received', '']] },
-  { cls: 'rc-b-sold', label: 'Sales', cols: [['sold', 'Sold', ''], ['cret', 'Customer returns', '']] },
-  { cls: 'rc-b-mid', label: 'In between', cols: [['lost', 'Lost', '', 'out'], ['found', 'Found', '', 'in'], ['dmg', 'Damaged', '', 'out'], ['removed', 'Removed', '', 'out'], ['rts', 'Returned to you', ''], ['moved', 'Moved', ''], ['other', 'Other', '']] },
-  { cls: 'rc-b-end', label: 'Left', cols: [['end', 'At WFS', '@end']] },
+// the owner's four columns (2026-12-14: "It has to be as simple as reconcile
+// tab. Shipped - Sold - Returned - Other (meaning lost, cases to open up)");
+// each a plain sum of Walmart's columns, worked out by wfsOutcome in
+// src/main/recovery/wfsinv.js
+const RC_WFS_COLS = [
+  ['shipped', 'Shipped', 'Units Walmart took in: what you sent, and customer returns (Walmart counts both as received)'],
+  ['sold', 'Sold', 'Units shipped to customers, less any the carrier brought back undelivered'],
+  ['returned', 'Returned', 'Units Walmart sent back to you at your request'],
+  ['other', 'Other', 'Lost, damaged or thrown away by Walmart, less any found: the units to open a case on'],
 ];
 // the reports newest first; the one in play stays picked across loads
+// All reports (every imported report added up, owner 2026-12-14) unless one is picked
 function rcWfsPickId() {
   const reps = (rc.data && rc.data.wfsReports) || [];
-  if (!reps.some(r => r.id === rc.wfsId)) rc.wfsId = reps.length ? reps[0].id : null;
+  const anyDated = reps.some(r => r.start && r.end);
+  if (rc.wfsId === 'all' ? !anyDated : !reps.some(r => r.id === rc.wfsId)) rc.wfsId = anyDated ? 'all' : reps.length ? reps[0].id : null;
   return rc.wfsId;
 }
 async function rcLoadWfs(seq = rc.seq) {
@@ -2715,7 +2720,7 @@ function rcRenderWfs() {
   $('rcWfsTools').hidden = !onSku || !reps.length;
   if (!onSku) { rcRenderWfsShipments(); return; }
   const cur = reps.find(r => r.id === rc.wfsId);
-  $('rcWfsWhenLabel').textContent = cur ? rcPeriodName(cur.label) : '';
+  $('rcWfsWhenLabel').textContent = rc.wfsId === 'all' ? 'All reports' : cur ? rcPeriodName(cur.label) : '';
   const d = rc.wfs;
   if (!reps.length || !d) {
     $('rcWfsTable').innerHTML = `<tbody><tr class="rc-empty-row"><td>${reps.length ? 'Loading…' : 'No WFS report imported yet.'}</td></tr></tbody>`;
@@ -2724,42 +2729,39 @@ function rcRenderWfs() {
     return;
   }
   const rep = d.report;
-  const has = (k) => (k === 'shipped' ? d.dated : rep.fields.includes(k));
-  const at = (iso) => (iso ? rcMonDay(iso) : '');
-  const groups = RC_WFS_GROUPS.map(g => ({ ...g, cols: g.cols.filter(c => has(c[0])) })).filter(g => g.cols.length);
-  const cols = groups.flatMap(g => g.cols.map((c, i) => ({ key: c[0], head: c[1], src: c[2] === '@start' ? at(rep.start) : c[2] === '@end' ? at(rep.end) : c[2], tone: c[3] || '', cls: g.cls, edge: i === 0 })));
-  const flat = d.rows.map(r => ({ ...r, ...r.q, shipped: r.shipped, sku: r.sku || '' }));
-  const rows = rc.wfsSort ? rcSortRows(flat, rc.wfsSort, 'sku') : flat;
-  const short = (r) => d.dated && r.inReport && has('recv') && r.shipped > 0 && r.shipped !== (Number(r.recv) || 0);
-  const cell = (c, r) => {
-    if (c.key !== 'shipped' && r && !r.inReport) return `<td class="${c.cls}${c.edge ? ' rc-wfs-edge' : ''} rc-wfs-zero">–</td>`;
-    const n = r ? Number(r[c.key]) || 0 : Number(d.totals[c.key]) || 0;
-    const cls = [c.cls, c.edge ? 'rc-wfs-edge' : '', c.key === 'end' ? 'rc-wfs-end' : '',
-      n === 0 && c.key !== 'end' ? 'rc-wfs-zero' : c.tone === 'out' ? 'rc-wfs-out' : c.tone === 'in' ? 'rc-wfs-in' : '',
-      r && c.key === 'recv' && short(r) ? 'rc-wfs-short' : ''].filter(Boolean).join(' ');
-    const tip = r && c.key === 'recv' && short(r) ? ` title="Shipped ${r.shipped} in these days, Walmart received ${rcWfsNum(r.recv)}"` : '';
-    return `<td class="${cls}"${tip}>${n === 0 && c.key !== 'end' ? '–' : rcWfsNum(n)}</td>`;
+  // the channel SKU leads (owner 2026-12-14: "I dont want to see the GTINS,
+  // can we put the channel SKU instead"); a GTIN only where no SKU is known
+  const inRep = d.rows.filter(r => r.inReport).map(r => ({ ...r, sku: r.sku || '', ...Object.fromEntries(RC_WFS_COLS.map(([k]) => [`o_${k}`, Number(r.o && r.o[k]) || 0])) }));
+  // a SKU nothing happened to in these days is left out; biggest Shipped first until a header is clicked
+  const flat = inRep.filter(r => RC_WFS_COLS.some(([k]) => r[`o_${k}`]));
+  const still = inRep.length - flat.length;
+  const so = rc.wfsSort && (rc.wfsSort.key === 'sku' || rc.wfsSort.key.startsWith('o_')) ? rc.wfsSort : null;
+  const rows = rcSortRows(flat, so || { key: 'o_shipped', dir: -1 }, 'sku');
+  const otherTip = (o) => [['lost', 'Lost'], ['dmg', 'Damaged'], ['removed', 'Thrown away'], ['found', 'Found']].filter(([k]) => o[k]).map(([k, l]) => `${l} ${o[k]}`).join(' · ');
+  const cell = (k, o) => {
+    const n = Number(o[k]) || 0;
+    const tip = k === 'other' ? otherTip(o) + (n < 0 ? ' · Walmart found more than it lost' : '')
+      : k === 'sold' && o.undel ? `${n + o.undel} shipped to customers · ${o.undel} came back undelivered` : '';
+    const cls = ['rc-wfs-n', n === 0 ? 'rc-wfs-zero' : k === 'other' ? (n > 0 ? 'rc-wfs-case' : 'rc-wfs-plus') : ''].filter(Boolean).join(' ');
+    return `<td class="${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${n === 0 ? '–' : (n < 0 ? '−' : '') + rcWfsNum(Math.abs(n))}</td>`;
   };
-  const sortTh = (c) => {
-    const on = rc.wfsSort && rc.wfsSort.key === c.key;
-    const arrow = on ? (rc.wfsSort.dir < 0 ? ' ▾' : ' ▴') : '';
-    return `<th class="is-right rc-th-sort ${on ? 'is-on' : ''} ${c.cls}${c.edge ? ' rc-wfs-edge' : ''}" data-rcwfssort="${c.key}" title="Sort by ${esc(c.head.toLowerCase())}">${esc(c.head)}${arrow}${c.src ? `<span class="rc-wfs-src">${esc(c.src)}</span>` : ''}</th>`;
-  };
-  const skuOn = rc.wfsSort && rc.wfsSort.key === 'sku';
-  const head = `<thead>
-    <tr class="rc-wfs-grp"><th class="rc-g"></th><th></th>${groups.map(g => `<th colspan="${g.cols.length}" class="${g.cls} rc-wfs-edge">${esc(g.label)}${g.hint ? `<span class="rc-wfs-hint">${esc(g.hint)}</span>` : ''}</th>`).join('')}</tr>
-    <tr class="rc-wfs-col"><th class="rc-g">#</th><th class="rc-th-sort ${skuOn ? 'is-on' : ''}" data-rcwfssort="sku" title="Sort by SKU">Item${skuOn ? (rc.wfsSort.dir < 0 ? ' ▾' : ' ▴') : ''}</th>${cols.map(sortTh).join('')}</tr>
-  </thead>`;
-  const body = rows.length ? rows.map((r, i) => {
-    const sub = !r.inReport ? 'not in Walmart\'s report' : `${r.name || ''}${r.fcs && r.fcs.length > 1 ? ` · ${r.fcs.length} FCs` : ''}`;
-    return `<tr data-rcwfsrow="${esc(r.key)}"><td class="rc-g">${i + 1}</td><td class="rc-wfs-item">${rcSkuCell(r.sku || r.gtin, sub)}</td>${cols.map(c => cell(c, r)).join('')}</tr>`;
-  }).join('') : `<tr class="rc-empty-row"><td colspan="${cols.length + 2}">The report has no items.</td></tr>`;
-  const foot = `<tfoot><tr><td class="rc-g"></td><td class="rc-wfs-item">Total · ${rcPlural(d.rows.length, 'SKU')}</td>${cols.map(c => cell(c, null)).join('')}</tr></tfoot>`;
+  const arrow = (key) => (so && so.key === key ? (so.dir < 0 ? ' ▾' : ' ▴') : '');
+  const head = `<thead><tr><th class="rc-g">#</th><th class="rc-th-sort ${so && so.key === 'sku' ? 'is-on' : ''}" data-rcwfssort="sku" title="Sort by SKU">Item${arrow('sku')}</th>${RC_WFS_COLS.map(([k, label, tip]) => `<th class="is-right rc-th-sort ${so && so.key === `o_${k}` ? 'is-on' : ''}" data-rcwfssort="o_${k}" title="${esc(tip)}">${esc(label)}${arrow(`o_${k}`)}</th>`).join('')}</tr></thead>`;
+  const body = rows.length ? rows.map((r, i) => `<tr data-rcwfsrow="${esc(r.key)}"><td class="rc-g">${i + 1}</td><td class="rc-wfs-item">${rcSkuCell(r.sku || r.gtin, r.name || '')}</td>${RC_WFS_COLS.map(([k]) => cell(k, r.o || {})).join('')}</tr>`).join('')
+    : `<tr class="rc-empty-row"><td colspan="${RC_WFS_COLS.length + 2}">The report has no items.</td></tr>`;
+  const foot = `<tfoot><tr><td class="rc-g"></td><td class="rc-wfs-item">Total · ${rcPlural(flat.length, 'SKU')}</td>${RC_WFS_COLS.map(([k]) => cell(k, (d.totals && d.totals.o) || {})).join('')}</tr></tfoot>`;
   $('rcWfsTable').innerHTML = head + `<tbody>${body}</tbody>` + foot;
+  const day = (iso) => (iso ? rcMonDay(iso) : '');
   const notes = [];
-  if (d.dated && has('recv') && d.rows.some(short)) notes.push('<span class="rc-wfs-key"><i></i>Received differs from shipped</span>');
-  if (!d.dated) notes.push('<span>This report has no dates, so Shipped is not counted.</span>');
-  if (rep.unknown && rep.unknown.length) notes.push(`<span>Columns in the file not shown: ${esc(rep.unknown.join(', '))}</span>`);
+  if (rc.wfsId === 'all') {
+    notes.push(`<span>${esc(`${rcPlural(rep.count || 0, 'report')} added up · ${day(rep.start)} – ${day(rep.end)}`)}</span>`);
+    const left = d.left || {};
+    for (const g of left.gaps || []) notes.push(`<span>${esc(`No report for ${day(g.from)} – ${day(g.to)}`)}</span>`);
+    if ((left.overlap || []).length) notes.push(`<span>${esc(`Left out, its days overlap another report: ${left.overlap.map(rcPeriodName).join(', ')}`)}</span>`);
+    if ((left.undated || []).length) notes.push(`<span>${esc(`Left out, no dates: ${left.undated.join(', ')}`)}</span>`);
+  }
+  if (still) notes.push(`<span>${esc(`${rcPlural(still, 'SKU')} with nothing shipped, sold, returned or lost in these days not shown`)}</span>`);
+  if (rep.unknown && rep.unknown.length) notes.push(`<span>Columns in the file not read: ${esc(rep.unknown.join(', '))}</span>`);
   $('rcWfsFoot').hidden = !notes.length;
   $('rcWfsFoot').innerHTML = notes.join('');
 }
@@ -3820,8 +3822,9 @@ $('rcWfsImportBtn').addEventListener('click', rcWfsBrowse);
 $('rcWfsWhen').addEventListener('click', () => {
   const reps = (rc.data && rc.data.wfsReports) || [];
   const dlg = $('rcWfsMenu');
-  dlg.innerHTML = reps.map(r => `<button class="tab-menu-item ${r.id === rc.wfsId ? 'is-current' : ''}" data-rcwfspick="${esc(r.id)}">${esc(rcPeriodName(r.label))}</button>`).join('')
-    + '<div class="tab-menu-sep"></div><button class="tab-menu-item" data-rcwfsact="import">Import report…</button><button class="tab-menu-item rc-menu-danger" data-rcwfsact="remove">Remove this report</button>';
+  const all = reps.some(r => r.start && r.end) ? `<button class="tab-menu-item ${rc.wfsId === 'all' ? 'is-current' : ''}" data-rcwfspick="all">All reports</button><div class="tab-menu-sep"></div>` : '';
+  dlg.innerHTML = all + reps.map(r => `<button class="tab-menu-item ${r.id === rc.wfsId ? 'is-current' : ''}" data-rcwfspick="${esc(r.id)}">${esc(rcPeriodName(r.label))}</button>`).join('')
+    + `<div class="tab-menu-sep"></div><button class="tab-menu-item" data-rcwfsact="import">Import report…</button>${rc.wfsId === 'all' ? '' : '<button class="tab-menu-item rc-menu-danger" data-rcwfsact="remove">Remove this report</button>'}`;
   dlg.showModal();
   rcAnchor(dlg, $('rcWfsWhen').getBoundingClientRect());
 });

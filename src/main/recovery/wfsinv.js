@@ -11,14 +11,15 @@
 // so it can be added here; nothing is invented for a column the file lacks.
 const { parseCsvText } = require('./csv');
 
-const QTY_FIELDS = ['start', 'recv', 'sold', 'cret', 'lost', 'found', 'dmg', 'removed', 'rts', 'moved', 'other', 'end'];
+const QTY_FIELDS = ['start', 'recv', 'sold', 'cret', 'lost', 'found', 'dmg', 'removed', 'rts', 'moved', 'undel', 'other', 'end'];
 
 const ALIASES = {
   gtin: ['gtin', 'gtin14', 'upc'],
   itemId: ['walmartitemid', 'itemid', 'wmtitemid'],
-  sku: ['vendorsku', 'sku', 'sellersku', 'partnersku', 'partneritemid', 'skuid', 'itemsku'],
+  // Walmart's own file says "Vendor (Seller) SKU": the channel SKU the owner wants shown, not the GTIN
+  sku: ['vendorsellersku', 'vendorsku', 'sku', 'sellersku', 'partnersku', 'partneritemid', 'skuid', 'itemsku'],
   name: ['productname', 'itemname', 'name', 'title', 'productdescription', 'itemdescription', 'description'],
-  fc: ['fulfillmentcenter', 'fulfillmentcentername', 'fulfillmentcenterid', 'fc', 'fcname', 'fcid', 'facility', 'facilityname', 'shipnode', 'nodeid'],
+  fc: ['fulfillmentcenter', 'fulfillmentcenteridstate', 'fulfillmentcentername', 'fulfillmentcenterid', 'fc', 'fcname', 'fcid', 'facility', 'facilityname', 'shipnode', 'nodeid'],
   startDate: ['startdate', 'fromdate', 'periodstartdate', 'reportstartdate', 'begindate'],
   endDate: ['enddate', 'todate', 'periodenddate', 'reportenddate'],
   date: ['date', 'day', 'reportdate', 'transactiondate', 'activitydate', 'inventorydate'],
@@ -32,6 +33,8 @@ const ALIASES = {
   dmg: ['damaged', 'damagedquantity', 'damagedqty', 'damagedunits', 'unitsdamaged'],
   removed: ['removed', 'removedquantity', 'removedqty', 'removedunits', 'unitsremoved', 'disposed', 'liquidated', 'destroyed'],
   rts: ['returnedtoseller', 'returntoseller', 'returnedtosellerquantity', 'returnedtosellerunits', 'unitsreturnedtoseller', 'rts'],
+  // "Customer units that were undelivered, then returned to the fulfillment center by the carrier and put back in stock" (Walmart)
+  undel: ['undelivered', 'undeliveredquantity', 'undeliveredqty', 'undeliveredunits', 'unitsundelivered'],
   moved: ['transferred', 'transferredquantity', 'transferredqty', 'transferredunits', 'unitstransferred', 'transfers', 'transfer'],
   other: ['otheradjustments', 'otheradjustment', 'adjustments', 'adjustment', 'adjusted', 'inventoryadjustments'],
 };
@@ -41,6 +44,7 @@ const ALIASES = {
 const KEYWORDS = [
   [/returnedtoseller|returntoseller/, 'rts'],
   [/customerreturn/, 'cret'],
+  [/undeliver/, 'undel'],
   [/^(starting|beginning|opening)/, 'start'],
   [/^(ending|closing)/, 'end'],
   [/receiv/, 'recv'],
@@ -181,4 +185,36 @@ function parseWfsInventory(text, name = '') {
   return { period, fields, unknown, columns, map, rows: out, rawRows: rows.length };
 }
 
-module.exports = { parseWfsInventory, mapColumns, isoDay, gtinKey, unwrap, QTY_FIELDS };
+// what became of a SKU's units in the report's days, in the four words the
+// owner asked for (2026-12-14: "Shipped - Sold - Returned - Other (meaning
+// lost, cases to open up). These are for shipments we sent."). Each is a
+// plain sum of Walmart's own columns, so All reports is the same sum over
+// every report. Walmart writes outflows negative; they are read by size, so
+// a file that writes them unsigned reads the same. Transferred and Other
+// adjustments keep their sign.
+//   Shipped   Received (Walmart's word for units in: from you, customer
+//             returns, and units moved in from another of its warehouses) +
+//             Customer returns where a file lists them apart + Transferred
+//             (the units moved out again), so moves between Walmart's own
+//             warehouses cancel out
+//   Sold      shipped to customers, less those the carrier brought back
+//   Returned  sent back to the seller at the seller's request
+//   Other     lost, damaged or removed (thrown away, liquidated), less found:
+//             the units to open a case on; below zero when Walmart found
+//             more than it lost in those days
+// No "left at WFS" column: Walmart's counts do not chain from one report to
+// the next (the owner's Sep → Oct → Nov 2026 files differ on 21 SKUs, by up
+// to 50 units), so a row would not add up.
+function wfsOutcome(q) {
+  const n = (k) => Number(q && q[k]) || 0;
+  const a = (k) => Math.abs(n(k));
+  return {
+    shipped: a('recv') + a('cret') + n('moved'),
+    sold: a('sold') - a('undel'),
+    returned: a('rts'),
+    other: a('lost') + a('dmg') + a('removed') - a('found') - n('other'),
+    lost: a('lost'), dmg: a('dmg'), removed: a('removed'), found: a('found'), undel: a('undel'),
+  };
+}
+
+module.exports = { parseWfsInventory, mapColumns, isoDay, gtinKey, unwrap, wfsOutcome, QTY_FIELDS };

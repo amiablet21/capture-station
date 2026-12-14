@@ -17,7 +17,7 @@ const { parseReport } = require('./parseReport');
 const { findIssues, returnsToWarehouseRows } = require('./reconcile');
 const { classify, toSummary, buildRunWorkbook } = require('./classify');
 const { formatPeriod, periodFromReportName, parsePeriodLabel } = require('./period');
-const { parseWfsInventory, gtinKey, unwrap } = require('./wfsinv');
+const { parseWfsInventory, mapColumns: wfsMapColumns, gtinKey, unwrap, wfsOutcome } = require('./wfsinv');
 const { conditionOfSku } = require('../skucond');
 
 let deps = null; // { retsync, listReturns, config, archiveDir, station, by, wfsShipments }
@@ -415,52 +415,71 @@ function localDay(stamp) {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
 
+// a report imported before the reader knew some of its columns (the
+// owner's Sep–Nov 2026 files: "Vendor (Seller) SKU", "Undelivered" and Sep's
+// "Fulfillment Center ID, State" were dropped, so GTINs showed instead of
+// SKUs and Sep's warehouses ran together) is read again from its archived
+// file, when that file is the one imported (same hash). Read only: nothing
+// is stored or synced, and every desktop with the shared folder does the same.
+const wfsReread = new Map(); // csvHash -> { fields, unknown, rows } | null
+function wfsArchiveFind(label) {
+  const name = `WFS_Inventory_${safeLabel(label)}.csv`;
+  const dirs = [archiveDir(), ...((typeof deps.archiveDirs === 'function' ? deps.archiveDirs() : deps.archiveDirs) || [])];
+  for (const d of dirs) { if (!d) continue; const f = path.join(d, name); try { if (fs.existsSync(f)) return f; } catch { /* next */ } }
+  return null;
+}
+function wfsReportData(rep) {
+  const stored = { fields: rep.fields || [], unknown: rep.unknown || [], rows: store.wfsReportRows(rep.id) };
+  if (!stored.unknown.length || !rep.csvHash) return stored;
+  if (!wfsReread.has(rep.csvHash)) {
+    let out = null;
+    try {
+      if (Object.keys(wfsMapColumns(stored.unknown).map).length) {
+        const f = wfsArchiveFind(rep.label);
+        const text = f ? fs.readFileSync(f, 'utf8') : '';
+        if (text && crypto.createHash('sha256').update(text).digest('hex') === rep.csvHash) {
+          const p = parseWfsInventory(text, rep.csvName);
+          out = { fields: p.fields, unknown: p.unknown, rows: p.rows };
+        }
+      }
+    } catch { out = null; }
+    wfsReread.set(rep.csvHash, out);
+  }
+  return wfsReread.get(rep.csvHash) || stored;
+}
+
 // one row per SKU: the report's fulfillment centers added together, and the
 // units the WFS Shipments log sent in the report's days. A shipped line
 // matches a report row by GTIN, then by its Walmart SKU, then by its
 // Linnworks SKU; one that matches nothing gets a row of its own.
-function wfsInventory(id) {
-  syncIn();
-  const rep = store.getWfsReport(id);
-  if (!rep) return { ok: false, error: 'That WFS report is not imported.' };
+function wfsSkuRows(rep, fields, rawRows, shipList, skuOfGtin, withLog) {
   const byKey = new Map();
   const byGtin = new Map();
   const bySku = new Map();
-  const shipList = typeof deps.wfsShipments === 'function' ? (deps.wfsShipments() || []) : [];
-  // the report often names a GTIN and no SKU: the shipments log knows which
-  // Walmart SKU (and Linnworks SKU) went out under that GTIN
-  const skuOfGtin = new Map();
-  for (const s of shipList) {
-    for (const it of Array.isArray(s.items) ? s.items : []) {
-      const gk = gtinKey(it.gtin);
-      if (gk && !skuOfGtin.has(gk) && (it.channelSku || it.sku)) skuOfGtin.set(gk, { channelSku: it.channelSku || '', lwSku: it.sku || '' });
-    }
-  }
-  for (const raw of store.wfsReportRows(id)) {
+  for (const raw of rawRows) {
     // reports imported before the cleanup kept ="…" wrappers and the
     // column-description line; both are dropped here so no re-import is needed
     const r = { ...raw, gtin: unwrap(raw.gtin), sku: unwrap(raw.sku), itemId: unwrap(raw.itemId) };
     const gk = gtinKey(r.gtin);
     if (!gk && !r.sku) continue;
-    if (!gk && /\s/.test(r.gtin) && rep.fields.every((f) => !Number(r.q[f]))) continue;
+    if (!gk && /\s/.test(r.gtin) && fields.every((f) => !Number(r.q[f]))) continue;
     const key = gk || `SKU:${String(r.sku).toUpperCase()}`;
     let row = byKey.get(key);
     if (!row) {
       const known = gk ? skuOfGtin.get(gk) : null;
       row = { key, sku: r.sku || (known && known.channelSku) || '', lwSku: (known && known.lwSku) || '', name: r.name, gtin: r.gtin, itemId: r.itemId, fcs: [], q: {}, shipped: 0, inReport: true };
-      for (const f of rep.fields) row.q[f] = 0;
+      for (const f of fields) row.q[f] = 0;
       byKey.set(key, row);
       if (gk) byGtin.set(gk, row);
     }
     if (!row.sku && r.sku) row.sku = r.sku;
     if (!row.name && r.name) row.name = r.name;
     if (r.fc && !row.fcs.includes(r.fc)) row.fcs.push(r.fc);
-    for (const f of rep.fields) row.q[f] += Number(r.q[f]) || 0;
+    for (const f of fields) row.q[f] += Number(r.q[f]) || 0;
     if (r.sku) bySku.set(String(r.sku).toUpperCase(), row);
   }
   let shipments = 0;
-  const dated = !!(rep.start && rep.end);
-  if (dated) {
+  if (withLog && rep.start && rep.end) {
     for (const s of shipList) {
       const day = localDay(s.created_at);
       if (!day || day < rep.start || day > rep.end) continue;
@@ -483,10 +502,85 @@ function wfsInventory(id) {
       }
     }
   }
-  const rows = [...byKey.values()].sort((a, b) => String(a.sku).localeCompare(String(b.sku), undefined, { numeric: true, sensitivity: 'base' }));
+  return { byKey, shipments };
+}
+
+// the reports that make up All reports: dated ones, none overlapping another
+// (a later one that overlaps a kept one is left out and named), oldest first
+function wfsAllReports() {
+  const dated = store.listWfsReports().filter((r) => r.start && r.end)
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(b.end).localeCompare(String(a.end)));
+  const kept = []; const overlap = [];
+  for (const r of dated) {
+    if (kept.length && r.start <= kept[kept.length - 1].end) overlap.push(r); else kept.push(r);
+  }
+  const undated = store.listWfsReports().filter((r) => !(r.start && r.end));
+  // days no report covers, between two kept ones
+  const addDays = (iso, n) => { const [y, m, d] = String(iso).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  const gaps = [];
+  for (let i = 1; i < kept.length; i++) {
+    const want = addDays(kept[i - 1].end, 1);
+    if (kept[i].start > want) gaps.push({ from: want, to: addDays(kept[i].start, -1) });
+  }
+  return { kept, overlap, undated, gaps };
+}
+
+function wfsInventory(id) {
+  syncIn();
+  const all = id === 'all';
+  const pick = all ? wfsAllReports() : null;
+  const reps = all ? pick.kept : [store.getWfsReport(id)].filter(Boolean);
+  if (!reps.length) return { ok: false, error: all ? 'No dated WFS report is imported.' : 'That WFS report is not imported.' };
+  const shipList = typeof deps.wfsShipments === 'function' ? (deps.wfsShipments() || []) : [];
+  // the report often names a GTIN and no SKU: the shipments log knows which
+  // Walmart SKU (and Linnworks SKU) went out under that GTIN
+  const skuOfGtin = new Map();
+  for (const s of shipList) {
+    for (const it of Array.isArray(s.items) ? s.items : []) {
+      const gk = gtinKey(it.gtin);
+      if (gk && !skuOfGtin.has(gk) && (it.channelSku || it.sku)) skuOfGtin.set(gk, { channelSku: it.channelSku || '', lwSku: it.sku || '' });
+    }
+  }
+  // each report on its own, then (All reports) added together in date
+  // order: a SKU's start is its first report's, its end its last report's
+  const merged = new Map();
+  const fieldSet = new Set(); const unknownSet = new Set();
+  let shipments = 0;
+  for (const rep of reps) {
+    const data = wfsReportData(rep);
+    for (const f of data.fields) fieldSet.add(f);
+    for (const u of data.unknown) unknownSet.add(u);
+    const one = wfsSkuRows(rep, data.fields, data.rows, shipList, skuOfGtin, !all);
+    shipments += one.shipments;
+    for (const [key, row] of one.byKey) {
+      const m = merged.get(key);
+      if (!m) { merged.set(key, row); continue; }
+      if (!m.sku && row.sku) m.sku = row.sku;
+      if (!m.name && row.name) m.name = row.name;
+      for (const fc of row.fcs) if (!m.fcs.includes(fc)) m.fcs.push(fc);
+      for (const [f, v] of Object.entries(row.q)) {
+        if (f === 'start') continue;
+        if (f === 'end') { m.q.end = v; continue; }
+        m.q[f] = (Number(m.q[f]) || 0) + (Number(v) || 0);
+      }
+      m.shipped += row.shipped;
+    }
+  }
+  const fields = [...fieldSet];
+  const rows = [...merged.values()].sort((a, b) => String(a.sku).localeCompare(String(b.sku), undefined, { numeric: true, sensitivity: 'base' }));
+  for (const r of rows) { for (const f of fields) if (r.q[f] == null) r.q[f] = 0; r.o = wfsOutcome(r.q); }
   const totals = { shipped: rows.reduce((t, r) => t + r.shipped, 0) };
-  for (const f of rep.fields) totals[f] = rows.reduce((t, r) => t + (Number(r.q[f]) || 0), 0);
-  return { ok: true, report: rep, dated, shipments, rows, totals };
+  for (const f of fields) totals[f] = rows.reduce((t, r) => t + (Number(r.q[f]) || 0), 0);
+  totals.o = {};
+  for (const k of ['shipped', 'sold', 'returned', 'other', 'lost', 'dmg', 'removed', 'found', 'undel']) totals.o[k] = rows.filter((r) => r.inReport).reduce((t, r) => t + r.o[k], 0);
+  const first = reps[0]; const last = reps[reps.length - 1];
+  const report = all
+    ? { id: 'all', label: 'All reports', start: first.start, end: last.end, fields, unknown: [...unknownSet], count: reps.length }
+    : { ...reps[0], fields, unknown: [...unknownSet] };
+  const dated = !!(report.start && report.end) && !all;
+  const out = { ok: true, report, dated, shipments, rows, totals };
+  if (all) out.left = { overlap: pick.overlap.map((r) => r.label), undated: pick.undated.map((r) => r.label), gaps: pick.gaps };
+  return out;
 }
 
 /* ---------- the tracker, decorated (§6.2–§6.4) ---------- */
