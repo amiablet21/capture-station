@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- What else Walmart Pricing Insights gives, besides winning or losing (owner 2026-12-14: "what else can the BUY BOX information give me? Besides just if I am losing or not", then "Show me what it would look like"). I1: one quiet line under each Walmart listing. I2: an Insights box under the Walmart box. I3: in the Pricing grid, sorted by what a listing could add. -->
+<html><head><meta charset="utf-8"><title>Buy Box insights looks</title><style>
+:root{--bg:#c9c9c7;--surface:#fff;--soft:#f1f2f5;--line:#e2e3e8;--text:#1f1f1e;--muted:#6f6d68;--faint:#9a9893;--accent:#1f3a68;--accentbg:#e4eaf4;--red:#a8322d;--redbg:#fbe6e4;--green:#2f6b3a;--greenbg:#e4f2e6;--amber:#a86b00}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tag{width:960px;font-size:13px;font-weight:700;color:#3d3d3b;letter-spacing:.04em;margin-top:14px}
+.tag span{font-weight:400;color:#4a4a48;letter-spacing:0;margin-left:8px}
+.pop{width:960px;background:#f7f8fa;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.hd{display:flex;align-items:center;gap:14px;padding:18px 22px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.img{width:46px;height:46px;border-radius:10px;background:#f4f4f2;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.img i{width:18px;height:28px;border-radius:4px;background:#6f8fbf;border:3px solid #3a3d42}
+.hd .t{flex:1}.sku{font-size:18px;font-weight:650;letter-spacing:-.01em}.sub{color:var(--faint);font-size:12px;margin-top:2px}.sub a{color:var(--accent)}
+.x{color:var(--faint);font-size:20px}
+.body{padding:16px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.bh b{font-weight:600;color:var(--text)}.bh .sp{flex:1}.bh .r{text-transform:none;letter-spacing:0;font-size:12px}.bh a{color:var(--accent);text-transform:none;letter-spacing:0;font-size:12px}
+.grid{display:grid;align-items:center;column-gap:14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.grid:last-child{border-bottom:none}
+.g-wm{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.g-ch{grid-template-columns:minmax(0,2fr) 118px 104px 112px 92px 92px}
+.heads{padding:6px 14px;font-size:12px;color:var(--muted)}
+.r{text-align:right}
+.who b{display:block;font-weight:600}
+.pill{display:inline-block;margin-top:4px;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600}
+.pill.lose{background:var(--redbg);color:var(--red)}.pill.win{background:var(--greenbg);color:var(--green)}
+.faint{color:var(--faint)}.muted{color:var(--muted)}
+.in{display:flex;align-items:baseline;gap:5px;border-bottom:1px dashed #cfd0d6;padding:2px 2px 3px;font-variant-numeric:tabular-nums}
+.in i{font-style:normal;color:var(--faint);font-size:12px}.in em{font-style:normal;color:var(--faint);margin-left:auto;font-size:12px}
+.in.warn{border-bottom-color:var(--amber)}
+.note{font-size:11.5px;margin-top:3px}.note.a{color:var(--accent)}.note.w{color:var(--amber)}
+.bb{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.sic{width:24px;height:24px;border:1px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--muted);cursor:pointer}
+.sic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.sic.on{border-color:var(--accent);background:var(--accentbg);color:var(--accent)}
+.sic.bad{color:var(--red);border-color:#e9b9b5}
+.pf b{display:block;font-size:15px;font-weight:600;text-align:right}.pf span{display:block;text-align:right;font-size:12px;color:var(--green)}
+.sell{margin:0 14px 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sell .bh{padding:5px 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:6px 12px;border-bottom:1px solid var(--line)}
+td{padding:7px 12px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:none}
+th.n,td.n{text-align:right}
+tr.bbrow td{background:#f3f7f3}
+tr.you td{background:#f4f6fb}
+.t{font-size:10.5px;letter-spacing:.08em;margin-left:6px;font-weight:600}
+.t.bbx{color:var(--green)}.t.you{color:var(--accent)}
+.verdict{padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.verdict b{color:var(--red)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{padding:10px 14px}
+.k2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.k2 .g-wm{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2 .g-ch{grid-template-columns:minmax(170px,2fr) 104px 92px 104px 62px 80px}
+.k2pop{width:1180px}.k2tag{width:1180px}
+.pill{white-space:nowrap}
+.stock{padding:10px 14px;display:flex;gap:18px;align-items:baseline}.stock b{font-size:18px;font-weight:600}
+.selrow{background:#f4f6fb}
+.ft{display:flex;justify-content:flex-end;padding:12px 22px;background:var(--surface);border-top:1px solid var(--line)}
+.btn{background:var(--accent);color:#fff;border-radius:8px;padding:7px 16px}
+.k3{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px;align-items:start}
+.lst .li{display:flex;flex-direction:column;gap:2px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.lst .li:last-child{border-bottom:none}
+.lst .li.on{background:var(--accentbg);box-shadow:inset 3px 0 0 var(--accent)}
+.lst .li .row1{display:flex;justify-content:space-between;align-items:baseline}
+.lst .li b{font-weight:600;font-size:12.5px}
+.lst .grp{padding:6px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot.r{background:var(--red)}.dot.g{background:var(--green)}.dot.n{background:#b9b8b3}
+.fields{display:grid;gap:14px;padding:12px 14px}
+.fields label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.big{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.big b{font-size:22px;font-weight:650}
+</style><style>
+.ins{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 14px 10px;margin-top:-4px;font-size:12px;color:var(--muted)}
+.ins b{color:var(--text);font-weight:600}.ins .up{color:var(--green)}.ins .dn{color:var(--red)}
+.chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.chip.g{background:var(--greenbg);color:var(--green)}.chip.b{background:var(--accentbg);color:var(--accent)}.chip.a{background:#fbf1dc;color:var(--amber)}
+.bar{display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--soft);vertical-align:1px;margin-right:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.bar.r i{background:var(--red)}
+.g-in{grid-template-columns:minmax(0,1.6fr) 96px 92px 84px 84px 110px 110px}
+.lvl{display:inline-flex;gap:2px;vertical-align:-1px;margin-right:6px}.lvl i{width:4px;height:10px;border-radius:1px;background:var(--line)}.lvl i.on{background:var(--accent)}
+.prog{padding:8px 14px 12px;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.page{width:1180px;background:var(--surface);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:hidden}
+.ph{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.ph b{font-size:18px}
+.tabs{display:flex;gap:22px;padding:10px 18px 0;border-bottom:1px solid var(--line)}.tabs span{padding-bottom:10px;color:var(--muted)}.tabs span.on{color:var(--text);border-bottom:2px solid var(--accent)}
+.gt{display:grid;grid-template-columns:48px minmax(0,1.5fr) 90px 150px 110px 90px 120px 110px 110px;align-items:center;column-gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.gt.h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);background:#fafaf8;padding:8px 18px}
+.gt .ph2{width:34px;height:34px;border-radius:8px;background:#f4f4f2;border:1px solid var(--line)}
+.gt .m{font-family:ui-monospace,Menlo,monospace;font-weight:600;font-size:12.5px}
+.blue{color:var(--accent);border-bottom:1px dashed var(--accent);font-weight:600}
+.sortn{font-size:12px;color:var(--muted);margin-left:auto}.sortn b{color:var(--accent);font-weight:600;font-size:12px}
+.add{color:var(--green);font-weight:600}
+.ttag{width:1180px}
+</style></head><body><svg width="0" height="0" style="position:absolute"><symbol id="ppl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6.2 4.6 1.8 5.1 4.8"/></symbol></svg>
+<div class="tag">I1 · ONE QUIET LINE UNDER EACH LISTING <span>Win rate, traffic, demand, rank, sales and what winning could add, plus any program it is on.</span></div>
+<div class="pop"><div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · <a>Check Buy Box</a></div></div><span class="x">×</span></div><div class="body"><div class="box"><div class="bh">Item<span class="sp"></span></div><div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr">
+<div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div><div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div>
+<div><div class="muted" style="font-size:12px">Stock</div><div style="padding-top:2px"><b style="font-size:15px;font-weight:600">18</b> <span class="faint">+ 21 WFS</span></div></div><div></div></div></div><div class="box"><div class="bh"><b>Walmart</b> IMRAN BUY BOX 2<span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+<div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+<div class="grid g-wm" style="border-bottom:none"><div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div>
+<div class="bb">$729.00 <span class="sic bad"><svg><use href="#ppl"/></svg></span></div><div><div class="in"><i>$</i>739.00</div><div class="note a">Match Buy Box</div></div>
+<div><div class="in"><i>$</i>789.00</div></div><div><div class="in">2<em>%</em></div><div class="note faint">break to 12/31</div></div><div class="pf"><b>$92.62</b><span>12.7%</span></div></div><div class="ins"><span>Won <b>32%</b> of the time</span><span>Traffic <b>High</b></span><span class="up">In demand</span><span>Sales rank <b>#4</b></span><span>Last 30 days <b>$8,940</b></span><span>Could add <b class="up">$2,100/mo</b> if you win</span><span class="chip g">Reduced commission</span></div>
+<div class="grid g-wm" style="border-top:1px solid var(--line);border-bottom:none"><div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div>
+<div class="bb">$735.00 <span class="sic"><svg><use href="#ppl"/></svg></span></div><div><div class="in"><i>$</i>719.00</div></div><div><div class="in"><i>$</i>789.00</div></div><div><div class="in">6<em>%</em></div></div><div class="pf"><b>$69.10</b><span>9.4%</span></div></div><div class="ins"><span>Won <b>88%</b> of the time</span><span>Traffic <b>Medium</b></span><span>Sales rank <b>#11</b></span><span>Last 30 days <b>$5,120</b></span><span class="chip b">Walmart-funded</span></div></div></div><div class="ft"><span class="btn">Done</span></div></div>
+<div class="tag">I2 · AN INSIGHTS BOX <span>The same facts in their own box under Walmart, one row per listing, programs at the foot.</span></div>
+<div class="pop"><div class="hd"><div class="img"><i></i></div><div class="t"><div class="sku">X230-256GB-GRAY</div><div class="sub">Walmart · 2 listings · <a>Check Buy Box</a></div></div><span class="x">×</span></div><div class="body"><div class="box"><div class="bh">Item<span class="sp"></span></div><div class="grid" style="grid-template-columns:repeat(3,1fr) 1.4fr">
+<div><div class="muted" style="font-size:12px">Cost</div><div class="in"><i>$</i>612.00</div></div><div><div class="muted" style="font-size:12px">Shipping</div><div class="in"><i>$</i>9.80</div></div>
+<div><div class="muted" style="font-size:12px">Stock</div><div style="padding-top:2px"><b style="font-size:15px;font-weight:600">18</b> <span class="faint">+ 21 WFS</span></div></div><div></div></div></div><div class="box"><div class="bh"><b>Walmart</b> IMRAN BUY BOX 2<span class="sp"></span><span class="r">2 listings · 1 losing</span></div>
+<div class="grid g-wm heads"><span>Listing</span><span>Buy Box</span><span>Min</span><span>Max</span><span>Commission</span><span class="r">Profit</span></div>
+<div class="grid g-wm" style="border-bottom:none"><div class="who"><b>X230-256GB-GRAY-W1</b><span class="pill lose">Losing on price</span></div>
+<div class="bb">$729.00 <span class="sic bad"><svg><use href="#ppl"/></svg></span></div><div><div class="in"><i>$</i>739.00</div><div class="note a">Match Buy Box</div></div>
+<div><div class="in"><i>$</i>789.00</div></div><div><div class="in">2<em>%</em></div><div class="note faint">break to 12/31</div></div><div class="pf"><b>$92.62</b><span>12.7%</span></div></div>
+<div class="grid g-wm" style="border-top:1px solid var(--line);border-bottom:none"><div class="who"><b>X230-256GB-GRAY-1</b><span class="pill win">Winning</span></div>
+<div class="bb">$735.00 <span class="sic"><svg><use href="#ppl"/></svg></span></div><div><div class="in"><i>$</i>719.00</div></div><div><div class="in"><i>$</i>789.00</div></div><div><div class="in">6<em>%</em></div></div><div class="pf"><b>$69.10</b><span>9.4%</span></div></div></div><div class="box"><div class="bh">Buy Box insights<span class="sp"></span><span class="r">from Walmart, read 1:12 PM</span></div>
+<div class="grid g-in heads"><span>Listing</span><span>Won</span><span>Traffic</span><span>In demand</span><span>Rank</span><span class="r">Last 30 days</span><span class="r">Could add</span></div>
+<div class="grid g-in"><b>X230-256GB-GRAY-W1</b><span><span class="bar r"><i style="width:32%"></i></span>32%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span>High</span><span class="add">Yes</span><span>#4</span><span class="r">$8,940</span><span class="r add">$2,100/mo</span></div>
+<div class="grid g-in"><b>X230-256GB-GRAY-1</b><span><span class="bar"><i style="width:88%"></i></span>88%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span>Medium</span><span class="faint">No</span><span>#11</span><span class="r">$5,120</span><span class="r faint">—</span></div>
+<div class="prog"><span>Programs</span><span class="chip g">W1 · Reduced commission</span><span class="chip b">-1 · Walmart-funded</span><span class="chip">No promo running</span><span class="sp" style="flex:1"></span><span>Price score <b style="color:var(--text)">72 / 100</b></span></div></div></div><div class="ft"><span class="btn">Done</span></div></div>
+<div class="tag ttag">I3 · IN THE PRICING GRID <span>Won % and traffic as columns, sorted by what each listing could add, so the losses that matter come first.</span></div>
+<div class="page"><div class="ph"><b>Pricing</b><span class="sortn">Sorted by <b>Could add</b>: the losers worth the most come first</span></div>
+<div class="tabs"><span class="on">All 225</span><span>Winning 141</span><span>Losing 49</span></div><div class="gt h"><span></span><span>SKU</span><span style="text-align:right">Cost</span><span>Walmart</span><span>Won</span><span>Traffic</span><span style="text-align:right">Could add ▾</span><span>eBay</span><span>Temu</span></div><div class="gt"><span class="ph2"></span><span class="m">X230-256GB-GRAY</span><span style="text-align:right">$612.00</span><span><span class="blue">$742.00</span><span class="pill lose" style="margin:0 0 0 6px">1 losing</span></span><span><span class="bar r"><i style="width:32%"></i></span>32%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span></span><span style="text-align:right" class="add">$2,100/mo</span><span class="blue">$759.00</span><span class="blue">$699.00</span></div><div class="gt"><span class="ph2"></span><span class="m">A35-128GB-NAVY</span><span style="text-align:right">$188.00</span><span><span class="blue">$239.00</span><span class="pill lose" style="margin:0 0 0 6px">1 losing</span></span><span><span class="bar r"><i style="width:12%"></i></span>12%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span><span style="text-align:right" class="add">$1,640/mo</span><span class="blue">$759.00</span><span class="blue">$699.00</span></div><div class="gt"><span class="ph2"></span><span class="m">T290-64GB-SILVER</span><span style="text-align:right">$96.00</span><span><span class="blue">$139.00</span><span class="pill win" style="margin:0 0 0 6px">Winning</span></span><span><span class="bar "><i style="width:91%"></i></span>91%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span></span><span style="text-align:right" class="add">$420/mo</span><span class="blue">$759.00</span><span class="blue">$699.00</span></div><div class="gt"><span class="ph2"></span><span class="m">OPEN-BOX-S24-256GB-BLACK</span><span style="text-align:right">$402.00</span><span><span class="blue">$489.00</span><span class="pill lose" style="margin:0 0 0 6px">1 losing</span></span><span><span class="bar r"><i style="width:44%"></i></span>44%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span></span><span style="text-align:right" class="add">$310/mo</span><span class="blue">$759.00</span><span class="blue">$699.00</span></div><div class="gt"><span class="ph2"></span><span class="m">A16-128GB-BLACK</span><span style="text-align:right">$141.00</span><span><span class="blue">$189.00</span><span class="pill win" style="margin:0 0 0 6px">Winning</span></span><span><span class="bar "><i style="width:95%"></i></span>95%</span><span><span class="lvl"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span></span><span style="text-align:right" class="faint">—</span><span class="blue">$759.00</span><span class="blue">$699.00</span></div></div>
+</body></html>
