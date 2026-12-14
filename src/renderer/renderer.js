@@ -3021,6 +3021,19 @@ $('rcFilterBar').addEventListener('click', (e) => {
   rcRenderReconcile();
 });
 
+// one word for where a refund stands, the All refunds tab's Status column
+function rcStatusWord(it) {
+  if (it.logged) return 'Came back';
+  switch (it.status) {
+    case 'received': return 'Received';
+    case 'never_shipped': return 'Never shipped';
+    case 'loss': return 'Loss';
+    case 'reimbursed': return 'Walmart paid';
+    case 'reimbursed_pending': return 'Pending reimbursement';
+    case 'outstanding': return it.adjustment ? 'Partial adjustment' : it.wfsWaiting ? 'WFS pending' : 'Not received';
+    default: return String(it.status || '—');
+  }
+}
 /* ----- Reconcile: one period's result ----- */
 function rcRenderReconcile() {
   // Open today was clicked: only that period's refunds still open
@@ -3035,30 +3048,33 @@ function rcRenderReconcile() {
   const notReceived = open.filter(it => !it.wfsWaiting);          // seller, and WFS past day 90
   // the two marks (owner 2026-10-12): received before the Returns log, never shipped
   // …and Loss (owner 2026-10-13: "perhaps in the marked column"): the cost is charged on Profit
-  // …and every return that came back through the Returns log (owner
-  // 2026-12-14: "Why can't you make everything in the marked tab")
-  const marked = items.filter(it => it.status === 'received' || it.status === 'never_shipped' || it.status === 'loss');
+  const marked = items.filter(it => (it.status === 'received' && it.receivedManual) || it.status === 'never_shipped' || it.status === 'loss');
+  // All refunds (owner 2026-12-14: "have a new tab next to marked call All
+  // Refunds"): every refund once, the ones back through the Returns log too,
+  // with what became of it in a Status column that filters like the rest
+  const all = items;
   // Walmart paid something on the PO — a claim, a dispute, a reversal — in
   // full or in part (owner 2026-10-13: a lost-in-transit PO with a partial
   // payout was nowhere on Reconcile; the gap can still go to UPS or a case)
   const paid = items.filter(it => it.status === 'reimbursed' || it.status === 'reimbursed_pending');
   // a search with no hit in this tab moves to the first tab that has one
-  if (q) { const has = { notReceived: notReceived.length, wfsPending: pending.length, marked: marked.length, paid: paid.length }; if (!has[rc.bucket]) { const k = Object.keys(has).find(x => has[x]); if (k) rc.bucket = k; } }
-  if (!['notReceived', 'wfsPending', 'marked', 'paid'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length)) rc.bucket = 'notReceived';
-  const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : [])];
+  if (q) { const has = { notReceived: notReceived.length, wfsPending: pending.length, marked: marked.length, paid: paid.length, all: all.length }; if (!has[rc.bucket]) { const k = Object.keys(has).find(x => has[x]); if (k) rc.bucket = k; } }
+  if (!['notReceived', 'wfsPending', 'marked', 'paid', 'all'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length) || (rc.bucket === 'all' && !all.length)) rc.bucket = 'notReceived';
+  const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : []), ...(all.length ? [['all', 'All refunds', all.length]] : [])];
   $('rcBucketTabs').innerHTML = tabs.map(([k, label, n]) =>
     `<button type="button" class="rc-tab ${rc.bucket === k ? 'is-active' : ''}" data-rcbucket="${k}"><span class="rc-tab-l" data-t="${label}">${label}</span> <span class="rc-tab-count ${rc.bucket === k && k === 'notReceived' && n ? 'is-red' : ''}">${n}</span></button>`).join('');
-  const isMarked = rc.bucket === 'marked';
+  const isAll = rc.bucket === 'all';
+  const isMarked = rc.bucket === 'marked' || isAll; // All refunds uses the Marked layout, its last column the status
   const isPaid = rc.bucket === 'paid';
   // every header sorts (owner 2026-10-12: "clickable column headers, not
   // buttons"); untouched, the open tabs run soonest-to-file first and the
   // Marked tab newest refund first
   const so = rc.reconcileSort || (isMarked ? { key: 'refundTs', dir: -1 } : isPaid ? { key: 'gap', dir: -1 } : { key: 'left', dir: 1 });
-  const sortable = (isMarked ? marked : isPaid ? paid : (rc.bucket === 'wfsPending' ? pending : notReceived)).map(it => ({ ...it,
+  const sortable = (isAll ? all : isMarked ? marked : isPaid ? paid : (rc.bucket === 'wfsPending' ? pending : notReceived)).map(it => ({ ...it,
     left: rcDaysLeft(it), units: Number(it.qty) || 1, amount: Number(it.amount) || 0,
     refundTs: Number.isFinite(Date.parse(it.refundDate)) ? Date.parse(it.refundDate) : null,
     paid: Number(it.settlementSeen) || 0, gap: Number(it.lostAmount) || 0,
-    reasonText: String(it.reason || ''), markText: it.status === 'never_shipped' ? 'Never shipped' : it.status === 'loss' ? 'Loss' : it.logged ? 'Came back' : 'Received' }));
+    reasonText: String(it.reason || ''), markText: rcStatusWord(it) }));
   rc.rcSortable = sortable;
   const rows = rcSortRows(rcApplyFilters(sortable), so, 'left');
   rcRenderFilterBar(rows.length, sortable.length);
@@ -3067,9 +3083,15 @@ function rcRenderReconcile() {
     + fTh('units', 'Units', true, false, 1) + fTh('refundTs', 'Refunded', false) + fTh('amount', 'Net refund', true)
     + (isMarked ? '' : isPaid ? fTh('paid', 'Walmart paid', true) + fTh('gap', 'Still lost', true) : fTh('left', 'Days left', true, false, 1))
     // Marked shows the reason too (owner 2026-11-12: "just like Not received")
-    + fTh('reasonText', 'Reason', false, true) + (isMarked ? fTh('markText', 'Mark', false, true) : '') + '<th></th>';
+    + fTh('reasonText', 'Reason', false, true) + (isMarked ? fTh('markText', isAll ? 'Status' : 'Mark', false, true) : '') + '<th></th>';
   const markCell = (it) => {
     if (it.logged) return { html: '<span class="rc-mark-chip is-back">Came back</span> <span class="rc-muted rc-small">Returns log</span>', title: 'Came back · in the Returns log' };
+    // All refunds: the ones nobody has dealt with yet say where they sit
+    if (!['received', 'never_shipped', 'loss'].includes(it.status)) {
+      const w = rcStatusWord(it); const paidSub = it.status === 'reimbursed' ? `${rcMoney(it.settlementSeen || 0)} paid` : '';
+      const sub = [it.caseOpened ? 'case open' : '', paidSub].filter(Boolean).join(' · ');
+      return { html: `<span class="rc-mark-chip is-st">${esc(w)}</span>${sub ? ` <span class="rc-muted rc-small">${esc(sub)}</span>` : ''}`, title: [w, sub].filter(Boolean).join(' · ') };
+    }
     const never = it.status === 'never_shipped'; const loss = it.status === 'loss';
     const paidBack = loss && (Number(it.settlementSeen) || 0) > 0 ? `Walmart paid ${rcMoney(it.settlementSeen)} · ${rcMoney(it.lostAmount || 0)} lost` : '';
     const who = [it.station, it.receivedOn ? `came back ${rcMonDay(it.receivedOn)}` : '', rcMonDay(loss ? it.writtenOffAt : never ? it.neverShippedAt : it.receivedManualAt), paidBack, loss ? 'cost charged on Profit' : ''].filter(Boolean).join(' · ');
