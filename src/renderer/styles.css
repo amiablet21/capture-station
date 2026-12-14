@@ -6765,21 +6765,35 @@ tr.os-open > td { background: var(--accent-soft); }
 .set-theme button:hover { color: var(--text); }
 .set-theme button.is-on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
 
-/* ----- start-up splash (splash.html; owner 2026-12-02) -----
-   A small frameless window shown while the app loads: the logo and a line
-   that slides. Only transform and opacity move, so the animation keeps
-   running while start-up has the main process busy. */
+/* ----- start-up splash (splash.html; owner 2026-12-02, new animation
+   2026-12-14: A of variants/splash-options.html) -----
+   A small frameless window shown while the app loads. The logo comes in once:
+   its outline draws, the tile fills, the letters come up and the orange dot
+   lands (once, it never pulses: owner 2026-12-02). Then a hairline under the
+   name fills slowly toward the end and stops short of it, since the window
+   cannot know how long start-up takes. */
 .splash-body { display: grid; place-items: center; user-select: none; cursor: default; }
-.splash { display: flex; flex-direction: column; align-items: center; animation: splashin 420ms var(--ease) both; }
-.splash-mark { display: block; width: 112px; height: 112px; }
-.splash-name { margin-top: 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
-.splash-bar { position: relative; width: 132px; height: 3px; margin-top: 18px; border-radius: 3px; background: var(--border); overflow: hidden; }
-.splash-bar span { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 3px; background: var(--accent); animation: splashslide 1200ms cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@keyframes splashin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes splashslide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.splash { display: flex; flex-direction: column; align-items: center; }
+.splash-mark { display: block; width: 112px; height: 112px; overflow: visible; }
+.splash-mark text { font-family: var(--font); }
+.splash-line { stroke: var(--accent); stroke-dasharray: 100 100; animation: splashdraw 750ms var(--ease) both, splashgone 300ms ease 650ms both; }
+.splash-fill { animation: splashfade 450ms var(--ease) 450ms both; }
+.splash-dws { animation: splashup 400ms var(--ease) 750ms both; }
+.splash-dot { transform-box: fill-box; transform-origin: center; animation: splashland 350ms cubic-bezier(0.34, 1.56, 0.64, 1) 1100ms both; }
+.splash-name { margin-top: 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); animation: splashrise 400ms var(--ease) 1250ms both; }
+.splash-hair { position: relative; width: 132px; height: 1px; margin-top: 20px; background: var(--border); animation: splashfade 400ms var(--ease) 1300ms both; }
+.splash-hair span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: splashfill 7s cubic-bezier(0.15, 0.6, 0.3, 1) 1400ms both; }
+@keyframes splashdraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes splashgone { to { opacity: 0; } }
+@keyframes splashfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splashup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes splashland { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes splashrise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes splashfill { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
 @media (prefers-reduced-motion: reduce) {
-  .splash { animation: none; }
-  .splash-bar span { animation: none; width: 100%; opacity: 0.35; }
+  .splash-line { animation: none; opacity: 0; }
+  .splash-fill, .splash-dws, .splash-dot, .splash-name, .splash-hair { animation: none; }
+  .splash-hair span { animation: none; transform: scaleX(0.35); }
 }
 
 /* ---------- buy many labels at once (owner 2026-12-07; version A of

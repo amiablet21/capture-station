@@ -2,9 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.185 highlights
+## v1.32.186 highlights
 
 - **Fast sellers on What to buy carry our own Hot tag instead of the 🔥 emoji** (owner: "for windows the picture for the flame is ugly, can you make your own"; picked D of `variants/flame-icon.html`): a small drawn flame and "Hot" in a soft orange tag, the same shape as the Dropship tag, so it looks the same on Windows and Mac and in dark mode. Tried: the What to buy table in light and dark. Not yet tried: on a Windows PC.
+
+## v1.32.185 highlights
+
+- **A new start-up animation** (owner: "I want to change the animation of the software at loadup"; picked A, "A is good"): a thin navy outline draws the logo's tile, the tile fills, the letters come up and the orange dot lands once. Then a hairline under DWS Stock fills slowly in place of the sliding bar. It follows Light and Dark like before.
+- Tried: filmed the real start-up page in light and dark, frame by frame. Not yet tried: the installed app on a Windows PC.
 
 ## v1.32.184 highlights
 
