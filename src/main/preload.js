@@ -316,8 +316,6 @@ const API = {
   pricingListFile: () => ipcRenderer.invoke('pricing:listFile'),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),
   pricingLog: () => ipcRenderer.invoke('pricing:log'),
-  jobsMarks: (keys) => ipcRenderer.invoke('jobs:marks', { keys }),
-  jobsMark: (m) => ipcRenderer.invoke('jobs:mark', m),
   pricingSellers: (sku, itemId) => ipcRenderer.invoke('pricing:sellers', { sku, itemId }),
   onPricingRefreshed: (cb) => ipcRenderer.on('pricing:refreshed', () => cb()),
   walmartRepricerReport: () => ipcRenderer.invoke('walmart:repricerReport'),

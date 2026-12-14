@@ -1025,9 +1025,7 @@
         <nav class="rc-subtabs" aria-label="Overview screens">
           <!-- What to buy first, then Sent to WFS; Needs attention left the menu
                (owner 2026-10-30) - its renderer stays dormant like Sold today -->
-          <!-- Today's jobs first (owner 2026-12-14 picked A of variants/staff-jobs.html) -->
-          <button type="button" class="rc-subtab is-active" data-ovtab="jobs">Today's jobs <span id="ovNJobs" class="rc-subtab-count" hidden>0</span></button>
-          <button type="button" class="rc-subtab" data-ovtab="buy">What to buy <span id="ovNBuy" class="rc-subtab-count" hidden>0</span></button>
+          <button type="button" class="rc-subtab is-active" data-ovtab="buy">What to buy <span id="ovNBuy" class="rc-subtab-count" hidden>0</span></button>
           <button type="button" class="rc-subtab" data-ovtab="wfs">Sent to WFS <span id="ovNWfs" class="rc-subtab-count" hidden>0</span></button>
           <!-- Sold today removed from the menu (owner 2026-10-28); ovSold and
                its renderer stay dormant in case it returns -->
@@ -1044,7 +1042,6 @@
         <div class="ovq-card" id="ovList"></div>
         <div class="ovq-card" id="ovSold" hidden></div>
         <div id="ovWfs" class="ovq-wfswrap" hidden></div>
-        <div id="ovJobs" class="jb-wrap" hidden></div>
       </div>
     </div>
     </div>

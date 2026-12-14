@@ -6053,40 +6053,6 @@ exit 1
     return out;
   });
   ipcMain.handle('pricing:log', () => ({ ok: true, entries: prRead('pricing-log.json', []).slice(0, 300) }));
-
-  // Today's jobs (Overview; owner 2026-12-14 picked A of variants/staff-jobs.html):
-  // a tick per job per day (weekly jobs per week), shared through returns-sync
-  // as jobs-<STATION>.jsonl so every computer sees who did what. A line is
-  // { key, job, done, by, at }; the newest line for a key and job wins. Kept
-  // in jobs-marks.jsonl in the data folder too, for a computer without sync.
-  const jobsLocal = () => path.join(app.getPath('userData'), 'jobs-marks.jsonl');
-  ipcMain.handle('jobs:marks', (_e, { keys = [] } = {}) => {
-    const want = new Set((keys || []).map(String));
-    let lines = [];
-    if (retsync.enabled()) lines = retsync.readAux('jobs');
-    else {
-      try {
-        for (const ln of fs.readFileSync(jobsLocal(), 'utf8').split('\n')) {
-          if (!ln.trim()) continue;
-          try { lines.push(JSON.parse(ln)); } catch { /* torn line */ }
-        }
-      } catch { /* none yet */ }
-    }
-    const marks = {};
-    for (const m of lines) {
-      if (!m || !want.has(String(m.key)) || !m.job) continue;
-      const id = `${m.key}|${m.job}`;
-      if (!marks[id] || String(m.at) >= String(marks[id].at)) marks[id] = { key: m.key, job: m.job, done: !!m.done, by: m.by || m.station || '', at: m.at };
-    }
-    return { ok: true, marks, me: retsync.enabled() ? retsync.stationName() : os.hostname() };
-  });
-  ipcMain.handle('jobs:mark', (_e, { key, job, done, by } = {}) => {
-    if (!key || !job) return { ok: false, error: 'No job named.' };
-    const ev = { key: String(key).slice(0, 20), job: String(job).slice(0, 40), done: !!done, by: String(by || (retsync.enabled() ? retsync.stationName() : os.hostname()) || '').slice(0, 60), at: new Date().toISOString() };
-    try { fs.appendFileSync(jobsLocal(), JSON.stringify(ev) + '\n'); } catch { /* the shared copy still goes */ }
-    retsync.appendAux('jobs', ev);
-    return { ok: true, mark: ev };
-  });
   ipcMain.handle('walmart:saveStrategy', async (_e, s = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     if (!String(s.name || '').trim()) return { ok: false, error: 'Give the strategy a name.' };

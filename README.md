@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.201 highlights
+
+- **Today's jobs is gone again** (owner: "remove the todays job thing its stupid for now"). The Overview opens on What to buy as it did before v1.32.199. Ticks already saved in `jobs-<STATION>.jsonl` in returns-sync are left alone, and nothing reads them now. The mock-up stays in `src/renderer/variants/staff-jobs.html`.
+- Tried: e2e suite. Not yet tried: on a PC.
+
 ## v1.32.200 highlights
 
 - **The sellers box says where the read is** (owner on "Reading walmart.com…": "I dont like how this reads"; he picked C of `variants/pricing-sellers-loading.html`). While it reads, the box shows one line that moves on with the real read: Finding the item on Walmart, Opening the Walmart page, Reading the Buy Box, Opening Compare all sellers, Checking Walmart's all-sellers page (only when needed), Reading N sellers. A thin bar under it fills as it goes. `wmsellers.readSellers` reports each step and `pricing:sellersStep` carries it to the page.
@@ -10,6 +15,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **The pop-up's header is one slim line** (owner: "i dont like how large the header is"). SKU, "Every marketplace · Check Buy Box", then Cost, Shipping and Stock with their names beside the values, a small picture and the ×. It went from about 100px to about 52px tall.
 - **The Pricing page's top is two short lines** (owner: "I hate how the top part takes up so much space", "It so large"). All / Winning / Losing and the filter chips share one line. The yellow "Reading 12 weeks of sales" banner is now a small "Reading sales…" with a spinner at the end of that line. Walmart warnings still show as a note, now slimmer.
 - Tried: e2e suite, preview screenshots, a preview run with the steps played in (the slim header and the Excel look are CSS only, checked in preview, light and dark). Not yet tried: a live read on walmart.com.
+
 ## v1.32.199 highlights
 
 - **Today's jobs, the day's work for staff in one place** (owner: "I am trying to organize day to day jobs that I can give to an employee", "is there a way we can put these thing in like an overview thing? That way everything is presented to him?"; he picked A of `src/renderer/variants/staff-jobs.html`). The Overview now opens on a Today's jobs screen with one line per job, its count, a tick box and an Open button that unfolds the job's list right there:
