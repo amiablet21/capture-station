@@ -20018,6 +20018,13 @@ const cuInitials = (c) => (cuTitle(c).split(/\s+/).filter(w => /^[A-Za-z0-9]/.te
 const cuDay = (d) => { const t = Date.parse(`${d}T12:00:00`); return Number.isNaN(t) ? (d || '') : new Date(t).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
 const cuMoney = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 
+// newest order first (mock-up O1); a customer with no orders by when it was made
+const cuLast = (c) => (c.orders || []).reduce((m, o) => (o.day && o.day > m ? o.day : m), '') || String(c.created_at || '').slice(0, 10);
+const CU_AV = { blue: 'blue', green: 'green', yellow: 'yellow', purple: 'purple' };
+const cuTint = (src) => { const k = String(src || '').trim().toUpperCase(); return CU_AV[(CU_CH[k] || [])[1]] || 'grey'; };
+// a customer a large order made by itself in the last 14 days carries a dot
+const cuIsNew = (c) => c.auto && Date.now() - Date.parse(c.created_at || 0) < 14 * 864e5;
+
 function cuMatches(c, q) {
   if (!q) return true;
   const hay = [c.name, c.company, c.email, c.phone, c.address, ...(c.tags || []), ...(c.orders || []).flatMap(o => [o.reference, ...(o.lines || []).map(l => l.sku)])].join(' ').toLowerCase();
@@ -20025,7 +20032,7 @@ function cuMatches(c, q) {
 }
 function cuShown() {
   const q = cu.search.trim().toLowerCase();
-  return cu.list.filter(c => cuMatches(c, q)).sort((a, b) => cuTitle(a).localeCompare(cuTitle(b), undefined, { sensitivity: 'base' }));
+  return cu.list.filter(c => cuMatches(c, q)).sort((a, b) => cuLast(b).localeCompare(cuLast(a)) || cuTitle(a).localeCompare(cuTitle(b), undefined, { sensitivity: 'base' }));
 }
 
 function cuRender() {
@@ -20037,12 +20044,14 @@ function cuRender() {
   else {
     list.innerHTML = shown.map(c => {
       const tag = (c.tags || []).find(t => t.toLowerCase() !== 'sample' && t.toLowerCase() !== 'wholesaler') || ((c.tags || []).includes('Sample') ? 'Sample' : '');
-      return `<button type="button" class="cu-row${c.gid === cu.pick ? ' is-on' : ''}" data-gid="${cuEsc(c.gid)}">
-        <span class="cu-av">${cuEsc(cuInitials(c))}</span>
-        <span class="cu-t"><b>${cuEsc(cuTitle(c))}</b><small>${cuChip(c.channel)}${tag ? `<span class="cu-tag">${cuEsc(tag)}</span>` : ''}</small></span>
+      const last = cuLast(c);
+      return `<button type="button" class="cu-row${c.gid === cu.pick ? ' is-on' : ''}${cuIsNew(c) ? ' is-new' : ''}" data-gid="${cuEsc(c.gid)}">
+        <span class="cu-av cu-${cuTint(c.channel)}">${cuEsc(cuInitials(c))}</span>
+        <span class="cu-t"><span class="cu-r1"><b>${cuEsc(cuTitle(c))}</b><span class="cu-d">${last ? cuEsc(cuDay(last)) : ''}</span></span><small>${cuChip(c.channel)}${tag ? `<span class="cu-tag">${cuEsc(tag)}</span>` : ''}</small></span>
       </button>`;
     }).join('');
   }
+  $('cuCount').textContent = cu.loaded && cu.list.length ? cu.list.length.toLocaleString('en-US') : '';
   cuRenderMain();
   $('cuNote').textContent = cu.scanning ? 'Looking for large orders…' : '';
 }
@@ -20062,20 +20071,25 @@ function cuRenderMain() {
     const n = cu.stock.get(String(sku).toUpperCase());
     return n > 0 ? `<span class="cu-in">${n} in stock</span>` : '<span class="cu-out">Out of stock</span>';
   };
-  const rows = (c.orders || []).flatMap(o => (o.lines || []).map(l => `<tr>
-    <td>${cuEsc(cuDay(o.day))}</td><td class="mono cu-dim">${cuEsc(o.reference || '')}</td><td class="cu-sku">${cuEsc(l.sku)}</td>
-    <td class="r mono">${cuEsc(l.qty)}</td><td class="r mono">${l.price ? cuMoney(l.price) : ''}</td>${cu.stock ? `<td>${stockOf(l.sku)}</td>` : ''}</tr>`)).join('');
+  const orders = (c.orders || []).slice().sort((a, b) => String(b.day || '').localeCompare(String(a.day || '')));
+  const rows = orders.flatMap(o => (o.lines || []).map(l => `<tr>
+    <td class="cu-dim">${cuEsc(cuDay(o.day))}</td><td class="cu-sku">${cuEsc(l.sku)}</td>
+    <td class="r mono cu-dim">${cuEsc(l.qty)}</td><td class="r mono">${l.price ? cuMoney(l.price) : ''}</td>${cu.stock ? `<td class="r">${stockOf(l.sku)}</td>` : ''}</tr>`)).join('');
   box.innerHTML = `<div class="cu-hd">
-      <div class="cu-hd1"><span class="cu-name">${cuEsc(cuTitle(c))}</span>${cuSub(c) ? `<span class="cu-dim">${cuEsc(cuSub(c))}</span>` : ''}${cuChip(c.channel)}${(c.tags || []).map(t => `<span class="cu-tag">${cuEsc(t)}</span>`).join('')}
-        <span class="pr-headsp"></span><button type="button" class="btn-icon" id="cuEdit" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
-      ${contact ? `<div class="cu-contact">${contact}</div>` : ''}
+      <span class="cu-av is-big cu-${cuTint(c.channel)}">${cuEsc(cuInitials(c))}</span>
+      <div class="cu-hdt">
+        <div class="cu-hd1"><span class="cu-name">${cuEsc(cuTitle(c))}</span>${cuSub(c) ? `<span class="cu-dim">${cuEsc(cuSub(c))}</span>` : ''}${cuChip(c.channel)}${(c.tags || []).map(t => `<span class="cu-tag">${cuEsc(t)}</span>`).join('')}<button type="button" class="cu-tag cu-add" id="cuAddTag">+ Tag</button></div>
+        ${contact ? `<div class="cu-contact">${contact}</div>` : ''}
+      </div>
+      <button type="button" class="btn-icon" id="cuEdit" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
     </div>
     <div class="cu-scroll">
-      <div class="cu-sec">Purchases</div>
-      ${rows ? `<table class="cu-tbl"><thead><tr><th>Date</th><th>Order</th><th>SKU</th><th class="r">Qty</th><th class="r">Price</th>${cu.stock ? '<th>Now</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`
+      <div class="cu-sec">Orders</div>
+      ${rows ? `<table class="cu-tbl"><thead><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Price</th>${cu.stock ? '<th class="r">Now</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`
         : `<div class="cu-note">${cu.histBusy === c.gid ? 'Looking for their orders in Linnworks…' : 'No orders found for them yet.'}</div>`}
       ${c.notes ? `<div class="cu-sec">Notes</div><div class="cu-note cu-notes">${cuEsc(c.notes)}</div>` : ''}
     </div>`;
+  $('cuAddTag').addEventListener('click', () => { cuOpenDlg(c); setTimeout(() => { const t = $('cuFTag'); if (t) t.focus(); }, 0); });
   $('cuEdit').addEventListener('click', () => cuOpenDlg(c));
 }
 

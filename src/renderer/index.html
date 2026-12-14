@@ -250,15 +250,13 @@
        draws it (cu…). -->
   <section id="customersPage" class="wlp" hidden>
     <div class="wlp-card cu-card">
-      <div class="wl-head hx-head">
-        <h2 class="dlg-title">Customers</h2>
-        <div class="hx-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cuSearch" class="input hx-search" type="search" placeholder="Search name, email, SKU or tag" spellcheck="false" aria-label="Search customers" /></div>
-        <span class="pr-headsp"></span>
-        <span id="cuNote" class="hx-upd"></span>
-        <button type="button" class="btn btn-primary" id="cuNew">+ New customer</button>
-      </div>
       <div class="cu-cols">
-        <div class="cu-list" id="cuList"></div>
+        <div class="cu-side">
+          <div class="cu-lh"><h2 class="cu-lt">Customers</h2><span class="cu-count" id="cuCount"></span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" id="cuNew">+ New</button></div>
+          <div class="cu-ls"><div class="hx-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cuSearch" class="input hx-search" type="search" placeholder="Search customers" spellcheck="false" aria-label="Search customers" /></div></div>
+          <div class="cu-note cu-scan" id="cuNote"></div>
+          <div class="cu-list" id="cuList"></div>
+        </div>
         <div class="cu-main" id="cuMain"></div>
       </div>
     </div>
