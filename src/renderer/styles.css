@@ -5413,6 +5413,11 @@ th:last-child > .col-grip { right: 0; }
 .rc-actions { text-align: right; white-space: nowrap; }
 .rc-more { font-family: inherit; font-size: 13px; background: transparent; color: var(--muted); border: none; padding: 3px 6px; margin-left: 4px; cursor: pointer; border-radius: 6px; }
 .rc-more:hover { color: var(--text); background: var(--bg-f1f0ec); }
+/* a Came back row has no menu: an unseen ⋯ keeps it as tall as the rest, so a long tab can draw only the rows in view */
+.rc-more.rc-more-ph { visibility: hidden; display: inline-block; cursor: default; }
+/* the empty rows standing in for the rows out of view on a long Reconcile tab */
+.rc-table-reconcile tbody tr.rc-vpad td, .rc-table-reconcile tbody tr.rc-vpad:hover td { padding: 0; border: 0; background: transparent; height: 0; }
+.rc-table-reconcile tbody { overflow-anchor: none; }
 .rc-note-btn { font-family: inherit; font-size: 11px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; margin-left: 8px; cursor: help; vertical-align: 1px; }
 .rc-empty-row td { padding: 22px 16px; text-align: center; color: var(--muted); }
 .rc-foot { padding: 8px 16px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }

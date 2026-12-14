@@ -2257,6 +2257,9 @@ const rcSentence = (t, strong) => t ? `<span class="rc-dot ${esc('is-' + (t.tone
 const rcStrong = (t) => t && (t.tone === 'red' || (t.tone === 'amber' && /^Unpaid/.test(t.lead)) || (t.tone === 'green' && /^Approved/.test(t.lead)));
 
 async function enterRecovery() { await rcLoad(); }
+// files from other computers arrive in bursts: one reload for the lot, not one each
+let rcLoadT = 0;
+function rcLoadSoon() { clearTimeout(rcLoadT); rcLoadT = setTimeout(() => { if (activePage === 'recovery') rcLoad(); }, 800); }
 
 async function rcLoad() {
   const seq = ++rc.seq;
@@ -3036,6 +3039,8 @@ function rcStatusWord(it) {
 }
 /* ----- Reconcile: one period's result ----- */
 function rcRenderReconcile() {
+  // drawn only while on screen: a refresh from another computer redrew it behind Import and Profit too
+  if (rc.sub !== 'reconcile') return;
   // Open today was clicked: only that period's refunds still open
   if (rc.openRun && !(rc.data.runs || []).some(r => r.id === rc.openRun)) rc.openRun = null;
   // the search box looks at every tab, so the counts show where the hits are
@@ -3104,7 +3109,7 @@ function rcRenderReconcile() {
   const caseAge = (it) => { const d = rcDaysSince(it.caseOpenedAt); return d == null ? '' : d === 0 ? 'today' : `${d}d`; };
   const flag = (it) => it.caseOpened ? `<button type="button" class="rc-flag" data-rccase="${esc(it.po)}" title="${esc(`Case opened ${rcMonDay(it.caseOpenedAt)}${it.caseId ? ` · #${it.caseId}` : ''} · click for the case`)}" aria-label="Case details">${RC_FLAG}</button>` : '';
   const caseSub = (it) => it.caseOpened ? ` <span class="rc-case-sub">· case ${caseAge(it)}</span>` : '';
-  const body = rows.length ? rows.map((it, i) => `<tr data-rcrow="${esc(it.po)}" class="${rcHl.has(it.po) ? 'is-hl' : ''} ${it.caseOpened ? 'is-case' : ''}">
+  const rowHtml = (it, i) => `<tr data-rcrow="${esc(it.po)}" class="${rcHl.has(it.po) ? 'is-hl' : ''} ${it.caseOpened ? 'is-case' : ''}">
       <td class="rc-g">${i + 1}</td>
       <td><button type="button" class="rc-po rc-po-btn" data-rcpolink="${esc(it.po)}" title="Open this PO on Walmart">${esc(it.po)}</button>${flag(it)}</td>
       <td class="rc-type ${it.type === 'WFS' ? 'is-wfs' : ''}">${esc(it.type)}</td>
@@ -3115,13 +3120,85 @@ function rcRenderReconcile() {
       ${isMarked ? '' : isPaid ? rcPaidCells(it) : rcDaysCell(it)}
       <td class="rc-muted" title="${esc([String(it.reason || ''), it.refundedBy ? `refunded by: ${it.refundedBy}` : ''].filter(Boolean).join(' · '))}">${esc(String(it.reason || '').toLowerCase().replace(/^./, ch => ch.toUpperCase())) + rcIssuerWord(it) + caseSub(it)}</td>
       ${isMarked ? (m => `<td title="${esc(m.title)}">${m.html}</td>`)(markCell(it)) : ''}
-      <td class="rc-actions">${it.logged ? '' : `<button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button>`}</td>
-    </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${q && !items.length ? 'Nothing matches the search.' : items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
+      <td class="rc-actions">${it.logged ? '<button type="button" class="rc-more rc-more-ph" tabindex="-1" aria-hidden="true" disabled>⋯</button>' : `<button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button>`}</td>
+    </tr>`;
+  const empty = `<tr class="rc-empty-row"><td colspan="11">${q && !items.length ? 'Nothing matches the search.' : items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
   $('rcBucketTable').classList.toggle('is-marked', isMarked);
   $('rcBucketTable').classList.toggle('is-paid', isPaid);
-  rcKeepScroll($('rcBucketTable'), () => { $('rcBucketTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`; });
+  rcVShow(head, rows, rowHtml, empty);
 }
 function rcRenderBucket() { rcRenderReconcile(); }
+
+// a long tab draws only the rows on screen (owner 2026-12-14: "The computer
+// gets very laggy with all the refunds"): All refunds held 2,064 rows and
+// Resolved 1,039, and every redraw, search key and scroll paid for all of
+// them. Up to RCV_ALL rows draw in full as before. Past that the table holds
+// the rows in view plus RCV_BUF either side, and one empty row above and one
+// below stand in for the rest at the rows' own height, so the scrollbar, the
+// row numbers and the place on the page stay as they were. Every row is one
+// line (nowrap) with the same ⋯ cell, so they share one height.
+const RCV_ALL = 200, RCV_BUF = 40, RCV_GUESS = 38;
+const rcV = { rows: [], row: null, empty: '', start: 0, end: 0, rowH: 0, cols: 0, body: null, raf: 0 };
+function rcVShow(head, rows, row, empty) {
+  const sc = $('rcScroll');
+  const top = sc.scrollTop;
+  Object.assign(rcV, { rows, row, empty, start: 0, end: 0 });
+  $('rcBucketTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody></tbody>`;
+  rcV.body = $('rcBucketTable').tBodies[0];
+  rcV.cols = $('rcBucketTable').tHead.rows[0].cells.length;
+  rcVDraw(top, true);
+  // the row height is read off the rows just drawn (zoom, fonts); drawn
+  // again once if the guess was off, so the empty rows match them
+  const real = rcV.body.querySelectorAll(':scope > tr[data-rcrow]');
+  if (rows.length > RCV_ALL && real.length > 1) {
+    const h = (real[real.length - 1].getBoundingClientRect().bottom - real[0].getBoundingClientRect().top) / real.length;
+    if (h > 0 && Math.abs(h - (rcV.rowH || RCV_GUESS)) > 0.1) { rcV.rowH = h; rcVDraw(top, true); }
+  }
+  sc.scrollTop = top;
+}
+function rcVDraw(top, force) {
+  const v = rcV; const body = v.body;
+  if (!body || !body.isConnected || $('rcReconcile').hidden) return;
+  const n = v.rows.length;
+  if (n <= RCV_ALL) {
+    if (force) body.innerHTML = n ? v.rows.map(v.row).join('') : v.empty;
+    v.start = 0; v.end = n; return;
+  }
+  const sc = $('rcScroll');
+  if (top == null) top = sc.scrollTop;
+  const h = v.rowH || RCV_GUESS;
+  // where the first row sits inside the scrolling area, whatever the scroll
+  const at = body.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+  const vf = Math.min(n, Math.max(0, Math.floor((top - at) / h)));
+  const vl = Math.min(n, Math.max(vf + 1, Math.ceil((top - at + sc.clientHeight) / h)));
+  const okTop = v.start === 0 || vf - v.start >= RCV_BUF / 2;
+  const okBot = v.end === n || v.end - vl >= RCV_BUF / 2;
+  if (!force && v.end > v.start && okTop && okBot) return;
+  const start = Math.max(0, vf - RCV_BUF), end = Math.min(n, vl + RCV_BUF);
+  const html = (from, to) => v.rows.slice(from, to).map((it, k) => v.row(it, from + k)).join('');
+  // the two empty rows stay first and last; a scroll only adds the rows
+  // coming into view and drops the ones far out of it
+  let topPad = body.firstElementChild, botPad = body.lastElementChild;
+  if (force || !topPad || !topPad.classList.contains('rc-vpad') || end <= v.start || start >= v.end) {
+    // as wide as the header, not wider: a fixed-layout table makes a column for every spare span
+    const pad = `<tr class="rc-vpad" aria-hidden="true"><td colspan="${v.cols || 1}"></td></tr>`;
+    body.innerHTML = pad + html(start, end) + pad;
+    topPad = body.firstElementChild; botPad = body.lastElementChild;
+  } else {
+    for (let k = v.start; k < start; k++) topPad.nextElementSibling.remove();
+    for (let k = end; k < v.end; k++) botPad.previousElementSibling.remove();
+    if (start < v.start) topPad.insertAdjacentHTML('afterend', html(start, v.start));
+    if (end > v.end) botPad.insertAdjacentHTML('beforebegin', html(v.end, end));
+  }
+  // heights through the CSSOM: the CSP refuses inline style attributes
+  topPad.firstElementChild.style.height = `${start * h}px`;
+  botPad.firstElementChild.style.height = `${(n - end) * h}px`;
+  v.start = start; v.end = end;
+}
+const rcVSoon = () => { if (rcV.raf) return; rcV.raf = requestAnimationFrame(() => { rcV.raf = 0; rcVDraw(); }); };
+$('rcScroll').addEventListener('scroll', () => { if (rcV.rows.length > RCV_ALL) rcVSoon(); }, { passive: true });
+// a new window size or zoom changes the rows' height: measure again
+window.addEventListener('resize', () => { if (rcV.rows.length > RCV_ALL && rc.sub === 'reconcile' && rcV.body && rcV.body.isConnected) { rcV.rowH = 0; rcVShow($('rcBucketTable').tHead.rows[0].innerHTML, rcV.rows, rcV.row, rcV.empty); } });
 
 // a proportional bar: each segment's flex is its dollars (CSSOM, not an
 // inline attribute, so the CSP is happy); nothing at all draws an empty track
@@ -8686,7 +8763,7 @@ api.on('returns:syncChanged', (d) => {
   const changes = (d && d.changes) || [];
   if (!changes.length) return;
   for (const c of changes) retFreshGids.add(String(c.gid));
-  if (activePage === 'recovery') { rcLoad(); return; } // a return logged elsewhere may clear a PO
+  if (activePage === 'recovery') { rcLoadSoon(); return; } // a return logged elsewhere may clear a PO
   if (activePage !== 'returns') return; // the next page open reloads anyway
   loadRetPast();
   const news = changes.filter(c => c.op === 'put' && c.kind === 'new').length;
