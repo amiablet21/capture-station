@@ -3025,7 +3025,10 @@ $('rcFilterBar').addEventListener('click', (e) => {
 function rcRenderReconcile() {
   // Open today was clicked: only that period's refunds still open
   if (rc.openRun && !(rc.data.runs || []).some(r => r.id === rc.openRun)) rc.openRun = null;
-  const items = (rc.data.items || []).filter(it => !rc.openRun || (it.sourceRunId === rc.openRun && it.status === 'outstanding'));
+  // the search box looks at every tab, so the counts show where the hits are
+  const q = (rc.reconQ || '').toLowerCase();
+  const hit = (it) => !q || [it.po, it.sku, it.item, it.reason, it.caseId, it.note, it.refundedBy].some(v => String(v || '').toLowerCase().includes(q));
+  const items = (rc.data.items || []).filter(it => (!rc.openRun || (it.sourceRunId === rc.openRun && it.status === 'outstanding')) && hit(it));
   // not back yet, nothing settled, nothing parked
   const open = items.filter(it => it.status === 'outstanding' && !it.adjustment);
   const pending = open.filter(it => it.wfsWaiting);              // WFS inside its 90 days
@@ -3037,6 +3040,8 @@ function rcRenderReconcile() {
   // full or in part (owner 2026-10-13: a lost-in-transit PO with a partial
   // payout was nowhere on Reconcile; the gap can still go to UPS or a case)
   const paid = items.filter(it => it.status === 'reimbursed' || it.status === 'reimbursed_pending');
+  // a search with no hit in this tab moves to the first tab that has one
+  if (q) { const has = { notReceived: notReceived.length, wfsPending: pending.length, marked: marked.length, paid: paid.length }; if (!has[rc.bucket]) { const k = Object.keys(has).find(x => has[x]); if (k) rc.bucket = k; } }
   if (!['notReceived', 'wfsPending', 'marked', 'paid'].includes(rc.bucket) || (rc.bucket === 'marked' && !marked.length) || (rc.bucket === 'paid' && !paid.length)) rc.bucket = 'notReceived';
   const tabs = [['notReceived', 'Not received', notReceived.length], ['wfsPending', 'WFS pending', pending.length], ...(paid.length ? [['paid', 'Walmart paid', paid.length]] : []), ...(marked.length ? [['marked', 'Marked', marked.length]] : [])];
   $('rcBucketTabs').innerHTML = tabs.map(([k, label, n]) =>
@@ -3085,7 +3090,7 @@ function rcRenderReconcile() {
       <td class="rc-muted" title="${esc([String(it.reason || ''), it.refundedBy ? `refunded by: ${it.refundedBy}` : ''].filter(Boolean).join(' · '))}">${esc(String(it.reason || '').toLowerCase().replace(/^./, ch => ch.toUpperCase())) + rcIssuerWord(it) + caseSub(it)}</td>
       ${isMarked ? (m => `<td title="${esc(m.title)}">${m.html}</td>`)(markCell(it)) : ''}
       <td class="rc-actions"><button type="button" class="rc-more" data-rcmenu="${esc(it.po)}" aria-label="More" title="More">⋯</button></td>
-    </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
+    </tr>`).join('') : `<tr class="rc-empty-row"><td colspan="11">${q && !items.length ? 'Nothing matches the search.' : items.length ? (rc.bucket === 'wfsPending' ? 'No WFS refund is inside its 90-day window.' : 'Everything has come back.') : 'Nothing imported yet — import a payment period on the Import screen.'}</td></tr>`;
   $('rcBucketTable').classList.toggle('is-marked', isMarked);
   $('rcBucketTable').classList.toggle('is-paid', isPaid);
   rcKeepScroll($('rcBucketTable'), () => { $('rcBucketTable').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`; });
@@ -3597,6 +3602,8 @@ $('rcProfitTable').addEventListener('click', (e) => {
   rc.profitSort = rc.profitSort && rc.profitSort.key === key ? { key, dir: -rc.profitSort.dir } : { key, dir: first };
   rcRenderProfit();
 });
+$('rcReconSearch').addEventListener('input', () => { rc.reconQ = $('rcReconSearch').value.trim(); rcRenderReconcile(); });
+$('rcReconSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('rcReconSearch').value) { $('rcReconSearch').value = ''; rc.reconQ = ''; rcRenderReconcile(); } });
 $('rcProfitSearch').addEventListener('input', () => { rc.profitQ = $('rcProfitSearch').value.trim(); rcRenderProfit(); });
 // Sort by SKU on/off, remembered on this computer; a column header click turns it off
 $('rcProfitStackBtn').addEventListener('click', () => {

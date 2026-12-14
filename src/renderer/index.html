@@ -741,7 +741,10 @@
                and WFS past its 90 days) and every WFS refund still inside
                its 90 days — and the seven columns, nothing else -->
           <section class="rc-table-card" id="rcBucketCard">
-            <div class="rc-tabrow" id="rcBucketTabs"></div>
+            <!-- the search (owner 2026-12-14: "a search bar in the recovery tab") -->
+            <div class="rc-tabrow rc-tabrow-search"><div class="rc-tabrow-tabs" id="rcBucketTabs"></div>
+              <div class="search-field rc-search-field" id="rcReconSearchWrap"><svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></svg><input id="rcReconSearch" class="search-input" type="text" placeholder="Search PO, SKU, reason or case…" autocomplete="off" spellcheck="false" aria-label="Search" /></div>
+            </div>
             <!-- the applied column filters (owner 2026-10-13) -->
             <div class="rc-fl-bar" id="rcFilterBar" hidden></div>
             <div class="rc-table-wrap"><table class="rc-table rc-table-reconcile" id="rcBucketTable"></table></div>
