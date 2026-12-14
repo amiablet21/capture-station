@@ -5769,20 +5769,60 @@ exit 1
   // click; never a bulk scan. Our offer is the one under our store name,
   // else the one at this listing's price.
   const WM_STORE_DEFAULT = 'HotDeals';
+  // A listing's walmart.com item number. Pricing Insights gives it for most
+  // listings; for the rest (owner 2026-12-14: "Not reading some of these",
+  // X230-128GB-GRAY-1) it is looked for, in this order: the commission-break
+  // file (Walmart's own Item ID column), listings sent from the old Walmart
+  // tab, Walmart's catalog, the Walmart listing Linnworks downloaded (its
+  // channel reference is the item id), and last Walmart's search by the
+  // listing's GTIN. An item number is digits only (a WPID has letters).
+  // Kept in walmart-itemids.json; the catalog and Linnworks lists are read
+  // again after an hour at most.
+  const wmDigits = (v) => { const t = String(v == null ? '' : v).trim(); return /^\d{4,15}$/.test(t) ? t : ''; };
   async function wmItemIdFor(sku) {
-    const k = String(sku || '').toUpperCase();
+    const k = String(sku || '').trim().toUpperCase();
+    if (!k) return '';
     const file = 'walmart-itemids.json';
-    let c = prRead(file, { at: 0, map: {} });
-    if (c.map[k]) return c.map[k];
-    // not known (a new listing, or never read): the catalog once an hour at most
-    if (Date.now() - (c.at || 0) < 3600000 || !wmKeys()) return '';
-    const items = await wmClient().allItems().catch(() => []);
-    if (!items.length) return '';
-    const map = {};
-    for (const it of items) if (it.sku && it.itemId) map[String(it.sku).toUpperCase()] = String(it.itemId);
-    c = { at: Date.now(), map };
-    prWrite(file, c);
-    return map[k] || '';
+    const load = () => { const c = prRead(file, {}); return { map: c.map || {}, at: c.at || 0, cat: c.cat || {}, lwAt: c.lwAt || 0, lw: c.lw || {} }; };
+    let c = load();
+    if (wmDigits(c.map[k])) return c.map[k];
+    const keep = (id) => { const now = load(); now.map[k] = id; prWrite(file, now); return id; };
+    const same = (v) => String(v || '').trim().toUpperCase() === k;
+    for (const b of prRead('pricing-breaks.json', { breaks: [] }).breaks || []) if (same(b.sku) && wmDigits(b.itemId)) return keep(wmDigits(b.itemId));
+    for (const f of wmReadFeeds()) for (const o of (f && f.offers) || []) if (same(o.sku) && wmDigits(o.itemId)) return keep(wmDigits(o.itemId));
+    // Walmart's catalog: item id when it gives one, and the GTIN
+    if (wmKeys() && Date.now() - c.at > 3600000) {
+      const items = await wmClient().allItems().catch(() => []);
+      if (items.length) {
+        const cat = {};
+        for (const it of items) if (it.sku) cat[String(it.sku).toUpperCase()] = { id: wmDigits(it.itemId), gtin: String(it.gtin || '') };
+        c = load(); c.cat = cat; c.at = Date.now(); prWrite(file, c);
+      }
+    }
+    const hit = c.cat[k] || {};
+    if (hit.id) return keep(hit.id);
+    // the Walmart listing Linnworks downloaded
+    if (Date.now() - c.lwAt > 3600000) {
+      try {
+        const client = new LinnworksClient(config.load().linnworks);
+        const lw = {};
+        for (const ch of (await client.getMappingChannels()).filter(x => /walmart/i.test(x.source))) {
+          const key = `${ch.id}|${ch.source}|${ch.subSource}`;
+          const m = mappingCache.get(key);
+          let items = m && Date.now() - m.at < 10 * 60 * 1000 ? m.items : null;
+          if (!items) { items = await client.getChannelItems(ch.id, ch.source, ch.subSource); mappingCache.set(key, { at: Date.now(), items }); }
+          for (const it of items) { const id = wmDigits(it.channelRefId); if (it.sku && id) lw[String(it.sku).toUpperCase()] = id; }
+        }
+        c = load(); c.lw = lw; c.lwAt = Date.now(); prWrite(file, c);
+      } catch { /* Linnworks not reachable: the GTIN search below */ }
+    }
+    if (c.lw[k]) return keep(c.lw[k]);
+    // Walmart's search by the listing's GTIN / UPC
+    if (hit.gtin && wmKeys()) {
+      const found = await wmClient().lookupUpc(hit.gtin).catch(() => null);
+      if (found && wmDigits(found.itemId)) return keep(wmDigits(found.itemId));
+    }
+    return '';
   }
   ipcMain.handle('pricing:sellers', async (_e, { sku, itemId } = {}) => {
     const gate = profitGate();
@@ -5790,7 +5830,7 @@ exit 1
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
-      const id = String(itemId || '').replace(/\D/g, '') || await wmItemIdFor(sku);
+      const id = wmDigits(itemId) || await wmItemIdFor(sku);
       if (!id) return { ok: false, error: 'No Walmart item number for this listing yet.' };
       // read the way Walmart Listing Browser reads it (src/main/wmsellers.js)
       const r = await wmSellers.readSellers(id, wmSiteSession());

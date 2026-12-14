@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.195 highlights
+
+- **Sellers for every Walmart listing, even without an item number from Pricing Insights** (owner: "Not reading some of these"; X230-128GB-GRAY-1 said "No Walmart item number for this listing yet"). Walmart's API reads prices by SKU, but the sellers list is read from the walmart.com page, whose address is the item number. When Pricing Insights doesn't give one, the app now looks it up from the SKU: the commission-break file's Item ID, listings sent from the old Walmart tab, Walmart's item list, the Walmart listing Linnworks downloaded, and last Walmart's search by the listing's barcode. A WPID (letters and digits) is no longer taken for an item number.
+- Tried: e2e suite. Not yet tried: on live Walmart and Linnworks data (the cloud session can't reach walmart.com).
+
 ## v1.32.194 highlights
 
 - **Who sells a Walmart listing, read the way Walmart Listing Browser reads it** (owner: "when checking the buy box, I want you to carefully read the Walmart Lisitng Brwoser repo"; v1.32.188's card showed only the Buy Box seller). The people icon now loads the listing in a window that is never shown but draws itself (so walmart.com renders its sellers link), opens Compare all sellers and reads every seller with price, shipping, condition and WFS, and reads Walmart's all-sellers page when the panel can't be read or the listing claims one seller. The page scripts are that app's own (`src/main/wmsellers.js`). The Buy Box is the seller the page's buy box names. You is your store name, now under Pricing settings (HotDeals unless changed; several names split by commas), no longer a price match.

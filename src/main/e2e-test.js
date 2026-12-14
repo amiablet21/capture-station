@@ -2210,6 +2210,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('walmart pricing insights: price, Buy Box, win rate (a percentage string), strategy, min / max',
         ins.price === 124.99 && ins.bbPrice === 119 && ins.winRate === 12.5 && ins.strategy === 'Beat by $1' && ins.min === 120 && ins.max === 150
           && ins.competitor === null && w.parseInsight({ sku: 'B', buyBoxWinRate: null }).winRate === null && w.parseInsight({}) === null, ins);
+      check('walmart pricing insights: the item number is digits only (a WPID is not one)',
+        w.parseInsight({ sku: 'A', itemId: '17977102065' }).itemId === '17977102065' && w.parseInsight({ sku: 'A', wpid: '5AB3XZ1QWEH9' }).itemId === ''
+          && w.parseInsight({ sku: 'A', wpid: '712535618' }).itemId === '712535618', null);
       const stp = w.parseStrategy({ repricerStrategy: 'Open box 2%', strategyCollectionId: 'c1', enabled: true, assignedCount: 10, strategies: [{ strategyType: 'Buy Box Price', adjustmentType: 'PERCENTAGE', adjustmentValue: 2 }] });
       const stb = w.buildStrategy({ name: 'Beat by $1', type: 'Buy Box Price', unit: '$', value: 1 });
       check('walmart repricer strategy: read (name, id, count, % rule) and built (UNIT adjustment, flags off)',
