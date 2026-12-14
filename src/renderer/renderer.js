@@ -18924,10 +18924,21 @@ const prWmMax = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.e
 const prBrkCap = (l) => (l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
 const prNEdits = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length + Object.keys(pr.edits.ch).length;
 
+// the rows' fade-in plays once, on coming to the page and on an All /
+// Winning / Losing switch; a filter, a search or a typed price redraws them
+// in place (owner 2026-12-14: "whenever I press filter it reloads the page.
+// I only want it to reload with the animation if i switch tabs")
+let prRowsInT = null;
+function prRowsIn() {
+  const tb = $('prRows');
+  clearTimeout(prRowsInT);
+  tb.classList.remove('pr-rowsin'); void tb.offsetWidth; tb.classList.add('pr-rowsin');
+  prRowsInT = setTimeout(() => tb.classList.remove('pr-rowsin'), 700);
+}
 async function prEnter() {
   prTabShow(pr.tab);
-  if (!pr.data || Date.now() - (pr.loadedAt || 0) > 5 * 60000) await prLoad(false);
-  else prRender();
+  if (!pr.data || Date.now() - (pr.loadedAt || 0) > 5 * 60000) { const had = !!pr.data; await prLoad(false); if (had) prRowsIn(); }
+  else { prRender(); prRowsIn(); }
 }
 async function prLoad(force) {
   if (pr.loading) return;
@@ -18943,7 +18954,7 @@ async function prLoad(force) {
     pr.loadedAt = Date.now();
     if (first) prLoadHide();
     prRender();
-    if (first) { const tb = $('prRows'); tb.classList.remove('pr-rowsin'); void tb.offsetWidth; tb.classList.add('pr-rowsin'); }
+    if (first) prRowsIn();
   } finally {
     pr.loading = false;
     $('prRefreshBtn').disabled = false;
@@ -19055,6 +19066,8 @@ const prGraded = /^(OPEN-BOX|USED|SCRAP)-/i;
 const prSkusOf = (r) => [r.sku, ...r.wm.map(l => l.sku), r.ebay && r.ebay.listingSku, r.temu && r.temu.listingSku].filter(Boolean).map(x => String(x).toUpperCase());
 function prFxTest(k) {
   if (k === 'open') return (r) => /^OPEN-BOX-/i.test(r.sku);
+  if (k === 'used') return (r) => /^USED-/i.test(r.sku);
+  if (k === 'scrap') return (r) => /^SCRAP-/i.test(r.sku);
   if (k === 'new') return (r) => !prGraded.test(r.sku);
   if (k === 'brk') return (r) => r.wm.some(l => l.brk);
   if (k.startsWith('list:')) {
@@ -19069,7 +19082,11 @@ function prFxTest(k) {
 // each rule is Includes / Does not include + a filter; every rule must hold.
 // A set of rules can be named and saved as a filter chip ("I can name the
 // filter as well"). Saved filters are kept per computer.
-const PR_FX_BASE = [['open', 'Open box'], ['new', 'New'], ['brk', 'On a commission break']];
+// every condition the app knows by SKU prefix (owner 2026-12-14: "Why is
+// the filter only with open box and new? add the rest of the conditions"):
+// New, Open box, Used, Scrap; the chips under the tabs stay the first three
+const PR_FX_BASE = [['new', 'New'], ['open', 'Open box'], ['used', 'Used'], ['scrap', 'Scrap'], ['brk', 'On a commission break']];
+const PR_FX_SUG = PR_FX_BASE.filter(([k]) => k === 'open' || k === 'new' || k === 'brk');
 const prFxName = (k) => { const b = PR_FX_BASE.find(x => x[0] === k); if (b) return b[1]; const l = k.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === k); return l ? l.name : ''; };
 const prRulesOk = (rules) => (rules || []).filter(x => x && prFxName(x.k));
 function prRulesTest(rules) {
@@ -19081,7 +19098,7 @@ const prSavedStore = () => { try { localStorage.setItem('prFilters', JSON.string
 const prFxHidden = () => { try { return JSON.parse(localStorage.getItem('prFxHide') || '[]'); } catch { return []; } };
 const prFxHideSet = (list) => { try { localStorage.setItem('prFxHide', JSON.stringify(list)); } catch { /* full */ } };
 // the suggestion that is on: the rules are exactly "Includes <it>"
-const prFxSugOn = () => (!pr.savedOn && pr.rules.length === 1 && pr.rules[0].op !== 'out' && PR_FX_BASE.some(([k]) => k === pr.rules[0].k) ? pr.rules[0].k : null);
+const prFxSugOn = () => (!pr.savedOn && pr.rules.length === 1 && pr.rules[0].op !== 'out' && PR_FX_SUG.some(([k]) => k === pr.rules[0].k) ? pr.rules[0].k : null);
 function prFxRender() {
   const box = $('prFx');
   if (!box || !pr.data) return;
@@ -19099,7 +19116,7 @@ function prFxRender() {
   // each one hidden by its × ("the option remove some of these")
   const sugOn = prFxSugOn();
   const hide = prFxHidden();
-  html += PR_FX_BASE.filter(([k]) => !hide.includes(k) || sugOn === k).map(([k, l]) => {
+  html += PR_FX_SUG.filter(([k]) => !hide.includes(k) || sugOn === k).map(([k, l]) => {
     const on = sugOn === k;
     return `<button type="button" class="pr-fxc pr-fxs${on ? ' is-on' : ''}" data-prfsug="${k}">${esc(l)}<b>${rows.filter(prRulesTest([{ op: 'in', k }])).length}</b><span class="pr-fxx" data-prfxhide="${k}" title="${on ? 'Turn off' : 'Remove this suggestion'}">×</span></button>`;
   }).join('');
@@ -19664,7 +19681,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prfsug) { const k = t.dataset.prfsug; pr.rules = prFxSugOn() === k ? [] : [{ op: 'in', k }]; pr.savedOn = null; pr.draft = null; prRender(); }
   else if ('prfxunhide' in t.dataset) { prFxHideSet([]); if (pr.draft) pr.draft.name = $('prFxName').value; prRender(); }
-  else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); }
+  else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
   else if ('prfxopen' in t.dataset) { if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
   else if (t.dataset.prfsaved) { const f = pr.saved.find(x => x.id === t.dataset.prfsaved); if (pr.savedOn === f.id) { pr.savedOn = null; pr.rules = []; } else { pr.savedOn = f.id; pr.rules = f.rules.map(x => ({ ...x })); } pr.draft = null; prRender(); }
   else if ('prfxoff' in t.dataset) { pr.rules = []; pr.savedOn = null; prRender(); }
