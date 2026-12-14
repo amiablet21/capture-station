@@ -5705,6 +5705,12 @@ button.rc-cost-set:hover { border-color: #D4A531; color: var(--badge-yellow-text
 .rc-table-wfs td.rc-wfs-in { color: var(--pos-text); }
 .rc-table-wfs td.rc-wfs-short { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); font-weight: 600; }
 .rc-table-wfs td.rc-wfs-end { font-weight: 600; color: var(--accent); }
+/* the four columns (owner 2026-12-14: "as simple as reconcile tab"): Other above zero is units to open a case on */
+.rc-table-wfs:not(.rc-table-wfsship) { min-width: 760px; table-layout: fixed; }
+.rc-table-wfs:not(.rc-table-wfsship) th:nth-child(1) { width: 36px; }
+.rc-table-wfs:not(.rc-table-wfsship) th:nth-child(n+3) { width: 13%; }
+.rc-table-wfs td.rc-wfs-case { color: var(--neg-text); font-weight: 600; }
+.rc-table-wfs td.rc-wfs-plus { color: var(--muted); }
 .rc-table-wfs tbody tr { cursor: default; }
 .rc-table-wfs tbody tr.is-hl td:not(.rc-g) { background: var(--bg-fff3c4); }
 .rc-table-wfs tbody tr.is-hl td.rc-g { background: var(--bg-f5d27a); color: var(--fg-5a4300); }

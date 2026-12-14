@@ -428,6 +428,41 @@ module.exports = function run(check) {
     recovery._internal.applyWfsEvent({ ...wput, id: 'remote-wfs', ts: Date.now() + 5 });
     check('wfs: a report from another desktop is taken in', recovery.state().wfsReports.some((r) => r.id === 'remote-wfs') && recovery.wfsInventory('remote-wfs').rows.length === 3);
 
+    // Walmart's own headers (the owner's Sep–Nov 2026 downloads): the seller
+    // SKU, Sep's warehouse column and Oct's Undelivered were dropped before
+    // this change, so GTINs showed and Sep's warehouses ran together
+    const { wfsOutcome } = require('./wfsinv');
+    const wmOct = ['"Start Date","End Date","GTIN","Item ID","Product Name","Vendor (Seller) SKU","Fulfillment Center","Starting Quantity","Received","Sold","Lost","Found","Undelivered","Transferred","Returned to seller","Removed","Ending Quantity"',
+      '"2026-10-01","2026-10-31","=""00884400936080""","20955962845","Tab A9+","X210-128GB-GRAY-1","IND3, IN","10","80","-25","-2","1","3","-4","-5","-1","57"',
+      '"2026-10-01","2026-10-31","=""00884400936080""","20955962845","Tab A9+","X210-128GB-GRAY-1","PHL5s, PA","0","4","-1","0","0","0","0","0","0","3"'].join('\n');
+    const po = parseWfsInventory(wmOct);
+    check('wfs: Walmart\'s Vendor (Seller) SKU and Undelivered columns are read', po.unknown.length === 0 && po.rows[0].sku === 'X210-128GB-GRAY-1' && po.rows[0].q.undel === 3 && po.rows.length === 2, [po.unknown, po.rows[0]]);
+    const wmSep = ['Start Date,End Date,GTIN,Item ID,Product Name,Vendor (Seller) SKU,"Fulfillment Center ID, State",Beginning Quantity,Received,Sold,Lost,Found,Customer Returned,FC Transfer,Returned to Seller,Removed,Ending Quantity',
+      '2026-09-01,2026-09-30,00731875680300,1,Tab A11,X133-SILVER,"DFW5s, TX",5,40,-2,0,0,0,0,0,0,43', '2026-09-01,2026-09-30,00731875680300,1,Tab A11,X133-SILVER,"PHL5s, PA",7,40,-11,0,0,1,0,0,0,37'].join('\n');
+    const ps = parseWfsInventory(wmSep);
+    check('wfs: Sep\'s "Fulfillment Center ID, State" keeps the warehouses apart', ps.rows.length === 2 && ps.rows[0].q.start === 5 && ps.rows[1].q.start === 7 && ps.unknown.length === 0, ps.rows);
+    // Walmart's sum: 10 + 80 − 25 − 2 + 1 + 3 − 4 − 5 − 1 = 57
+    const oc = wfsOutcome(po.rows[0].q);
+    check('wfs: Shipped, Sold, Returned, Other from Walmart\'s columns', oc.shipped === 76 && oc.sold === 22 && oc.returned === 5 && oc.other === 2 && oc.undel === 3, oc);
+    check('wfs: unsigned outflows read the same as negative ones', JSON.stringify(wfsOutcome({ recv: 80, sold: 25, lost: 2, found: 1, undel: 3, moved: -4, rts: 5, removed: 1 })) === JSON.stringify(oc), wfsOutcome({ recv: 80, sold: 25 }));
+    // All reports: every dated report added up, oldest first, an overlapping one left out
+    recovery.removeWfsReport('remote-wfs');
+    const r1 = recovery.importWfsReport({ name: 'oct.csv', text: wmOct });
+    const novCsv = wmOct.replace(/2026-10-01/g, '2026-11-03').replace(/2026-10-31/g, '2026-11-10').replace('"10","80","-25"', '"57","6","-4"');
+    const r2 = recovery.importWfsReport({ name: 'nov.csv', text: novCsv });
+    const r3 = recovery.importWfsReport({ name: 'late-oct.csv', text: wmOct.replace(/2026-10-01/g, '2026-10-20').replace(/2026-10-31/g, '2026-11-05') });
+    const allInv = recovery.wfsInventory('all');
+    const ar = allInv.ok && allInv.rows.find((r) => r.sku === 'X210-128GB-GRAY-1');
+    check('wfs: All reports adds the reports up, start from the first, end from the last', r1.ok && r2.ok && r3.ok && ar && ar.q.recv === 94 && ar.q.sold === -31 && ar.q.start === 10 && ar.q.end === 60 && ar.o.shipped === 86 && allInv.report.count === 2, ar && [ar.q, ar.o, allInv.report]);
+    check('wfs: All reports names the overlapping report it left out and the days with no report', allInv.left.overlap.length === 1 && allInv.left.gaps.length === 1 && allInv.left.gaps[0].from === '2026-11-01' && allInv.left.gaps[0].to === '2026-11-02', allInv.left);
+    // a report stored before the reader knew a column is read again from its archived file
+    const oldRep = store.getWfsReport(r1.id);
+    store.putWfsReport({ ...oldRep, fields: oldRep.fields.filter((f) => f !== 'undel'), unknown: ['Vendor (Seller) SKU', 'Undelivered'] }, store.wfsReportRows(r1.id).map((r) => ({ ...r, sku: '' })));
+    const reread = recovery.wfsInventory(r1.id);
+    const rr = reread.ok && reread.rows.find((r) => r.inReport);
+    check('wfs: an older import is read again from its archived file (SKU and Undelivered back)', rr && rr.sku === 'X210-128GB-GRAY-1' && reread.report.unknown.length === 0 && rr.q.undel === 3, rr);
+    for (const r of [r1, r2, r3]) recovery.removeWfsReport(r.id);
+
     // ----- WFS shipments: received marks shared between desktops -----
     const wfsrecv = require('../wfsrecv');
     const marks = wfsrecv.latestMarks([

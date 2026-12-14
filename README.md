@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.192 highlights
+
+- **WFS units by SKU in four plain columns** (owner: "It has to be as simple as reconcile tab. Shipped - Sold - Returned - Other (meaning lost, cases to open up)"). Recovery › WFS › Units by SKU now shows only **Shipped** (what Walmart took in: units you sent plus customer returns, as Walmart's Received counts both), **Sold** (less any the carrier brought back undelivered), **Returned** (sent back to you at your request) and **Other** (lost, damaged or thrown away, less any found; red when it is a case to open, grey and negative when Walmart found more than it lost). Hover a number for its parts. SKUs with nothing in any column are left out.
+- **All reports** is the default: every imported WFS report added up, oldest first (the owner said "Sure" to this; a single report covers only its own days). One that overlaps another is left out and named under the table, and so are days no report covers. Pick one report from the same menu as before.
+- **Channel SKUs instead of GTINs** (owner: "I dont want to see the GTINS, can we put the channel SKU instead"). The reader now takes Walmart's "Vendor (Seller) SKU", "Undelivered" and September's "Fulfillment Center ID, State" columns, which it used to drop (so September's warehouses ran together). Reports imported before this are read again from their saved copy in Walmart Reports when it is the same file, so nothing needs re-importing.
+- Tried: the owner's Sep, Oct and Nov 1–10 reports (3 reports, Sep 1 – Nov 10: 4,012 shipped, 2,784 sold, 149 returned; 5 SKUs with units to open a case on), Recovery's checks and the app's full self-test. Not yet tried: in the app on a PC.
+
 ## v1.32.191 highlights
 
 - **Full SKUs in Recovery › Reconcile on a smaller screen** (owner, on a MacBook: "I can't see the SKUS, is there a sliding bar for smaller screens"). The other columns have set widths, so on a laptop the Item column was squeezed down to "S2…". Item now always keeps room for a full SKU, and when the window is too narrow the table slides sideways inside its box (two-finger swipe on a trackpad, Shift + wheel on a mouse) instead. Tried: the Walmart paid table at a MacBook's width in the preview. Not yet tried: on the MacBook.
