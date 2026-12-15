@@ -19699,7 +19699,7 @@ function prWmLines(r0) {
       <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
     return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span>${prIncTags(l)}${PR_ST[st]}</div>
+      <div class="pr-wwho"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prIncTags(l)}${PR_ST[st]}</div>
       <div class="pr-wprc" title="Your price on Walmart now">${l.price > 0 ? prMoney(l.price) : '<span class="pr-faint">—</span>'}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
@@ -20501,6 +20501,28 @@ document.addEventListener('contextmenu', (e) => {
   dlg.showModal();
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
+});
+// right-click a Walmart listing's SKU in a Pricing pop-up: open it on
+// walmart.com or in Seller Center (owner 2026-12-15)
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target.closest && e.target.closest('#prPopDlg [data-prwmsku]');
+  if (!t) return;
+  e.preventDefault();
+  const dlg = $('prWmCtx');
+  dlg.dataset.sku = t.dataset.prwmsku;
+  dlg.showModal();
+  dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
+  dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
+});
+$('prWmCtx').addEventListener('click', async (e) => {
+  const dlg = $('prWmCtx');
+  const item = e.target.closest('[data-prwmopen]');
+  dlg.close();
+  if (!item || !dlg.dataset.sku) return;
+  const r = pr.pop && prRow(pr.pop.sku);
+  const l = r && r.wm.find(x => String(x.sku).toUpperCase() === dlg.dataset.sku);
+  const res = await api.pricingWmOpen(l ? l.sku : dlg.dataset.sku, (l && l.itemId) || '', item.dataset.prwmopen).catch(err => ({ ok: false, error: err.message }));
+  if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
 });
 $('snCtx').addEventListener('click', (e) => {
   const dlg = $('snCtx');

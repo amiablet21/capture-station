@@ -313,6 +313,7 @@ const API = {
   pricingLists: () => ipcRenderer.invoke('pricing:lists'),
   pricingListSave: (l) => ipcRenderer.invoke('pricing:listSave', l),
   pricingListCb: (id, key, value) => ipcRenderer.invoke('pricing:listCb', { id, key, value }),
+  pricingWmOpen: (sku, itemId, where) => ipcRenderer.invoke('pricing:wmOpen', { sku, itemId, where }),
   pricingListDelete: (id) => ipcRenderer.invoke('pricing:listDelete', { id }),
   pricingListFile: (dropped) => ipcRenderer.invoke('pricing:listFile', dropped || null),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),
