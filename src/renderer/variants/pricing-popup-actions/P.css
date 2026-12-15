@@ -133,3 +133,10 @@
 #prPopDlg.lk-P .ptab { border: none !important; border-radius: 0; overflow: visible; background: none; display: grid; gap: 12px; }
 #prPopDlg.lk-P .ptab > .pr-bx, #prPopDlg.lk-P .ptab > .pr-tr { border: 1px solid var(--border) !important; border-radius: 10px !important; overflow: hidden; background: var(--surface); }
 #prPopDlg.lk-P .ptab > .pr-bx + .pr-bx { border-top: 1px solid var(--border) !important; }
+/* cost, shipping and stock in their own box (owner 2026-12-14), charts left out for now */
+#prPopDlg.lk-P .pitem { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 12px 18px; }
+#prPopDlg.lk-P .pitem .pr-bxitem { gap: 48px !important; justify-content: flex-start; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-pfv { width: 96px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; align-items: flex-start !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem > * { display: flex; flex-direction: column; gap: 3px; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-bxstock { padding: 2px 0 0 !important; }

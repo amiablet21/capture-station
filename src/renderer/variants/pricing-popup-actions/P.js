@@ -53,5 +53,7 @@
   qa(':scope > .pr-bx', bxs).forEach(b => tab.append(b));
   const r = pr.data.rows.find(x => x.sku === 'X230-256GB-GRAY');
   const old = q(':scope > .pr-tr', bxs); const t = document.createElement('div'); t.innerHTML = prTrend(r, 'all', 856, 64);
-  old?.remove(); tab.append(t.firstElementChild); bxs.prepend(tab); bxs.prepend(box);
+  old?.remove(); bxs.prepend(tab); bxs.prepend(box);
+  // owner 2026-12-14: charts removed for now; cost, shipping and stock get their own box
+  const item = q('.pr-bxitem'); if (item) { const ib = document.createElement('div'); ib.className = 'pitem'; ib.append(item); tab.prepend(ib); }
 })();
