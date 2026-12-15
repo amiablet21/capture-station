@@ -136,3 +136,6 @@ window.pItemS = (v) => {
   if (v === 'c') { st.innerHTML = '<b>18</b><span class="pit-wfs">+ 21 WFS</span>';
     const h = document.createElement('div'); h.className = 'pit-h'; h.innerHTML = '<span>Cost</span><span>Shipping</span><span>Stock</span>'; box.prepend(h); }
 };
+
+// Owner picked C (mini table) 2026-12-15.
+if (document.querySelector('#prPopDlg .pitem')) window.pItemS('c');
