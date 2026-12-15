@@ -5872,28 +5872,14 @@ exit 1
       rows.set(k, r);
       return r;
     };
-    // a Walmart listing not linked to a Linnworks SKU gets a row of its own,
-    // tagged, with no cost or stock (owner 2026-12-15: his incentive list had
-    // 241 SKUs and only 176 showed)
-    const unlinkedRow = (sku) => {
-      const k = String(sku).toUpperCase();
-      let r = rows.get('~' + k);
-      if (r) return r;
-      const kind = pricing.kindOf(k);
-      const sh = pricing.shipFor(k, { typed: null, labels: null, channel: 'walmart', st });
-      r = {
-        sku: String(sku).trim(), stockItemId: '', notLinked: true, image: '', retail: 0, cost: null,
-        ship: sh.ship, shipSrc: sh.src, shipN: 0, shipBy: { wm: { ship: sh.ship, src: sh.src, n: 0 } }, wh: 0, wfs: 0, kind,
-        wmDefault: st[`wm${kind[0].toUpperCase()}${kind.slice(1)}`],
-        wm: [], ebay: null, temu: null, weeks: null, sold30: null,
-      };
-      rows.set('~' + k, r);
-      return r;
-    };
     for (const it of (wm.ok ? wm.items : [])) {
       const lw = chMap.get(String(it.sku).toUpperCase());
       const inv = lw && bySku.get(String(lw).toUpperCase());
-      const r = inv ? rowFor(inv) : unlinkedRow(it.sku);
+      // only channel SKUs mapped in Linnworks (owner 2026-12-15: "I only want
+      // to see channels skus that are apped on innworks"); the Not linked
+      // rows of v1.32.206 are gone
+      if (!inv) continue;
+      const r = rowFor(inv);
       const m = rep[String(it.sku).toUpperCase()] || {};
       const b = pricing.breakFor(breaksFile.breaks, { sku: it.sku }, day);
       r.wm.push({

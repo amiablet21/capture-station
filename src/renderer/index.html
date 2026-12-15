@@ -373,6 +373,9 @@
       <label class="pr-listf">SKUs, one per line (Linnworks or Walmart)<textarea id="prListSkus" spellcheck="false"></textarea></label>
       <div class="pr-listrow"><span class="pr-faint" id="prListN"></span><span class="pr-headsp"></span><button type="button" class="pr-nlalt" id="prListUpBtn">Upload a file instead</button></div>
     </div>
+    <!-- owner 2026-12-15: "when i ... paste some channel SKUS from an approved
+         incentive list, just tell me which ones arent mapped" -->
+    <div class="pr-lmiss" id="prListMiss" hidden><div class="pr-lmh"><span id="prListMissN"></span><button type="button" class="pr-nlalt" id="prListMissCopy">Copy</button></div><div class="pr-lmb pr-mono" id="prListMissL"></div></div>
     <div class="pr-faint pr-listmsg" id="prListMsg"></div>
     <div class="dlg-actions"><button type="button" class="btn btn-ghost pr-listdel" id="prListDel" hidden>Delete list</button><button type="button" class="btn btn-ghost" id="prListCancel">Cancel</button><button type="button" class="btn btn-primary" id="prListSave">Save list</button></div>
   </dialog>

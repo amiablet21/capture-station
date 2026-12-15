@@ -20102,11 +20102,23 @@ function prListCount() {
   const skus = prListParse($('prListSkus').value);
   const all = new Set();
   for (const r of (pr.data && pr.data.rows) || []) for (const x of prSkusOf(r)) all.add(x);
-  const found = skus.filter(x => all.has(x)).length;
+  const miss = skus.filter(x => !all.has(x));
+  const found = skus.length - miss.length;
   const n = `${skus.length} SKU${skus.length === 1 ? '' : 's'}`;
-  $('prListN').textContent = skus.length ? `${n}, ${found} found` : '';
-  $('prListFInfo').textContent = `${n} · ${found} found in Pricing`;
+  $('prListN').textContent = skus.length ? `${n}, ${found} mapped` : '';
+  $('prListFInfo').textContent = `${n} · ${found} mapped`;
+  // the ones Linnworks has no mapping for, named (owner 2026-12-15); only
+  // once the table has been read, or every SKU would look unmapped
+  const show = !!(pr.data && pr.data.rows && pr.data.rows.length) && miss.length > 0;
+  $('prListMiss').hidden = !show;
+  if (show) {
+    $('prListMissN').textContent = `Not mapped in Linnworks (${miss.length})`;
+    $('prListMissL').textContent = miss.join('\n');
+  }
 }
+$('prListMissCopy').addEventListener('click', () => {
+  navigator.clipboard.writeText($('prListMissL').textContent || '').then(() => toast('Copied')).catch(() => toast('Could not copy.'));
+});
 // a file first, pasting as the other way (B of variants/pricing-newlist.html)
 function prListMode(m) {
   pr.listMode = m;

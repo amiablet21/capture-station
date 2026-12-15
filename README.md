@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.222 highlights
+
+- **Pricing shows only channel SKUs mapped in Linnworks** (owner: "why is the pricing showing every single Walmart SKU from my channel SKU? I don't want that", "I only want to see channels skus that are apped on innworks"): a Walmart listing that isn't linked to a Linnworks SKU no longer gets its own row tagged Not linked (added in v1.32.206).
+- **New list names the SKUs that aren't mapped** (owner: "when i am making my own view and i paste some channel SKUS from an approved incentive list, just tell me which ones arent mapped"): under the pasted SKUs or the file, "Not mapped in Linnworks (N)" lists them, with Copy.
+
 ## v1.32.221 highlights
 
 - **Pricing › View** (owner: "its so cramped, put settings to change how it look and the spacing ... how many shows in the defualt view (like before it was 13 or 14). Make it customaizable"): the ⋯ menu has View: rows Compact (~25 on a laptop screen), Normal (~18, the new default) or Roomy (~14, like before), text Small / Normal / Large, pictures Show / Hide. The − and + zoom stay.
