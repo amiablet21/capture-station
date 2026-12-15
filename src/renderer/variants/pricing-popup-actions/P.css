@@ -165,3 +165,10 @@
 #prPopDlg.lk-P .plv-cta { margin: 0 12px; background: var(--mk-wm-blue); color: #fff; border-radius: 999px; text-align: center; padding: 7px; font-weight: 700; font-size: 12.5px; }
 #prPopDlg.lk-P .plv-cmp { margin: 0 12px; border: 1px solid var(--border); border-radius: 999px; text-align: center; padding: 6px; font-weight: 600; font-size: 12px; }
 #prPopDlg.lk-P .plv-note { font-size: 11px; color: var(--faint); text-align: center; }
+/* only as wide as its three fields (owner 2026-12-14: "it doesnt have to be the whole container") */
+#prPopDlg.lk-P .pitem { justify-self: start; width: fit-content; padding: 10px 20px; }
+#prPopDlg.lk-P .pitem .pr-bxitem { gap: 36px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-pfv { width: 84px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem { display: inline-flex !important; width: auto !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem > * { flex: none !important; width: auto !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-bxstock { padding: 0 !important; line-height: 1.6; }
