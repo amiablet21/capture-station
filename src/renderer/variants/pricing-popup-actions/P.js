@@ -19,8 +19,8 @@
   mx.append(w);
   qa('.pr-wl').forEach(l => { const sm = qa('small', l).map(x => x.textContent.trim()).join(' ');
     const fee = q('[data-prov="wm"]', l)?.closest('.pr-wc');
-    if (fee && /break/.test(sm)) { const b = document.createElement('span'); b.className = 'pcb'; b.textContent = 'CB'; b.title = 'Commission break to Dec 31, cap $769.00'; fee.prepend(b); }
-    if (fee && /reset/.test(sm)) { const a = document.createElement('a'); a.href = '#'; a.className = 'prs'; a.textContent = '↺'; a.title = 'Typed by you. Click to go back to the default (6%).'; fee.prepend(a); }
+    // owner 2026-12-14: a commission under the normal rate with a max set is a break, the max its approved price
+    if (fee && (/break/.test(sm) || /reset/.test(sm))) { const b = document.createElement('span'); b.className = 'pcb'; b.textContent = 'CB'; b.title = 'Commission break: 2% while the price is at or under the max ($789.00)'; fee.prepend(b); }
   });
   // Profit under the 5% minimum margin turns amber
   qa('.pr-wpft').forEach(p => { const pct = parseFloat(q('span', p)?.textContent); if (pct < 5) p.classList.add('is-low'); });
