@@ -2,6 +2,16 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.208 highlights
+
+- **New list no longer opens your files by itself** (owner: "I dont like how when I press new, it just opens up my downloads. Don't do that. I would rather press a button"): All ▾ › **New list…** opens the list window only. Paste SKUs, or press **Load from a spreadsheet** to pick a file. The new list still becomes the shown set when saved.
+- **A cleaner New list window** (owner: "the pop up to make it look more professional", picked B of `variants/pricing-newlist.html`): a box to drop an Excel or CSV file on, with a **Choose file** button, or **Paste SKUs instead**. A picked file shows as one line with its name and how many SKUs were found in Pricing, and **Change** picks another. Changing a saved list opens on its SKUs.
+- **Take items off a saved list from the table** (owner: "when I press the image it turns into a checkable box that I can press to remove certain items from custom lists. Do not allow this for All view or default New, Used, Open Box views"): with a saved list picked in All ▾, the picture turns into a tick box on hover; once one is ticked every row shows its box, and the bottom bar offers **Remove N from <list>** or Cancel (Esc).
+- **No walmart.com spark on Walmart lines** (owner: "remove this, it seems unnecessary"): each line is SKU, status, Buy Box with its sellers icon, Min, Max, Commission and Profit. The sellers icon still shows who sells it on walmart.com.
+- **Cost in the Pricing table reads as plain text** (owner: "Whats with the dots"): no dotted underline and no cut-off "…" (the column is wider). A faint box shows on hover and a ring while you type; "no cost" is in red.
+- **Several "Sellers on walmart.com" boxes can be open at once** (owner: "allow me to open more than one please"): pressing the people icon on another Walmart listing opens its sellers too, and the first stays open. Press an icon again to close just that one. The reads run one after the other.
+- **The Pricing drop-downs open with a short animation** (owner: "Add like an animation when you click on the dropdown, make it look nicer"): All ▾ and the ⋯ menu drop in and fade, their lines follow one after another, and the ▾ turns over. Softer corners. Off where the computer asks for less motion.
+
 ## v1.32.207 highlights
 
 - **Clicking into Cost or Shipping in a Pricing pop-up looks clean** (owner: "It looks so ugly when I click in on it"): no green frame or heavy underline, just a thin rounded ring, like the listing lines' boxes. Light and dark.
@@ -25,7 +35,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.204 highlights
 
 - **The Pricing top on one line** (owner on the old top: "so crowded"; look 1 of `variants/pricing-topbar/`).
-  - **All ▾ is a drop-down of item sets**: All items, New, Open box, Used, Scrap (owner: "include used, open box, scrap"), then your imported lists (e.g. Incentive) and named filters, then **Import a list (Excel or CSV)…** and **Custom filter…** (the Includes / Does not include rules). Picking a set narrows the rows, and Winning and Losing count only that set (owner: "The winning and losing will also reflect"). Check Buy Box checks only what is shown, as before.
+  - **All ▾ is a drop-down of item sets**: All items, New, Open box, Used, Scrap (owner: "include used, open box, scrap"), then your imported lists (e.g. Incentive) and named filters, then **New list…** and **Custom filter…** (the Includes / Does not include rules). Picking a set narrows the rows, and Winning and Losing count only that set (owner: "The winning and losing will also reflect"). Check Buy Box checks only what is shown, as before.
   - The **Filter** button and its suggestion chips are gone (owner: "remove this").
   - **Refresh, History and Settings** sit in one ⋯ menu (owner: "these can all be like one button or dropdown"). History opens the price log with a "‹ Prices" link back.
   - Right-click a list or a named filter in the drop-down to change or delete it.

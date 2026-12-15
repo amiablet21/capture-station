@@ -5950,20 +5950,62 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
-  // the live walmart.com page of one listing, in the pop-up's right pane
-  // (owner 2026-12-14: "a button to press for walmart for me to see the live
-  // walmart page ... maybe like a split screen"); walmart.com refuses to sit
-  // in an iframe, so it is the app's own walmart.com view (wmsite:layout
-  // places it), always as a phone sees it
+  // the live walmart.com page of one listing, in a window of its own beside
+  // the app (owner 2026-12-15 picked "Its own window" after the split pane
+  // inside the pop-up kept looking cramped). Desktop walmart.com in the same
+  // walmart.com session as the app's other views, so a "robot or human"
+  // check passed once holds; one window, reused, where the owner last left it.
+  let wmLiveWin = null;
+  function wmLiveOpen(url, sku) {
+    const title = `walmart.com · ${sku || ''}`.replace(/ · $/, '');
+    if (wmLiveWin && !wmLiveWin.isDestroyed()) {
+      wmLiveWin.webContents.loadURL(url).catch(() => {});
+      wmLiveWin.setTitle(title);
+      if (wmLiveWin.isMinimized()) wmLiveWin.restore();
+      wmLiveWin.show(); wmLiveWin.focus();
+      return;
+    }
+    wmSiteSession();
+    const saved = prRead('walmart-live-window.json', null);
+    const onScreen = (b) => b && screen.getAllDisplays().some(d => { const a = d.workArea; return b.x < a.x + a.width - 80 && b.x + b.width > a.x + 80 && b.y < a.y + a.height - 80 && b.y + b.height > a.y; });
+    let bounds = onScreen(saved) ? saved : null;
+    if (!bounds) {
+      const a = screen.getDisplayMatching(win ? win.getBounds() : { x: 0, y: 0, width: 1, height: 1 }).workArea;
+      const w = Math.min(1180, Math.round(a.width * 0.6)), h = Math.min(1000, a.height);
+      bounds = { x: a.x + a.width - w, y: a.y, width: w, height: h };
+    }
+    wmLiveWin = new BrowserWindow({
+      ...bounds, minWidth: 420, minHeight: 400, title, autoHideMenuBar: true, backgroundColor: '#ffffff', show: false,
+      webPreferences: { partition: WM_SITE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+    });
+    wmLiveWin.setMenuBarVisibility(false);
+    const wc = wmLiveWin.webContents;
+    wc.on('page-title-updated', (e) => e.preventDefault()); // keep "walmart.com · SKU"
+    wc.on('will-navigate', (e, u) => {
+      if (wmSiteOk(u)) return;
+      e.preventDefault();
+      if (/^https?:\/\//i.test(u)) shell.openExternal(u).catch(() => {});
+    });
+    wc.setWindowOpenHandler(({ url: u }) => {
+      if (wmSiteOk(u)) wc.loadURL(u).catch(() => {});
+      else if (/^https?:\/\//i.test(u)) shell.openExternal(u).catch(() => {});
+      return { action: 'deny' };
+    });
+    wmLiveWin.once('ready-to-show', () => { if (wmLiveWin && !wmLiveWin.isDestroyed()) wmLiveWin.show(); });
+    setTimeout(() => { if (wmLiveWin && !wmLiveWin.isDestroyed() && !wmLiveWin.isVisible()) wmLiveWin.show(); }, 1500);
+    wmLiveWin.on('close', () => { try { if (!wmLiveWin.isMinimized() && !wmLiveWin.isFullScreen()) prWrite('walmart-live-window.json', wmLiveWin.getNormalBounds()); } catch { /* gone */ } });
+    wmLiveWin.on('closed', () => { wmLiveWin = null; });
+    if (win && !win.isDestroyed()) win.once('closed', () => { if (wmLiveWin && !wmLiveWin.isDestroyed()) wmLiveWin.close(); }); // goes with the app
+    wc.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
+  }
   ipcMain.handle('pricing:live', async (_e, { sku, itemId } = {}) => {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
       const id = wmDigits(itemId) || await wmItemIdFor(sku);
       if (!id) return { ok: false, error: "No Walmart item number for this listing yet. Walmart's item report has it; try again in about 30 minutes." };
-      wmSitePhone(false); // desktop (owner 2026-12-15: the phone view "keeps making me do robot or human, i think desktop would be better")
       const url = `${WM_SITE}/ip/${id}`;
-      ensureWmSite().webContents.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
+      wmLiveOpen(url, sku);
       return { ok: true, itemId: id, url };
     } catch (e) {
       return { ok: false, error: e.message };
@@ -6044,11 +6086,20 @@ exit 1
   // file is read as-is (its Walmart SKU column, rows not rejected) and its
   // breaks join the break list too; any other sheet gives its SKU column, else
   // its first column.
-  ipcMain.handle('pricing:listFile', async () => {
-    const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
-    if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+  // A file dropped on the New list window comes with its path; else the
+  // picker opens (only from its Choose file button, owner 2026-12-15).
+  ipcMain.handle('pricing:listFile', async (_e, dropped) => {
+    let file = '';
+    if (typeof dropped === 'string' && dropped) {
+      if (!/\.(xlsx|csv)$/i.test(dropped)) return { ok: false, error: 'Drop an Excel (.xlsx) or CSV file.' };
+      if (!fs.existsSync(dropped)) return { ok: false, error: 'Could not find that file.' };
+      file = dropped;
+    } else {
+      const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+      if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+      file = pick.filePaths[0];
+    }
     try {
-      const file = pick.filePaths[0];
       const name = path.basename(file).replace(/\.[^.]+$/, '');
       const sheets = require('./shipfile.js').fileSheets(file);
       let best = null;
@@ -6061,7 +6112,7 @@ exit 1
         const m = new Map((cur.breaks || []).map(b => [key(b), b]));
         for (const b of best.breaks) m.set(key(b), b);
         prWrite('pricing-breaks.json', { breaks: [...m.values()], file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), at: new Date().toISOString() });
-        return { ok: true, name, skus, isBreaks: true, breaks: best.breaks.length };
+        return { ok: true, name, file: path.basename(file), skus, isBreaks: true, breaks: best.breaks.length };
       }
       const rows = sheets.find(r => r && r.length) || [];
       const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -6073,7 +6124,7 @@ exit 1
       }
       const skus = [...new Set(rows.slice(start).map(r => String((r || [])[col] ?? '').trim().toUpperCase()).filter(x => x && x.length <= 80))];
       if (!skus.length) return { ok: false, error: 'No SKUs found in that file.' };
-      return { ok: true, name, skus, isBreaks: false };
+      return { ok: true, name, file: path.basename(file), skus, isBreaks: false };
     } catch (e) {
       return { ok: false, error: e.message };
     }

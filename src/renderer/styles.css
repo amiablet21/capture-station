@@ -8252,6 +8252,98 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-st.win { order: 2; margin-left: auto; font-size: 12px !important; width: auto; height: auto; padding: 2px 9px !important; background: var(--badge-green-bg) !important; color: var(--badge-green-text) !important; }
 #prPopDlg:has(.pr-bxd) .pr-wl.is-bad .pr-wwho { box-shadow: none; }
 /* the grid's Cost is typed in place (owner 2026-12-15: "allow me to change the cost on the pricing column") */
-.pr-sheet .pr-costin { margin-left: auto; width: 82px; }
-.pr-sheet .pr-costin .pr-in { text-align: left; }
-.pr-sheet .pr-costin.is-none { border-bottom-color: var(--neg-text); }
+/* Cost in the grid (owner 2026-12-15: "Whats with the dots"): the column fits
+   its box, so nothing is cut to "…", and it reads as plain text, a faint box
+   showing only on hover and a ring while typing. */
+.pr-sheet col.c-n { width: 116px; }
+.pr-sheet td.num:has(.pr-costin) { text-overflow: clip; }
+.pr-sheet .pr-costin { width: 100%; border-bottom: none; color: var(--text); border-radius: 6px; padding: 0 6px; margin: 0 -6px; height: 28px; transition: background .12s, box-shadow .12s; }
+.pr-sheet .pr-costin i { color: var(--muted); }
+.pr-sheet .pr-costin .pr-in, .pr-sheet .pr-costin .pr-in:hover, .pr-sheet .pr-costin .pr-in:focus { text-align: left; color: var(--text); }
+.pr-sheet tr:hover .pr-costin { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.pr-sheet .pr-costin:focus-within, .pr-sheet tr:hover .pr-costin:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pr-sheet .pr-costin.is-none .pr-in::placeholder { color: var(--neg-text); opacity: .8; }
+.pr-sheet .pr-costin.is-changed { background: var(--accent-soft); }
+
+/* Pricing drop-downs open with a short drop and fade, their lines following
+   one after another (owner 2026-12-15: "Add like an animation when you click
+   on the dropdown, make it look nicer"). The All menu is drawn again on every
+   repaint, so it plays only with .is-in, set on the click that opens it; the
+   ⋯ menu is only shown and hidden, so it plays each time it shows. */
+@keyframes prMenuIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes prMenuItemIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes prCarFlip { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+.pr-menu { border-radius: 12px; padding: 6px; }
+.pr-menu button { transition: background .12s, color .12s; }
+.pr-menu button:hover .pr-tick { color: var(--accent); }
+.pr-setmenu.is-in { transform-origin: top left; animation: prMenuIn .2s cubic-bezier(.2, .8, .2, 1); }
+#prMoreMenu:not([hidden]) { transform-origin: top right; animation: prMenuIn .2s cubic-bezier(.2, .8, .2, 1); }
+.pr-setmenu.is-in > button, .pr-setmenu.is-in > .pr-msep,
+#prMoreMenu:not([hidden]) > button { animation: prMenuItemIn .24s ease both; }
+.pr-setmenu.is-in > :nth-child(1), #prMoreMenu > :nth-child(1) { animation-delay: .02s; }
+.pr-setmenu.is-in > :nth-child(2), #prMoreMenu > :nth-child(2) { animation-delay: .04s; }
+.pr-setmenu.is-in > :nth-child(3), #prMoreMenu > :nth-child(3) { animation-delay: .06s; }
+.pr-setmenu.is-in > :nth-child(4) { animation-delay: .08s; }
+.pr-setmenu.is-in > :nth-child(5) { animation-delay: .10s; }
+.pr-setmenu.is-in > :nth-child(6) { animation-delay: .12s; }
+.pr-setmenu.is-in > :nth-child(7) { animation-delay: .14s; }
+.pr-setmenu.is-in > :nth-child(8) { animation-delay: .16s; }
+.pr-setmenu.is-in > :nth-child(n+9) { animation-delay: .18s; }
+.pr-car { display: inline-block; transition: transform .2s; }
+.pr-setwrap:has(.pr-setmenu:not([hidden])) .pr-car { transform: rotate(180deg); }
+.pr-setwrap:has(.pr-setmenu.is-in) .pr-car { animation: prCarFlip .2s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .pr-setmenu.is-in, #prMoreMenu:not([hidden]), .pr-setmenu.is-in > *, #prMoreMenu > *, .pr-setwrap .pr-car { animation: none !important; }
+}
+
+/* New list window, B of variants/pricing-newlist.html (owner 2026-12-15:
+   "the pop up to make it look more professional", "I like B"). */
+.pr-listdlg { width: min(520px, 94vw); padding: 22px 24px 20px; border-radius: 14px; }
+.pr-listdlg .dlg-actions { margin: 18px -24px -20px; padding: 14px 24px; }
+.pr-lhd { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.pr-lhd > div { flex: 1; }
+.pr-lhd .dlg-title { margin-bottom: 2px; font-size: 17px; }
+.pr-lsub { font-size: 12.5px; color: var(--muted); }
+.pr-lx { width: 28px; height: 28px; border: none; background: none; border-radius: 8px; color: var(--faint); font-size: 20px; line-height: 1; cursor: pointer; margin: -4px -6px 0 0; }
+.pr-lx:hover { background: var(--surface-2); color: var(--text); }
+.pr-listdlg .pr-listf { font-size: 12px; font-weight: 550; color: var(--text); gap: 6px; margin-top: 0; }
+.pr-listdlg .pr-listf input { height: 36px; padding: 0 12px; font-size: 13.5px; }
+.pr-listdlg .pr-listf input::placeholder { color: var(--faint); }
+.pr-listdlg .pr-listf input:focus, .pr-listdlg .pr-listf textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pr-listdlg .pr-listf textarea { height: 170px; padding: 10px 12px; }
+#prListUp, #prListPaste { margin-top: 16px; }
+#prListUp[hidden], #prListPaste[hidden], .pr-ldrop[hidden], .pr-lfile[hidden] { display: none; }
+.pr-ldrop { border: 1.5px dashed var(--border); border-radius: 12px; background: var(--surface-2); padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: border-color .15s, background .15s; }
+.pr-ldrop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+.pr-ldrop b { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.pr-ldrop small { font-size: 12px; color: var(--muted); }
+.pr-lico { width: 40px; height: 40px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.pr-lico svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pr-lchoose { margin-top: 6px; border: 1px solid var(--border); background: var(--surface); }
+.pr-lfile { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.pr-lbadge { width: 38px; height: 34px; border-radius: 8px; background: var(--badge-green-bg); color: var(--badge-green-text); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.pr-lft { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pr-lft b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-lft small { font-size: 12px; color: var(--muted); }
+.pr-lor { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 12px; margin: 12px 0 8px; }
+.pr-lor::before, .pr-lor::after { content: ""; flex: 1; height: 1px; background: var(--border-soft); }
+.pr-lalt { text-align: center; }
+.pr-nlalt { border: none; background: none; padding: 2px 4px; font: inherit; font-size: 13px; font-weight: 550; color: var(--accent); cursor: pointer; }
+.pr-nlalt:hover { text-decoration: underline; }
+.pr-listdlg .pr-listmsg:empty { display: none; }
+
+/* A saved list on show: the picture turns into a tick box to take items off
+   it (owner 2026-12-15); like the Orders numbers (bulk labels): hover shows
+   the box, and once one is ticked every row shows its box. */
+.pr-pickb { position: relative; width: 30px; height: 30px; padding: 0; border: none; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.pr-pickb .pr-img { transition: opacity .15s, transform .15s; }
+.pr-ck { position: absolute; inset: 6px; border-radius: 5px; border: 1.5px solid var(--muted); background: var(--surface); opacity: 0; transform: scale(.8); transition: opacity .15s, transform .15s, background .12s, border-color .12s; }
+.pr-ck::after { content: ""; position: absolute; left: 5px; top: 1.5px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.pr-pickb:hover .pr-ck, .pr-sheet.is-picking .pr-ck, .pr-pickb.is-on .pr-ck { opacity: 1; transform: none; }
+.pr-pickb:hover .pr-img, .pr-sheet.is-picking .pr-pickb .pr-img, .pr-pickb.is-on .pr-img { opacity: 0; transform: scale(.85); }
+.pr-pickb.is-on .pr-ck { background: var(--accent-fill); border-color: var(--accent-fill); }
+.pr-pickb.is-on .pr-ck::after { opacity: 1; }
+.pr-sheet tr.is-ticked td { background: var(--accent-soft); }
+.pr-pickn { font-size: 13px; color: var(--muted); }
+.pr-pickn b { color: var(--text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .pr-pickb .pr-img, .pr-ck { transition: none; } }

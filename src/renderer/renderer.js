@@ -18882,7 +18882,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { sell: {}, sellOpen: null, data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { pick: new Set(), sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -19065,7 +19065,10 @@ function prRender() {
   const show = prShown();
   prBbLabel();
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
+  if (!prPickList()) pr.pick.clear();
+  else { const on = new Set(show.map(r => String(r.sku).toUpperCase())); for (const k of [...pr.pick]) if (!on.has(k)) pr.pick.delete(k); }
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
+  $('prRows').closest('table').classList.toggle('is-picking', pr.pick.size > 0);
   prFoot();
 }
 // Filters under the tabs (owner 2026-12-12: "filtering for open box, maybe
@@ -19128,12 +19131,16 @@ function prSetMenu() {
     ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
     ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
   ];
-  return `<div class="pr-menu pr-setmenu" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
+  // plays the opening animation once, on the click that opens it, not on every
+  // repaint while it is open (owner 2026-12-15: "Add like an animation when
+  // you click on the dropdown")
+  const anim = pr.setAnim; pr.setAnim = false;
+  return `<div class="pr-menu pr-setmenu${anim ? ' is-in' : ''}" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
     + it('all', 'All items', rows.length, 'data-prset="all"')
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     + (mine.length ? '<div class="pr-msep"></div>' + mine.join('') : '')
     + '<div class="pr-msep"></div>'
-    + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>Import a list (Excel or CSV)…</span><small></small></button>'
+    + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>New list…</span><small></small></button>'
     + `<button type="button" role="menuitem" class="pr-mmore${on === 'custom' ? ' is-on' : ''}" data-prfxopen><span class="pr-tick">${on === 'custom' ? '✓' : ''}</span><span>Custom filter…</span><small>${on === 'custom' ? cnt(pr.rules) : ''}</small></button></div>`;
 }
 function prSetChoose(k) {
@@ -19258,11 +19265,41 @@ function prRowHtml(r) {
     const v = prChPrice(r, kind);
     return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
-  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
+  // a saved list is shown: the picture is a tick box for taking items off it
+  // (owner 2026-12-15: "when I press the image it turns into a checkable box
+  // ... to remove certain items from custom lists. Do not allow this for All
+  // view or default New, Used, Open Box views")
+  const imgc = prPickList() ? `<button type="button" class="pr-pickb${pr.pick.has(k) ? ' is-on' : ''}" data-prpick="${esc(k)}" title="Tick to take it off this list" aria-label="Tick ${esc(r.sku)}">${img}<span class="pr-ck" aria-hidden="true"></span></button>` : img;
+  return `<tr${pr.pick.has(k) ? ' class="is-ticked"' : ''}><td class="pr-imgc">${imgc}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
     <td class="num">${r.notLinked ? '<span class="pr-bad">—</span>' : `<label class="pr-inbox pr-costin${r.cost == null ? ' is-none' : ''}"><i>$</i><input class="pr-in" data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" placeholder="no cost" inputmode="decimal" title="Cost. Type a new one and press Enter: it saves for every computer." /></label>`}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
+// the saved list on show, the only set whose items can be ticked off
+function prPickList() {
+  const k = prSetPick();
+  return k.startsWith('list:') ? pr.lists.find(x => 'list:' + x.id === k) || null : null;
+}
+async function prPickRemove() {
+  const l = prPickList();
+  if (!l || !pr.pick.size) return;
+  const drop = new Set();
+  for (const k of pr.pick) { const r = prRow(k); for (const x of (r ? prSkusOf(r) : [k])) drop.add(x); }
+  const skus = l.skus.filter(x => !drop.has(String(x).toUpperCase()));
+  const n = pr.pick.size;
+  const res = await api.pricingListSave({ id: l.id, name: l.name, skus }).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { toast((res && res.error) || 'Could not change the list.', 5000); return; }
+  pr.lists = res.lists || [];
+  pr.pick.clear();
+  prRender();
+  toast(`Took ${n} item${n === 1 ? '' : 's'} off ${l.name}`);
+}
 function prFoot() {
+  const l = prPickList();
+  if (l && pr.pick.size) {
+    const c = pr.pick.size;
+    $('prFoot').innerHTML = `<span class="pr-pickn"><b>${c}</b> ticked</span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-prpickclear>Cancel</button><button type="button" class="btn btn-danger" data-prpickrm>Remove ${c} from ${esc(l.name)}</button>`;
+    return;
+  }
   const n = prNEdits();
   const nw = Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length;
   $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min / max, ${n - nw} eBay / Temu price` : 'Type a price in eBay or Temu, or open a Walmart cell to change a listing’s min or max.'}</span>
@@ -19346,7 +19383,7 @@ function prTrend(r, kind, width, h = 124) {
 // good"): the pop-up fades in and lifts a few pixels, and fades out on close
 function prOpen(sku, kind) {
   const dlg = $('prPopDlg');
-  pr.pop = { sku, kind }; pr.sellOpen = null; pr.fixOpen = false; pr.live = null;
+  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.fixOpen = false; pr.live = null;
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
@@ -19399,7 +19436,7 @@ function prSellIcon(l, st) {
   const lk = String(l.sku).toUpperCase();
   const s = pr.sell[lk];
   const tip = s && s.res ? `Who sells it on walmart.com · read ${prClock(s.res.at)}` : 'Who sells it on walmart.com';
-  return `<button type="button" class="pr-sic${pr.sellOpen === lk ? ' is-on' : ''}${st === 'lose' || st === 'floor' ? ' is-bad' : ''}" data-prsellers="${esc(lk)}" title="${esc(tip)}" aria-label="${esc(tip)}">${PR_PPL}</button>`;
+  return `<button type="button" class="pr-sic${pr.sellOpen.has(lk) ? ' is-on' : ''}${st === 'lose' || st === 'floor' ? ' is-bad' : ''}" data-prsellers="${esc(lk)}" title="${esc(tip)}" aria-label="${esc(tip)}">${PR_PPL}</button>`;
 }
 // look D1 of variants/pricing-boxed-sellers.html, without its "Losing by"
 // line (owner 2026-12-14: "remove the Losing by 20 row, it isn't necessary")
@@ -19530,14 +19567,13 @@ function prWmLines(r0) {
     const rep = onStrat ? `${cell(inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''))}
       <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
-    const live = pr.live && pr.live.lk === lk;
-    return `<div class="pr-wl${pr.sellOpen === lk ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span><button type="button" class="pr-lvb${live ? ' is-on' : ''}" data-prlive="${esc(lk)}" title="See the live walmart.com page" aria-label="See the live walmart.com page">${ICONS.spark}</button>${PR_ST[st]}</div>
+    return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
+      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span>${PR_ST[st]}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
         ${prPftCell(p, at, r0.notLinked)}</div>
-    </div>${pr.sellOpen === lk ? prSellDrop(l) : ''}`;
+    </div>${pr.sellOpen.has(lk) ? prSellDrop(l) : ''}`;
   }).join('');
 }
 // Cost, Shipping and Stock in a small box of their own (owner 2026-12-15
@@ -19705,18 +19741,15 @@ function prLiveSync() {
 }
 window.addEventListener('resize', () => { if (pr.live) prLiveSync(); });
 setInterval(() => { if (pr.live || prLiveShown) prLiveSync(); }, 700);
+// the spark opens the listing's walmart.com page in its own window (owner
+// 2026-12-15 picked "Its own window": the split pane inside the pop-up looked
+// cramped), so the pop-up keeps its full width
 async function prLiveOpen(lk) {
   const r = prRow(pr.pop && pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
   if (!l) return;
-  if (pr.live && pr.live.lk === lk) { prLiveClose(); return; }
-  pr.live = { lk, busy: true };
-  pr.liveSt = null;
-  prPopRender();
   const res = await api.pricingLive(l.sku, l.itemId || '').catch(e => ({ ok: false, error: e.message }));
-  if (!pr.live || pr.live.lk !== lk) return;
-  pr.live = res && res.ok ? { lk, url: res.url } : { lk, err: (res && res.error) || 'walmart.com did not open. Try again.' };
-  if (pr.pop) prPopRender();
+  if (!res || !res.ok) toast((res && res.error) || 'walmart.com did not open. Try again.', 5000);
 }
 function prLiveClose() {
   pr.live = null;
@@ -19861,33 +19894,68 @@ function prListCount() {
   const all = new Set();
   for (const r of (pr.data && pr.data.rows) || []) for (const x of prSkusOf(r)) all.add(x);
   const found = skus.filter(x => all.has(x)).length;
-  $('prListN').textContent = skus.length ? `${skus.length} SKU${skus.length > 1 ? 's' : ''}, ${found} found` : '';
+  const n = `${skus.length} SKU${skus.length === 1 ? '' : 's'}`;
+  $('prListN').textContent = skus.length ? `${n}, ${found} found` : '';
+  $('prListFInfo').textContent = `${n} · ${found} found in Pricing`;
+}
+// a file first, pasting as the other way (B of variants/pricing-newlist.html)
+function prListMode(m) {
+  pr.listMode = m;
+  $('prListUp').hidden = m !== 'file';
+  $('prListPaste').hidden = m !== 'paste';
+  $('prListDrop').hidden = !!pr.listFile;
+  $('prListFileCard').hidden = !pr.listFile;
+  $('prListPasteBtn').textContent = pr.listFile ? 'See or change the SKUs' : 'Paste SKUs instead';
+  if (pr.listFile) { $('prListFName').textContent = pr.listFile.name; $('prListFExt').textContent = pr.listFile.ext; }
+  prListCount();
 }
 function prListOpen(id) {
   const l = id && pr.lists.find(x => x.id === id);
   pr.listId = l ? l.id : null;
+  pr.listFile = null;
   $('prListTitle').textContent = l ? 'Change list' : 'New list';
+  $('prListSub').textContent = l ? 'Change its name or its SKUs.' : 'Upload a spreadsheet or paste SKUs.';
   $('prListName').value = l ? l.name : '';
   $('prListSkus').value = l ? l.skus.join('\n') : '';
   $('prListDel').hidden = !l;
   $('prListMsg').textContent = '';
-  prListCount();
+  prListMode(l ? 'paste' : 'file');
   $('prListDlg').showModal();
   $('prListName').focus();
 }
-$('prListSkus').addEventListener('input', prListCount);
-$('prListCancel').addEventListener('click', () => $('prListDlg').close());
-$('prListDlg').addEventListener('close', () => { pr.listPick = false; });
-$('prListFile').addEventListener('click', async () => {
-  const res = await api.pricingListFile();
+async function prListLoad(path) {
+  const res = await api.pricingListFile(path || null);
   if (!res || res.canceled) return;
   if (!res.ok) { $('prListMsg').textContent = res.error || 'Could not read that file.'; return; }
-  const have = prListParse($('prListSkus').value);
+  // a new file stands in for the last one; pasted SKUs stay
+  const prev = new Set(pr.listFile ? pr.listFile.skus : []);
+  const have = prListParse($('prListSkus').value).filter(x => !prev.has(x));
   $('prListSkus').value = [...new Set([...have, ...res.skus])].join('\n');
-  if (!$('prListName').value.trim()) $('prListName').value = res.name;
+  if (!$('prListName').value.trim() || (pr.listFile && $('prListName').value === pr.listFile.base)) $('prListName').value = res.name;
+  pr.listFile = { name: res.file || res.name, base: res.name, ext: String(res.file || '').split('.').pop().toUpperCase() || 'FILE', skus: res.skus };
   $('prListMsg').textContent = res.isBreaks ? `Walmart commission-break file: ${res.breaks} break${res.breaks === 1 ? '' : 's'} added to the break list too (Refresh to see them).` : '';
-  prListCount();
-});
+  prListMode('file');
+}
+$('prListSkus').addEventListener('input', prListCount);
+$('prListCancel').addEventListener('click', () => $('prListDlg').close());
+$('prListX').addEventListener('click', () => $('prListDlg').close());
+$('prListDlg').addEventListener('close', () => { pr.listPick = false; });
+$('prListFile').addEventListener('click', () => prListLoad());
+$('prListChange').addEventListener('click', () => prListLoad());
+$('prListPasteBtn').addEventListener('click', () => { prListMode('paste'); $('prListSkus').focus(); });
+$('prListUpBtn').addEventListener('click', () => prListMode('file'));
+{
+  const z = $('prListDrop');
+  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('is-over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('is-over'));
+  z.addEventListener('drop', (e) => {
+    e.preventDefault(); z.classList.remove('is-over');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    let p = ''; try { p = f ? api.getDroppedFilePath(f) : ''; } catch { p = ''; }
+    if (!p) { $('prListMsg').textContent = 'Could not read that file. Use Choose file.'; return; }
+    prListLoad(p);
+  });
+}
 $('prListSave').addEventListener('click', async () => {
   const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value) });
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
@@ -19934,7 +20002,7 @@ document.addEventListener('mousedown', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft && !$('prListDlg').open) { pr.draft = null; prRender(); } });
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pr-setwrap, .pr-more')) prMenusClose(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') prMenusClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { prMenusClose(); if (pr.pick.size && !document.querySelector('dialog[open]')) { pr.pick.clear(); prRender(); } } });
 
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
@@ -19943,11 +20011,14 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
+  else if (t.dataset.prpick) { const k = t.dataset.prpick; if (pr.pick.has(k)) pr.pick.delete(k); else pr.pick.add(k); prRender(); }
+  else if ('prpickclear' in t.dataset) { pr.pick.clear(); prRender(); }
+  else if ('prpickrm' in t.dataset) prPickRemove();
   else if (t.dataset.prset) prSetChoose(t.dataset.prset);
-  else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); $('prListFile').click(); }
+  else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); }
   else if (t.id === 'prSetBtn') {
     const was = pr.chip;
-    const open = !pr.setOpen; prMenusClose(); pr.setOpen = open;
+    const open = !pr.setOpen; prMenusClose(); pr.setOpen = open; pr.setAnim = open;
     pr.chip = 'all'; pr.draft = null; prRender(); if (was !== 'all') prRowsIn();
   }
   else if (t.dataset.prchip) { prMenusClose(); pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
@@ -19989,9 +20060,11 @@ $('prPopDlg').addEventListener('click', async (e) => {
   else if (t.dataset.prsellers) {
     const lk = t.dataset.prsellers;
     if (t.dataset.again) { prSellRead(lk, true); return; }
-    pr.sellOpen = pr.sellOpen === lk ? null : lk;
+    // several can be open at once (owner 2026-12-15: "allow me to open more than one")
+    const open = !pr.sellOpen.has(lk);
+    if (open) pr.sellOpen.add(lk); else pr.sellOpen.delete(lk);
     prPopRender();
-    if (pr.sellOpen) prSellRead(lk);
+    if (open) prSellRead(lk);
   }
   else if (t.dataset.prmatch) { const r = prRow(pr.pop.sku); const l = r && r.wm.find(x => String(x.sku).toUpperCase() === t.dataset.prmatch); if (l) { pr.edits.wm[t.dataset.prmatch] = l.buyBox; prPopRender(); prRender(); } }
   else if (t.dataset.prwmreset) { e.preventDefault(); await prOverride('wm', t.dataset.prwmreset, null); }
