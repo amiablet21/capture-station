@@ -8359,3 +8359,11 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-wprc { justify-content: flex-end; font-variant-numeric: tabular-nums; }
 #prPopDlg:has(.pr-bxd) .pr-wheads > span:nth-child(2):not(:last-child) { justify-content: flex-end; }
 #prPopDlg.pr-pop.is-wmt:has(.pr-bxd) { width: min(1020px, 94vw); }
+/* Lock CB prices to this list (owner 2026-12-15, cb-per-view/cbv-1) */
+.pr-listdlg .pr-llock { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 13px; color: var(--text); cursor: pointer; }
+.pr-listdlg .pr-llock input { margin: 0; accent-color: var(--accent); }
+#prPopDlg .pr-cb.is-lock { display: inline-flex; align-items: center; gap: 3px; }
+#prPopDlg .pr-cb.is-lock svg { width: 9px; height: 9px; }
+#prPopDlg .pr-cbnote { display: flex; align-items: center; gap: 6px; margin: 0 0 8px 2px; color: var(--muted); font-size: 12px; }
+#prPopDlg .pr-cbnote b { color: var(--text); font-weight: 600; }
+#prPopDlg .pr-cbnote svg { width: 12px; height: 12px; }

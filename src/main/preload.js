@@ -312,6 +312,7 @@ const API = {
   pricingImportBreaks: () => ipcRenderer.invoke('pricing:importBreaks'),
   pricingLists: () => ipcRenderer.invoke('pricing:lists'),
   pricingListSave: (l) => ipcRenderer.invoke('pricing:listSave', l),
+  pricingListCb: (id, key, value) => ipcRenderer.invoke('pricing:listCb', { id, key, value }),
   pricingListDelete: (id) => ipcRenderer.invoke('pricing:listDelete', { id }),
   pricingListFile: (dropped) => ipcRenderer.invoke('pricing:listFile', dropped || null),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),

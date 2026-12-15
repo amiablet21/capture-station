@@ -6063,7 +6063,7 @@ exit 1
   // computer in pricing-lists.json; SKUs are Linnworks or Walmart SKUs.
   const prLists = () => { const v = prRead('pricing-lists.json', { lists: [] }); return Array.isArray(v.lists) ? v : { lists: [] }; };
   ipcMain.handle('pricing:lists', () => ({ ok: true, lists: prLists().lists }));
-  ipcMain.handle('pricing:listSave', (_e, { id, name, skus } = {}) => {
+  ipcMain.handle('pricing:listSave', (_e, { id, name, skus, lockCb } = {}) => {
     const nm = String(name || '').trim().slice(0, 60);
     const list = [...new Set((skus || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean))];
     if (!nm) return { ok: false, error: 'Give the list a name.' };
@@ -6071,8 +6071,26 @@ exit 1
     const v = prLists();
     const at = new Date().toISOString();
     const old = id && v.lists.find(l => l.id === id);
-    if (old) Object.assign(old, { name: nm, skus: list, at });
-    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at });
+    if (old) Object.assign(old, { name: nm, skus: list, at, lockCb: !!lockCb });
+    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at, lockCb: !!lockCb, cb: {} });
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  // a list with "Lock CB prices to this list" keeps its own commission per
+  // Walmart listing (owner 2026-12-15: "in this view, when I change CBS its
+  // only for this view"). Only the Pricing sums read it; Walmart has one
+  // real max, and Send still moves that.
+  ipcMain.handle('pricing:listCb', (_e, { id, key, value } = {}) => {
+    const v = prLists();
+    const l = v.lists.find(x => x.id === id);
+    if (!l || !l.lockCb) return { ok: false, error: 'That list does not keep its own CBs.' };
+    const k = String(key || '').trim().toUpperCase();
+    if (!k) return { ok: false, error: 'No listing.' };
+    l.cb = l.cb || {};
+    const n = Number(value);
+    if (value == null || value === '') delete l.cb[k];
+    else if (!Number.isFinite(n) || n < 0 || n > 50) return { ok: false, error: 'Type a commission between 0 and 50%.' };
+    else l.cb[k] = Math.round(n * 100) / 100;
     prWrite('pricing-lists.json', v);
     return { ok: true, lists: v.lists };
   });
