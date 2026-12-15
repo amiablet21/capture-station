@@ -7990,3 +7990,38 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-sdn { gap: 8px !important; }
 /* an eBay / Temu price Linnworks doesn't hold: the last sale, in grey (owner 2026-12-14 on X610-128GB-BLACK's "no price") */
 .pr-inbox.is-guess input { color: var(--faint); font-style: italic; }
+
+/* the Excel grid in the app's own look (owner 2026-12-14: "The excel design
+   does not look similar to the software, can you fix it"): the Pricing
+   table's Geist type, mono SKUs, upper-case grey column names, rounded
+   boxes, pill tags, and prices in blue on a dashed line like the grid's */
+#prPopDlg:has(.pr-bxd) { border-radius: var(--r-card) !important; font-family: var(--font) !important; }
+#prPopDlg:has(.pr-bxd) * { font-family: var(--font) !important; }
+#prPopDlg:has(.pr-bxd) .pr-mono, #prPopDlg:has(.pr-bxd) .pr-pp-sku { font-family: var(--mono) !important; }
+#prPopDlg:has(.pr-bxd) .pr-mono { font-size: 12.5px !important; font-weight: 600 !important; }
+#prPopDlg:has(.pr-bxd) .pr-pp-sku { font-size: 15px !important; font-weight: 700 !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem { border-radius: 10px; overflow: hidden; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem > * > span:first-child { font-size: 10.5px !important; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint) !important; }
+#prPopDlg:has(.pr-bxd) .pr-bx, #prPopDlg:has(.pr-bxd) .pr-tr > div { border-radius: 10px !important; overflow: hidden !important; }
+#prPopDlg:has(.pr-bxd) .pr-bx > .pr-wl.pr-wheads, #prPopDlg:has(.pr-bxd) .pr-tr-h, #prPopDlg:has(.pr-bxd) .pr-sdt { text-transform: uppercase !important; letter-spacing: .05em !important; font-size: 11px !important; font-weight: 600 !important; color: var(--faint) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wheads > *, #prPopDlg:has(.pr-bxd) .pr-wheads .pr-wrt > * { padding: 8px 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-whm b { font-size: 11.5px !important; color: var(--text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-whm span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#prPopDlg:has(.pr-bxd) .pr-wl:not(.pr-wheads) > :not(.pr-wrt), #prPopDlg:has(.pr-bxd) .pr-wl:not(.pr-wheads) .pr-wrt > * { padding: 7px 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl > .pr-wrt { padding: 0 !important; }
+#prPopDlg:has(.pr-bxd) .pr-wrt .pr-wc .pr-pfv { width: 64px !important; margin-left: auto; }
+#prPopDlg:has(.pr-bxd) .pr-wpft { white-space: nowrap; }
+#prPopDlg:has(.pr-bxd) .pr-wl { font-size: 13px !important; border-bottom-color: var(--border-soft) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl > *, #prPopDlg:has(.pr-bxd) .pr-wrt > * { border-right-color: var(--border-soft) !important; }
+#prPopDlg:has(.pr-bxd) .pr-st, #prPopDlg:has(.pr-bxd) .pr-tg { padding: 2px 8px !important; border-radius: 999px !important; font-size: 11px !important; font-weight: 600 !important; background: var(--surface-2) !important; }
+#prPopDlg:has(.pr-bxd) .pr-st.win, #prPopDlg:has(.pr-bxd) .pr-tg.is-g { background: var(--badge-green-bg) !important; color: var(--badge-green-text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-st.lose { background: var(--badge-red-bg) !important; color: var(--badge-red-text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-st.floor { background: var(--badge-yellow-bg) !important; color: var(--badge-yellow-text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-tg.is-b { background: var(--accent-soft) !important; color: var(--accent) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv { border-bottom: 1px dashed var(--accent) !important; padding: 0 0 2px !important; outline: none; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv:focus-within { border-bottom-style: solid !important; border-bottom-width: 2px !important; padding-bottom: 1px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv input { color: var(--accent); }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv.is-warn { border-bottom-color: var(--badge-yellow-text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdt { border-radius: 8px 8px 0 0; }
+#prPopDlg:has(.pr-bxd) .pr-sdr:last-child { border-radius: 0 0 8px 8px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdk { background: none !important; }

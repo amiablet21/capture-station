@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.203 highlights
+
+- **The Pricing pop-ups look like the rest of the app again** (owner: "The excel design does not look similar to the software, can you fix it"). Same grid and fields as the Excel look, now in the Pricing table's own style: Geist type, mono SKUs, upper-case grey column names, rounded boxes, Winning / Losing pills, and prices in blue on a dashed line like the grid's. Still fits one screen (716px for 4 listings + eBay + Temu + charts).
+- Mockup only: the people icon opening the live walmart.com listing beside the pop-up (`variants/pricing-split-walmart/`), waiting on the owner's go.
+- Tried: e2e suite, preview screenshots light and dark. Not yet tried: on the owner's screen.
+
 ## v1.32.202 highlights
 
 - **Pricing finds every Walmart listing Linnworks links** (owner on X610-128GB-BLACK: "Something is wrong here"; it read "not listed" on Walmart while Linnworks links 2 Walmart listings, S9+ FE BLACK 128GB and X610-128GB-BLACK-INTL-VER). The tab now also reads Linnworks' Walmart catalog. A linked listing that Walmart's Pricing Insights left out is asked for by its SKU, and if Walmart still has nothing it shows with the repricer's min and max and "No Buy Box".
