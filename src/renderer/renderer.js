@@ -19113,7 +19113,7 @@ async function prBbCheck(only) {
     if (!res || !res.ok) { toast((res && res.error) || 'Could not read Walmart.'); return; }
     const by = new Map(res.items.map(x => [String(x.sku).toUpperCase(), x]));
     for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
-    const n = pr.data.rows.reduce((a, r) => a + r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length, 0);
+    const n = pr.data.rows.reduce((a, r) => a + prLosing(r), 0);
     const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
     const cut = res.partial ? ' · Walmart stopped part-way, try again in a minute' : '';
     $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing${cut}`;
@@ -19139,8 +19139,11 @@ function prTabShow(tab) {
   prMenusClose();
   if (tab === 'history') prLoadLog();
 }
-const prLosing = (r) => r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
-const prWinning = (r) => !prLosing(r) && r.wm.some(l => prWmStatus(r, l) === 'win');
+// nothing in the warehouse or at WFS (an unlinked listing has no stock to know)
+const prNoStock = (r) => !r.notLinked && !(Number(r.wh) > 0) && !(Number(r.wfs) > 0);
+// an item with no stock is neither winning nor losing: the grid says No stock
+const prLosing = (r) => prNoStock(r) ? 0 : r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
+const prWinning = (r) => !prNoStock(r) && !prLosing(r) && r.wm.some(l => prWmStatus(r, l) === 'win');
 const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
@@ -19365,7 +19368,9 @@ function prRowHtml(r) {
     const wmPs = r.wm.map(l => Number(l.price)).filter(v => v > 0); const lo = wmPs.length ? Math.round(wmPs.reduce((a, v) => a + v, 0) / wmPs.length * 100) / 100 : NaN; // average of the listings (owner 2026-12-12: "just for view, give the average")
     const lose = prLosing(r);
     const pend = r.wm.filter(l => { const u = String(l.sku).toUpperCase(); return u in pr.edits.wm || u in pr.edits.wmx; }).length;
-    const st = lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
+    // nothing in the warehouse or at WFS: say so in place of Winning / losing
+    // (owner 2026-12-15: "if some items have no stock, just say it")
+    const st = prNoStock(r) ? '<span class="pr-st" title="Nothing in our warehouse or at WFS">No stock</span>' : lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
     wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
