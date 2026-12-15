@@ -22,6 +22,12 @@
     // owner 2026-12-14: a commission under the normal rate with a max set is a break, the max its approved price
     if (fee && (/break/.test(sm) || /reset/.test(sm))) { const b = document.createElement('span'); b.className = 'pcb'; b.textContent = 'CB'; b.title = 'Commission break: 2% while the price is at or under the max ($789.00)'; fee.prepend(b); }
   });
+  // marketplace marks in the header rows
+  qa('.pr-whm > b').forEach(b => { const n = b.textContent.trim(); const s = document.createElement('span'); s.className = 'pmk';
+    if (n === 'Walmart') { s.classList.add('pmk-wm'); s.innerHTML = ICONS.spark + '<b>Walmart</b>'; }
+    else if (n === 'eBay') { s.classList.add('pmk-eb'); s.title = 'eBay'; s.innerHTML = '<i>e</i><i>b</i><i>a</i><i>y</i>'; }
+    else if (n === 'Temu') { s.classList.add('pmk-tm'); s.textContent = 'TEMU'; }
+    else return; b.replaceWith(s); });
   // Profit under the 5% minimum margin turns amber
   qa('.pr-wpft').forEach(p => { const pct = parseFloat(q('span', p)?.textContent); if (pct < 5) p.classList.add('is-low'); });
   // To fix

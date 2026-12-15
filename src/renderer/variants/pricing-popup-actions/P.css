@@ -83,3 +83,18 @@
 #prPopDlg.lk-P .pfx.is-folded .pfx-r { display: none; }
 #prPopDlg.lk-P .pfx-h .pfx-peek { display: none; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
 #prPopDlg.lk-P .pfx.is-folded .pfx-peek { display: inline; }
+/* marketplace marks in the header rows (owner 2026-12-14: "for each
+   marketplace, can we put the logos to make it distinctive"); in the build
+   these colours become tokens in theme.css */
+#prPopDlg.lk-P { --mk-wm-blue: #0071dc; --mk-wm-yellow: #ffc220; --mk-eb-r: #e53238; --mk-eb-b: #0064d2; --mk-eb-y: #f5af02; --mk-eb-g: #86b817; --mk-temu: #fb7701; }
+#prPopDlg.lk-P .pmk { display: inline-flex; align-items: center; gap: 7px; text-transform: none; letter-spacing: 0; }
+#prPopDlg.lk-P .pmk-wm svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .pmk-wm b { color: var(--mk-wm-blue) !important; font-size: 14px !important; font-weight: 700; letter-spacing: -.01em; }
+#prPopDlg.lk-P .pmk-eb { gap: 0 !important; font-size: 18px !important; font-weight: 700 !important; letter-spacing: -.05em; line-height: 1; }
+#prPopDlg.lk-P .pmk-eb i { font-weight: 700 !important; }
+#prPopDlg.lk-P .pmk-eb i { font-style: normal; }
+#prPopDlg.lk-P .pmk-eb i:nth-child(1) { color: var(--mk-eb-r); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(2) { color: var(--mk-eb-b); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(3) { color: var(--mk-eb-y); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(4) { color: var(--mk-eb-g); }
+#prPopDlg.lk-P .pmk-tm { background: var(--mk-temu); color: #fff !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .04em; padding: 3px 7px; border-radius: 5px; line-height: 1; }
