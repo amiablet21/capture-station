@@ -7852,8 +7852,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-pp-hd .pr-pfv { padding-bottom: 3px; }
 .pr-bxd .pr-pp-hd .pr-bxstock { padding-bottom: 4px; }
 .pr-bxs { gap: 8px; padding: 10px 16px 12px; }
-.pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 100px 92px 118px 220px; padding: 5px 12px; }
-.pr-bxd .pr-wrt { grid-template-columns: 118px 1fr; }
+.pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 100px 92px 118px 264px; padding: 5px 12px; }
+.pr-bxd .pr-wrt { grid-template-columns: 104px 1fr; }
 .pr-bxd .pr-bx > .pr-wl.pr-wheads { padding: 5px 12px; background: var(--bg-f2f4f7); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .pr-bxd .pr-whm { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr-bxd .pr-whm b { font-weight: 600; color: var(--text); }
@@ -8158,8 +8158,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem { display: inline-flex !important; width: auto !important; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem > * { flex: none !important; width: auto !important; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem .pr-bxstock { padding: 0 !important; line-height: 1.6; }
-#prPopDlg:has(.pr-bxd) .pr-sg-avg { margin-left: 10px; font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
-#prPopDlg:has(.pr-bxd) .pr-sg-avg b { color: var(--text); font-weight: 600; }
 #prPopDlg:has(.pr-bxd) .pr-sg-hd { color: var(--accent) !important; }
 #prPopDlg:has(.pr-bxd) .pr-sg { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
 #prPopDlg:has(.pr-bxd) .pr-pitem-wfs { font-size: 12px; color: var(--faint); margin-left: 6px; font-weight: 400; }
@@ -8271,13 +8269,14 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    showing only on hover and a ring while typing. */
 .pr-sheet col.c-n { width: 116px; }
 .pr-sheet td.num:has(.pr-costin) { text-overflow: clip; }
-.pr-sheet .pr-costin { width: 100%; border-bottom: none; color: var(--text); border-radius: 6px; padding: 0 6px; margin: 0 -6px; height: 28px; transition: background .12s, box-shadow .12s; }
+.pr-sheet .pr-costin { width: 100%; border-bottom: none; color: var(--text); border-radius: 0; padding: 0; margin: 0; height: 28px; transition: box-shadow .12s; }
 .pr-sheet .pr-costin i { color: var(--muted); }
 .pr-sheet .pr-costin .pr-in, .pr-sheet .pr-costin .pr-in:hover, .pr-sheet .pr-costin .pr-in:focus { text-align: left; color: var(--text); }
-.pr-sheet tr:hover .pr-costin { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
-.pr-sheet .pr-costin:focus-within, .pr-sheet tr:hover .pr-costin:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* flat, an underline only (owner 2026-12-15: "I dont like this container, i want it to be flat") */
+.pr-sheet tr:hover .pr-costin { background: none; box-shadow: inset 0 -1px 0 var(--border); }
+.pr-sheet .pr-costin:focus-within, .pr-sheet tr:hover .pr-costin:focus-within { background: none; box-shadow: inset 0 -1.5px 0 var(--accent); }
 .pr-sheet .pr-costin.is-none .pr-in::placeholder { color: var(--neg-text); opacity: .8; }
-.pr-sheet .pr-costin.is-changed { background: var(--accent-soft); }
+.pr-sheet .pr-costin.is-changed { background: none; box-shadow: inset 0 -1.5px 0 var(--accent); }
 
 /* Pricing drop-downs open with a short drop and fade, their lines following
    one after another (owner 2026-12-15: "Add like an animation when you click
@@ -8361,3 +8360,24 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-pickn { font-size: 13px; color: var(--muted); }
 .pr-pickn b { color: var(--text); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .pr-pickb .pr-img, .pr-ck { transition: none; } }
+
+/* Walmart's own incentives after a listing's SKU (owner 2026-12-15 picked B
+   of the incentive tags): WF Walmart-funded, RRF reduced referral fee */
+#prPopDlg:has(.pr-bxd) .pr-itag { flex: none; margin-left: 8px; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; white-space: nowrap; cursor: default; }
+#prPopDlg:has(.pr-bxd) .pr-itag + .pr-itag { margin-left: 4px; }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-wf { background: var(--badge-green-bg); color: var(--badge-green-text); }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-rrf { background: var(--accent-soft); color: var(--accent); }
+/* the listing's own price beside the Buy Box (owner 2026-12-15: "I dont
+   know what our current price is"): one more column in the Walmart box only */
+.pr-bxd .pr-bx.is-wm .pr-wl { grid-template-columns: minmax(0, 1fr) 96px 100px 92px 118px 264px; }
+#prPopDlg:has(.pr-bxd) .pr-wprc { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-bxd) .pr-wheads > span:nth-child(2):not(:last-child) { justify-content: flex-end; }
+#prPopDlg.pr-pop.is-wmt:has(.pr-bxd) { width: min(1020px, 94vw); }
+/* Lock CB prices to this list (owner 2026-12-15, cb-per-view/cbv-1) */
+.pr-listdlg .pr-llock { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 13px; color: var(--text); cursor: pointer; }
+.pr-listdlg .pr-llock input { margin: 0; accent-color: var(--accent); }
+#prPopDlg .pr-cb.is-lock { display: inline-flex; align-items: center; gap: 3px; }
+#prPopDlg .pr-cb.is-lock svg { width: 9px; height: 9px; }
+#prPopDlg .pr-cbnote { display: flex; align-items: center; gap: 6px; margin: 0 0 8px 2px; color: var(--muted); font-size: 12px; }
+#prPopDlg .pr-cbnote b { color: var(--text); font-weight: 600; }
+#prPopDlg .pr-cbnote svg { width: 12px; height: 12px; }

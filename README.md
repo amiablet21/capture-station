@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.211 highlights
+
+- **A saved list can lock its own CB prices** (owner: "in this view, when I change CBS its only for this view"). Tick **Lock CB prices to this list** in the New list window; while that list is shown, a commission you type in a pop-up stays in that list only (a lock on its CB tag, "CBs locked to …" above the table). Walmart still has one real max per listing.
+- **Big Profit figures no longer run over the commission's % sign** (owner: "Is there a glitch here"): the Profit column in the pop-ups is wider (160px), so $1,054.10 and its pill fit.
+- **Walmart incentive tags on Walmart lines** (owner asked "does the Walmart API allow me to see if something is funded with an incentive", picked B): **WF** after the SKU when the listing is opted into a Walmart-funded discount, **RRF** when it is enrolled in a reduced referral fee; hover shows the rate, normal rate, price limit and end date. Read from Walmart's incentives API after the table shows, kept 30 minutes. Account-manager commission breaks are not in that API and still come from the imported status file. The tags don't change the commission used for Profit.
+- **Your own Walmart price on every listing line** (owner: "I dont know what our current price is"): an "Our price" column before Buy Box in the Walmart box (owner: "its not really clear what price means"); the pop-up is a little wider (1020px) to fit it.
+- **No more "type a cost" on a listing with no Buy Box** (owner: "Why would it say to type cost its dumb"): with no Buy Box, Profit is worked out at your own price; "no cost" shows only when the cost is really missing.
+- **Cost in the Pricing table is flat** (owner: "I dont like this container, i want it to be flat"): no box on hover or while typing, just a thin underline (blue while typing).
+- **No "avg Profit" in the Walmart box of a Pricing pop-up** (owner: "Remove this thing i dont really need it"). eBay and Temu's Suggested price still makes Walmart's average Profit.
 ## v1.32.210 highlights
 
 - **A new Walmart listing shows in Mappings right away** (owner: "I create a new listing, press refresh on the mapping, and I don't see it. Is there no way to do it faster? I want the same thing with Walmart"). Stock › Actions › Mappings now reads Walmart's own item list beside Linnworks'. A listing Walmart has and Linnworks has not downloaded yet leads the list with a green **new** tag and links like any other row. Linnworks still downloads listings on its own schedule (hours); its API has no call that asks for a download now.

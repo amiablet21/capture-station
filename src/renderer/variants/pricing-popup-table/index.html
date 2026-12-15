@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- Wide Pricing pop-up as ONE table (owner 2026-12-15 on look 1 of the wide
+     pop-up: "i dont like how these are not aligned. Also i want column lines",
+     "I dont like how suggestions looks its weird"). Walmart, eBay and Temu are
+     bands of one table, so every column lines up and has a line; each band
+     names its own columns. Suggested is plain grey text with a Use link. -->
+<html><head><meta charset="utf-8"><title>Pricing pop-up, one table</title>
+<style>
+@font-face { font-family: 'Geist'; src: url('../../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --bg:#c9c9c7; --surface:#fff; --s2:#f7f7f5; --s3:#f1f1ef; --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --green:#2f6b3a; --gbg:#e6f2e8; --red:#a8322d; --rbg:#fbe6e4; --amber:#8a5a00; --abg:#fbf0dc; --wm:#0071dc; --wmy:#ffc220; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); font: 13px/1.4 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 28px; }
+.dlg { width: 1400px; margin: 0 auto; background: var(--surface); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.22); overflow: hidden; }
+.hd { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--s2); }
+.hd .img { width: 30px; height: 30px; border-radius: 7px; background: #3a3d42; }
+.hd h2 { font: 600 17px 'Geist Mono', monospace; }
+.hd .sum { color: var(--muted); font-size: 13px; }
+.hd .sum b { color: var(--red); font-weight: 600; }
+.hd .sum a { color: var(--accent); text-decoration: none; }
+.hd .x { margin-left: auto; color: var(--muted); font-size: 18px; }
+.body { padding: 14px 22px 22px; }
+.fix { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+.fix .t { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fix .n { color: var(--red); font-weight: 600; }
+.fix .do { margin-left: auto; color: var(--accent); font-weight: 600; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; table-layout: fixed; }
+col.c-sku { width: auto; } col.c-n { width: 132px; } col.c-cm { width: 140px; } col.c-p { width: 170px; }
+td, th { padding: 0 14px; height: 44px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr > :first-child { border-left: none; }
+tbody:first-of-type tr:first-child > * { border-top: none; }
+th { height: 40px; background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: right; }
+th.mk { text-align: left; text-transform: none; letter-spacing: 0; font-size: 13px; }
+tbody + tbody tr.band > * { border-top: 1px solid var(--line2); }
+.mk .nm { font-weight: 700; font-size: 15px; vertical-align: middle; }
+.mk .sub { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12.5px; }
+.mk .spark { color: var(--wmy); margin-right: 6px; vertical-align: middle; display: inline-block; } .mk .spark svg { width: 20px; height: 20px; display: block; } .mk .ebs { height: 24px; width: auto; vertical-align: middle; } .mk .tmi { width: 26px; height: 26px; border-radius: 6px; vertical-align: middle; }
+.mk .wmn { color: var(--wm); }
+.mk .eb b:nth-child(1) { color: #e53238; } .mk .eb b:nth-child(2) { color: #0064d2; } .mk .eb b:nth-child(3) { color: #f5af02; } .mk .eb b:nth-child(4) { color: #86b817; }
+.mk .eb { font: 700 17px Geist, sans-serif; letter-spacing: -.04em; }
+.mk .tm { display: inline-block; background: #fb7701; color: #fff; font-size: 9px; font-weight: 800; border-radius: 5px; padding: 6px 4px; vertical-align: middle; }
+td { text-align: right; }
+td.sku { text-align: left; }
+.skuw { display: flex; align-items: center; gap: 8px; }
+.skuw .s { font: 500 13px 'Geist Mono', monospace; }
+.skuw .ref { color: var(--faint); font-size: 12px; }
+.tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; }
+.tag.wf { background: var(--gbg); color: var(--green); } .tag.rrf { background: var(--asoft); color: var(--accent); }
+.st { margin-left: auto; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.st.win { background: var(--gbg); color: var(--green); } .st.lose { background: var(--rbg); color: var(--red); }
+.in { color: var(--accent); }
+.in.amb { color: var(--amber); }
+.ppl { color: var(--faint); margin-left: 8px; font-size: 12px; }
+.ppl.bad { color: var(--red); }
+.cm { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.cm .cb { margin-right: auto; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--asoft); color: var(--accent); }
+.cm .pc { color: var(--faint); }
+.cm .v { color: var(--accent); }
+.warn { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; background: var(--abg); color: var(--amber); font-size: 10px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; }
+.pf { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.pf b { font-weight: 650; }
+.pf .pill { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--gbg); color: var(--green); }
+.pf.low b { color: var(--amber); } .pf.low .pill { background: var(--abg); color: var(--amber); }
+.sug { color: var(--muted); }
+.sug a { color: var(--accent); font-size: 12px; font-weight: 600; margin-left: 8px; text-decoration: none; }
+.dash { color: var(--faint); }
+.item { display: flex; align-items: center; gap: 28px; padding: 10px 16px; border: 1px solid var(--line2); border-radius: 10px; margin-bottom: 12px; }
+.item .l { color: var(--muted); font-size: 12px; margin-right: 8px; }
+.item .v { font-weight: 600; color: var(--accent); font-size: 15px; }
+.item .h { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+.item .w { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.item .sep { width: 1px; height: 22px; background: var(--line); }
+.tag .tx { font-weight: 500; opacity: .75; }
+.ppl.on { background: var(--rbg); border-radius: 6px; padding: 2px 4px; }
+tr.sell > td { height: auto; padding: 10px 14px 12px; text-align: left; background: var(--s2); }
+.sd { position: relative; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 6px 0; }
+.sd .caret { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--surface); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
+.sdt { position: absolute; top: 8px; right: 14px; color: var(--faint); font-size: 11.5px; }
+.sdr { display: grid; grid-template-columns: 26px 340px 90px 1fr; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
+.sdr .k { width: 20px; height: 20px; border-radius: 50%; background: var(--s3); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.sdr .n { display: flex; align-items: center; gap: 6px; }
+.sdr b { text-align: right; font-weight: 600; }
+.sdr .h { color: var(--muted); font-size: 12px; }
+.sdr .h.bad { color: var(--red); }
+.sdr.bb .k { background: var(--gbg); color: var(--green); }
+.sdr.you { background: var(--asoft); }
+.sdr.you .k { background: var(--accent); color: #fff; }
+.tg { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--s3); color: var(--muted); }
+.tg.g { background: var(--gbg); color: var(--green); } .tg.b { background: var(--asoft); color: var(--accent); }
+</style></head><body>
+<div class="dlg">
+  <div class="hd"><div class="img"></div><h2>X230-256GB-GRAY</h2><span class="sum">6 listings · <b>1 losing</b> · Profit $13.16 to $98.50 · <a href="#">Check Buy Box</a></span><span class="x">×</span></div>
+  <div class="body">
+    <div class="fix"><span>▸</span><span class="t">To fix</span><span class="n">3</span><span>1 losing on price · 1 max above the break price · eBay under 5%</span><span class="do">Do all 3</span></div>
+    <div class="item"><span class="h">ITEM</span><span><span class="l">Cost</span><span class="v">$612.00</span></span><span class="sep"></span><span><span class="l">Shipping</span><span class="v">$9.80</span></span><span class="sep"></span><span><span class="l">Stock</span><b>18</b><span class="w">· 21 WFS</span></span></div>
+    <table>
+      <colgroup><col class="c-sku"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-cm"><col class="c-p"></colgroup>
+      <tbody>
+        <tr class="band"><th class="mk"><span class="spark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(60 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(120 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(180 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(240 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(300 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/></svg></span><span class="nm wmn">Walmart</span><span class="sub">IMRAN BUY BOX 2</span></th><th>Our price</th><th>Buy Box</th><th>Min</th><th>Max</th><th>Commission</th><th>Profit</th></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY-W1</span><span class="tag wf" title="Walmart pays part of the discount on this listing, to Dec 31">Walmart funded<span class="tx"> · to Dec 31</span></span><span class="st lose">Losing on price</span></div></td><td>$749.00</td><td>$729.00<span class="ppl bad on">👥</span></td><td class="in">739.00</td><td class="in amb"><span class="warn">!</span>789.00</td><td><div class="cm"><span class="cb">CB</span><span class="v">2</span><span class="pc">%</span></div></td><td><div class="pf"><b>$92.62</b><span class="pill">12.7%</span></div></td></tr>
+        <tr class="sell"><td colspan="7"><div class="sd"><span class="caret"></span>
+          <div class="sdt">read 3:12 PM</div>
+          <div class="sdr bb"><span class="k">1</span><span class="n">TechHub Direct<span class="tg g">Buy Box</span></span><b>$729.00</b><span class="h">Free shipping</span></div>
+          <div class="sdr"><span class="k">2</span><span class="n">Gadget Outlet</span><b>$735.00</b><span class="h">Free shipping</span></div>
+          <div class="sdr you"><span class="k">3</span><span class="n">HotDeals<span class="tg b">You</span></span><b>$749.00</b><span class="h bad">+$20.00 over the Buy Box</span></div>
+          <div class="sdr"><span class="k">4</span><span class="n">Prime Mobile LLC<span class="tg">Restored</span><span class="tg">WFS</span></span><b>$760.98</b><span class="h">$754.99 + $5.99 shipping</span></div>
+        </div></td></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY-1</span><span class="st win">Winning</span></div></td><td>$735.00</td><td>$735.00<span class="ppl">👥</span></td><td class="in">719.00</td><td class="in">789.00</td><td><div class="cm"><span class="v">6</span><span class="pc">%</span></div></td><td><div class="pf"><b>$69.10</b><span class="pill">9.4%</span></div></td></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY-GLOBAL</span><span class="tag rrf" title="Reduced referral fee: 4% instead of 6% while the price is $739.00 or less, to Dec 31">Fee 4% under $739</span><span class="st win">Winning</span></div></td><td>$735.00</td><td>$735.00<span class="ppl">👥</span></td><td class="in">719.00</td><td class="in">789.00</td><td><div class="cm"><span class="cb">CB</span><span class="v">2</span><span class="pc">%</span></div></td><td><div class="pf"><b>$98.50</b><span class="pill">13.4%</span></div></td></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY-GLOBAL-1</span><span class="st win">Winning</span></div></td><td>$735.00</td><td>$735.00<span class="ppl">👥</span></td><td class="in">719.00</td><td class="in">789.00</td><td><div class="cm"><span class="cb">CB</span><span class="v">2</span><span class="pc">%</span></div></td><td><div class="pf"><b>$98.50</b><span class="pill">13.4%</span></div></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="band"><th class="mk"><svg class="ebs" viewBox="0 4.6 24 13" role="img" aria-label="eBay"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="24" y1="0" y2="0"><stop offset=".252" stop-color="#e53238"/><stop offset=".252" stop-color="#0064d2"/><stop offset=".5" stop-color="#0064d2"/><stop offset=".5" stop-color="#f5af02"/><stop offset=".742" stop-color="#f5af02"/><stop offset=".742" stop-color="#86b817"/></linearGradient></defs><path fill="url(#g)" d="M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z"/></svg><span class="sub">shipping $12.40</span></th><th>Our price</th><th>Suggested</th><th>Ads</th><th></th><th>Commission</th><th>Profit</th></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY</span><span class="ref">146012345678</span></div></td><td class="in">759.00</td><td class="sug">$850.10<a href="#">Use</a></td><td><div class="cm"><span class="v">3</span><span class="pc">%</span></div></td><td class="dash"></td><td><div class="cm"><span class="v">13</span><span class="pc">%</span></div></td><td><div class="pf low"><b>$13.16</b><span class="pill">1.7%</span></div></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="band"><th class="mk"><img class="tmi" src="../../temu-logo.png" alt="Temu"><span class="sub">shipping $11.00</span></th><th>Base price</th><th>Suggested</th><th></th><th></th><th>Commission</th><th>Profit</th></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY</span><span class="ref">601099512345</span></div></td><td class="in">699.00</td><td class="sug">$712.68<a href="#">Use</a></td><td class="dash"></td><td class="dash"></td><td><div class="cm"><span class="v">0</span><span class="pc">%</span></div></td><td><div class="pf"><b>$76.00</b><span class="pill">10.9%</span></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+// the sellers box's caret points at the people icon that opened it
+const ic = document.querySelector('.ppl.on'), sd = document.querySelector('.sd');
+const c = sd.querySelector('.caret'); c.style.left = (ic.getBoundingClientRect().left + ic.offsetWidth / 2 - sd.getBoundingClientRect().left - 6) + 'px';
+</script>
+</body></html>

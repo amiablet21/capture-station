@@ -6144,7 +6144,7 @@ exit 1
   // computer in pricing-lists.json; SKUs are Linnworks or Walmart SKUs.
   const prLists = () => { const v = prRead('pricing-lists.json', { lists: [] }); return Array.isArray(v.lists) ? v : { lists: [] }; };
   ipcMain.handle('pricing:lists', () => ({ ok: true, lists: prLists().lists }));
-  ipcMain.handle('pricing:listSave', (_e, { id, name, skus } = {}) => {
+  ipcMain.handle('pricing:listSave', (_e, { id, name, skus, lockCb } = {}) => {
     const nm = String(name || '').trim().slice(0, 60);
     const list = [...new Set((skus || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean))];
     if (!nm) return { ok: false, error: 'Give the list a name.' };
@@ -6152,8 +6152,26 @@ exit 1
     const v = prLists();
     const at = new Date().toISOString();
     const old = id && v.lists.find(l => l.id === id);
-    if (old) Object.assign(old, { name: nm, skus: list, at });
-    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at });
+    if (old) Object.assign(old, { name: nm, skus: list, at, lockCb: !!lockCb });
+    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at, lockCb: !!lockCb, cb: {} });
+    prWrite('pricing-lists.json', v);
+    return { ok: true, lists: v.lists };
+  });
+  // a list with "Lock CB prices to this list" keeps its own commission per
+  // Walmart listing (owner 2026-12-15: "in this view, when I change CBS its
+  // only for this view"). Only the Pricing sums read it; Walmart has one
+  // real max, and Send still moves that.
+  ipcMain.handle('pricing:listCb', (_e, { id, key, value } = {}) => {
+    const v = prLists();
+    const l = v.lists.find(x => x.id === id);
+    if (!l || !l.lockCb) return { ok: false, error: 'That list does not keep its own CBs.' };
+    const k = String(key || '').trim().toUpperCase();
+    if (!k) return { ok: false, error: 'No listing.' };
+    l.cb = l.cb || {};
+    const n = Number(value);
+    if (value == null || value === '') delete l.cb[k];
+    else if (!Number.isFinite(n) || n < 0 || n > 50) return { ok: false, error: 'Type a commission between 0 and 50%.' };
+    else l.cb[k] = Math.round(n * 100) / 100;
     prWrite('pricing-lists.json', v);
     return { ok: true, lists: v.lists };
   });
@@ -6281,6 +6299,31 @@ exit 1
     return out;
   });
   ipcMain.handle('pricing:log', () => ({ ok: true, entries: prRead('pricing-log.json', []).slice(0, 300) }));
+  // Walmart's own incentives the listings are in now (owner 2026-12-15 picked
+  // B of the incentive tags: short WF / RRF tags after the SKU): a reduced
+  // referral fee, enrolled, with its rate, price limit and end; a
+  // Walmart-funded discount, opted in. Read after the table shows, kept 30 min.
+  // Account-manager commission breaks are not in this answer (status file only).
+  let prIncCache = null;
+  ipcMain.handle('pricing:incentives', async (_e, { fresh } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!wmKeys()) return { ok: true, map: {} };
+    if (!fresh && prIncCache && Date.now() - prIncCache.at < 30 * 60000) return { ok: true, map: prIncCache.map };
+    try {
+      const c = wmClient();
+      const [rr, wf] = await Promise.all([c.incentives('REDUCED_REFERRAL', 'ENROLLED'), c.incentives('WALMART_FUNDED', 'ENROLLED')]);
+      const map = {};
+      const at = (sku) => (map[String(sku).toUpperCase()] = map[String(sku).toUpperCase()] || {});
+      for (const i of rr) at(i.sku).rrf = { rate: i.reducedFee, base: i.baseFee, target: i.target, end: i.expires || '' };
+      for (const i of wf) at(i.sku).wf = { end: i.expires || '' };
+      prIncCache = { at: Date.now(), map };
+      return { ok: true, map };
+    } catch (e) {
+      return { ok: false, error: e.message, map: (prIncCache && prIncCache.map) || {} };
+    }
+  });
   ipcMain.handle('walmart:saveStrategy', async (_e, s = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     if (!String(s.name || '').trim()) return { ok: false, error: 'Give the strategy a name.' };
