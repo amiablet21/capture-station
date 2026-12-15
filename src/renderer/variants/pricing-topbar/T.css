@@ -22,3 +22,11 @@
 #pricingPage.tb-3 .wl-head h2 { margin-right: 6px; }
 .tb-hist { font: inherit; font-size: 13px; color: var(--muted); background: none; border: none; padding: 4px 6px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
 .tb-hist:hover { color: var(--text); }
+.tb-more { position: relative; }
+.tb-dots svg { fill: currentColor; stroke: none !important; }
+.tb-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 170px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px var(--sh-a-2f3437-160); padding: 5px; display: flex; flex-direction: column; }
+.tb-menu[hidden] { display: none; }
+.tb-menu button { font: inherit; font-size: 13.5px; color: var(--text); background: none; border: none; border-radius: 7px; padding: 8px 10px; display: grid; grid-template-columns: 18px auto 1fr; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.tb-menu button:hover, .tb-menu button:first-child { background: var(--surface-2); }
+.tb-menu svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+.tb-menu small { color: var(--faint); font-size: 12px; justify-self: end; }

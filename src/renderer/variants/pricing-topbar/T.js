@@ -34,3 +34,16 @@ window.tb = (v) => {
     title.after(sh, fx); ut.hidden = true;
   }
 };
+// History, Refresh and Settings as one menu (owner 2026-12-15 on look 1's
+// three icons: "these can all be like one button or dropdown or something")
+window.tbMenu = (open) => {
+  const head = document.querySelector('#pricingPage .wl-head');
+  const ics = [...head.querySelectorAll('.pr-ico')];
+  const wrap = document.createElement('div'); wrap.className = 'tb-more';
+  wrap.innerHTML = '<button type="button" class="pr-ico tb-dots" title="More" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>'
+    + `<div class="tb-menu"${open ? '' : ' hidden'}>`
+    + '<button type="button"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh</span></button>'
+    + '<button type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>History</span></button>'
+    + '<button type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button></div>';
+  ics[0].before(wrap); ics.forEach(b => b.remove());
+};
