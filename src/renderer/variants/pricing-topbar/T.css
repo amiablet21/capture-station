@@ -1,0 +1,24 @@
+/* Mock-up of a calmer Pricing top (see T.js) */
+#pricingPage[class*="tb-"] .pr-utsep { display: none; }
+/* 1: one line */
+#pricingPage.tb-1 .wl-head { gap: 18px; }
+#pricingPage.tb-1 .wl-head .pr-chips { display: flex; gap: 18px; align-self: stretch; align-items: stretch; margin-left: 10px; }
+#pricingPage.tb-1 .wl-head .pr-utab { display: flex; align-items: center; }
+#pricingPage.tb-1 .wl-head .pr-fx { padding: 0; border: none; }
+#pricingPage.tb-1 .pr-fxbtn { display: inline-flex; align-items: center; gap: 8px; }
+#pricingPage.tb-1 .tb-on { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 4px 1px 9px; }
+#pricingPage.tb-1 .tb-on i { font-style: normal; color: var(--muted); padding: 0 4px; }
+/* 2: two quiet lines */
+#pricingPage.tb-2 .pr-utabs .pr-fx { padding: 0; border: none; }
+#pricingPage.tb-2 .pr-fxbtn { border: none !important; background: none !important; box-shadow: none !important; color: var(--muted); font-weight: 400; padding: 4px 6px !important; }
+#pricingPage.tb-2 .pr-fxbtn b { color: var(--text); font-weight: 600; }
+#pricingPage.tb-2 .pr-fxbtn:hover { color: var(--text); }
+.tb-car { font-size: 10px; color: var(--faint); margin-left: 2px; }
+/* 3: two drop-downs */
+#pricingPage.tb-3 .wl-head { gap: 12px; }
+#pricingPage.tb-3 .wl-head .pr-fx { padding: 0; border: none; }
+#pricingPage.tb-3 .tb-dd { font: inherit; font-size: 13.5px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+#pricingPage.tb-3 .tb-dd b { color: var(--text); font-weight: 600; }
+#pricingPage.tb-3 .wl-head h2 { margin-right: 6px; }
+.tb-hist { font: inherit; font-size: 13px; color: var(--muted); background: none; border: none; padding: 4px 6px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.tb-hist:hover { color: var(--text); }

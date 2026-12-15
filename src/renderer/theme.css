@@ -147,6 +147,9 @@
   --sh-a-2f3437-180: rgba(47, 52, 55, 0.18);
   --sh-a-2f3437-200: rgba(47, 52, 55, .2);
   --sh-a-2f3437-220: rgba(47, 52, 55, 0.22);
+  /* marketplace marks in the Pricing pop-up (their own brand colours) */
+  --mk-wm-blue: #0071dc; --mk-wm-yellow: #ffc220;
+  --mk-eb-r: #e53238; --mk-eb-b: #0064d2; --mk-eb-y: #f5af02; --mk-eb-g: #86b817;
 }
 
 :root[data-theme="dark"] {
@@ -318,4 +321,6 @@
   --sh-a-2f3437-180: rgba(0, 0, 0, 0.54);
   --sh-a-2f3437-200: rgba(0, 0, 0, 0.6);
   --sh-a-2f3437-220: rgba(0, 0, 0, 0.6);
+  --mk-wm-blue: #5aa9ff; --mk-wm-yellow: #ffc220;
+  --mk-eb-r: #ef5a5f; --mk-eb-b: #4a90ff; --mk-eb-y: #f5af02; --mk-eb-g: #93c62a;
 }

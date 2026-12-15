@@ -1,0 +1,276 @@
+/* Mock-up (owner 2026-12-14: "Make something organized and something
+   actionable"): a "To fix" list with one-click fixes at the top, one table
+   for every marketplace, rows of one height, no dashed lines, a dot for
+   Winning, and Profit that turns amber under the minimum margin. Loaded by
+   the preview script with the lk-P class on the dialog; P.js stands in for
+   the renderer changes. */
+#prPopDlg.lk-P .pr-pp-hd .pr-faint { font-size: 12.5px; }
+#prPopDlg.lk-P .pr-hsum b { color: var(--badge-red-text); font-weight: 600; }
+
+/* To fix */
+#prPopDlg.lk-P .pfx { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+#prPopDlg.lk-P .pfx-h { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border-soft); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P .pfx-h .pfx-n { background: var(--badge-red-bg); color: var(--badge-red-text); border-radius: 999px; padding: 0 7px; letter-spacing: 0; }
+#prPopDlg.lk-P .pfx-h .pfx-all { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 12px; }
+#prPopDlg.lk-P .pfx-r { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 5px 12px; font-size: 13px; border-bottom: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-r:last-child { border-bottom: none; }
+#prPopDlg.lk-P .pfx-d { width: 8px; height: 8px; border-radius: 50%; background: var(--badge-red-text); }
+#prPopDlg.lk-P .pfx-r.is-amber .pfx-d { background: var(--badge-yellow-text); }
+#prPopDlg.lk-P .pfx-t b { font-weight: 600; }
+#prPopDlg.lk-P .pfx-t .pr-mono { font-size: 12px !important; }
+#prPopDlg.lk-P .pfx-t small { color: var(--faint); font-size: 12px; margin-left: 6px; }
+#prPopDlg.lk-P .pfx-ef { color: var(--faint); font-size: 12px; white-space: nowrap; }
+#prPopDlg.lk-P .pfx-go { font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; padding: 3px 11px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+#prPopDlg.lk-P .pfx-r.is-done { color: var(--faint); }
+#prPopDlg.lk-P .pfx-r.is-done .pfx-d { background: var(--badge-green-text); }
+#prPopDlg.lk-P .pfx-r.is-done .pfx-go { background: none; color: var(--muted); border-color: var(--border); font-weight: 500; }
+
+/* one table: the three boxes join, the marketplace lines become thin bands */
+#prPopDlg.lk-P .ptab { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+#prPopDlg.lk-P .ptab > .pr-bx { border: none !important; border-radius: 0 !important; margin: 0 !important; box-shadow: none !important; }
+#prPopDlg.lk-P .ptab > .pr-bx + .pr-bx { border-top: 1px solid var(--border) !important; }
+#prPopDlg.lk-P .ptab > .pr-tr { border-top: 1px solid var(--border) !important; padding: 8px 16px 8px !important; gap: 32px !important; }
+#prPopDlg.lk-P .ptab > .pr-tr > div { border: none !important; border-radius: 0 !important; }
+#prPopDlg.lk-P .pr-tr-h { background: none !important; border: none !important; padding: 0 !important; margin: 0 0 2px !important; }
+#prPopDlg.lk-P .ptab > .pr-tr > div { padding: 0 !important; }
+#prPopDlg.lk-P .pr-wl.pr-wheads { background: var(--surface-2); }
+#prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { padding-top: 6px !important; padding-bottom: 6px !important; }
+#prPopDlg.lk-P .pr-wl > *, #prPopDlg.lk-P .pr-wrt > * { border-right: none !important; }
+
+/* rows: one height, notes become small marks beside the number */
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) { min-height: 34px; }
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) > :not(.pr-wrt), #prPopDlg.lk-P .pr-wl:not(.pr-wheads) .pr-wrt > * { padding-top: 5px !important; padding-bottom: 5px !important; }
+#prPopDlg.lk-P .pr-wc small { display: none !important; }
+#prPopDlg.lk-P .pr-wc { position: relative; }
+#prPopDlg.lk-P .pr-wl.is-bad { background: var(--badge-red-bg); background: color-mix(in srgb, var(--badge-red-bg) 45%, transparent); }
+#prPopDlg.lk-P .pr-wl.is-bad .pr-wwho { box-shadow: inset 3px 0 0 var(--badge-red-text); }
+#prPopDlg.lk-P .pr-wc.is-inl { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-end; align-items: center !important; gap: 6px !important; }
+#prPopDlg.lk-P .pr-wc.is-inl .pr-pfv { margin-left: 0 !important; width: 34px !important; }
+#prPopDlg.lk-P .pcb { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+#prPopDlg.lk-P .prs { font-size: 13px; color: var(--faint); text-decoration: none; }
+#prPopDlg.lk-P .pwarn { font-size: 11px; font-weight: 700; width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 50%; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); position: absolute; right: -8px; top: 50%; transform: translateY(-50%); cursor: help; }
+
+/* status: a green dot for Winning, the red tag only where it loses */
+#prPopDlg.lk-P .pr-wwho { justify-content: flex-start !important; gap: 8px; }
+#prPopDlg.lk-P .pr-st.win { order: -1; font-size: 0 !important; width: 8px; height: 8px; padding: 0 !important; background: var(--badge-green-text) !important; flex: none; }
+#prPopDlg.lk-P .pr-st.lose { order: 2; margin-left: auto; }
+
+/* numbers you can change: plain blue, a soft box on hover, a line when typing */
+#prPopDlg.lk-P .pr-wl .pr-pfv { border-bottom: none !important; padding: 2px 4px !important; border-radius: 6px; transition: background .12s; }
+#prPopDlg.lk-P .pr-wl .pr-pfv > i { display: none; }
+#prPopDlg.lk-P .pr-wl .pr-pfv:hover { background: var(--accent-soft); }
+#prPopDlg.lk-P .pr-wl .pr-pfv:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); border-bottom: none !important; padding: 2px 4px !important; }
+#prPopDlg.lk-P .pr-wl .pr-pfv.is-warn input { color: var(--badge-yellow-text); }
+#prPopDlg.lk-P .pr-wl .pr-pfv.is-staged { background: var(--badge-yellow-bg); }
+#prPopDlg.lk-P .pr-bxitem .pr-pfv { border-bottom: none !important; }
+#prPopDlg.lk-P .pr-bxitem .pr-pfv:hover { background: var(--accent-soft); border-radius: 6px; }
+
+/* Profit: green when fine, amber under the minimum margin, red at a loss */
+#prPopDlg.lk-P .pr-wpft b { font-weight: 600 !important; }
+#prPopDlg.lk-P .pr-wpft span { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--badge-green-bg); color: var(--badge-green-text) !important; }
+#prPopDlg.lk-P .pr-wpft.is-low span { background: var(--badge-yellow-bg); color: var(--badge-yellow-text) !important; }
+#prPopDlg.lk-P .pr-wpft.is-low b { color: var(--badge-yellow-text); }
+
+/* charts: one slim strip */
+#prPopDlg.lk-P .pr-tr-f { font-size: 12px; }
+#prPopDlg.lk-P .pr-tr > div:last-child .pr-tr-f .pr-faint { display: none; }
+/* To fix folds on a click of its header (owner 2026-12-14: "can we make this
+   compressable"); folded it is one line, kept per computer */
+#prPopDlg.lk-P .pfx-h { cursor: pointer; user-select: none; }
+#prPopDlg.lk-P .pfx-h::before { content: '▾'; font-size: 11px; color: var(--faint); transition: transform .15s; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h::before { transform: rotate(-90deg); }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h { border-bottom: none; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-r { display: none; }
+#prPopDlg.lk-P .pfx-h .pfx-peek { display: none; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+#prPopDlg.lk-P .pfx.is-folded .pfx-peek { display: inline; }
+/* marketplace marks in the header rows (owner 2026-12-14: "for each
+   marketplace, can we put the logos to make it distinctive"); in the build
+   these colours become tokens in theme.css */
+#prPopDlg.lk-P { --mk-wm-blue: #0071dc; --mk-wm-yellow: #ffc220; --mk-eb-r: #e53238; --mk-eb-b: #0064d2; --mk-eb-y: #f5af02; --mk-eb-g: #86b817; --mk-temu: #fb7701; }
+#prPopDlg.lk-P .pmk { display: inline-flex; align-items: center; gap: 7px; text-transform: none; letter-spacing: 0; }
+#prPopDlg.lk-P .pmk-wm svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .pmk-wm b { color: var(--mk-wm-blue) !important; font-size: 14px !important; font-weight: 700; letter-spacing: -.01em; }
+#prPopDlg.lk-P .pmk-eb { gap: 0 !important; font-size: 18px !important; font-weight: 700 !important; letter-spacing: -.05em; line-height: 1; }
+#prPopDlg.lk-P .pmk-eb i { font-weight: 700 !important; }
+#prPopDlg.lk-P .pmk-eb i { font-style: normal; }
+#prPopDlg.lk-P .pmk-eb i:nth-child(1) { color: var(--mk-eb-r); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(2) { color: var(--mk-eb-b); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(3) { color: var(--mk-eb-y); }
+#prPopDlg.lk-P .pmk-eb i:nth-child(4) { color: var(--mk-eb-g); }
+#prPopDlg.lk-P .pmk-tm { background: var(--mk-temu); color: #fff !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .04em; padding: 3px 7px; border-radius: 5px; line-height: 1; }
+/* subtler To fix (owner 2026-12-14: "I dont like how the container looks,
+   make something more subtle"): no box and no grey band, just a line of
+   text, hairlines between the fixes, and soft buttons */
+#prPopDlg.lk-P .pfx { border: none; border-radius: 0; overflow: visible; margin: 0 0 10px; padding: 0 2px; }
+#prPopDlg.lk-P .pfx-h { background: none; border-bottom: none; padding: 2px 0 4px; font-size: 11px; }
+#prPopDlg.lk-P .pfx-h .pfx-n { background: none; padding: 0; color: var(--badge-red-text); }
+#prPopDlg.lk-P .pfx-r { padding: 4px 0; border-bottom: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-r:first-of-type { border-top: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-r:last-child { border-bottom: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-d { width: 6px; height: 6px; }
+#prPopDlg.lk-P .pfx-go { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; padding: 3px 10px; }
+#prPopDlg.lk-P .pfx-go:hover { background: var(--accent); color: #fff; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h { padding-bottom: 2px; }
+/* more room (owner 2026-12-14: "The overall spacing for these containers
+   are pretty small") */
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) { min-height: 42px; }
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) > :not(.pr-wrt), #prPopDlg.lk-P .pr-wl:not(.pr-wheads) .pr-wrt > * { padding: 8px 14px !important; }
+#prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { padding: 10px 14px !important; }
+#prPopDlg.lk-P .pr-wl > .pr-wrt { padding: 0 !important; }
+#prPopDlg.lk-P .pfx { margin-bottom: 16px; }
+#prPopDlg.lk-P .pfx-h { padding: 2px 0 8px; }
+#prPopDlg.lk-P .pfx-r { padding: 7px 0; gap: 14px; }
+#prPopDlg.lk-P .ptab > .pr-tr { padding: 12px 18px 10px !important; }
+#prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { white-space: nowrap; }
+#prPopDlg.lk-P .pmk-eb svg { height: 22px; width: auto; display: block; }
+#prPopDlg.lk-P .pmk-eb .s1 { stop-color: var(--mk-eb-r); }
+#prPopDlg.lk-P .pmk-eb .s2 { stop-color: var(--mk-eb-b); }
+#prPopDlg.lk-P .pmk-eb .s3 { stop-color: var(--mk-eb-y); }
+#prPopDlg.lk-P .pmk-eb .s4 { stop-color: var(--mk-eb-g); }
+#prPopDlg.lk-P .pmk-tmi img { width: 26px; height: 26px; display: block; border-radius: 6px; }
+/* each marketplace its own box (owner 2026-12-14: "can you make each
+   marketplace its own container") */
+#prPopDlg.lk-P .ptab { border: none !important; border-radius: 0; overflow: visible; background: none; display: grid; gap: 12px; }
+#prPopDlg.lk-P .ptab > .pr-bx, #prPopDlg.lk-P .ptab > .pr-tr { border: 1px solid var(--border) !important; border-radius: 10px !important; overflow: hidden; background: var(--surface); }
+#prPopDlg.lk-P .ptab > .pr-bx + .pr-bx { border-top: 1px solid var(--border) !important; }
+/* cost, shipping and stock in their own box (owner 2026-12-14), charts left out for now */
+#prPopDlg.lk-P .pitem { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 12px 18px; }
+#prPopDlg.lk-P .pitem .pr-bxitem { gap: 48px !important; justify-content: flex-start; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-pfv { width: 96px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; align-items: flex-start !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem > * { display: flex; flex-direction: column; gap: 3px; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-bxstock { padding: 2px 0 0 !important; }
+/* the live Walmart pane (mock) */
+#prPopDlg.lk-P .plv { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
+#prPopDlg.lk-P .plv svg { width: 13px; height: 13px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .plv.is-on { border-color: var(--mk-wm-blue); box-shadow: 0 0 0 2px var(--accent-soft); }
+#prPopDlg.lk-P.is-live { width: min(1480px, 97vw) !important; max-width: none !important; }
+#prPopDlg.lk-P.is-live .pr-bxs { display: grid !important; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px !important; align-items: start; }
+#prPopDlg.lk-P .plive { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); position: sticky; top: 0; }
+#prPopDlg.lk-P .plv-bar { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+#prPopDlg.lk-P .plv-u { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg.lk-P .plv-sw { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; font-size: 11px; }
+#prPopDlg.lk-P .plv-sw b, #prPopDlg.lk-P .plv-sw i { padding: 2px 7px; font-style: normal; font-weight: 500; }
+#prPopDlg.lk-P .plv-sw b { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#prPopDlg.lk-P .plv-ph { width: 300px; margin: 12px auto 14px; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+#prPopDlg.lk-P .plv-top { background: var(--mk-wm-blue); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
+#prPopDlg.lk-P .plv-top svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .plv-top span { flex: 1; background: var(--surface); color: var(--faint); border-radius: 999px; padding: 4px 10px; }
+#prPopDlg.lk-P .plv-img { height: 150px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+#prPopDlg.lk-P .plv-img i { width: 54px; height: 86px; border-radius: 8px; background: var(--accent-soft); border: 5px solid var(--text); }
+#prPopDlg.lk-P .plv-t, #prPopDlg.lk-P .plv-p, #prPopDlg.lk-P .plv-by, #prPopDlg.lk-P .plv-note { padding: 0 12px; }
+#prPopDlg.lk-P .plv-t { font-size: 13px; font-weight: 600; }
+#prPopDlg.lk-P .plv-p { font-size: 22px; font-weight: 700; }
+#prPopDlg.lk-P .plv-by { font-size: 12px; color: var(--muted); }
+#prPopDlg.lk-P .plv-cta { margin: 0 12px; background: var(--mk-wm-blue); color: #fff; border-radius: 999px; text-align: center; padding: 7px; font-weight: 700; font-size: 12.5px; }
+#prPopDlg.lk-P .plv-cmp { margin: 0 12px; border: 1px solid var(--border); border-radius: 999px; text-align: center; padding: 6px; font-weight: 600; font-size: 12px; }
+#prPopDlg.lk-P .plv-note { font-size: 11px; color: var(--faint); text-align: center; }
+/* only as wide as its three fields (owner 2026-12-14: "it doesnt have to be the whole container") */
+#prPopDlg.lk-P .pitem { justify-self: start; width: fit-content; padding: 10px 20px; }
+#prPopDlg.lk-P .pitem .pr-bxitem { gap: 36px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-pfv { width: 84px !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem { display: inline-flex !important; width: auto !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem > * { flex: none !important; width: auto !important; }
+#prPopDlg.lk-P .pitem .pr-bxitem .pr-bxstock { padding: 0 !important; line-height: 1.6; }
+/* eBay / Temu prices that make Walmart's average Profit (mock) */
+#prPopDlg.lk-P .psg-avg { margin-left: 10px; font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+#prPopDlg.lk-P .psg-avg b { color: var(--text); font-weight: 600; }
+#prPopDlg.lk-P .psg-hd { color: var(--accent) !important; }
+#prPopDlg.lk-P .psg-chip { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
+#prPopDlg.lk-P .psg-line { display: flex; align-items: center; gap: 8px; padding: 8px 20px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+#prPopDlg.lk-P .psg-diff { color: var(--badge-green-text); font-size: 12px; }
+#prPopDlg.lk-P .psg-line b { color: var(--accent); font-weight: 600; }
+#prPopDlg.lk-P .psg-use { font: inherit; font-size: 11.5px; font-weight: 600; padding: 1px 9px; border-radius: 6px; border: none; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+#prPopDlg.lk-P .psg-all { margin-left: auto; margin-right: 14px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+#prPopDlg.lk-P .pfx-h .psg-all + .pfx-all { margin-left: 0; }
+
+/* Item box looks (pItem) */
+#prPopDlg.lk-P .pit-hint { font-size: 11.5px; color: var(--faint); font-weight: 400; white-space: nowrap; }
+/* 1: three tiles */
+#prPopDlg.lk-P.it-1 .pitem { border: none; background: none; padding: 0; width: auto; justify-self: stretch; }
+#prPopDlg.lk-P.it-1 .pitem .pr-bxitem { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px !important; width: 100% !important; }
+#prPopDlg.lk-P.it-1 .pitem .pr-bxitem > * { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 10px; padding: 12px 16px !important; gap: 4px; }
+#prPopDlg.lk-P.it-1 .pitem .pr-bxitem > * > span:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P.it-1 .pitem .pr-pfv input, #prPopDlg.lk-P.it-1 .pitem .pr-bxstock b { font-size: 20px !important; font-weight: 600 !important; }
+#prPopDlg.lk-P.it-1 .pitem .pr-pfv { width: 120px !important; }
+/* 2: one slim strip */
+#prPopDlg.lk-P.it-2 .pitem { width: auto; justify-self: stretch; padding: 0; border-radius: 10px; background: var(--surface-2); border-color: var(--border-soft); }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem { display: flex !important; gap: 0 !important; width: 100% !important; align-items: center !important; }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem > * { flex-direction: row !important; align-items: center; gap: 10px !important; padding: 10px 22px !important; border-right: 1px solid var(--border-soft); }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem > *:last-child { border-right: none; }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem > * > span:first-child { font-size: 12.5px; color: var(--muted); }
+#prPopDlg.lk-P.it-2 .pitem .pr-pfv input, #prPopDlg.lk-P.it-2 .pitem .pr-bxstock b { font-size: 15px !important; font-weight: 600 !important; }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxstock { display: flex; align-items: baseline; gap: 5px; line-height: 1 !important; }
+#prPopDlg.lk-P.it-2 .pit-sep { font-size: 12px; color: var(--faint); margin-right: 6px; }
+/* 3: same box as the marketplaces */
+#prPopDlg.lk-P.it-3 .pitem { width: auto; justify-self: stretch; padding: 0; overflow: hidden; }
+#prPopDlg.lk-P.it-3 .pit-h, #prPopDlg.lk-P.it-3 .pitem .pr-bxitem { display: grid !important; grid-template-columns: 1.4fr 1fr 1fr 1fr; width: 100% !important; gap: 0 !important; }
+#prPopDlg.lk-P.it-3 .pit-h { background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P.it-3 .pit-h > span { padding: 10px 20px; }
+#prPopDlg.lk-P.it-3 .pitem .pr-bxitem > * { padding: 10px 20px !important; gap: 2px; justify-content: center; }
+#prPopDlg.lk-P.it-3 .pitem .pr-bxitem > * > span:first-child { display: none; }
+#prPopDlg.lk-P.it-3 .pit-sku { font-family: var(--mono, monospace); font-size: 14px; font-weight: 600; color: var(--text); }
+#prPopDlg.lk-P.it-3 .pitem .pr-pfv input, #prPopDlg.lk-P.it-3 .pitem .pr-bxstock b { font-size: 15px !important; font-weight: 600 !important; }
+#prPopDlg.lk-P.it-1 .pitem .pr-bxitem { align-items: stretch !important; }
+#prPopDlg.lk-P.it-1 .pitem .pr-bxstock { line-height: 1.2 !important; }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem > * { align-items: baseline !important; }
+#prPopDlg.lk-P.it-2 .pitem .pr-bxitem > * > span:first-child { line-height: 1; }
+
+/* Small item box looks (pItemS) */
+#prPopDlg.lk-P .pit-wfs { font-size: 12px; color: var(--faint); margin-left: 6px; font-weight: 400; }
+#prPopDlg.lk-P[class*="is-"] .pitem .pr-pfv input, #prPopDlg.lk-P[class*="is-"] .pitem .pr-bxstock b { font-size: 15px !important; font-weight: 600 !important; }
+#prPopDlg.lk-P[class*="is-"] .pitem .pr-bxstock { display: flex; align-items: baseline; line-height: 1.2 !important; padding: 0 !important; }
+/* a: soft grey card, label over value, hairline between fields */
+#prPopDlg.lk-P.is-a .pitem { background: var(--surface-2); border-color: var(--border-soft); border-radius: 12px; padding: 0; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem { gap: 0 !important; align-items: stretch !important; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > * { padding: 10px 22px !important; gap: 4px; border-left: 1px solid var(--border-soft); }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > *:first-child { border-left: none; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > * > span:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+/* b: three pills in a row, no box */
+#prPopDlg.lk-P.is-b .pitem { border: none; background: none; padding: 0; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem { gap: 8px !important; align-items: center !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { flex-direction: row !important; align-items: baseline; gap: 8px !important; padding: 6px 14px !important; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { font-size: 12.5px; color: var(--muted); }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv { width: auto !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv input { width: 68px !important; }
+/* c: small box with a grey column-name row, like the marketplace boxes */
+#prPopDlg.lk-P.is-c .pitem { padding: 0; overflow: hidden; display: grid; }
+#prPopDlg.lk-P.is-c .pit-h, #prPopDlg.lk-P.is-c .pitem .pr-bxitem { display: grid !important; grid-template-columns: 110px 100px 130px; gap: 0 !important; }
+#prPopDlg.lk-P.is-c .pit-h { background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P.is-c .pit-h > span, #prPopDlg.lk-P.is-c .pitem .pr-bxitem > * { padding: 8px 18px !important; }
+#prPopDlg.lk-P.is-c .pitem .pr-bxitem > * > span:first-child { display: none; }
+#prPopDlg.lk-P.is-c .pitem .pr-bxitem > * { justify-content: center; }
+#prPopDlg.lk-P.is-c .pitem .pr-pfv { width: auto !important; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > * { border-left-color: var(--border) !important; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > *:first-child { border-left: none !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { align-items: center !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; line-height: 1; }
+#prPopDlg.lk-P.is-a .pitem .pr-bxitem > * + * { box-shadow: inset 1px 0 0 var(--border); }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { height: 36px; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; }
+/* Owner 2026-12-15 on final-2-live: "put it in a container": the three in one small box like the marketplace boxes */
+#prPopDlg.lk-P.is-b .pitem { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 0; overflow: hidden; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem { gap: 0 !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { border: none; border-radius: 0; background: none; height: 42px; padding: 0 20px !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * + * { box-shadow: inset 1px 0 0 var(--border); }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+/* Model 2: grey header band "Item", like the marketplace boxes */
+#prPopDlg.lk-P.im-2 .pim-h { background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 8px 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P.im-2 .pitem { display: block; }
+#prPopDlg.lk-P.im-2 .pitem .pr-bxitem > * { height: 46px; }
+#prPopDlg.lk-P.im-2 .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+/* Model 3: a grey tray holding the three pills */
+#prPopDlg.lk-P.im-3 .pitem { background: var(--surface-2); border-color: var(--border); padding: 8px; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem { gap: 8px !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * { height: 36px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 0 16px !important; box-shadow: none !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+/* Owner 2026-12-15 "why is the container so wide": hug the numbers */
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { padding: 0 14px !important; gap: 6px !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * { padding: 0 12px !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv { width: auto !important; gap: 2px; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv input { width: 6.2ch !important; padding: 0 !important; }
+#prPopDlg.lk-P.is-b .pitem label:nth-child(2) .pr-pfv input { width: 4.2ch !important; }
+#prPopDlg.lk-P.is-b .pit-wfs { margin-left: 4px; }
+#prPopDlg.lk-P.im-2 .pim-h { padding: 7px 14px; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv input { width: 5.4ch !important; }
+#prPopDlg.lk-P.is-b .pitem label:nth-child(2) .pr-pfv input { width: 3.6ch !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv > i { margin-right: 2px; }

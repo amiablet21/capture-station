@@ -1,0 +1,34 @@
+/* Mockup (owner 2026-12-14): "when you press on it, it open walmart ... on the
+   right side for you to see the actual listing". The people icon opens the
+   real walmart.com listing in a pane on the right of the pop-up; the pop-up
+   widens to the whole window. In the app the pane would be the Walmart
+   browser view the app already has (wmSiteView, a WebContentsView laid over
+   this box), since walmart.com refuses to load inside an iframe. */
+#prPopDlg.is-split { width: min(1500px, 97vw) !important; max-width: 97vw !important; }
+#prPopDlg.is-split #prPopBody { display: grid; grid-template-columns: minmax(0, 880px) minmax(420px, 1fr); }
+#prPopDlg.is-split .pr-tr { display: none !important; } /* the charts step aside while the listing is open */
+#prPopDlg.is-split .pr-mono { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg.is-split .pr-bxd { min-width: 0; border-right: 1px solid var(--border); }
+#prPopDlg.is-split .pr-wl.is-picked { background: var(--accent-soft) !important; box-shadow: inset 3px 0 0 var(--accent); }
+#prPopDlg.is-split .pr-sic.is-on { color: var(--accent) !important; }
+.wsp { display: flex; flex-direction: column; min-width: 0; background: var(--surface); }
+.wsp-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; }
+.wsp-bar button { border: none; background: none; color: var(--muted); font-size: 15px; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; }
+.wsp-url { flex: 1; min-width: 0; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wsp-url b { color: var(--text); font-weight: 500; }
+.wsp-page { flex: 1; overflow: hidden; padding: 18px 22px; color: var(--text); }
+.wsp-hdr { height: 44px; margin: -18px -22px 16px; background: var(--bg-c9d7ec); }
+.wsp-main { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+.wsp-img { height: 230px; border-radius: 8px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+.wsp-img i { width: 92px; height: 140px; border-radius: 10px; background: var(--bg-8da2c8); }
+.wsp-t { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.wsp-s { font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
+.wsp-p { font-size: 26px; font-weight: 700; }
+.wsp-sold { font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; }
+.wsp-btn { display: inline-block; padding: 9px 22px; border-radius: 999px; background: var(--accent); color: white; font-weight: 600; font-size: 13px; }
+.wsp-cmp { margin-top: 18px; border: 1px solid var(--border); border-radius: 8px; }
+.wsp-cmp > div { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.wsp-cmp > div:last-child { border-bottom: none; }
+.wsp-cmp > div:first-child { font-weight: 600; background: var(--surface-2); }
+.wsp-cmp .is-you { background: var(--accent-soft); }
+.wsp-note { padding: 6px 12px; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--border); }
