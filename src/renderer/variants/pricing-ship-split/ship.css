@@ -1,0 +1,24 @@
+#prPopDlg .sm-btn { display:inline-flex; align-items:center; gap:5px; font: inherit; font-size:14px; color: var(--pr-ink, var(--text)); background:none; border:none; border-bottom:1px solid var(--faint); padding:0 2px; cursor:pointer; margin-left:4px; }
+#prPopDlg .sm-btn .car { font-size:9px; color: var(--muted); }
+#prPopDlg .sm-rng { font-variant-numeric: tabular-nums; }
+#prPopDlg .sm-wrap { position:relative; display:inline-flex; align-items:center; }
+#prPopDlg .sm-pop { position:absolute; top: calc(100% + 8px); left:-10px; z-index:50; background: var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding:6px 0; min-width: 236px; }
+#prPopDlg .sm-row { display:grid; grid-template-columns: 1fr auto; align-items:center; gap:14px; padding:6px 14px; font-size:13px; }
+#prPopDlg .sm-row .pr-mk { transform: scale(.86); transform-origin: left center; }
+#prPopDlg .sm-in { display:inline-flex; align-items:center; gap:2px; border-bottom:1px solid var(--faint); font-size:14px; color: var(--pr-ink, var(--text)); font-variant-numeric: tabular-nums; }
+#prPopDlg .sm-in i { font-style:normal; color: var(--muted); font-size:12px; }
+#prPopDlg .sm-in input { width:5ch; border:none; background:none; font: inherit; color: inherit; text-align:right; padding:0; outline:none; }
+#prPopDlg .sm-in.on { border-bottom-color: var(--accent); }
+#prPopDlg .sm-src { font-size:11.5px; color: var(--muted); }
+#prPopDlg .sm-foot { border-top:1px solid var(--border); margin-top:4px; padding:7px 14px 3px; font-size:12.5px; }
+#prPopDlg .sm-foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor:pointer; }
+#prPopDlg .sm-mi { display:grid; grid-template-columns: 16px 1fr auto; align-items:center; gap:8px; padding:6px 14px; font-size:13px; cursor:pointer; }
+#prPopDlg .sm-mi:hover, #prPopDlg .sm-mi.hov { background: var(--hover, rgba(0,0,0,.04)); }
+#prPopDlg .sm-mi .ck { color: var(--accent); font-size:12px; }
+#prPopDlg .sm-mi .v { color: var(--muted); font-variant-numeric: tabular-nums; }
+#prPopDlg .sm-mi .pr-mk { transform: scale(.86); transform-origin: left center; }
+#prPopDlg .sm-sep { height:1px; background: var(--border); margin:4px 0; }
+#prPopDlg .sm-hship { display:inline-flex; align-items:center; gap:4px; color: var(--muted); font-size:12.5px; margin-left:8px; }
+#prPopDlg .sm-hship .sm-in { font-size:13px; }
+#prPopDlg .sm-hship .sm-in input { width:4.4ch; }
+#prPopDlg .sm-mk { display:flex; align-items:center; }
