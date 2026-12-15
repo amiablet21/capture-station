@@ -30,3 +30,15 @@
 .tb-menu button:hover, .tb-menu button:first-child { background: var(--surface-2); }
 .tb-menu svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
 .tb-menu small { color: var(--faint); font-size: 12px; justify-self: end; }
+.tb-setwrap { position: relative; display: flex; align-items: stretch; }
+.tb-setbtn { gap: 5px; }
+.tb-setmenu { left: 0; right: auto; min-width: 260px; top: calc(100% + 4px); }
+.tb-setmenu button { grid-template-columns: 14px 1fr auto; }
+.tb-setmenu button:first-child { background: none; }
+.tb-setmenu button.is-on { background: var(--surface-2); font-weight: 600; }
+.tb-setmenu button:hover { background: var(--surface-2); }
+.tb-tick { color: var(--accent); font-size: 12px; }
+.tb-setmenu small { color: var(--faint); font-size: 12px; }
+.tb-sep { height: 1px; background: var(--border-soft); margin: 4px 6px; }
+.tb-imp { color: var(--accent) !important; }
+.tb-more2 { color: var(--muted) !important; }
