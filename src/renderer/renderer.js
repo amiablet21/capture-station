@@ -10381,6 +10381,16 @@ function chsSummary() {
   $('chsSum').textContent = n ? `${n} listing${n === 1 ? '' : 's'}` : '';
 }
 
+// the marketplace as its own logo, the ones the Pricing table uses (owner
+// 2026-12-15 picked A of project files mappings-logos/); any other channel
+// keeps its name
+function chsMk(src, name) {
+  const k = String(src || '').toLowerCase();
+  if (k.startsWith('walmart')) return PR_MK.wm();
+  if (k.startsWith('ebay')) return PR_MK.ebay();
+  if (k.startsWith('temu')) return PR_MK.temu();
+  return esc(name);
+}
 async function openChannelSkus(sku, stockItemId) {
   // design B (owner 2026-10-30): one table - marketplace, channel SKU,
   // price, the quantity the listing is told. No stock-sync column — but a
@@ -10398,13 +10408,18 @@ async function openChannelSkus(sku, stockItemId) {
     return;
   }
   const chName = (src) => { const k = String(src || '').toLowerCase(); return channelLabel(k.startsWith('temu') ? 'temu' : k); };
+  // grouped by marketplace: Walmart, eBay, Temu, then the rest (owner
+  // 2026-12-15: "i would prefer if the walmarts are organized, no ebays or
+  // temus in between")
+  const chOrd = (src) => { const k = String(src || '').toLowerCase(); return k.startsWith('walmart') ? 0 : k.startsWith('ebay') ? 1 : k.startsWith('temu') ? 2 : 3; };
+  if (res.channels) res.channels.sort((a, b) => chOrd(a.source) - chOrd(b.source) || String(a.source).localeCompare(String(b.source)) || String(a.sku).localeCompare(String(b.sku)));
   $('chsList').innerHTML = res.channels.length === 0
     ? '<p class="dlg-note">Nothing links here yet - no channel SKU is mapped to this item.</p>'
     : `<table class="chs-table">
       <thead><tr><th>Marketplace</th><th>Channel SKU</th><th class="r">Price</th><th class="r">Listed</th></tr></thead>
       <tbody>${res.channels.map(c => `
         <tr class="chs-row" data-sku="${esc(c.sku)}" data-src="${esc(c.source)}" data-sub="${esc(c.subSource)}">
-          <td class="chs-ch" title="${esc(c.subSource)}">${esc(chName(c.source))}</td>
+          <td class="chs-ch" title="${esc(chName(c.source))}${c.subSource ? ' · ' + esc(c.subSource) : ''}">${chsMk(c.source, chName(c.source))}</td>
           <td><button class="mono chs-sku chs-sku-link" data-lsku="${esc(c.sku)}" data-lch="${esc((c.source || '').toLowerCase())}"
             data-lref="${esc(c.refId || '')}"
             title="Open this listing on ${esc(chName(c.source))} (right-click: copy the SKU)">${esc(c.sku)}</button></td>
@@ -19830,29 +19845,6 @@ function prFixApply(f) {
   else if (kind === 'wmx') pr.edits.wmx[key] = v;
   else pr.edits.ch[key] = v;
 }
-// "6 listings · 1 losing · Profit $13.16 to $98.50" for the header
-function prHeadSum(r0, kinds) {
-  const ps = [];
-  let n = 0, losing = 0;
-  if (kinds.includes('wm')) {
-    const r = prOn(r0, 'wm');
-    for (const l of r0.wm) {
-      const i = prWmInfo(r, l);
-      n++;
-      if (/^(lose|floor)$/.test(i.st)) losing++;
-      if (i.p != null) ps.push(i.p);
-    }
-  }
-  for (const kind of ['ebay', 'temu']) {
-    if (!kinds.includes(kind) || !r0[kind]) continue;
-    n++;
-    const rk = prOn(r0, kind), v = prChPrice(rk, kind);
-    const p = v > 0 ? prProfit(rk, v, kind === 'ebay' ? prEbFee(rk) : prTmFee(rk), kind === 'ebay' ? prEbAd(rk) : 0) : null;
-    if (p != null) ps.push(p);
-  }
-  const lo = Math.min(...ps), hi = Math.max(...ps);
-  return `<span class="pr-hsum">${n} listing${n === 1 ? '' : 's'}${losing ? ` · <b>${losing} losing</b>` : ''}${ps.length ? ` · Profit ${hi - lo > 0.005 ? `${prMoney(lo)} to ${prMoney(hi)}` : prMoney(hi)}` : ''}</span>`;
-}
 // the live walmart.com page on the right (owner 2026-12-14: "i want there to
 // be a button to press for walmart for me to see the live walmart page ...
 // maybe like a split screen"), always as a phone shows it ("it should always
@@ -19926,13 +19918,15 @@ api.on('wmsite:state', (st) => {
 function prBxFrame(r, sub, boxes, kind, item = '') {
   const kinds = prPopKinds(kind);
   return `<div class="pr-pp pr-wm pr-bxd">
-    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${sub}${r.wm.length ? ` · <button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
+    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${sub}${r.wm.length ? `${sub ? ' · ' : ''}<button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-bxs"><div class="pr-pmain">${prFixBox(prFixes(r, kinds))}${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}<div class="pr-ptab">${item}${boxes}</div></div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div></div>`;
 }
 // Walmart alone (the grid's Walmart cell)
 function prWmPop(r0) {
-  return prBxFrame(r0, prHeadSum(r0, ['wm']), prWmBox(r0), 'wm', prItemBox(r0, prOn(r0, 'wm')));
+  // only Check Buy Box under the SKU (owner 2026-12-15: "I just want the
+  // check buy box thing, not everything else")
+  return prBxFrame(r0, '', prWmBox(r0), 'wm', prItemBox(r0, prOn(r0, 'wm')));
 }
 // eBay or Temu alone (the grid's eBay / Temu cell), in the same boxes
 function prChBoxPop(r0, kind) {
@@ -19949,7 +19943,7 @@ function prAllPop(r0) {
   if (r0.wm.length) boxes.push(prWmBox(r0));
   for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind));
   if (!boxes.length) boxes.push('<div class="pr-faint">Not listed anywhere yet.</div>');
-  return prBxFrame(r0, prHeadSum(r0, ['wm', 'ebay', 'temu']), boxes.join(''), 'all', prItemBox(r0, prOn(r0, 'wm')));
+  return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0, prOn(r0, 'wm')));
 }
 
 /* ----- Review → Send ----- */
@@ -20160,11 +20154,37 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pr-setwrap, .pr-more')) prMenusClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { prMenusClose(); if (pr.pick.size && !document.querySelector('dialog[open]')) { pr.pick.clear(); prRender(); } } });
 
+/* ----- zoom (owner 2026-12-15, project files pricing-zoom/: "i
+   want to see at least 25 in one view without a scroll ... inside the tab i
+   can zoom in or out"). The table itself is compact; this scales it, 70% to
+   150%, kept per computer, by a plain − and + on the top bar ("just make a
+   + or -"). Ctrl or ⌘ with the wheel over the table works too. */
+const PR_ZOOM_KEY = 'prZoom';
+function prZoomGet() { const v = Number(localStorage.getItem(PR_ZOOM_KEY)); return v >= 0.7 && v <= 1.5 ? v : 1; }
+function prZoomApply() {
+  const z = prZoomGet();
+  document.querySelectorAll('#pricingPage .pr-sheet').forEach(t => { t.style.zoom = z === 1 ? '' : String(z); });
+  const pct = `${Math.round(z * 100)}%`;
+  document.querySelectorAll('#pricingPage [data-przoom]').forEach(b => { b.title = `${b.dataset.przoom === '1' ? 'Bigger' : 'Smaller'} (now ${pct}; Ctrl or ⌘ + wheel)`; b.disabled = b.dataset.przoom === '1' ? z >= 1.5 : z <= 0.7; });
+}
+function prZoomStep(d) {
+  const z = Math.min(1.5, Math.max(0.7, Math.round((prZoomGet() + d * 0.1) * 10) / 10));
+  try { localStorage.setItem(PR_ZOOM_KEY, String(z)); } catch { /* private mode: this window only */ }
+  prZoomApply();
+}
+prZoomApply();
+$('pricingPage').addEventListener('wheel', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || !e.target.closest('.pr-sheet')) return;
+  e.preventDefault();
+  prZoomStep(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-propen]');
   if (!t) return;
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
+  if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prpick) { const k = t.dataset.prpick; if (pr.pick.has(k)) pr.pick.delete(k); else pr.pick.add(k); prRender(); }

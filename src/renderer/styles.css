@@ -8498,3 +8498,36 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-tf.is-folded .pr-tf-r { display: grid; }
 #prPopDlg:has(.pr-bxd) .pr-tf-h::before { transition: transform .22s ease; }
 @media (prefers-reduced-motion: reduce) { #prPopDlg:has(.pr-bxd) .pr-tf-b, #prPopDlg:has(.pr-bxd) .pr-tf-h::before { transition: none; } }
+
+/* Channel SKUs: marketplace logos as in the Pricing table (owner 2026-12-15, A) */
+.chs-table .pr-mk { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.chs-table .pr-mk-wm svg { width: 16px; height: 16px; color: var(--mk-wm-yellow); }
+.chs-table .pr-mk-wm b { color: var(--mk-wm-blue); font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.chs-table .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.chs-table .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); }
+.chs-table .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); }
+.chs-table .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); }
+.chs-table .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.chs-table .pr-mk-tm img { width: 22px; height: 22px; display: block; border-radius: 5px; }
+
+/* Pricing table, compact (owner 2026-12-15 picked B of project files
+   pricing-zoom/: 25+ rows in one view); zoom scales it from the ⋯ menu */
+.pr-sheet tbody tr { height: 24px; }
+.pr-sheet tbody td { height: 24px; padding: 0 10px; font-size: 12.5px; line-height: 1.25; }
+.pr-sheet thead th { height: 32px; padding: 0 10px; }
+.pr-sheet .pr-img { width: 18px; height: 18px; border-radius: 4px; }
+.pr-sheet .pr-skubtn, .pr-sheet .pr-wmline b, .pr-sheet .pr-in, .pr-sheet .pr-inbox, .pr-sheet .pr-lnk, .pr-sheet .pr-lnkbtn { font-size: 12.5px !important; }
+.pr-sheet .pr-skubtn { font-size: 12px !important; }
+.pr-sheet .pr-st { font-size: 10.5px; padding: 1px 7px; line-height: 1.35; }
+.pr-sheet .pr-wmline, .pr-sheet .pr-chline, .pr-sheet .pr-inbox, .pr-sheet .pr-costin, .pr-sheet .pr-skubtn, .pr-sheet .pr-lnkbtn { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; height: auto !important; line-height: 1.25 !important; }
+.pr-sheet .pr-in { height: auto !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+.pr-sheet .pr-mkh .pr-mk-wm b { font-size: 13px; }
+.pr-sheet .pr-mk-eb svg { height: 17px; }
+.pr-sheet .pr-mk-tm img { width: 19px; height: 19px; }
+.pr-zb { width: 26px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: none; background: none; color: var(--muted); cursor: pointer; padding: 0; border-radius: 6px; }
+.pr-zb:hover { color: var(--text); background: var(--surface-2); }
+.pr-zb:disabled { opacity: .35; cursor: default; background: none; }
+.pr-zb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.pr-zb + .pr-more { margin-left: 4px; }
+.pr-sheet .pr-pickb { width: 22px; height: 22px; }
+.pr-sheet .pr-ck { inset: 2px; }
