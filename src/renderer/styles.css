@@ -8233,3 +8233,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-nl { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); white-space: nowrap; vertical-align: 1px; }
 #prPopDlg .pr-pitem .pr-bxitem.pr-nlnote { display: block; }
 #prPopDlg .pr-pitem .pr-bxitem.pr-nlnote > div { display: flex; align-items: center; font-size: 12.5px; color: var(--muted); }
+
+/* Item box: clicking into Cost or Shipping looks like the listing lines' boxes
+   (owner 2026-12-15: "It looks so ugly when I click in on it"): no green frame,
+   no heavy underline, a thin accent ring on the box */
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv { border-radius: 6px; padding: 2px 6px !important; margin: -2px 0 -2px 4px; outline: none !important; border-bottom: none !important; transition: background .12s; }
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none !important; border-bottom: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input:focus { background: transparent !important; box-shadow: none !important; outline: none !important; border: none !important; }

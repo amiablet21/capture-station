@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.207 highlights
+
+- **Clicking into Cost or Shipping in a Pricing pop-up looks clean** (owner: "It looks so ugly when I click in on it"): no green frame or heavy underline, just a thin rounded ring, like the listing lines' boxes. Light and dark.
+- Tried: preview screenshots light and dark. Not yet tried: on the owner's screen.
+
 ## v1.32.206 highlights
 
 - **Walmart listings not linked to a Linnworks SKU now show in Pricing** (owner picked "Show them as rows, tagged Not linked" after his December Incentive list matched 176 of 241 SKUs). Each gets its own row with a yellow **Not linked** tag: price, Buy Box, min, max and commission as usual, no cost or stock (the pop-up's Item box says to link it under Stock › Actions › Mappings). A saved list now finds them too.
