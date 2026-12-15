@@ -461,24 +461,34 @@ class WalmartClient {
   }
 
   // every item in the seller's catalog (Get all items, 200 a page by
-  // cursor): SKU, title, price, published status, GTIN, item id when given
+  // cursor): SKU, title, price, published status, GTIN, item id when given,
+  // and lifecycle (ACTIVE / ARCHIVED / RETIRED).
+  // Walmart hands back the SAME nextCursor on every page: it names the walk,
+  // not the page. Stopping when the cursor repeated ended the read after two
+  // pages (400 of 1,040 items, found 2026-12-15), so the end is told by a
+  // page that brings no SKU not already seen, or by no cursor at all.
   async allItems() {
     const out = [];
+    const seen = new Set();
     let cursor = '*';
     for (let i = 0; i < 200 && cursor; i++) {
       const j = await this.call('GET', `/v3/items?limit=200&nextCursor=${encodeURIComponent(cursor)}`);
       const list = arr(j && (j.ItemResponse || j.itemResponse || j.items));
+      let fresh = 0;
       for (const it of list) {
-        if (!it || !it.sku) continue;
+        if (!it || !it.sku || seen.has(String(it.sku))) continue;
+        seen.add(String(it.sku));
+        fresh += 1;
         out.push({
           sku: String(it.sku), title: clip(it.productName, 300),
           price: money2(it.price && typeof it.price === 'object' ? it.price.amount : it.price),
           published: String(it.publishedStatus || '').toUpperCase(),
+          lifecycle: String(it.lifecycleStatus || '').toUpperCase(),
           gtin: String(it.gtin || it.upc || '').replace(/\D/g, ''), itemId: String(it.itemId || it.itemID || ''),
         });
       }
       const next = j && j.nextCursor;
-      cursor = list.length && next && next !== cursor ? next : '';
+      cursor = fresh && next ? next : '';
     }
     return out;
   }

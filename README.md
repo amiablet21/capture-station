@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.210 highlights
+
+- **A new Walmart listing shows in Mappings right away** (owner: "I create a new listing, press refresh on the mapping, and I don't see it. Is there no way to do it faster? I want the same thing with Walmart"). Stock › Actions › Mappings now reads Walmart's own item list beside Linnworks'. A listing Walmart has and Linnworks has not downloaded yet leads the list with a green **new** tag and links like any other row. Linnworks still downloads listings on its own schedule (hours); its API has no call that asks for a download now.
+- **A new eBay or Temu listing links by typing its SKU.** Nothing in the app can read eBay itself, so type the listing's SKU in the Mappings search. Where no listing carries it, **Link “SKU” now** makes it a row; press Link beside its Linnworks SKU. It stays on the list tagged **new** until Linnworks has downloaded the listing, and turns to **check SKU** when Linnworks still has no such listing after two days (a typing mistake).
+- **What an early link does:** orders for that listing use it from that minute. Linnworks sends the listing stock counts only once it has downloaded it, as before.
+- **Fixed: the app read 400 of Walmart's items, not all of them** (1,040 on the owner's account). Walmart repeats one page cursor and the read stopped at the repeat. The item-number lookup behind Pricing's sellers box and the Incentives prices read this list.
+- Tried: e2e suite (685 checks); Walmart's and Linnworks' real lists, read only (599 active listings in both, none waiting); preview screenshots light and dark. Not yet tried: a real link made before Linnworks' download, which writes to Linnworks and waits for the owner's go.
+
 ## v1.32.208 highlights
 
 - **New list no longer opens your files by itself** (owner: "I dont like how when I press new, it just opens up my downloads. Don't do that. I would rather press a button"): All ▾ › **New list…** opens the list window only. Paste SKUs, or press **Load from a spreadsheet** to pick a file. The new list still becomes the shown set when saved.

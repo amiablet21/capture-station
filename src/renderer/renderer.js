@@ -7908,7 +7908,25 @@ const chmap = {
   hasQty: true, // hide unlinked listings with 0 qty (dead listings) by default
   at: 0, // when Linnworks gave this list (ms)
   reloading: false, // a quiet reload is running: the sheet stays up
+  // the marketplace's own list was read beside Linnworks' (Walmart, with the
+  // app's Walmart keys): a listing missing here is missing there too
+  own: false, ownErr: '',
 };
+
+// A listing Linnworks has not downloaded yet (owner 2026-12-15: a listing
+// made on eBay or Walmart did not show after Refresh, and Linnworks takes
+// hours). Main sends those rows first, tagged `ahead`: 'own' = read from
+// Walmart's own item list, 'typed' = linked here by a typed SKU. A SKU typed
+// and not linked yet is a `temp` row this window made itself: it outlives a
+// reload until it is linked or the list has that SKU.
+function chmapTake(res) {
+  const got = res.items || [];
+  const have = new Set(got.map(w => String(w.sku).toUpperCase()));
+  const temps = chmap.items.filter(w => w.temp && !w.linked && !have.has(String(w.sku).toUpperCase()));
+  chmap.items = temps.concat(got);
+  chmap.own = !!res.own;
+  chmap.ownErr = res.ownErr || '';
+}
 
 function chmapChanLabel(c) {
   const s = String((c && c.source) || '').toLowerCase();
@@ -7972,10 +7990,13 @@ async function chmapRefresh(force) {
   if (at > chmap.at) { // never swap in an older list than the one on screen
     const had = new Set(chmap.items.map(w => String(w.sku).toUpperCase()));
     const added = (res.items || []).filter(w => !had.has(String(w.sku).toUpperCase())).length;
-    chmap.items = res.items || [];
+    chmapTake(res);
     chmap.at = at;
     if (chmap.sel && !chmap.items.some(w => w.sku === chmap.sel)) chmap.sel = null;
-    if (force) toast(`${chmap.items.length} ${label} listings reloaded · ${added ? `${added} new` : 'nothing new'}`, 4000);
+    // the marketplace was asked too and did not answer: say so, or "nothing
+    // new" reads as "it is not on Walmart either"
+    const miss = res.ownErr ? ` · ${label} itself did not answer, so this is Linnworks' list alone` : '';
+    if (force) toast(`${chmap.items.length} ${label} listings reloaded · ${added ? `${added} new` : 'nothing new'}${miss}`, miss ? 7000 : 4000);
     else if (added) toast(`${added} new ${label} listing${added === 1 ? '' : 's'} since this list was loaded`, 5000);
   } else if (force) {
     toast(`${chmap.items.length} ${label} listings · nothing new`, 4000);
@@ -7996,9 +8017,22 @@ async function chmapLoadItems(force) {
     toast(res.error || 'Could not load the listings.');
     return;
   }
-  chmap.items = res.items;
+  chmapTake(res);
   chmap.at = Number(res.at) || Date.now();
   renderChmap();
+}
+
+// the tag beside a listing Linnworks has not downloaded yet
+function chmapAheadTag(w, label) {
+  if (!w.ahead) return '';
+  if (w.temp) return ` <span class="chmap-new" title="A SKU you typed. Press Link beside its Linnworks SKU on the right.">typed</span>`;
+  if (w.ahead === 'typed' && w.late) {
+    const on = w.aheadAt ? ` on ${new Date(w.aheadAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : '';
+    return ` <span class="chmap-late" title="Linked here${on}, and Linnworks still has no ${esc(label)} listing with this SKU. Check the SKU on ${esc(label)}, or unlink it.">check SKU</span>`;
+  }
+  return ` <span class="chmap-new" title="${w.ahead === 'own'
+    ? `On ${esc(label)} now. Linnworks has not downloaded it yet: it can be linked here already.`
+    : 'Linked here before Linnworks downloaded the listing.'} Linnworks sends it stock once it has downloaded it.">new</span>`;
 }
 
 function renderChmap() {
@@ -8021,7 +8055,8 @@ function renderChmap() {
     if (chmap.onlyUn && w.linked) return false;
     // dead listings (0 qty on the channel) hide from the unlinked worklist;
     // linked rows stay visible either way
-    const dead = chmap.hasQty && !w.linked && !(w.qty > 0);
+    // (a listing Linnworks has not downloaded has no quantity here at all)
+    const dead = chmap.hasQty && !w.linked && !(w.qty > 0) && !w.ahead;
     if (!q1) return !dead;
     const linkedSku = w.linkedSkuOverride || byId.get(w.linkedItemId) || '';
     const hit = skuMatch(w.sku, q1) || skuMatch(w.title, q1) || skuMatch(linkedSku, q1);
@@ -8036,25 +8071,38 @@ function renderChmap() {
   rf.hidden = chmap.local;
   rf.disabled = !chmap.chan || !!chmap.busy || chmap.reloading;
   rf.classList.toggle('is-spinning', chmap.reloading);
-  rf.title = `Reload the ${chmapChanLabel(chmap.chan)} listings from Linnworks${chmap.at ? ` · this list is from ${chmapWhen(chmap.at)}` : ''}`;
-  $('chmapWmBody').innerHTML = chmap.busy
-    ? `<tr><td colspan="3" class="chmap-none">${esc(chmap.busy)}</td></tr>`
-    : rows.slice(0, 400).map(w => {
-      const linkedSku = w.linkedSkuOverride || byId.get(w.linkedItemId) || (w.linked ? '(linked)' : '');
-      return `
+  rf.title = `Reload the ${chmapChanLabel(chmap.chan)} listings from Linnworks${chmap.own ? ` and from ${chmapChanLabel(chmap.chan)} itself` : ''}${chmap.at ? ` · this list is from ${chmapWhen(chmap.at)}` : ''}`;
+  const label = chmapChanLabel(chmap.chan);
+  // A SKU in the search box that no listing carries can be linked as typed:
+  // the listing is on the marketplace and Linnworks has not downloaded it.
+  // Not where the marketplace itself was read (its new listings are rows
+  // already), and not for a SKU the list holds under a filter.
+  const typed = $('chmapWmQ').value.trim();
+  const canType = !!typed && typed.length <= 100 && !chmap.busy && !!chmap.chan && !chmap.own
+    && !chmap.items.some(w => String(w.sku).toUpperCase() === typed.toUpperCase());
+  const typedBtn = canType ? `<button class="pillbtn chmap-typed" type="button" title="Link ${esc(typed)} to a Linnworks SKU now, before Linnworks has downloaded the listing">Link “${esc(typed)}” now</button>` : '';
+  const list = rows.slice(0, 400).map(w => {
+    const linkedSku = w.linkedSkuOverride || byId.get(w.linkedItemId) || (w.linked ? '(linked)' : '');
+    return `
       <tr class="${chmap.sel === w.sku ? 'sel' : ''}" data-wm="${esc(w.sku)}">
-        <td class="mono" title="${esc(w.title)}${w.wfs ? ' · Walmart-fulfilled (WFS) listing' : ''} · listed qty ${w.qty || 0}"><span class="chmap-copy" data-copy="${esc(w.sku)}" title="Click to copy ${esc(w.sku)}">${esc(w.sku)}</span>${w.qty > 0 ? ` <span class="chmap-qty">×${w.qty}</span>` : ''}</td>
+        <td class="mono" title="${esc(w.title)}${w.wfs ? ' · Walmart-fulfilled (WFS) listing' : ''}${w.ahead ? '' : ` · listed qty ${w.qty || 0}`}"><span class="chmap-copy" data-copy="${esc(w.sku)}" title="Click to copy ${esc(w.sku)}">${esc(w.sku)}</span>${w.qty > 0 ? ` <span class="chmap-qty">×${w.qty}</span>` : ''}${chmapAheadTag(w, label)}</td>
         <td>${w.linked
           ? `<span class="mono chmap-grn${linkedSku && linkedSku !== '(linked)' ? ' chmap-copy' : ''}"${linkedSku && linkedSku !== '(linked)' ? ` data-copy="${esc(linkedSku)}" title="Click to copy ${esc(linkedSku)}"` : ''}>${esc(linkedSku)}</span>`
           : '<span class="chmap-lk">not linked</span>'}</td>
-        <td class="chmap-act">${w.linked && w.rowId ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>' : ''}</td>
+        <td class="chmap-act">${w.linked && (w.rowId || w.ahead) ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>' : ''}</td>
       </tr>`;
-    }).join('')
+  }).join('');
+  $('chmapWmBody').innerHTML = chmap.busy
+    ? `<tr><td colspan="3" class="chmap-none">${esc(chmap.busy)}</td></tr>`
+    : list
+      // some listings match, none is this exact SKU: the offer sits under them
+      ? list + (typedBtn ? `<tr class="chmap-typedrow"><td colspan="3" class="chmap-none">Not in this list yet? ${typedBtn}</td></tr>` : '')
       // a listing that was never linked has no quantity on the channel, so
       // With qty hides the very one being searched for: say so
-      || `<tr><td colspan="3" class="chmap-none">${hiddenByQty
-        ? `${hiddenByQty} ${esc(chmapChanLabel(chmap.chan))} listing${hiddenByQty === 1 ? ' matches' : 's match'} with no quantity listed — turn off <b>With qty</b> to see ${hiddenByQty === 1 ? 'it' : 'them'}.`
-        : `No ${esc(chmapChanLabel(chmap.chan))} listing matches.`}</td></tr>`;
+      : `<tr class="chmap-typedrow"><td colspan="3" class="chmap-none">${hiddenByQty
+        ? `${hiddenByQty} ${esc(label)} listing${hiddenByQty === 1 ? ' matches' : 's match'} with no quantity listed — turn off <b>With qty</b> to see ${hiddenByQty === 1 ? 'it' : 'them'}.`
+        : `No ${esc(label)} listing matches.${chmap.own && q1 ? ` ${esc(label)}'s own list was checked too.` : ''}${typedBtn
+          ? `<div class="chmap-typednote">Just listed it? Linnworks takes hours to download a new listing. Type its SKU exactly as it is on ${esc(label)}, then:</div>${typedBtn}` : ''}`}</td></tr>`;
 
   const q2 = $('chmapLwQ').value.trim().toLowerCase();
   let inv = recvItems ? recvItems.filter(l => !q2
@@ -8118,20 +8166,34 @@ $('chmapWmBody').addEventListener('click', async (e) => {
   // selects/deselects underneath, so linking flows exactly as before
   const cp = e.target.closest('.chmap-copy');
   if (cp) copyFromApp(cp.dataset.copy);
+  // "Link “SKU” now": the typed SKU becomes a row of its own, selected, and
+  // the Link buttons on the right do the rest
+  if (e.target.closest('.chmap-typed')) {
+    const sku = $('chmapWmQ').value.trim();
+    if (!sku || !chmap.chan || chmap.items.some(x => String(x.sku).toUpperCase() === sku.toUpperCase())) return;
+    chmap.items.unshift({ sku, title: '', wfs: false, qty: 0, linked: false, linkedItemId: '', rowId: '', channelRefId: '', ahead: 'typed', temp: true });
+    chmap.sel = sku;
+    renderChmap();
+    toast(`Now press Link beside the Linnworks SKU for ${sku}`, 5000);
+    return;
+  }
   const tr = e.target.closest('tr[data-wm]');
   if (!tr) return;
   const item = chmap.items.find(x => x.sku === tr.dataset.wm);
   if (!item) return;
+  // a link typed for a listing no list holds: unlinked, nothing is left to show
+  const dropTyped = () => { if (item.ahead === 'typed') chmap.items = chmap.items.filter(x => x !== item); };
   if (e.target.closest('.chmap-unlink')) {
     if (chmap.local) {
       item.linked = false; item.linkedItemId = ''; item.linkedSkuOverride = '';
+      dropTyped();
       toast(`${item.sku} unlinked`);
       renderChmap();
       return;
     }
     // which Linnworks SKU it was linked to, for the stock history's UNMAPPED line
     const invSku = item.linkedSkuOverride || ((recvItems || []).find(it => it.stockItemId && it.stockItemId === item.linkedItemId) || {}).sku || '';
-    const res = await api.mappingUnlink(item.rowId, { sku: invSku, channelSku: item.sku, source: chmap.chan.source, subSource: chmap.chan.subSource });
+    const res = await api.mappingUnlink(item.rowId, { sku: invSku, channelSku: item.sku, source: chmap.chan.source, subSource: chmap.chan.subSource, stockItemId: item.linkedItemId || '' });
     if (!res.ok) { toast(res.error || 'Could not unlink.'); return; }
     // mirror of the link path — but the item may hold ANOTHER link on the
     // same channel (a WFS listing, a second SKU), so the chip only flips to
@@ -8157,6 +8219,7 @@ $('chmapWmBody').addEventListener('click', async (e) => {
     item.linkedItemId = '';
     item.linkedSkuOverride = '';
     item.rowId = '';
+    dropTyped();
     toast(`${item.sku} unlinked`);
     renderChmap();
     loadUnlisted();
@@ -8178,19 +8241,24 @@ $('chmapLwBody').addEventListener('click', async (e) => {
   let lastMapOrders = null;
   if (!chmap.local) {
     btn.disabled = true;
-    const res = await api.mappingLink(item.sku, chmap.chan.source, chmap.chan.subSource, target, item.channelRefId || '');
+    const res = await api.mappingLink(item.sku, chmap.chan.source, chmap.chan.subSource, target, item.channelRefId || '', !!item.ahead);
     if (!res.ok) { btn.disabled = false; toast(res.error || 'Could not link.'); return; }
     linkedStockId = res.stockItemId || '';
     lastMapOrders = res.orders || null;
+    if (item.ahead) item.rowId = res.rowId || '';
   }
   item.linked = true;
   item.linkedSkuOverride = target;
+  item.temp = false;
+  if (item.ahead) item.aheadAt = Date.now();
   chmap.sel = null;
   // the retro-link check ran in main: say what actually happened to open
   // orders already carrying this channel SKU instead of guessing
   const ord = chmap.local ? null : lastMapOrders;
   if (!ord || ord.count === 0) {
-    toast(`${item.sku} → ${target} linked`);
+    // linked before Linnworks has the listing: say what waits for its download
+    if (item.ahead) toast(`${item.sku} → ${target} linked. Its orders use the link from now; Linnworks sends it stock once it has downloaded the listing.`, 8000);
+    else toast(`${item.sku} → ${target} linked`);
   } else if (ord.pending === 0) {
     toast(`${item.sku} → ${target} linked — ${ord.count} open order${ord.count === 1 ? '' : 's'} picked up the link, stock deducts when they ship`, 6000);
   } else {
@@ -8206,7 +8274,9 @@ $('chmapLwBody').addEventListener('click', async (e) => {
       renderStockChips();
       if (activePage === 'stock' && stockCache && !stockLoading) renderStock();
     }
-    chmapLoadItems(true); // silent re-pull picks up the new rowId for Unlink
+    // (a listing Linnworks has not downloaded gains nothing from a reload:
+    // its row already holds the link and the link's id)
+    if (!item.ahead) chmapLoadItems(true); // silent re-pull picks up the new rowId for Unlink
     loadUnlisted();
   }
 });
