@@ -8381,3 +8381,87 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg .pr-cbnote { display: flex; align-items: center; gap: 6px; margin: 0 0 8px 2px; color: var(--muted); font-size: 12px; }
 #prPopDlg .pr-cbnote b { color: var(--text); font-weight: 600; }
 #prPopDlg .pr-cbnote svg { width: 12px; height: 12px; }
+/* the grid in the pop-up's table look (owner 2026-12-15 picked
+   variants/pricing-grid-table: "i like how this looks, merge it"): the
+   marketplaces' logos head their columns, one cell per marketplace, plain
+   rows with column lines, bold prices without dotted lines */
+.pr-sheet thead th { height: 40px; }
+.pr-sheet thead th.pr-mkh { text-transform: none; letter-spacing: 0; }
+.pr-sheet .pr-mk { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.pr-sheet .pr-mk-wm svg { width: 16px; height: 16px; color: var(--mk-wm-yellow); }
+.pr-sheet .pr-mk-wm b { color: var(--mk-wm-blue); font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.pr-sheet .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.pr-sheet .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); }
+.pr-sheet .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); }
+.pr-sheet .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); }
+.pr-sheet .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-sheet .pr-mk-tm img { width: 22px; height: 22px; display: block; border-radius: 5px; }
+.pr-sheet th, .pr-sheet td { height: 46px; padding: 0 14px; }
+.pr-sheet tbody tr:nth-child(even) td { background: none; }
+.pr-sheet tbody tr:hover td { background: var(--surface-2); }
+.pr-sheet .pr-wmline b { border-bottom: none; padding-bottom: 0; color: var(--accent); font-weight: 650; font-size: 13.5px; }
+.pr-sheet .pr-wmline:hover b { text-decoration: underline; }
+.pr-sheet .pr-wmline .pr-lnk, .pr-sheet .pr-lnkbtn { font-size: 12.5px; }
+.pr-sheet .pr-inbox { border-bottom: none; height: 28px; transition: box-shadow .12s; }
+.pr-sheet tr:hover .pr-inbox { box-shadow: inset 0 -1px 0 var(--border); }
+.pr-sheet .pr-inbox:focus-within, .pr-sheet tr:hover .pr-inbox:focus-within, .pr-sheet .pr-inbox.is-changed { box-shadow: inset 0 -1.5px 0 var(--accent); background: none; }
+.pr-sheet .pr-inbox .pr-in::placeholder { color: var(--faint); }
+.pr-sheet .pr-costin .pr-in, .pr-sheet .pr-costin .pr-in:hover, .pr-sheet .pr-costin .pr-in:focus { text-align: right; }
+.pr-sheet .pr-costin { flex-direction: row; }
+.pr-sheet tbody tr.is-ticked td { background: var(--accent-soft); }
+.pr-sheet .pr-costin { justify-content: flex-end; }
+.pr-sheet .pr-costin .pr-in, .pr-sheet .pr-costin .pr-in:hover, .pr-sheet .pr-costin .pr-in:focus { width: auto; min-width: 3ch; field-sizing: content; flex: none; }
+.pr-sheet td .pr-costin { width: auto; max-width: 100%; }
+/* The pop-up as one table (owner 2026-12-15 picked variants/pricing-popup-table:
+   "this is fine as well, merge it"): wider, Walmart, eBay and Temu as bands of
+   one frame with the same columns (Our price, Buy Box / Suggested, Min / Ads,
+   Max, Commission, Profit) and a line between every column; numbers on the
+   right; the Item box a slim strip; Suggested as grey text with a Use link;
+   the sellers list a box of its own under its line, pointing at its icon. */
+#prPopDlg.pr-pop.is-wmt:has(.pr-bxd) { width: min(1400px, 96vw); }
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-wl,
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-bx.is-wm .pr-wl { grid-template-columns: minmax(0, 1fr) 132px 132px 132px 132px 320px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-wrt { grid-template-columns: 140px 1fr !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl > :not(:first-child), #prPopDlg:has(.pr-bxd) .pr-wrt > * { box-shadow: inset 1px 0 0 var(--border-soft); justify-content: flex-end; text-align: right; }
+#prPopDlg:has(.pr-bxd) .pr-wl > .pr-wrt { box-shadow: none; }
+#prPopDlg:has(.pr-bxd) .pr-wl.pr-wheads > :not(:first-child), #prPopDlg:has(.pr-bxd) .pr-wl.pr-wheads .pr-wrt > * { display: flex; align-items: center; justify-content: flex-end; }
+#prPopDlg:has(.pr-bxd) .pr-wbbc { justify-content: flex-end !important; gap: 8px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl { justify-content: flex-end !important; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl .pr-cb { margin-right: auto; }
+#prPopDlg:has(.pr-bxd) .pr-wc { align-items: flex-end !important; }
+/* one frame: the marketplace boxes meet, rounded only at the outer corners */
+#prPopDlg:has(.pr-bxd) .pr-ptab > .pr-bx { border-radius: 0 !important; }
+#prPopDlg:has(.pr-bxd) .pr-ptab > .pr-bx + .pr-bx { margin-top: -13px !important; border-top: 1px solid var(--border) !important; }
+#prPopDlg:has(.pr-bxd) .pr-ptab > .pr-pitem + .pr-bx, #prPopDlg:has(.pr-bxd) .pr-ptab > .pr-bx:first-child { border-top-left-radius: 10px !important; border-top-right-radius: 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-ptab > .pr-bx:last-child { border-bottom-left-radius: 10px !important; border-bottom-right-radius: 10px !important; }
+/* the Item box as one slim strip across */
+#prPopDlg:has(.pr-bxd) .pr-pitem { display: flex !important; align-items: center; width: auto !important; justify-self: stretch !important; }
+#prPopDlg:has(.pr-bxd) .pr-pitem-h { background: none !important; border: none !important; padding: 0 6px 0 16px !important; }
+/* Suggested: grey price and a Use link */
+#prPopDlg:has(.pr-bxd) .pr-sgc { display: flex; align-items: center; gap: 10px; }
+#prPopDlg:has(.pr-bxd) .pr-sgv { color: var(--muted); font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-bxd) .pr-sg { background: none !important; border: none !important; padding: 0 !important; border-radius: 0 !important; font-size: 12.5px !important; font-weight: 600; color: var(--accent); cursor: pointer; }
+#prPopDlg:has(.pr-bxd) .pr-sg:hover { text-decoration: underline; }
+#prPopDlg:has(.pr-bxd) .pr-sg-hd { color: inherit !important; }
+#prPopDlg:has(.pr-bxd) .pr-itx { font-weight: 500; opacity: .75; }
+/* the sellers box */
+#prPopDlg:has(.pr-bxd) .pr-sdw { background: var(--surface-2); padding: 12px 14px 14px; border-bottom: 1px solid var(--border-soft); }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdd { position: relative; width: min(860px, 78%); margin: 0 18% 0 auto !important; padding: 0 0 2px !important; border: 1px solid var(--border) !important; border-radius: 10px !important; background: var(--surface) !important; box-shadow: 0 6px 18px var(--sh-a-2f3437-080) !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdc { display: block; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; background: var(--surface-2); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr { grid-template-columns: 34px minmax(0, 1fr) 104px 250px !important; border: none !important; border-radius: 0 !important; font-size: 13px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr + .pr-sdr { border-top: 1px solid var(--border-soft) !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr > * { border-right: none !important; padding: 8px 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr > :last-child { justify-content: flex-start; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdk { background: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.is-bb { background: none; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.is-bb .pr-sdk { color: var(--badge-green-text) !important; font-weight: 600; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.is-you { background: var(--accent-soft); }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.pr-sdhd { background: var(--surface-2); border-radius: 10px 10px 0 0 !important; font-size: 10.5px !important; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.pr-sdhd > * { padding: 7px 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.pr-sdhd b { font-weight: 600; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdr.pr-sdhd em { margin-left: auto; font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); font-size: 11.5px; }
+#prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdload, #prPopDlg:has(.pr-bxd) .pr-sdw .pr-sdmsg { border-radius: 10px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-wc:not(.is-inl) .pr-pfv { width: 100% !important; max-width: 100%; min-width: 0; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-wc:not(.is-inl) .pr-pfv input { width: 100% !important; min-width: 0; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl { position: relative; padding-right: 22px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wc.is-inl .pr-wreset { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }

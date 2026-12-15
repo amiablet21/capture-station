@@ -19060,11 +19060,12 @@ function prIncTags(l) {
   const i = pr.inc && pr.inc[String(l.sku).toUpperCase()];
   if (!i) return '';
   let h = '';
-  if (i.wf) h += `<span class="pr-itag is-wf" title="${esc(`Walmart-funded discount: Walmart pays a discount to the shopper and you still get your full price${i.wf.end ? `. Ends ${prDay(i.wf.end)}` : ''}`)}">WF</span>`;
+  // spelled out (owner 2026-12-15: "For Walmart funded incentives, we need to make it better or clearer")
+  if (i.wf) h += `<span class="pr-itag is-wf" title="${esc(`Walmart-funded discount: Walmart pays a discount to the shopper and you still get your full price${i.wf.end ? `. Ends ${prDay(i.wf.end)}` : ''}`)}">Walmart funded${i.wf.end ? `<span class="pr-itx"> · to ${prDay(i.wf.end)}</span>` : ''}</span>`;
   if (i.rrf) {
     const r = i.rrf;
     const tip = `Reduced referral fee: ${r.rate != null ? `${r.rate}%` : 'a lower commission'}${r.base != null ? ` (normally ${r.base}%)` : ''}${r.target != null ? ` while the price is ${prMoney(r.target)} or less` : ''}${r.end ? `, to ${prDay(r.end)}` : ''}`;
-    h += `<span class="pr-itag is-rrf" title="${esc(tip)}">RRF</span>`;
+    h += `<span class="pr-itag is-rrf" title="${esc(tip)}">${r.rate != null ? `Fee ${r.rate}%` : 'Reduced fee'}${r.target != null ? ` under ${prMoney(r.target).replace(/\.00$/, '')}` : ''}</span>`;
   }
   return h;
 }
@@ -19174,6 +19175,9 @@ function prRender() {
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
   if (!prPickList()) pr.pick.clear();
   else { const on = new Set(show.map(r => String(r.sku).toUpperCase())); for (const k of [...pr.pick]) if (!on.has(k)) pr.pick.delete(k); }
+  // the marketplaces' logos head their columns (owner 2026-12-15 picked
+  // variants/pricing-grid-table: the pop-up's table look for the grid)
+  for (const th of document.querySelectorAll('#pricingPage th[data-prmk]')) if (!th.dataset.done) { th.innerHTML = PR_MK[th.dataset.prmk](); th.dataset.done = '1'; }
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
   $('prRows').closest('table').classList.toggle('is-picking', pr.pick.size > 0);
   prFoot();
@@ -19573,8 +19577,10 @@ function prSellDrop(l) {
     }).join('');
   }
   // only when it was read (owner 2026-12-14: "Just put the read at time, the rest doesn't matter")
-  const when = s.res && s.res.offers.length ? `<div class="pr-sdt">read ${prClock(s.res.at)}</div>` : '';
-  return `<div class="pr-sdd"><span class="pr-sdc"></span>${when}${body}</div>`;
+  // column names over the sellers (owner 2026-12-15: "it can be in the
+  // middle and more organized", "slightly wider, not exactly centered")
+  const head = s.res && s.res.offers.length ? `<div class="pr-sdr pr-sdhd"><span></span><span>Seller</span><b>Price</b><span>Shipping<em>read ${prClock(s.res.at)}</em></span></div>` : '';
+  return `<div class="pr-sdw"><div class="pr-sdd" data-prsdd="${esc(lk)}"><span class="pr-sdc"></span>${head}${body}</div></div>`;
 }
 // the sellers box while it reads: one line that moves on with the read, and
 // a thin bar under it (owner 2026-12-14 picked C of
@@ -19585,7 +19591,17 @@ const PR_SELL_STEPS = {
 };
 const prSellStepOf = (s) => (s.step === 'done' ? [`Reading ${s.n || 0} seller${s.n === 1 ? '' : 's'}…`, 96] : PR_SELL_STEPS[s.step] || PR_SELL_STEPS.find);
 // the bar's width is set through el.style (the page's CSP drops style="")
+function prSellCarets() {
+  for (const d of document.querySelectorAll('#prPopDlg .pr-sdd[data-prsdd]')) {
+    const ic = document.querySelector(`#prPopDlg .pr-sic[data-prsellers="${CSS.escape(d.dataset.prsdd)}"]`);
+    const c = d.querySelector('.pr-sdc');
+    if (!ic || !c) continue;
+    const a = ic.getBoundingClientRect(), b = d.getBoundingClientRect();
+    c.style.left = `${Math.max(12, Math.min(b.width - 24, a.left + a.width / 2 - b.left - 6))}px`;
+  }
+}
 function prSellBars() {
+  prSellCarets();
   for (const i of document.querySelectorAll('.pr-sdbar i[data-w]')) i.style.width = `${i.dataset.w}%`;
 }
 api.on('pricing:sellersStep', (p) => {
@@ -19728,14 +19744,15 @@ function prChBox(r0, kind, solo) {
   const avg = sugOn ? prWmAvg(r0) : null;
   const line = `<div class="pr-wl">
     <div class="pr-wwho"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>
-    <div>${sugOn ? `<button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}. Click to use it.`)}">${sug.toFixed(2)}</button>` : ''}</div>
     ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : '')}
+    <div class="pr-sgc">${sugOn ? `<span class="pr-sgv" title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}`)}">${prMoney(sug)}</span><button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="Use this price">Use</button>` : ''}</div>
     ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
+    <div></div>
     <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
   </div>`;
   const name = `${PR_MK[kind]()}${solo ? '' : `<span>shipping ${prMoney(r.ship || 0)}</span>`}`;
   const sugHead = sugOn ? `<span class="pr-sg-hd" title="The price that makes Walmart's average Profit">Suggested</span>` : '';
-  return `<div class="pr-bx">${prWcHead(name, sugHead, kind === 'temu' ? 'Base price' : 'Price', kind === 'ebay' ? 'Ads' : '')}${line}</div>`;
+  return `<div class="pr-bx">${prWcHead(name, sugHead, kind === 'ebay' ? 'Ads' : '', '', kind === 'temu' ? 'Base price' : 'Our price')}${line}</div>`;
 }
 // the To fix list: what to change, each with one button that only fills the
 // box in (every change still waits for Review → Send). It always opens

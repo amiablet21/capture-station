@@ -72,16 +72,21 @@ td.sku { text-align: left; }
 .item .sep { width: 1px; height: 22px; background: var(--line); }
 .tag .tx { font-weight: 500; opacity: .75; }
 .ppl.on { background: var(--rbg); border-radius: 6px; padding: 2px 4px; }
-tr.sell > td { height: auto; padding: 10px 14px 12px; text-align: left; background: var(--s2); }
-.sd { position: relative; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 6px 0; }
-.sd .caret { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--surface); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
+tr.sell > td { height: auto; padding: 12px 14px 14px; text-align: left; background: var(--s2); }
+.sd { position: relative; width: 860px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 0 0 4px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.sd .caret { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--s2); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
 .sdt { position: absolute; top: 8px; right: 14px; color: var(--faint); font-size: 11.5px; }
-.sdr { display: grid; grid-template-columns: 26px 340px 90px 1fr; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
+.sdr { display: grid; grid-template-columns: 22px 1fr 96px 230px; column-gap: 12px; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
 .sdr .k { width: 20px; height: 20px; border-radius: 50%; background: var(--s3); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .sdr .n { display: flex; align-items: center; gap: 6px; }
 .sdr b { text-align: right; font-weight: 600; }
 .sdr .h { color: var(--muted); font-size: 12px; }
 .sdr .h.bad { color: var(--red); }
+.sdr.sdh { position: relative; padding-top: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-radius: 10px 10px 0 0; background: var(--s2); }
+.sdr.sdh span:nth-child(3) { text-align: right; }
+.sdr.sdh .t { position: absolute; right: 14px; top: 9px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); font-size: 11.5px; }
+.sdr:not(.sdh) + .sdr:not(.sdh) { border-top: 1px solid var(--line); }
+.sdr.you { border-radius: 0; }
 .sdr.bb .k { background: var(--gbg); color: var(--green); }
 .sdr.you { background: var(--asoft); }
 .sdr.you .k { background: var(--accent); color: #fff; }
@@ -99,7 +104,7 @@ tr.sell > td { height: auto; padding: 10px 14px 12px; text-align: left; backgrou
         <tr class="band"><th class="mk"><span class="spark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(60 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(120 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(180 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(240 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(300 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/></svg></span><span class="nm wmn">Walmart</span><span class="sub">IMRAN BUY BOX 2</span></th><th>Our price</th><th>Buy Box</th><th>Min</th><th>Max</th><th>Commission</th><th>Profit</th></tr>
         <tr><td class="sku"><div class="skuw"><span class="s">X230-256GB-GRAY-W1</span><span class="tag wf" title="Walmart pays part of the discount on this listing, to Dec 31">Walmart funded<span class="tx"> · to Dec 31</span></span><span class="st lose">Losing on price</span></div></td><td>$749.00</td><td>$729.00<span class="ppl bad on">👥</span></td><td class="in">739.00</td><td class="in amb"><span class="warn">!</span>789.00</td><td><div class="cm"><span class="cb">CB</span><span class="v">2</span><span class="pc">%</span></div></td><td><div class="pf"><b>$92.62</b><span class="pill">12.7%</span></div></td></tr>
         <tr class="sell"><td colspan="7"><div class="sd"><span class="caret"></span>
-          <div class="sdt">read 3:12 PM</div>
+          <div class="sdr sdh"><span></span><span>Seller</span><span>Price</span><span>Shipping</span><span class="t">read 3:12 PM</span></div>
           <div class="sdr bb"><span class="k">1</span><span class="n">TechHub Direct<span class="tg g">Buy Box</span></span><b>$729.00</b><span class="h">Free shipping</span></div>
           <div class="sdr"><span class="k">2</span><span class="n">Gadget Outlet</span><b>$735.00</b><span class="h">Free shipping</span></div>
           <div class="sdr you"><span class="k">3</span><span class="n">HotDeals<span class="tg b">You</span></span><b>$749.00</b><span class="h bad">+$20.00 over the Buy Box</span></div>
@@ -123,6 +128,10 @@ tr.sell > td { height: auto; padding: 10px 14px 12px; text-align: left; backgrou
 <script>
 // the sellers box's caret points at the people icon that opened it
 const ic = document.querySelector('.ppl.on'), sd = document.querySelector('.sd');
-const c = sd.querySelector('.caret'); c.style.left = (ic.getBoundingClientRect().left + ic.offsetWidth / 2 - sd.getBoundingClientRect().left - 6) + 'px';
+// centred under the icon (kept inside the table), caret on the icon
+const td = sd.parentElement, icx = ic.getBoundingClientRect().left + ic.offsetWidth / 2, tl = td.getBoundingClientRect().left;
+const left = Math.max(0, Math.min(td.clientWidth - 28 - sd.offsetWidth, icx - tl - 14 - sd.offsetWidth * 0.62));
+sd.style.marginLeft = left + 'px';
+const c = sd.querySelector('.caret'); c.style.left = (icx - sd.getBoundingClientRect().left - 6) + 'px';
 </script>
 </body></html>
