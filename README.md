@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.215 highlights
+## v1.32.217 highlights
 
 - **No bottom bar with the menu on the left** (owner: "I don't think we need this bottom part anymore, we can make a history button on the corner side (only for this left hand side view). And the sync stuff can also be on the left side"): with Settings › Appearance › Menu on the left side, the last-sync line and a History button sit at the foot of the side menu, above the version and Settings, and the bottom bar is gone from every page except Orders, where it keeps Process and Undo. The top menu is unchanged. The foot is one short line ("Synced 5:13 PM", the full line on hover) with History and Settings as small icons, then the version (owner: the first try "seems super crowded").
 - **Pricing pop-up price boxes are a plain line** (owner on the boxed focus ring: "why can it just be a line that higlights when I hover my mouse over it"): Min, Max, Commission, Our price, Cost and Shipping show no box; a faint line on hover, a blue line while typing.
@@ -11,6 +11,10 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **Pricing table fits 25+ rows** (owner: "i want to see at least 25 in one view without a scroll ... inside the tab i can zoom in or out"): compact 24px rows, smaller pictures; a plain − and + on the top bar (owner: "just make a + or -"; 70% to 150%, kept per computer), or Ctrl / ⌘ with the mouse wheel over the table.
 - **Pricing pop-up header is just Check Buy Box** (owner: "I just want the check buy box thing, not everything else"): the listings / losing / Profit range line under the SKU is gone.
 - The Pricing foot's hint ("Type a price in eBay or Temu…") is gone (owner: "remove this text its dumb").
+## v1.32.216 highlights
+
+- **"Link “SKU” now" in Mappings is plain underlined words** (owner: "Can you make this more subtle i dont want this blue highlight just make it underlined", then "A is good"): the same grey as "Not in this list yet?", underlined, darker when pointed at. The blue pill is gone, in both places the link shows.
+- Tried: a preview sheet of three looks taken from the real window, light and dark; e2e suite. Not yet tried: on the owner's screen.
 
 ## v1.32.214 highlights
 
