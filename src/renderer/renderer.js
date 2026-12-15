@@ -19026,7 +19026,9 @@ function prTabShow(tab) {
   for (const b of document.querySelectorAll('#pricingPage [data-prtab]')) b.classList.toggle('is-on', b.dataset.prtab === tab);
   $('prSecPrices').hidden = tab !== 'prices';
   $('prSecHistory').hidden = tab !== 'history';
-  for (const el of [$('prSearchBox'), document.querySelector('[data-prbbchk]')]) el.hidden = tab !== 'prices';
+  for (const el of [$('prSearchBox'), document.querySelector('[data-prbbchk]'), $('prChips'), $('prBbAt')]) el.hidden = tab !== 'prices';
+  document.querySelector('#pricingPage .pr-back').hidden = tab !== 'history';
+  prMenusClose();
   if (tab === 'history') prLoadLog();
 }
 const prLosing = (r) => r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
@@ -19038,11 +19040,18 @@ const prBelowWm = (r) => {
 function prRender() {
   if (!pr.data) return;
   const rows = pr.data.rows;
+  prFxRender();
+  // All is a drop-down of item sets and Winning / Losing count only the set
+  // picked (owner 2026-12-15: "make a dropdown for ALL, where I can select
+  // incentive … The winning and losing will also reflect")
+  const inSet = rows.filter(prRulesTest(pr.rules));
   const chips = [
     // owner 2026-12-12: "just make 3 filters: All, Winning, Losing" (Walmart Buy Box)
-    ['all', 'All', rows.length], ['winning', 'Winning', rows.filter(prWinning).length], ['losing', 'Losing', rows.filter(r => prLosing(r)).length],
+    ['all', prSetName(), inSet.length], ['winning', 'Winning', inSet.filter(prWinning).length], ['losing', 'Losing', inSet.filter(r => prLosing(r)).length],
   ];
-  $('prChips').innerHTML = chips.map(([k, l, n]) => `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
+  $('prChips').innerHTML = chips.map(([k, l, n]) => k === 'all'
+    ? `<span class="pr-setwrap"><button type="button" class="pr-utab pr-setbtn${pr.chip === k ? ' is-on' : ''}" id="prSetBtn" data-prchip="all" aria-haspopup="menu">${esc(l)}<b>${n}</b><span class="pr-car" aria-hidden="true">▾</span></button>${prSetMenu()}</span>`
+    : `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
   const w = pr.data.walmart || {};
   const notes = [];
   if (!w.ok) notes.push(`Walmart: ${esc(w.error || 'not read')}`);
@@ -19053,7 +19062,6 @@ function prRender() {
   $('prSalesNote').title = 'Reading 12 weeks of sales from Linnworks';
   $('prNote').hidden = !notes.length;
   $('prNote').innerHTML = notes.join(' ');
-  prFxRender();
   const show = prShown();
   prBbLabel();
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
@@ -19088,7 +19096,6 @@ function prFxTest(k) {
 // the filter only with open box and new? add the rest of the conditions"):
 // New, Open box, Used, Scrap; the chips under the tabs stay the first three
 const PR_FX_BASE = [['new', 'New'], ['open', 'Open box'], ['used', 'Used'], ['scrap', 'Scrap'], ['brk', 'On a commission break']];
-const PR_FX_SUG = PR_FX_BASE.filter(([k]) => k === 'open' || k === 'new' || k === 'brk');
 const prFxName = (k) => { const b = PR_FX_BASE.find(x => x[0] === k); if (b) return b[1]; const l = k.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === k); return l ? l.name : ''; };
 const prRulesOk = (rules) => (rules || []).filter(x => x && prFxName(x.k));
 function prRulesTest(rules) {
@@ -19097,33 +19104,56 @@ function prRulesTest(rules) {
 }
 function prSavedLoad() { try { const v = JSON.parse(localStorage.getItem('prFilters') || '[]'); pr.saved = Array.isArray(v) ? v : []; } catch { pr.saved = []; } }
 const prSavedStore = () => { try { localStorage.setItem('prFilters', JSON.stringify(pr.saved)); } catch { /* full */ } };
-const prFxHidden = () => { try { return JSON.parse(localStorage.getItem('prFxHide') || '[]'); } catch { return []; } };
-const prFxHideSet = (list) => { try { localStorage.setItem('prFxHide', JSON.stringify(list)); } catch { /* full */ } };
-// the suggestion that is on: the rules are exactly "Includes <it>"
-const prFxSugOn = () => (!pr.savedOn && pr.rules.length === 1 && pr.rules[0].op !== 'out' && PR_FX_SUG.some(([k]) => k === pr.rules[0].k) ? pr.rules[0].k : null);
+// the item sets in the All drop-down (owner 2026-12-15: "include used, open
+// box, scrap"); his imported lists and named filters follow, then Import and
+// Custom filter. A pick is a set of rules, so Check Buy Box and the counts follow it.
+const PR_SETS = PR_FX_BASE.filter(([k]) => k !== 'brk');
+const prSetPick = () => {
+  if (!pr.rules.length) return 'all';
+  if (pr.savedOn) return 'saved:' + pr.savedOn;
+  return pr.rules.length === 1 && pr.rules[0].op !== 'out' ? pr.rules[0].k : 'custom';
+};
+function prSetName() {
+  const k = prSetPick();
+  if (k === 'all') return 'All';
+  if (k === 'custom') return 'Custom';
+  if (k.startsWith('saved:')) { const f = pr.saved.find(x => x.id === k.slice(6)); return f ? f.name : 'Custom'; }
+  return prFxName(k) || 'Custom';
+}
+function prSetMenu() {
+  const rows = pr.data.rows, on = prSetPick();
+  const it = (k, l, n, attrs, title) => `<button type="button" role="menuitem" class="${on === k ? 'is-on' : ''}" ${attrs}${title ? ` title="${title}"` : ''}><span class="pr-tick">${on === k ? '✓' : ''}</span><span>${esc(l)}</span><small>${n}</small></button>`;
+  const cnt = (rules) => rows.filter(prRulesTest(rules)).length;
+  const mine = [
+    ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
+    ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
+  ];
+  return `<div class="pr-menu pr-setmenu" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
+    + it('all', 'All items', rows.length, 'data-prset="all"')
+    + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
+    + (mine.length ? '<div class="pr-msep"></div>' + mine.join('') : '')
+    + '<div class="pr-msep"></div>'
+    + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>Import a list (Excel or CSV)…</span><small></small></button>'
+    + `<button type="button" role="menuitem" class="pr-mmore${on === 'custom' ? ' is-on' : ''}" data-prfxopen><span class="pr-tick">${on === 'custom' ? '✓' : ''}</span><span>Custom filter…</span><small>${on === 'custom' ? cnt(pr.rules) : ''}</small></button></div>`;
+}
+function prSetChoose(k) {
+  pr.setOpen = false; pr.draft = null; pr.savedOn = null;
+  if (k === 'all') pr.rules = [];
+  else if (k.startsWith('saved:')) { const f = pr.saved.find(x => x.id === k.slice(6)); if (f) { pr.savedOn = f.id; pr.rules = f.rules.map(x => ({ ...x })); } }
+  else pr.rules = [{ op: 'in', k }];
+  if (pr.chip !== 'all' && !prShown().length) pr.chip = 'all';
+  prRender(); prRowsIn();
+}
+function prMenusClose() {
+  let ch = false;
+  if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
+  const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
+  return ch;
+}
 function prFxRender() {
-  const box = $('prFx');
-  if (!box || !pr.data) return;
-  const rows = pr.data.rows;
+  if (!pr.data) return;
   pr.rules = prRulesOk(pr.rules);
   if (pr.savedOn && !pr.saved.some(f => f.id === pr.savedOn)) pr.savedOn = null;
-  const n = pr.rules.length;
-  let html = `<button type="button" class="pr-fxbtn${pr.draft ? ' is-open' : ''}" data-prfxopen>Filters${n ? `<span class="pr-fxn">${n}</span>` : ''}</button>`;
-  html += pr.saved.map(f => {
-    const on = pr.savedOn === f.id;
-    return `<button type="button" class="pr-fxc${on ? ' is-on' : ''}" data-prfsaved="${esc(f.id)}" title="Right-click to change it">${esc(f.name)}<b>${rows.filter(prRulesTest(f.rules)).length}</b><span class="pr-fxx" data-prfxrm="${esc(f.id)}" title="Delete this filter">×</span></button>`;
-  }).join('');
-  // the basic filters as one-click suggestions (owner 2026-12-14: "I want
-  // their to be suggestions on the basic filters (open box, new, etc)"),
-  // each one hidden by its × ("the option remove some of these")
-  const sugOn = prFxSugOn();
-  const hide = prFxHidden();
-  html += PR_FX_SUG.filter(([k]) => !hide.includes(k) || sugOn === k).map(([k, l]) => {
-    const on = sugOn === k;
-    return `<button type="button" class="pr-fxc pr-fxs${on ? ' is-on' : ''}" data-prfsug="${k}">${esc(l)}<b>${rows.filter(prRulesTest([{ op: 'in', k }])).length}</b><span class="pr-fxx" data-prfxhide="${k}" title="${on ? 'Turn off' : 'Remove this suggestion'}">×</span></button>`;
-  }).join('');
-  if (n && !pr.savedOn && !sugOn) html += `<button type="button" class="pr-fxc is-on" data-prfxoff title="Turn the filter off">Filter on<b>${prShown().length}</b><span class="pr-fxx" aria-hidden="true">×</span></button>`;
-  box.innerHTML = html;
   prFxPopRender();
 }
 function prFxOpen(id) {
@@ -19139,8 +19169,12 @@ function prFxPopRender() {
   pop.hidden = !d;
   if (!d) { pop.innerHTML = ''; return; }
   const rows = pr.data.rows;
-  const fx = $('prFx');
-  pop.style.top = `${fx.offsetTop + fx.offsetHeight + 6}px`;
+  const at = $('prSetBtn'), op = pop.offsetParent;
+  if (at && op) {
+    const a = at.getBoundingClientRect(), o = op.getBoundingClientRect();
+    pop.style.top = `${Math.round(a.bottom - o.top + 6)}px`;
+    pop.style.left = `${Math.max(12, Math.round(a.left - o.left))}px`;
+  }
   const opts = (k) => PR_FX_BASE.map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${esc(l)}</option>`).join('')
     + (pr.lists.length ? `<optgroup label="Your lists">${pr.lists.map(l => `<option value="list:${esc(l.id)}"${'list:' + l.id === k ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>` : '');
   const m = rows.filter(prRulesTest(d.rules)).length;
@@ -19152,7 +19186,6 @@ function prFxPopRender() {
     <div class="pr-fxrow"><button type="button" class="pr-match" data-prfradd>+ Add a rule</button></div>
     <label class="pr-fxname">Name <input id="prFxName" type="text" maxlength="40" spellcheck="false" placeholder="Name it to keep it as a filter" value="${esc(d.name || '')}" /></label>
     <div class="pr-fxrow pr-fxlists"><span class="pr-faint">Lists</span>${pr.lists.map(l => `<button type="button" class="pr-match" data-prfxlist="${esc(l.id)}" title="Change or delete this list">${esc(l.name)}</button>`).join('<span class="pr-faint">·</span>')}<button type="button" class="pr-match" data-prfxnew>+ New list</button></div>
-    ${prFxHidden().length ? '<div class="pr-fxrow"><button type="button" class="pr-match" data-prfxunhide>Show the removed suggestions again</button></div>' : ''}
     <div class="pr-fxft"><span class="pr-faint">${m} of ${rows.length} items</span><span class="pr-headsp"></span>
       ${d.id ? '<button type="button" class="btn btn-ghost pr-listdel" data-prfxdelsaved>Delete</button>' : ''}
       <button type="button" class="btn btn-ghost" data-prfxclear>Clear</button>
@@ -19835,6 +19868,7 @@ function prListOpen(id) {
 }
 $('prListSkus').addEventListener('input', prListCount);
 $('prListCancel').addEventListener('click', () => $('prListDlg').close());
+$('prListDlg').addEventListener('close', () => { pr.listPick = false; });
 $('prListFile').addEventListener('click', async () => {
   const res = await api.pricingListFile();
   if (!res || res.canceled) return;
@@ -19850,6 +19884,9 @@ $('prListSave').addEventListener('click', async () => {
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
   pr.lists = res.lists || [];
   if (!pr.listId && pr.draft) { const nw = pr.lists[pr.lists.length - 1]; if (nw) pr.draft.rules.push({ op: 'in', k: 'list:' + nw.id }); }
+  // a list imported from the All drop-down becomes the set shown
+  else if (!pr.listId && pr.listPick) { const nw = pr.lists[pr.lists.length - 1]; if (nw) { pr.rules = [{ op: 'in', k: 'list:' + nw.id }]; pr.savedOn = null; pr.chip = 'all'; } }
+  pr.listPick = false;
   $('prListDlg').close();
   prRender();
 });
@@ -19860,11 +19897,15 @@ $('prListDel').addEventListener('click', async () => {
   $('prListDlg').close();
   prRender();
 });
-$('prFx').addEventListener('contextmenu', (e) => {
-  const t = e.target.closest('[data-prfsaved]');
-  if (!t) return;
+// right-click a list or a named filter in the All drop-down to change or delete it
+$('prChips').addEventListener('contextmenu', (e) => {
+  const t = e.target.closest('[data-prset]');
+  const k = t && t.dataset.prset;
+  if (!k || !(k.startsWith('list:') || k.startsWith('saved:'))) return;
   e.preventDefault();
-  prFxOpen(t.dataset.prfsaved);
+  prMenusClose();
+  if (k.startsWith('list:')) prListOpen(k.slice(5));
+  else prFxOpen(k.slice(6));
 });
 $('prFxPop').addEventListener('change', (e) => {
   const t = e.target, d = pr.draft;
@@ -19883,31 +19924,25 @@ document.addEventListener('mousedown', (e) => {
   prRender();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft && !$('prListDlg').open) { pr.draft = null; prRender(); } });
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pr-setwrap, .pr-more')) prMenusClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') prMenusClose(); });
 
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
   const t = e.target.closest('button, [data-propen]');
   if (!t) return;
-  const x = e.target.closest('[data-prfxhide], [data-prfxrm]');
-  if (x && x.dataset.prfxhide) {
-    const k = x.dataset.prfxhide;
-    if (prFxSugOn() === k) pr.rules = [];
-    else prFxHideSet([...new Set([...prFxHidden(), k])]);
-    prRender(); return;
-  }
-  if (x && x.dataset.prfxrm) {
-    const id = x.dataset.prfxrm, f = pr.saved.find(y => y.id === id);
-    pr.saved = pr.saved.filter(y => y.id !== id); prSavedStore();
-    if (pr.savedOn === id) { pr.savedOn = null; pr.rules = []; }
-    prRender(); if (f) toast(`Deleted the filter "${f.name}".`); return;
-  }
+  if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
+  if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
-  else if (t.dataset.prfsug) { const k = t.dataset.prfsug; pr.rules = prFxSugOn() === k ? [] : [{ op: 'in', k }]; pr.savedOn = null; pr.draft = null; prRender(); }
-  else if ('prfxunhide' in t.dataset) { prFxHideSet([]); if (pr.draft) pr.draft.name = $('prFxName').value; prRender(); }
-  else if (t.dataset.prchip) { pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
-  else if ('prfxopen' in t.dataset) { if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
-  else if (t.dataset.prfsaved) { const f = pr.saved.find(x => x.id === t.dataset.prfsaved); if (pr.savedOn === f.id) { pr.savedOn = null; pr.rules = []; } else { pr.savedOn = f.id; pr.rules = f.rules.map(x => ({ ...x })); } pr.draft = null; prRender(); }
-  else if ('prfxoff' in t.dataset) { pr.rules = []; pr.savedOn = null; prRender(); }
+  else if (t.dataset.prset) prSetChoose(t.dataset.prset);
+  else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); $('prListFile').click(); }
+  else if (t.id === 'prSetBtn') {
+    const was = pr.chip;
+    const open = !pr.setOpen; prMenusClose(); pr.setOpen = open;
+    pr.chip = 'all'; pr.draft = null; prRender(); if (was !== 'all') prRowsIn();
+  }
+  else if (t.dataset.prchip) { prMenusClose(); pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
+  else if ('prfxopen' in t.dataset) { prMenusClose(); if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
   else if ('prfradd' in t.dataset && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.push({ op: 'in', k: 'new' }); prFxPopRender(); }
   else if (t.dataset.prfrdel && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.splice(+t.dataset.prfrdel, 1); prFxPopRender(); }
   else if ('prfxclear' in t.dataset && pr.draft) { pr.draft.rules = []; pr.draft.name = ''; prFxPopRender(); }
