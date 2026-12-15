@@ -8539,3 +8539,11 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-zb + .pr-more { margin-left: 4px; }
 .pr-sheet .pr-pickb { width: 22px; height: 22px; }
 .pr-sheet .pr-ck { inset: 2px; }
+
+/* Pricing ink: prices and typed numbers in --pr-ink, links in --pr-link
+   (navy in light, as before; text and grey in dark) */
+.pr-sheet .pr-wmline b { color: var(--pr-ink); }
+.pr-sheet .pr-inbox, .pr-sheet .pr-inbox .pr-in, .pr-sheet .pr-inbox .pr-in:hover, .pr-sheet .pr-inbox .pr-in:focus, .pr-sheet .pr-inbox .pr-in.is-changed { color: var(--pr-ink); }
+.pr-sheet .pr-inbox i { color: var(--muted); }
+.pr-sheet .pr-wmline .pr-lnk, .pr-sheet .pr-lnkbtn { color: var(--pr-link); }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input { color: var(--pr-ink); }

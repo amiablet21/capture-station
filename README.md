@@ -9,6 +9,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **To fix slides open and shut** (owner: "Can you add an animation here"), its arrow turning with it.
 - **Channel SKUs shows the marketplace logos** (owner picked A of project files `mappings-logos/`: "I want to make these mapping have the actuall walmart logo, ebay logo, temu logo"): the Walmart spark and blue name, the eBay colour wordmark and the Temu icon, as in the Pricing table, grouped Walmart, eBay, Temu ("no ebays or temus in between").
 - **Pricing table fits 25+ rows** (owner: "i want to see at least 25 in one view without a scroll ... inside the tab i can zoom in or out"): compact 24px rows, smaller pictures; a plain − and + on the top bar (owner: "just make a + or -"; 70% to 150%, kept per computer), or Ctrl / ⌘ with the mouse wheel over the table.
+- **No bright blue in dark mode** (owner: "These blue accents are weird in the dark"): in dark, Pricing's prices and typed numbers are plain text and the "N listings" links grey (`--pr-ink`, `--pr-link`); light mode keeps its navy.
 - **Pricing pop-up header is just Check Buy Box** (owner: "I just want the check buy box thing, not everything else"): the listings / losing / Profit range line under the SKU is gone.
 - The Pricing foot's hint ("Type a price in eBay or Temu…") is gone (owner: "remove this text its dumb").
 ## v1.32.216 highlights
