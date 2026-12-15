@@ -4792,6 +4792,12 @@ exit 1
     wmSitePhoneOn = on;
     const ua = wmSiteSession().getUserAgent();
     wc.setUserAgent(on ? ua.replace(/\([^)]*\)/, '(Linux; Android 10; K)').replace(/ Safari\//, ' Mobile Safari/') : ua);
+    // Electron crashes the whole app (SIGSEGV) when emulation is set on a view
+    // that has never loaded a page, which is the Pricing pane's first open
+    // (the Walmart tab that used to load it is hidden; owner 2026-12-15:
+    // "why does it shut down the program"). Until a page is in, dom-ready
+    // applies it.
+    if (!wc.getURL()) return;
     if (on) wc.enableDeviceEmulation(WM_PHONE_EMU); else wc.disableDeviceEmulation();
   }
   let wmZoomSave = null;
