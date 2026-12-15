@@ -4,9 +4,16 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.203 highlights
 
-- **The Pricing pop-ups look like the rest of the app again** (owner: "The excel design does not look similar to the software, can you fix it"). Same grid and fields as the Excel look, now in the Pricing table's own style: Geist type, mono SKUs, upper-case grey column names, rounded boxes, Winning / Losing pills, and prices in blue on a dashed line like the grid's. Still fits one screen (716px for 4 listings + eBay + Temu + charts). Cost, Shipping and Stock in the header are plain fields now, no box around them (owner: "I dont like how this looks").
-- Mockup only: the people icon opening the live walmart.com listing beside the pop-up (`variants/pricing-split-walmart/`), waiting on the owner's go.
-- Tried: e2e suite, preview screenshots light and dark. Not yet tried: on the owner's screen.
+- **The Pricing pop-up, stacked and actionable** (owner: "Make something organized and something actionable", "I need to be able to see all the marketplace prices stacked, that way it's easier to change price"; look P of `variants/pricing-popup-actions/`).
+  - **To fix** at the top, always folded to one line ("always have this compressed"): a Walmart listing losing on price (Set min to the Buy Box), a max above the approved commission-break price from the imported break file (Set max to it), eBay or Temu Profit under the lowest margin (Set price). Each button, and Do all, only fills the box in; Review → Send still sends.
+  - **Item box**: Cost, Shipping and Stock in a small box with an "Item" title band (owner picked box model 2).
+  - **One box per marketplace** with its logo: Walmart's spark, eBay's own wordmark, Temu's app icon.
+  - **Lines**: a green dot for Winning, a red edge on a losing line, **CB** beside a commission on a break (a commission typed under the normal rate with a max set is a break, the max its approved price), "!" beside a max over the approved break price, Profit amber under the lowest margin. The commission's way back to the default shows on hover.
+  - **eBay and Temu "Suggested"**: the price that makes Walmart's average Profit (owner: "Walmart is the pricing I use to follow for eBay and Temu"), shown beside the price; a click fills it in. The Walmart band shows that average.
+  - **Live walmart.com page** on the right: the spark beside a Walmart listing opens its walmart.com page in a pane beside the pop-up, always as a phone shows it (owner: "it should always be on the phone view"). It is the app's own walmart.com view (walmart.com refuses iframes), with back, forward, reload and open in your browser.
+  - The charts are left out for now (owner: "remove this container for now"); the pop-up may scroll ("Its okay if its scrollable").
+- Also in this version: the pop-ups' Geist type, mono SKUs, upper-case grey column names and pill tags (owner: "The excel design does not look similar to the software").
+- Tried: preview screenshots light and dark, the fixes and Suggested chips filling the boxes. Not yet tried: the live walmart.com pane in the real app (this cloud can't reach walmart.com), on the owner's screen.
 
 ## v1.32.202 highlights
 

@@ -4748,7 +4748,10 @@ exit 1
       },
     });
     const wc = wmSiteView.webContents;
-    wc.on('dom-ready', () => wc.insertCSS(WM_SITE_CSS).catch(() => {}));
+    wc.on('dom-ready', () => {
+      wc.insertCSS(WM_SITE_CSS).catch(() => {});
+      if (wmSitePhoneOn) wc.enableDeviceEmulation(WM_PHONE_EMU);
+    });
     // Cmd/Ctrl + / - / 0 and Cmd/Ctrl + wheel zoom walmart.com itself
     // (owner 2026-10-23), remembered across restarts
     wc.on('did-navigate', () => wc.setZoomFactor(Number((config.load().walmartListing || {}).siteZoom) || 1));
@@ -4777,6 +4780,19 @@ exit 1
     });
     for (const ev of ['did-navigate', 'did-navigate-in-page', 'did-start-loading', 'did-stop-loading']) wc.on(ev, wmSiteState);
     return wmSiteView;
+  }
+  // the Pricing pop-up shows walmart.com as a phone sees it (owner
+  // 2026-12-14: "can i open a mobile view version", then "it should always
+  // be on the phone view"): the same Chrome on Android, a phone-sized screen
+  let wmSitePhoneOn = false;
+  const WM_PHONE_EMU = { screenPosition: 'mobile', screenSize: { width: 412, height: 915 }, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, viewSize: { width: 0, height: 0 }, scale: 1 };
+  function wmSitePhone(on) {
+    const wc = ensureWmSite().webContents;
+    if (on === wmSitePhoneOn) return;
+    wmSitePhoneOn = on;
+    const ua = wmSiteSession().getUserAgent();
+    wc.setUserAgent(on ? ua.replace(/\([^)]*\)/, '(Linux; Android 10; K)').replace(/ Safari\//, ' Mobile Safari/') : ua);
+    if (on) wc.enableDeviceEmulation(WM_PHONE_EMU); else wc.disableDeviceEmulation();
   }
   let wmZoomSave = null;
   function wmSiteZoom(dir) {
@@ -4825,6 +4841,7 @@ exit 1
     } else {
       url = `${WM_SITE}/search?q=${encodeURIComponent(t)}`;
     }
+    wmSitePhone(false); // the List tab is the desktop site
     ensureWmSite().webContents.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
     return { ok: true };
   });
@@ -5914,6 +5931,25 @@ exit 1
       for (const o of offers) o.you = stores.includes(low(o.seller));
       offers.sort((a, b) => tot(a) - tot(b) || (b.buyBox ? 1 : 0) - (a.buyBox ? 1 : 0));
       return { ok: true, itemId: id, sku, at: new Date().toISOString(), buyBoxSeller: r.buyBoxSeller, price: r.price, offers, why: r.why };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  // the live walmart.com page of one listing, in the pop-up's right pane
+  // (owner 2026-12-14: "a button to press for walmart for me to see the live
+  // walmart page ... maybe like a split screen"); walmart.com refuses to sit
+  // in an iframe, so it is the app's own walmart.com view (wmsite:layout
+  // places it), always as a phone sees it
+  ipcMain.handle('pricing:live', async (_e, { sku, itemId } = {}) => {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    try {
+      const id = wmDigits(itemId) || await wmItemIdFor(sku);
+      if (!id) return { ok: false, error: "No Walmart item number for this listing yet. Walmart's item report has it; try again in about 30 minutes." };
+      wmSitePhone(true);
+      const url = `${WM_SITE}/ip/${id}`;
+      ensureWmSite().webContents.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
+      return { ok: true, itemId: id, url };
     } catch (e) {
       return { ok: false, error: e.message };
     }
