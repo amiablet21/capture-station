@@ -8228,3 +8228,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-menu .pr-mimp { color: var(--accent); }
 .pr-menu .pr-mmore { color: var(--muted); }
 .pr-menu .pr-mmore.is-on { color: var(--text); }
+
+/* a Walmart listing not linked to a Linnworks SKU has its own Pricing row (owner 2026-12-15) */
+.pr-nl { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); white-space: nowrap; vertical-align: 1px; }
+#prPopDlg .pr-pitem .pr-bxitem.pr-nlnote { display: block; }
+#prPopDlg .pr-pitem .pr-bxitem.pr-nlnote > div { display: flex; align-items: center; font-size: 12.5px; color: var(--muted); }

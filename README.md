@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.206 highlights
+
+- **Walmart listings not linked to a Linnworks SKU now show in Pricing** (owner picked "Show them as rows, tagged Not linked" after his December Incentive list matched 176 of 241 SKUs). Each gets its own row with a yellow **Not linked** tag: price, Buy Box, min, max and commission as usual, no cost or stock (the pop-up's Item box says to link it under Stock › Actions › Mappings). A saved list now finds them too.
+- Tried: preview screenshots of an unlinked row and its pop-up; e2e suite. Not yet tried: on the owner's real Walmart data.
+
 ## v1.32.205 highlights
 
 - **Fix: the Walmart spark in a Pricing pop-up no longer closes the app** (owner: "when I press the walmart logo for the channel sku, why does it shut down the program"). The phone view was switched on before the walmart.com pane had ever loaded a page, and Electron crashes on that. The phone view now waits until the page is in.
