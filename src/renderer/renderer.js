@@ -19865,33 +19865,68 @@ function prListCount() {
   const all = new Set();
   for (const r of (pr.data && pr.data.rows) || []) for (const x of prSkusOf(r)) all.add(x);
   const found = skus.filter(x => all.has(x)).length;
-  $('prListN').textContent = skus.length ? `${skus.length} SKU${skus.length > 1 ? 's' : ''}, ${found} found` : '';
+  const n = `${skus.length} SKU${skus.length === 1 ? '' : 's'}`;
+  $('prListN').textContent = skus.length ? `${n}, ${found} found` : '';
+  $('prListFInfo').textContent = `${n} · ${found} found in Pricing`;
+}
+// a file first, pasting as the other way (B of variants/pricing-newlist.html)
+function prListMode(m) {
+  pr.listMode = m;
+  $('prListUp').hidden = m !== 'file';
+  $('prListPaste').hidden = m !== 'paste';
+  $('prListDrop').hidden = !!pr.listFile;
+  $('prListFileCard').hidden = !pr.listFile;
+  $('prListPasteBtn').textContent = pr.listFile ? 'See or change the SKUs' : 'Paste SKUs instead';
+  if (pr.listFile) { $('prListFName').textContent = pr.listFile.name; $('prListFExt').textContent = pr.listFile.ext; }
+  prListCount();
 }
 function prListOpen(id) {
   const l = id && pr.lists.find(x => x.id === id);
   pr.listId = l ? l.id : null;
+  pr.listFile = null;
   $('prListTitle').textContent = l ? 'Change list' : 'New list';
+  $('prListSub').textContent = l ? 'Change its name or its SKUs.' : 'Upload a spreadsheet or paste SKUs.';
   $('prListName').value = l ? l.name : '';
   $('prListSkus').value = l ? l.skus.join('\n') : '';
   $('prListDel').hidden = !l;
   $('prListMsg').textContent = '';
-  prListCount();
+  prListMode(l ? 'paste' : 'file');
   $('prListDlg').showModal();
   $('prListName').focus();
 }
-$('prListSkus').addEventListener('input', prListCount);
-$('prListCancel').addEventListener('click', () => $('prListDlg').close());
-$('prListDlg').addEventListener('close', () => { pr.listPick = false; });
-$('prListFile').addEventListener('click', async () => {
-  const res = await api.pricingListFile();
+async function prListLoad(path) {
+  const res = await api.pricingListFile(path || null);
   if (!res || res.canceled) return;
   if (!res.ok) { $('prListMsg').textContent = res.error || 'Could not read that file.'; return; }
-  const have = prListParse($('prListSkus').value);
+  // a new file stands in for the last one; pasted SKUs stay
+  const prev = new Set(pr.listFile ? pr.listFile.skus : []);
+  const have = prListParse($('prListSkus').value).filter(x => !prev.has(x));
   $('prListSkus').value = [...new Set([...have, ...res.skus])].join('\n');
-  if (!$('prListName').value.trim()) $('prListName').value = res.name;
+  if (!$('prListName').value.trim() || (pr.listFile && $('prListName').value === pr.listFile.base)) $('prListName').value = res.name;
+  pr.listFile = { name: res.file || res.name, base: res.name, ext: String(res.file || '').split('.').pop().toUpperCase() || 'FILE', skus: res.skus };
   $('prListMsg').textContent = res.isBreaks ? `Walmart commission-break file: ${res.breaks} break${res.breaks === 1 ? '' : 's'} added to the break list too (Refresh to see them).` : '';
-  prListCount();
-});
+  prListMode('file');
+}
+$('prListSkus').addEventListener('input', prListCount);
+$('prListCancel').addEventListener('click', () => $('prListDlg').close());
+$('prListX').addEventListener('click', () => $('prListDlg').close());
+$('prListDlg').addEventListener('close', () => { pr.listPick = false; });
+$('prListFile').addEventListener('click', () => prListLoad());
+$('prListChange').addEventListener('click', () => prListLoad());
+$('prListPasteBtn').addEventListener('click', () => { prListMode('paste'); $('prListSkus').focus(); });
+$('prListUpBtn').addEventListener('click', () => prListMode('file'));
+{
+  const z = $('prListDrop');
+  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('is-over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('is-over'));
+  z.addEventListener('drop', (e) => {
+    e.preventDefault(); z.classList.remove('is-over');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    let p = ''; try { p = f ? api.getDroppedFilePath(f) : ''; } catch { p = ''; }
+    if (!p) { $('prListMsg').textContent = 'Could not read that file. Use Choose file.'; return; }
+    prListLoad(p);
+  });
+}
 $('prListSave').addEventListener('click', async () => {
   const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value) });
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }

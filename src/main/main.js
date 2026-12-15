@@ -6044,11 +6044,20 @@ exit 1
   // file is read as-is (its Walmart SKU column, rows not rejected) and its
   // breaks join the break list too; any other sheet gives its SKU column, else
   // its first column.
-  ipcMain.handle('pricing:listFile', async () => {
-    const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
-    if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+  // A file dropped on the New list window comes with its path; else the
+  // picker opens (only from its Choose file button, owner 2026-12-15).
+  ipcMain.handle('pricing:listFile', async (_e, dropped) => {
+    let file = '';
+    if (typeof dropped === 'string' && dropped) {
+      if (!/\.(xlsx|csv)$/i.test(dropped)) return { ok: false, error: 'Drop an Excel (.xlsx) or CSV file.' };
+      if (!fs.existsSync(dropped)) return { ok: false, error: 'Could not find that file.' };
+      file = dropped;
+    } else {
+      const pick = await dialog.showOpenDialog(win, { title: 'SKU list', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+      if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+      file = pick.filePaths[0];
+    }
     try {
-      const file = pick.filePaths[0];
       const name = path.basename(file).replace(/\.[^.]+$/, '');
       const sheets = require('./shipfile.js').fileSheets(file);
       let best = null;
@@ -6061,7 +6070,7 @@ exit 1
         const m = new Map((cur.breaks || []).map(b => [key(b), b]));
         for (const b of best.breaks) m.set(key(b), b);
         prWrite('pricing-breaks.json', { breaks: [...m.values()], file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), at: new Date().toISOString() });
-        return { ok: true, name, skus, isBreaks: true, breaks: best.breaks.length };
+        return { ok: true, name, file: path.basename(file), skus, isBreaks: true, breaks: best.breaks.length };
       }
       const rows = sheets.find(r => r && r.length) || [];
       const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -6073,7 +6082,7 @@ exit 1
       }
       const skus = [...new Set(rows.slice(start).map(r => String((r || [])[col] ?? '').trim().toUpperCase()).filter(x => x && x.length <= 80))];
       if (!skus.length) return { ok: false, error: 'No SKUs found in that file.' };
-      return { ok: true, name, skus, isBreaks: false };
+      return { ok: true, name, file: path.basename(file), skus, isBreaks: false };
     } catch (e) {
       return { ok: false, error: e.message };
     }
