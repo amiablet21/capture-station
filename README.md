@@ -2,13 +2,23 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.208 highlights
+## v1.32.209 highlights
 
 - **A new Walmart listing shows in Mappings right away** (owner: "I create a new listing, press refresh on the mapping, and I don't see it. Is there no way to do it faster? I want the same thing with Walmart"). Stock › Actions › Mappings now reads Walmart's own item list beside Linnworks'. A listing Walmart has and Linnworks has not downloaded yet leads the list with a green **new** tag and links like any other row. Linnworks still downloads listings on its own schedule (hours); its API has no call that asks for a download now.
 - **A new eBay or Temu listing links by typing its SKU.** Nothing in the app can read eBay itself, so type the listing's SKU in the Mappings search. Where no listing carries it, **Link “SKU” now** makes it a row; press Link beside its Linnworks SKU. It stays on the list tagged **new** until Linnworks has downloaded the listing, and turns to **check SKU** when Linnworks still has no such listing after two days (a typing mistake).
 - **What an early link does:** orders for that listing use it from that minute. Linnworks sends the listing stock counts only once it has downloaded it, as before.
 - **Fixed: the app read 400 of Walmart's items, not all of them** (1,040 on the owner's account). Walmart repeats one page cursor and the read stopped at the repeat. The item-number lookup behind Pricing's sellers box and the Incentives prices read this list.
 - Tried: e2e suite (685 checks); Walmart's and Linnworks' real lists, read only (599 active listings in both, none waiting); preview screenshots light and dark. Not yet tried: a real link made before Linnworks' download, which writes to Linnworks and waits for the owner's go.
+
+## v1.32.208 highlights
+
+- **New list no longer opens your files by itself** (owner: "I dont like how when I press new, it just opens up my downloads. Don't do that. I would rather press a button"): All ▾ › **New list…** opens the list window only. Paste SKUs, or press **Load from a spreadsheet** to pick a file. The new list still becomes the shown set when saved.
+- **A cleaner New list window** (owner: "the pop up to make it look more professional", picked B of `variants/pricing-newlist.html`): a box to drop an Excel or CSV file on, with a **Choose file** button, or **Paste SKUs instead**. A picked file shows as one line with its name and how many SKUs were found in Pricing, and **Change** picks another. Changing a saved list opens on its SKUs.
+- **Take items off a saved list from the table** (owner: "when I press the image it turns into a checkable box that I can press to remove certain items from custom lists. Do not allow this for All view or default New, Used, Open Box views"): with a saved list picked in All ▾, the picture turns into a tick box on hover; once one is ticked every row shows its box, and the bottom bar offers **Remove N from <list>** or Cancel (Esc).
+- **No walmart.com spark on Walmart lines** (owner: "remove this, it seems unnecessary"): each line is SKU, status, Buy Box with its sellers icon, Min, Max, Commission and Profit. The sellers icon still shows who sells it on walmart.com.
+- **Cost in the Pricing table reads as plain text** (owner: "Whats with the dots"): no dotted underline and no cut-off "…" (the column is wider). A faint box shows on hover and a ring while you type; "no cost" is in red.
+- **Several "Sellers on walmart.com" boxes can be open at once** (owner: "allow me to open more than one please"): pressing the people icon on another Walmart listing opens its sellers too, and the first stays open. Press an icon again to close just that one. The reads run one after the other.
+- **The Pricing drop-downs open with a short animation** (owner: "Add like an animation when you click on the dropdown, make it look nicer"): All ▾ and the ⋯ menu drop in and fade, their lines follow one after another, and the ▾ turns over. Softer corners. Off where the computer asks for less motion.
 
 ## v1.32.207 highlights
 
@@ -33,7 +43,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.204 highlights
 
 - **The Pricing top on one line** (owner on the old top: "so crowded"; look 1 of `variants/pricing-topbar/`).
-  - **All ▾ is a drop-down of item sets**: All items, New, Open box, Used, Scrap (owner: "include used, open box, scrap"), then your imported lists (e.g. Incentive) and named filters, then **Import a list (Excel or CSV)…** and **Custom filter…** (the Includes / Does not include rules). Picking a set narrows the rows, and Winning and Losing count only that set (owner: "The winning and losing will also reflect"). Check Buy Box checks only what is shown, as before.
+  - **All ▾ is a drop-down of item sets**: All items, New, Open box, Used, Scrap (owner: "include used, open box, scrap"), then your imported lists (e.g. Incentive) and named filters, then **New list…** and **Custom filter…** (the Includes / Does not include rules). Picking a set narrows the rows, and Winning and Losing count only that set (owner: "The winning and losing will also reflect"). Check Buy Box checks only what is shown, as before.
   - The **Filter** button and its suggestion chips are gone (owner: "remove this").
   - **Refresh, History and Settings** sit in one ⋯ menu (owner: "these can all be like one button or dropdown"). History opens the price log with a "‹ Prices" link back.
   - Right-click a list or a named filter in the drop-down to change or delete it.

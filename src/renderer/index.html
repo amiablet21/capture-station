@@ -336,11 +336,31 @@
     <div class="pr-review-res" id="prReviewRes" hidden></div>
     <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="prReviewBack">Back</button><button type="button" class="btn btn-primary" id="prReviewSend"></button></div>
   </dialog>
+  <!-- New list: B of variants/pricing-newlist.html (owner 2026-12-15: "I like
+       B"): a file first, pasting as the other way; the picker opens only from
+       Choose file (owner: "I would rather press a button"). -->
   <dialog id="prListDlg" class="pr-review pr-listdlg">
-    <h3 class="dlg-title" id="prListTitle">New list</h3>
-    <label class="pr-listf">Name<input id="prListName" type="text" maxlength="60" spellcheck="false" /></label>
-    <label class="pr-listf">SKUs, one per line (Linnworks or Walmart SKUs)<textarea id="prListSkus" spellcheck="false"></textarea></label>
-    <div class="pr-listrow"><button type="button" class="btn btn-ghost" id="prListFile">Load from a spreadsheet</button><span class="pr-headsp"></span><span class="pr-faint" id="prListN"></span></div>
+    <div class="pr-lhd"><div><h3 class="dlg-title" id="prListTitle">New list</h3><p class="pr-lsub" id="prListSub">Upload a spreadsheet or paste SKUs.</p></div><button type="button" class="pr-lx" id="prListX" aria-label="Close">×</button></div>
+    <label class="pr-listf">Name<input id="prListName" type="text" maxlength="60" spellcheck="false" placeholder="e.g. December Incentive" /></label>
+    <div id="prListUp">
+      <div class="pr-ldrop" id="prListDrop">
+        <span class="pr-lico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg></span>
+        <b>Drop an Excel or CSV file here</b>
+        <small>Walmart's commission-break status file works as is</small>
+        <button type="button" class="btn btn-ghost pr-lchoose" id="prListFile">Choose file</button>
+      </div>
+      <div class="pr-lfile" id="prListFileCard" hidden>
+        <span class="pr-lbadge" id="prListFExt">XLSX</span>
+        <div class="pr-lft"><b id="prListFName"></b><small id="prListFInfo"></small></div>
+        <button type="button" class="btn btn-ghost pr-lchg" id="prListChange">Change</button>
+      </div>
+      <div class="pr-lor">or</div>
+      <div class="pr-lalt"><button type="button" class="pr-nlalt" id="prListPasteBtn">Paste SKUs instead</button></div>
+    </div>
+    <div id="prListPaste" hidden>
+      <label class="pr-listf">SKUs, one per line (Linnworks or Walmart)<textarea id="prListSkus" spellcheck="false"></textarea></label>
+      <div class="pr-listrow"><span class="pr-faint" id="prListN"></span><span class="pr-headsp"></span><button type="button" class="pr-nlalt" id="prListUpBtn">Upload a file instead</button></div>
+    </div>
     <div class="pr-faint pr-listmsg" id="prListMsg"></div>
     <div class="dlg-actions"><button type="button" class="btn btn-ghost pr-listdel" id="prListDel" hidden>Delete list</button><button type="button" class="btn btn-ghost" id="prListCancel">Cancel</button><button type="button" class="btn btn-primary" id="prListSave">Save list</button></div>
   </dialog>

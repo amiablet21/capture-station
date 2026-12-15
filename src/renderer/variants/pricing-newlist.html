@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- New list pop-up looks (owner 2026-12-15, on the Pricing "New list" dialog:
+     "Also I don't like how this looks, can we change it at all", "the pop up to
+     make it look more professional"). The file picker opens only from a button
+     (owner: "I would rather press a button").
+     A: header with subtitle, Name, then two equal choices: Paste SKUs | Upload a file
+        (drop zone with a Choose file button), a found count under it.
+     B: Spreadsheet-first: one drop zone card, "or paste SKUs" link turns it into
+        the box; name inline in the title.
+     C: Two tabs (Paste SKUs / Upload a file) under the name, quiet footer with
+        the count on the left. Open with ?v=A, ?v=B or ?v=C, or none for all three. -->
+<html><head><meta charset="utf-8"><title>New list looks</title>
+<style>
+:root{--bg:#d7d7d5;--surface:#fff;--soft:#f7f7f5;--soft2:#f1f1ef;--line:#e6e6e3;--line2:#d9d9d5;--text:#2F3437;--muted:#787774;--faint:#a3a19b;--accent:#1E3A66;--accentsoft:#e8edf5;--green:#2f6b3a;--greenbg:#e6f2e8;--amber:#8a5a00;--amberbg:#fbf0dc}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.45 Geist,Inter,"Segoe UI",system-ui,sans-serif;padding:30px;display:flex;flex-wrap:wrap;gap:34px;justify-content:center;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:10px}
+.tag{font-size:13px;font-weight:700;color:#3d3d3b}.tag span{font-weight:400;color:#555;margin-left:6px}
+.dlg{width:520px;background:var(--surface);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.04);overflow:hidden}
+.hd{padding:20px 24px 4px;display:flex;align-items:flex-start;gap:12px}
+.hd .t{flex:1}.hd h3{font-size:17px;font-weight:650;letter-spacing:-.01em}.hd p{color:var(--muted);font-size:12.5px;margin-top:3px}
+.x{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:18px}
+.bd{padding:16px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.f label{display:block;font-size:12px;font-weight:550;color:var(--text);margin-bottom:6px}
+.in{height:36px;border:1px solid var(--line2);border-radius:8px;padding:0 12px;display:flex;align-items:center;font-size:13.5px;background:var(--surface)}
+.in.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentsoft)}
+.in .ph{color:var(--faint)}
+.ta{height:150px;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font:12.5px/1.6 "Geist Mono",ui-monospace,Menlo,monospace;color:var(--text);overflow:hidden;background:var(--surface)}
+.ta .ph{color:var(--faint);font-family:Geist,system-ui,sans-serif}
+.ft{padding:14px 24px;border-top:1px solid var(--line);background:var(--soft);display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.btn{height:34px;padding:0 16px;border-radius:8px;font:500 13px Geist,system-ui,sans-serif;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--surface);color:var(--text)}
+.btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.q{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.sm{height:30px;padding:0 12px;font-size:12.5px}
+.ico{width:15px;height:15px;flex:none}
+.cnt{font-size:12px;color:var(--muted)}.cnt b{color:var(--text);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 9px;border-radius:999px;background:var(--greenbg);color:var(--green);font-weight:550}
+.pill.a{background:var(--amberbg);color:var(--amber)}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+/* A */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:1px solid var(--line2);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentsoft)}
+.opt b{display:block;font-size:13px;font-weight:600}.opt small{color:var(--muted);font-size:12px}
+.radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);flex:none;margin-top:2px}
+.opt.on .radio{border:5px solid var(--accent)}
+.found{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* B */
+.drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--soft);padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.drop .bigico{width:40px;height:40px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.drop b{font-size:13.5px;font-weight:600}.drop small{color:var(--muted);font-size:12px}
+.or{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.link{color:var(--accent);font-weight:550}
+.file{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.file .fi{width:34px;height:34px;border-radius:8px;background:var(--greenbg);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.file .t{flex:1}.file b{font-weight:600;font-size:13px}.file small{display:block;color:var(--muted);font-size:12px}
+/* C */
+.seg{display:flex;gap:2px;background:var(--soft2);border-radius:9px;padding:3px;width:max-content}
+.seg span{padding:5px 14px;border-radius:7px;font-size:12.5px;color:var(--muted);font-weight:500}
+.seg span.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tawrap{position:relative}.tawrap .ln{position:absolute;right:10px;bottom:8px;font-size:11.5px;color:var(--faint)}
+</style></head><body>
+
+<!-- A -->
+<div class="col" data-v="A"><div class="tag">A<span>Two clear choices: paste, or upload a file</span></div>
+<div class="dlg">
+  <div class="hd"><div class="t"><h3>New list</h3><p>A set of SKUs to watch, like your commission-break items.</p></div><div class="x">×</div></div>
+  <div class="bd">
+    <div class="f"><label>Name</label><div class="in focus">December Incentive</div></div>
+    <div class="f"><label>Add SKUs</label>
+      <div class="two">
+        <div class="opt on"><div class="radio"></div><div><b>Paste SKUs</b><small>One per line, Linnworks or Walmart</small></div></div>
+        <div class="opt"><div class="radio"></div><div><b>Upload a file</b><small>Excel or CSV, e.g. Walmart's status file</small></div></div>
+      </div>
+    </div>
+    <div class="ta">X230-128GB-GRAY-GLOBAL<br>X230-256GB-GRAY-1<br>OPEN-BOX-T220-64GB-SILVER<br>A16-128GB-BLACK<br>HKOS9BLKAM-1<br>X610-128GB-BLACK</div>
+    <div class="found"><span class="pill"><i></i>176 found</span><span class="pill a"><i></i>65 not in Pricing</span><span class="cnt">of 241 SKUs</span></div>
+  </div>
+  <div class="ft"><span class="sp"></span><span class="btn q">Cancel</span><span class="btn p">Save list</span></div>
+</div></div>
+
+<!-- B -->
+<div class="col" data-v="B"><div class="tag">B<span>File first, paste as the other way</span></div>
+<div class="dlg">
+  <div class="hd"><div class="t"><h3>New list</h3><p>Upload a spreadsheet or paste SKUs.</p></div><div class="x">×</div></div>
+  <div class="bd">
+    <div class="f"><label>Name</label><div class="in"><span class="ph">e.g. December Incentive</span></div></div>
+    <div class="drop">
+      <div class="bigico"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <b>Drop an Excel or CSV file here</b>
+      <small>Walmart's commission-break status file works as is</small>
+      <span class="btn sm" style="margin-top:4px">Choose file</span>
+    </div>
+    <div class="or">or</div>
+    <div style="text-align:center"><span class="link">Paste SKUs instead</span></div>
+  </div>
+  <div class="ft"><span class="sp"></span><span class="btn q">Cancel</span><span class="btn p">Save list</span></div>
+</div>
+<div class="tag" style="margin-top:6px">B, after a file is picked</div>
+<div class="dlg">
+  <div class="hd"><div class="t"><h3>New list</h3><p>Upload a spreadsheet or paste SKUs.</p></div><div class="x">×</div></div>
+  <div class="bd">
+    <div class="f"><label>Name</label><div class="in">December Incentive</div></div>
+    <div class="file"><div class="fi">XLSX</div><div class="t"><b>incentive-list-2026-12-15.xlsx</b><small>241 SKUs · 176 found in Pricing</small></div><span class="btn q sm">Change</span></div>
+  </div>
+  <div class="ft"><span class="sp"></span><span class="btn q">Cancel</span><span class="btn p">Save list</span></div>
+</div></div>
+
+<!-- C -->
+<div class="col" data-v="C"><div class="tag">C<span>Tabs, count in the footer (closest to today)</span></div>
+<div class="dlg">
+  <div class="hd"><div class="t"><h3>New list</h3></div><div class="x">×</div></div>
+  <div class="bd">
+    <div class="f"><label>Name</label><div class="in focus">December Incentive</div></div>
+    <div class="seg"><span class="on">Paste SKUs</span><span>Upload a file</span></div>
+    <div class="tawrap"><div class="ta">X230-128GB-GRAY-GLOBAL<br>X230-256GB-GRAY-1<br>OPEN-BOX-T220-64GB-SILVER<br>A16-128GB-BLACK<br>HKOS9BLKAM-1<br>X610-128GB-BLACK</div><span class="ln">Linnworks or Walmart SKUs, one per line</span></div>
+  </div>
+  <div class="ft"><span class="cnt"><b>241</b> SKUs · <b>176</b> found</span><span class="sp"></span><span class="btn q">Cancel</span><span class="btn p">Save list</span></div>
+</div></div>
+
+<script>
+const v = new URLSearchParams(location.search).get('v');
+if (v) document.querySelectorAll('.col').forEach(c => { if (c.dataset.v !== v) c.remove(); });
+</script>
+</body></html>
