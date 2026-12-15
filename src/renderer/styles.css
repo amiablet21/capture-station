@@ -7838,8 +7838,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-bxd .pr-pp-hd .pr-pfv { padding-bottom: 3px; }
 .pr-bxd .pr-pp-hd .pr-bxstock { padding-bottom: 4px; }
 .pr-bxs { gap: 8px; padding: 10px 16px 12px; }
-.pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 100px 92px 118px 220px; padding: 5px 12px; }
-.pr-bxd .pr-wrt { grid-template-columns: 118px 1fr; }
+.pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 100px 92px 118px 264px; padding: 5px 12px; }
+.pr-bxd .pr-wrt { grid-template-columns: 104px 1fr; }
 .pr-bxd .pr-bx > .pr-wl.pr-wheads { padding: 5px 12px; background: var(--bg-f2f4f7); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .pr-bxd .pr-whm { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr-bxd .pr-whm b { font-weight: 600; color: var(--text); }

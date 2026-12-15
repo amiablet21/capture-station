@@ -4,6 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.209 highlights
 
+- **Big Profit figures no longer run over the commission's % sign** (owner: "Is there a glitch here"): the Profit column in the pop-ups is wider (160px), so $1,054.10 and its pill fit.
 - **No "avg Profit" in the Walmart box of a Pricing pop-up** (owner: "Remove this thing i dont really need it"). eBay and Temu's Suggested price still makes Walmart's average Profit.
 
 ## v1.32.208 highlights
