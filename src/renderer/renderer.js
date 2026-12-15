@@ -19592,9 +19592,8 @@ function prWmBox(r0) {
   const strats = [...new Set(r0.wm.map(l => l.strategy).filter(Boolean))];
   const losing = r0.wm.filter(l => /^(lose|floor)$/.test(prWmStatus(r, l))).length;
   const tip = `${r0.wm.length} listing${r0.wm.length > 1 ? 's' : ''}${losing ? `, ${losing} losing` : ''}${strats.length ? ` · ${strats.join(', ')}` : ''}`;
-  const avg = r0.ebay || r0.temu ? prWmAvg(r0) : null;
   // the marketplace's name in its column-name row: one band, not two
-  return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}${avg != null ? `<span class="pr-sg-avg" title="Average Profit of the Walmart listings: eBay and Temu's Suggested price makes the same">avg Profit <b>${prMoney(avg)}</b></span>` : ''}`, 'Buy Box', 'Min', 'Max')}${prWmLines(r0)}</div>`;
+  return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}`, 'Buy Box', 'Min', 'Max')}${prWmLines(r0)}</div>`;
 }
 // Linnworks holds no price for the listing: the last sale stands in (main.js)
 function prChBox(r0, kind, solo) {

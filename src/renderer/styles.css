@@ -8144,8 +8144,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem { display: inline-flex !important; width: auto !important; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem > * { flex: none !important; width: auto !important; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-bxitem .pr-bxstock { padding: 0 !important; line-height: 1.6; }
-#prPopDlg:has(.pr-bxd) .pr-sg-avg { margin-left: 10px; font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
-#prPopDlg:has(.pr-bxd) .pr-sg-avg b { color: var(--text); font-weight: 600; }
 #prPopDlg:has(.pr-bxd) .pr-sg-hd { color: var(--accent) !important; }
 #prPopDlg:has(.pr-bxd) .pr-sg { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); border-radius: 7px; padding: 2px 9px; cursor: pointer; }
 #prPopDlg:has(.pr-bxd) .pr-pitem-wfs { font-size: 12px; color: var(--faint); margin-left: 6px; font-weight: 400; }
