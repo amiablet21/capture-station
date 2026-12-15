@@ -19536,7 +19536,7 @@ function prWmLines(r0) {
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
     const live = pr.live && pr.live.lk === lk;
     return `<div class="pr-wl${pr.sellOpen === lk ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span><button type="button" class="pr-lvb${live ? ' is-on' : ''}" data-prlive="${esc(lk)}" title="See the live walmart.com page" aria-label="See the live walmart.com page">${ICONS.spark}</button>${PR_ST[st]}</div>
+      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span><button type="button" class="pr-lvb${live ? ' is-on' : ''}" data-prlive="${esc(lk)}" title="Open the live walmart.com page in its own window" aria-label="Open the live walmart.com page in its own window">${ICONS.spark}</button>${PR_ST[st]}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
@@ -19709,18 +19709,15 @@ function prLiveSync() {
 }
 window.addEventListener('resize', () => { if (pr.live) prLiveSync(); });
 setInterval(() => { if (pr.live || prLiveShown) prLiveSync(); }, 700);
+// the spark opens the listing's walmart.com page in its own window (owner
+// 2026-12-15 picked "Its own window": the split pane inside the pop-up looked
+// cramped), so the pop-up keeps its full width
 async function prLiveOpen(lk) {
   const r = prRow(pr.pop && pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
   if (!l) return;
-  if (pr.live && pr.live.lk === lk) { prLiveClose(); return; }
-  pr.live = { lk, busy: true };
-  pr.liveSt = null;
-  prPopRender();
   const res = await api.pricingLive(l.sku, l.itemId || '').catch(e => ({ ok: false, error: e.message }));
-  if (!pr.live || pr.live.lk !== lk) return;
-  pr.live = res && res.ok ? { lk, url: res.url } : { lk, err: (res && res.error) || 'walmart.com did not open. Try again.' };
-  if (pr.pop) prPopRender();
+  if (!res || !res.ok) toast((res && res.error) || 'walmart.com did not open. Try again.', 5000);
 }
 function prLiveClose() {
   pr.live = null;
