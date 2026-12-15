@@ -33,6 +33,7 @@ const { scrapSerial, SCRAP_SERIAL_MSG } = require('./scrapserial');
 const labelshare = require('./labelshare');
 const wmmissed = require('./wmmissed');
 const channelmap = require('./channelmap');
+const mapahead = require('./mapahead');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -2769,30 +2770,83 @@ function registerIpc() {
     }
   }
 
+  // Listings Linnworks has not downloaded yet (why and how: mapahead.js).
+  // Walmart's own item list, read with the app's Walmart keys and kept ten
+  // minutes like Linnworks' list; Refresh reads it again. null = no keys.
+  let wmOwn = { at: 0, items: null, promise: null };
+  function wmOwnListings(force) {
+    if (!wmKeys()) return Promise.resolve(null);
+    if (!force && wmOwn.items && Date.now() - wmOwn.at < 10 * 60 * 1000) return Promise.resolve(wmOwn);
+    if (wmOwn.promise) return wmOwn.promise;
+    wmOwn.promise = wmClient().allItems()
+      .then((items) => { wmOwn = { at: Date.now(), items, promise: null }; return wmOwn; })
+      .catch((e) => { wmOwn.promise = null; throw e; });
+    return wmOwn.promise;
+  }
+  // The rows ahead of Linnworks' list for one channel. A row that looks
+  // unlinked and is named exactly like a Linnworks SKU is checked against
+  // that item's real link records first: Linnworks' list can drop a live
+  // listing for one scan, and such a row must not read "not linked".
+  async function aheadRows(cfg, feed, own, source, subSource) {
+    let log = [];
+    try { log = db.mappingLogRows(new Date(Date.now() - mapahead.AHEAD_DAYS * 86400000).toISOString()); } catch { /* no history: the lists alone */ }
+    const rows = mapahead.rows({
+      feed, own, links: mapahead.logLinks(log, source, subSource),
+      chrecs: (unlistedCache && unlistedCache.chrecs) || {}, source, subSource, now: Date.now(),
+    });
+    const open = rows.filter(r => !r.linked).slice(0, 25);
+    if (open.length) {
+      try {
+        const client = new LinnworksClient(cfg.linnworks);
+        const ids = await client.getStockItemIdsBySkus(open.map(r => r.sku));
+        for (const r of open) {
+          const id = ids.get(String(r.sku).toUpperCase());
+          if (!id) continue;
+          const rec = (await client.getChannelSkus(id).catch(() => [])).find(c => c.source === source && c.subSource === subSource
+            && String(c.sku).toUpperCase() === String(r.sku).toUpperCase());
+          if (rec) { r.linked = true; r.linkedItemId = id; r.rowId = rec.rowId || ''; }
+        }
+      } catch { /* the rows stay as the lists gave them */ }
+    }
+    return mapahead.order(rows);
+  }
+
   ipcMain.handle('mapping:items', async (_e, { channelId, source, subSource, force }) => {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     const key = `${channelId}|${source}|${subSource}`;
     const hit = mappingCache.get(key);
-    if (!force && hit && Date.now() - hit.at < 10 * 60 * 1000) {
-      return { ok: true, items: hit.items, cached: true, at: hit.at };
-    }
+    const kept = !force && hit && Date.now() - hit.at < 10 * 60 * 1000;
+    // the marketplace's own list is read beside Linnworks', not after it
+    let ownErr = '';
+    const ownP = /walmart/i.test(source) ? wmOwnListings(!!force).catch((e) => { ownErr = e.message || 'Walmart did not answer.'; return null; }) : Promise.resolve(null);
     try {
-      const client = new LinnworksClient(cfg.linnworks);
-      const items = await client.getChannelItems(channelId, source, subSource);
-      const at = Date.now(); // when Linnworks gave this list: the dialog shows it and reloads by it
-      mappingCache.set(key, { at, items });
-      // The scan feed lags: a link made in Linnworks' Product Details (or
-      // seconds ago in this dialog) stays "not linked" until the channel's
-      // next listing scan. Overlay the REAL link records in the background;
-      // confirmed links stream to the dialog as they are found.
-      overlayMappingLinks(cfg, key, items, channelId, source, subSource).catch(() => {});
-      return { ok: true, items, at };
+      let items = kept ? hit.items : null;
+      let at = kept ? hit.at : 0;
+      if (!kept) {
+        const client = new LinnworksClient(cfg.linnworks);
+        items = await client.getChannelItems(channelId, source, subSource);
+        at = Date.now(); // when Linnworks gave this list: the dialog shows it and reloads by it
+        mappingCache.set(key, { at, items });
+        // The scan feed lags: a link made in Linnworks' Product Details (or
+        // seconds ago in this dialog) stays "not linked" until the channel's
+        // next listing scan. Overlay the REAL link records in the background;
+        // confirmed links stream to the dialog as they are found.
+        overlayMappingLinks(cfg, key, items, channelId, source, subSource).catch(() => {});
+      }
+      const own = await ownP;
+      const ahead = await aheadRows(cfg, items, own && own.items, source, subSource);
+      // `own`: the marketplace itself was read, so a listing missing here is
+      // missing there too. The newer of the two reads dates the list.
+      return {
+        ok: true, items: ahead.concat(items), at: Math.max(at, (own && own.at) || 0), cached: kept,
+        own: !!own, ownErr, ahead: ahead.length,
+      };
     } catch (e) {
       return { ok: false, error: e.message };
     }
   });
-  ipcMain.handle('mapping:link', async (_e, { channelSku, source, subSource, targetSku, channelRefId }) => {
+  ipcMain.handle('mapping:link', async (_e, { channelSku, source, subSource, targetSku, channelRefId, ahead }) => {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
@@ -2804,9 +2858,20 @@ function registerIpc() {
       // duplicate guard: a repeat click (or a half-landed earlier attempt)
       // must not stack a second record
       try {
-        if ((await client.getChannelSkus(stockItemId)).some(already)) {
+        const had = (await client.getChannelSkus(stockItemId)).find(already);
+        if (had) {
           mappingCache.clear();
-          return { ok: true, alreadyLinked: true };
+          // a listing Linnworks has not downloaded is shown from the history
+          // alone: say it is linked there, once, or its row keeps reading
+          // "not linked" (linked in Linnworks itself, or on another computer)
+          if (ahead) {
+            let known = null;
+            try { known = mapahead.logLinks(db.mappingLogRows(new Date(Date.now() - mapahead.AHEAD_DAYS * 86400000).toISOString()), source, subSource).get(String(channelSku).trim().toUpperCase()); } catch { /* write the line */ }
+            if (!known || !known.linked || String(known.sku).toUpperCase() !== String(targetSku).toUpperCase()) {
+              recordMappingRow('mapped', { sku: targetSku, channelSku, source, subSource, ahead: true });
+            }
+          }
+          return { ok: true, alreadyLinked: true, stockItemId, rowId: had.rowId || '' };
         }
       } catch { /* pre-check is best-effort */ }
       try {
@@ -2818,9 +2883,17 @@ function registerIpc() {
         const landed = (await client.getChannelSkus(stockItemId).catch(() => [])).some(already);
         if (!landed) throw e;
       }
+      // a link made ahead of Linnworks' download is trusted only once its
+      // record reads back: there is no listing row to show it otherwise
+      let rowId = '';
+      if (ahead) {
+        const rec = (await client.getChannelSkus(stockItemId)).find(already);
+        if (!rec) return { ok: false, error: `Linnworks did not keep the link for ${channelSku}. Nothing was changed.` };
+        rowId = rec.rowId || '';
+      }
       mappingCache.clear();
       unlistedCache = { at: 0, skus: null, detail: null, channels: [] }; // links change what is unlisted
-      recordMappingRow('mapped', { sku: targetSku, channelSku, source, subSource });
+      recordMappingRow('mapped', { sku: targetSku, channelSku, source, subSource, ahead: !!ahead });
       kickChannelMapRebuild(20000); // Profit's SKU map follows, once the dialog has re-read the catalog
       // Retro-link check (owner 2026-08-14): whether Linnworks attaches a NEW
       // link to open orders that already carried this channel SKU was an open
@@ -2857,17 +2930,25 @@ function registerIpc() {
       } catch { /* the link itself succeeded; the order check is best-effort */ }
       // the renderer patches its missing-listing sets with this id at once —
       // the scan feed lags far behind the real link records
-      return { ok: true, stockItemId, orders };
+      return { ok: true, stockItemId, orders, rowId };
     } catch (e) {
       return { ok: false, error: e.message };
     }
   });
-  ipcMain.handle('mapping:unlink', async (_e, { rowId, sku, channelSku, source, subSource }) => {
+  ipcMain.handle('mapping:unlink', async (_e, { rowId, sku, channelSku, source, subSource, stockItemId }) => {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
-    if (!rowId) return { ok: false, error: 'This listing carries no link id — rescan the channel in Linnworks.' };
     try {
       const client = new LinnworksClient(cfg.linnworks);
+      // a link made before Linnworks downloaded the listing has its id only
+      // on the item's own link records: find it there by the listing's SKU
+      if (!rowId && channelSku && (stockItemId || sku)) {
+        const id = stockItemId || await client.findStockItemIdBySku(sku);
+        const rec = id && (await client.getChannelSkus(id)).find(r => r.source === source && r.subSource === subSource
+          && String(r.sku).toUpperCase() === String(channelSku).toUpperCase());
+        rowId = (rec && rec.rowId) || '';
+      }
+      if (!rowId) return { ok: false, error: 'This listing carries no link id — rescan the channel in Linnworks.' };
       await client.unlinkChannelSku(rowId);
       mappingCache.clear();
       unlistedCache = { at: 0, skus: null, detail: null, channels: [] };
@@ -10139,14 +10220,18 @@ let invCacheClearHook = null; // set by registerIpc: drops the Stock page's inve
 // a channel link made or removed (owner 2026-10-23: "see when I unmapped
 // certain things in the history"): a MAPPED / UNMAPPED line on the
 // Linnworks SKU, delta 0 (never a stock move), the listing in data
-function recordMappingRow(kind, { sku, channelSku, source, subSource }) {
+// `ahead`: linked before Linnworks had downloaded the listing. The Mappings
+// window shows such a listing from this line until Linnworks' own list has
+// it (mapahead.js), on every computer
+function recordMappingRow(kind, { sku, channelSku, source, subSource, ahead }) {
   if (!sku) return;
   const cfg = config.load();
   try {
     recordStockRows([{
       sku, locationId: (cfg.linnworks && cfg.linnworks.locationId) || '', delta: 0, levelAfter: null,
       reason: kind, changeSource: 'Capture Station mapping', ref: '', note: '',
-      computer: stockLogComputer(), by: '', data: { channelSku: String(channelSku || ''), source: String(source || ''), subSource: String(subSource || '') },
+      computer: stockLogComputer(), by: '',
+      data: { channelSku: String(channelSku || ''), source: String(source || ''), subSource: String(subSource || ''), ...(ahead ? { ahead: true } : {}) },
     }]);
   } catch { /* the link itself stands; the history line is best effort */ }
 }
