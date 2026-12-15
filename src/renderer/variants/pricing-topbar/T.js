@@ -55,7 +55,7 @@ window.tbSet = (pick, open) => {
   const chips = document.querySelector('#pricingPage #prChips');
   // the Filter button goes too (owner: "remove this"): New and Open box join the sets
   document.querySelector('#pricingPage #prFx').remove();
-  const sets = [['all', 'All items', 234, 140, 50], ['new', 'New', 143, 92, 28], ['open', 'Open box', 71, 40, 17], ['inc', 'Incentive', 61, 38, 14], ['dec', 'December breaks', 42, 30, 9]];
+  const sets = [['all', 'All items', 234, 140, 50], ['new', 'New', 143, 92, 28], ['open', 'Open box', 71, 40, 17], ['used', 'Used', 14, 6, 4], ['scrap', 'Scrap', 6, 1, 1], ['inc', 'Incentive', 61, 38, 14], ['dec', 'December breaks', 42, 30, 9]];
   const cur = sets.find(s => s[0] === pick);
   const all = chips.querySelector('[data-prchip="all"]');
   all.innerHTML = `${cur[0] === 'all' ? 'All' : cur[1]}<b>${cur[2]}</b><span class="tb-car">▾</span>`;
@@ -64,7 +64,7 @@ window.tbSet = (pick, open) => {
   chips.querySelector('[data-prchip="losing"] b').textContent = cur[4];
   const wrap = document.createElement('span'); wrap.className = 'tb-setwrap'; all.before(wrap); wrap.append(all);
   const m = document.createElement('div'); m.className = 'tb-menu tb-setmenu'; if (!open) m.hidden = true;
-  m.innerHTML = sets.map((s, i) => (i === 3 ? '<div class="tb-sep"></div>' : '') + `<button type="button" class="${s[0] === pick ? 'is-on' : ''}"><span class="tb-tick">${s[0] === pick ? '✓' : ''}</span><span>${s[1]}</span><small>${s[2]}</small></button>`).join('')
+  m.innerHTML = sets.map((s, i) => (i === 5 ? '<div class="tb-sep"></div>' : '') + `<button type="button" class="${s[0] === pick ? 'is-on' : ''}"><span class="tb-tick">${s[0] === pick ? '✓' : ''}</span><span>${s[1]}</span><small>${s[2]}</small></button>`).join('')
     + '<div class="tb-sep"></div><button type="button" class="tb-imp"><span class="tb-tick">+</span><span>Import a list (Excel or CSV)…</span><small></small></button>'
     + '<button type="button" class="tb-imp tb-more2"><span class="tb-tick"></span><span>Custom filter…</span><small></small></button>';
   wrap.append(m);

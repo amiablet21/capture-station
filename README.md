@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.204 highlights
+
+- **The Pricing top on one line** (owner on the old top: "so crowded"; look 1 of `variants/pricing-topbar/`).
+  - **All ▾ is a drop-down of item sets**: All items, New, Open box, Used, Scrap (owner: "include used, open box, scrap"), then your imported lists (e.g. Incentive) and named filters, then **Import a list (Excel or CSV)…** and **Custom filter…** (the Includes / Does not include rules). Picking a set narrows the rows, and Winning and Losing count only that set (owner: "The winning and losing will also reflect"). Check Buy Box checks only what is shown, as before.
+  - The **Filter** button and its suggestion chips are gone (owner: "remove this").
+  - **Refresh, History and Settings** sit in one ⋯ menu (owner: "these can all be like one button or dropdown"). History opens the price log with a "‹ Prices" link back.
+  - Right-click a list or a named filter in the drop-down to change or delete it.
+- Tried: preview screenshots light and dark, picking a list, the ⋯ menu, History and back, Custom filter. Not yet tried: on the owner's screen.
+
 ## v1.32.203 highlights
 
 - **The Pricing pop-up, stacked and actionable** (owner: "Make something organized and something actionable", "I need to be able to see all the marketplace prices stacked, that way it's easier to change price"; look P of `variants/pricing-popup-actions/`).

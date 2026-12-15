@@ -8196,3 +8196,35 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-lv-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 13px; }
 /* each marketplace its own box (owner 2026-12-14: "can you make each marketplace its own container") */
 #prPopDlg:has(.pr-bxd) .pr-ptab > .pr-bx { border: 1px solid var(--border) !important; border-radius: 10px !important; overflow: hidden !important; background: var(--surface); }
+
+/* Pricing top on one line (owner 2026-12-15 on the old top: "so crowded";
+   look 1 of variants/pricing-topbar/): All ▾ / Winning / Losing beside the
+   title, All a drop-down of item sets, Refresh / History / Settings in one ⋯ menu */
+#pricingPage .wl-head { gap: 18px; }
+#pricingPage .wl-head .pr-chips { display: flex; flex: none; flex-wrap: nowrap; gap: 18px; align-self: stretch; align-items: stretch; margin-left: 10px; }
+#pricingPage .wl-head .pr-chips[hidden] { display: none; }
+#pricingPage .wl-head .pr-utab { display: flex; align-items: center; white-space: nowrap; }
+#pricingPage .wl-head .pr-bbat { margin-right: -6px; white-space: nowrap; }
+.pr-setwrap { position: relative; display: flex; align-items: stretch; }
+.pr-setbtn { gap: 0; }
+.pr-car { font-size: 10px; color: var(--faint); margin-left: 6px; }
+.pr-back { font: inherit; font-size: 13.5px; color: var(--muted); background: none; border: none; padding: 4px 6px; cursor: pointer; }
+.pr-back:hover { color: var(--text); }
+.pr-back[hidden] { display: none; }
+.pr-more { position: relative; display: flex; }
+#prMoreBtn svg { fill: currentColor; stroke: none; }
+.pr-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 170px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px var(--sh-a-2f3437-160); padding: 5px; display: flex; flex-direction: column; }
+.pr-menu[hidden] { display: none; }
+.pr-menu button { font: inherit; font-size: 13.5px; font-weight: 400; color: var(--text); background: none; border: none; border-radius: 7px; padding: 8px 10px; display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; text-align: left; cursor: pointer; white-space: nowrap; }
+.pr-menu button:hover { background: var(--surface-2); }
+.pr-menu button:disabled { opacity: .5; cursor: default; }
+.pr-menu svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pr-menu small { color: var(--faint); font-size: 12px; justify-self: end; font-variant-numeric: tabular-nums; }
+.pr-setmenu { left: 0; right: auto; top: calc(100% + 4px); min-width: 260px; max-height: min(520px, 70vh); overflow-y: auto; }
+.pr-setmenu button { grid-template-columns: 14px 1fr auto; }
+.pr-setmenu button.is-on { background: var(--surface-2); font-weight: 600; }
+.pr-tick { color: var(--accent); font-size: 12px; }
+.pr-msep { height: 1px; background: var(--border-soft); margin: 4px 6px; flex: none; }
+.pr-menu .pr-mimp { color: var(--accent); }
+.pr-menu .pr-mmore { color: var(--muted); }
+.pr-menu .pr-mmore.is-on { color: var(--text); }

@@ -289,28 +289,27 @@
     <div class="wlp-card">
       <div class="wl-head">
         <h2 class="dlg-title">Pricing</h2>
-        <div class="wlp-tabs" role="tablist">
-          <button type="button" class="wlp-tab is-on" data-prtab="prices">Prices</button>
-          <button type="button" class="wlp-tab" data-prtab="history">History</button>
-        </div>
+        <!-- one line (owner 2026-12-15 on the old top: "so crowded"; look 1 of
+             variants/pricing-topbar/): All is a drop-down of item sets, the
+             Filter button is gone, Refresh / History / Settings sit in one menu -->
+        <div class="pr-chips" id="prChips"></div>
+        <button type="button" class="pr-back" data-prtab="prices" hidden>‹ Prices</button>
         <span class="pr-headsp"></span>
+        <span id="prSalesNote" class="pr-salesnote" hidden><span class="pr-sdspin"></span>Reading sales…</span>
+        <span id="prBbAt" class="pr-faint pr-bbat"></span>
         <!-- look A of variants/pricing-header-looks.html (owner 2026-12-12) -->
         <label class="pr-search" id="prSearchBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="prSearch" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" /></label>
         <button type="button" class="btn btn-primary pr-bbbtn" data-prbbchk title="Read every Walmart listing's Buy Box again"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box</span></button>
-        <button type="button" class="pr-ico" id="prRefreshBtn" title="Refresh: read Walmart, eBay and Temu again" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
-        <button type="button" class="pr-ico" id="prSettingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <div class="pr-more">
+          <button type="button" class="pr-ico" id="prMoreBtn" title="More" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+          <div class="pr-menu" id="prMoreMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="prRefreshBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh</span></button>
+            <button type="button" role="menuitem" data-prtab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>History</span></button>
+            <button type="button" role="menuitem" id="prSettingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
+          </div>
+        </div>
       </div>
       <div id="prSecPrices" class="pr-sec">
-        <!-- All / Winning / Losing and the filters on one short line (owner
-             2026-12-14: "I hate how the top part takes up so much space") -->
-        <div class="pr-utabs">
-          <div class="pr-chips" id="prChips"></div>
-          <span class="pr-utsep" aria-hidden="true"></span>
-          <div class="pr-fx" id="prFx"></div>
-          <span class="pr-headsp"></span>
-          <span id="prSalesNote" class="pr-salesnote" hidden><span class="pr-sdspin"></span>Reading sales…</span>
-          <span id="prBbAt" class="pr-faint pr-bbat"></span>
-        </div>
         <div class="pr-fxpop" id="prFxPop" hidden></div>
         <div id="prNote" class="pr-note" hidden></div>
         <div class="pr-scroll">
