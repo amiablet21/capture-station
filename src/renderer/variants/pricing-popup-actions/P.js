@@ -57,3 +57,18 @@
   // owner 2026-12-14: charts removed for now; cost, shipping and stock get their own box
   const item = q('.pr-bxitem'); if (item) { const ib = document.createElement('div'); ib.className = 'pitem'; ib.append(item); tab.prepend(ib); }
 })();
+// live walmart.com pane beside the stacked boxes (owner 2026-12-14: a button
+// to see the live Walmart page, like a split screen); in the build the app's
+// own walmart.com view (wmSiteView) is laid over .plive, in phone mode
+(() => {
+  const d = document.querySelector('#prPopDlg'); const qa = (s) => [...d.querySelectorAll(s)];
+  qa('.pr-bx.is-wm .pr-wl:not(.pr-wheads) .pr-wwho').forEach((w, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'plv' + (i === 0 ? ' is-on' : ''); b.title = 'Open the live walmart.com page'; b.innerHTML = ICONS.spark; w.querySelector('.pr-mono').after(b); });
+  window.pLive = () => {
+    const bxs = d.querySelector('.pr-bxs'); const main = document.createElement('div'); main.className = 'pmain';
+    [...bxs.children].forEach(c => main.append(c)); bxs.append(main);
+    const pane = document.createElement('div'); pane.className = 'plive';
+    pane.innerHTML = `<div class="plv-bar"><span>‹</span><span>›</span><span>↻</span><span class="plv-u">walmart.com/ip/5551234567</span><span class="plv-sw"><b>Phone</b><i>Desktop</i></span><span title="Open in your browser">↗</span><span>×</span></div>
+      <div class="plv-ph"><div class="plv-top">${ICONS.spark}<span>Search Walmart</span></div><div class="plv-img"><i></i></div><div class="plv-t">Tablet X230 10.4", 256GB, Gray, Wi-Fi + LTE, Unlocked</div><div class="plv-p">$729.00</div><div class="plv-by">Sold and shipped by <u>TechHub Direct</u></div><div class="plv-cta">Add to cart</div><div class="plv-cmp">Compare all sellers (3)</div><div class="plv-note">Stand-in: the real walmart.com page (mobile) shows here</div></div>`;
+    bxs.append(pane); d.classList.add('is-live');
+  };
+})();

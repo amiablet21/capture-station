@@ -140,3 +140,28 @@
 #prPopDlg.lk-P .pitem .pr-bxitem { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; align-items: flex-start !important; }
 #prPopDlg.lk-P .pitem .pr-bxitem > * { display: flex; flex-direction: column; gap: 3px; }
 #prPopDlg.lk-P .pitem .pr-bxitem .pr-bxstock { padding: 2px 0 0 !important; }
+/* the live Walmart pane (mock) */
+#prPopDlg.lk-P .plv { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
+#prPopDlg.lk-P .plv svg { width: 13px; height: 13px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .plv.is-on { border-color: var(--mk-wm-blue); box-shadow: 0 0 0 2px var(--accent-soft); }
+#prPopDlg.lk-P.is-live { width: min(1480px, 97vw) !important; max-width: none !important; }
+#prPopDlg.lk-P.is-live .pr-bxs { display: grid !important; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px !important; align-items: start; }
+#prPopDlg.lk-P .plive { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); position: sticky; top: 0; }
+#prPopDlg.lk-P .plv-bar { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+#prPopDlg.lk-P .plv-u { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg.lk-P .plv-sw { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; font-size: 11px; }
+#prPopDlg.lk-P .plv-sw b, #prPopDlg.lk-P .plv-sw i { padding: 2px 7px; font-style: normal; font-weight: 500; }
+#prPopDlg.lk-P .plv-sw b { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#prPopDlg.lk-P .plv-ph { width: 300px; margin: 12px auto 14px; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+#prPopDlg.lk-P .plv-top { background: var(--mk-wm-blue); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
+#prPopDlg.lk-P .plv-top svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
+#prPopDlg.lk-P .plv-top span { flex: 1; background: var(--surface); color: var(--faint); border-radius: 999px; padding: 4px 10px; }
+#prPopDlg.lk-P .plv-img { height: 150px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+#prPopDlg.lk-P .plv-img i { width: 54px; height: 86px; border-radius: 8px; background: var(--accent-soft); border: 5px solid var(--text); }
+#prPopDlg.lk-P .plv-t, #prPopDlg.lk-P .plv-p, #prPopDlg.lk-P .plv-by, #prPopDlg.lk-P .plv-note { padding: 0 12px; }
+#prPopDlg.lk-P .plv-t { font-size: 13px; font-weight: 600; }
+#prPopDlg.lk-P .plv-p { font-size: 22px; font-weight: 700; }
+#prPopDlg.lk-P .plv-by { font-size: 12px; color: var(--muted); }
+#prPopDlg.lk-P .plv-cta { margin: 0 12px; background: var(--mk-wm-blue); color: #fff; border-radius: 999px; text-align: center; padding: 7px; font-weight: 700; font-size: 12.5px; }
+#prPopDlg.lk-P .plv-cmp { margin: 0 12px; border: 1px solid var(--border); border-radius: 999px; text-align: center; padding: 6px; font-weight: 600; font-size: 12px; }
+#prPopDlg.lk-P .plv-note { font-size: 11px; color: var(--faint); text-align: center; }
