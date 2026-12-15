@@ -8252,9 +8252,18 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-st.win { order: 2; margin-left: auto; font-size: 12px !important; width: auto; height: auto; padding: 2px 9px !important; background: var(--badge-green-bg) !important; color: var(--badge-green-text) !important; }
 #prPopDlg:has(.pr-bxd) .pr-wl.is-bad .pr-wwho { box-shadow: none; }
 /* the grid's Cost is typed in place (owner 2026-12-15: "allow me to change the cost on the pricing column") */
-.pr-sheet .pr-costin { margin-left: auto; width: 82px; }
-.pr-sheet .pr-costin .pr-in { text-align: left; }
-.pr-sheet .pr-costin.is-none { border-bottom-color: var(--neg-text); }
+/* Cost in the grid (owner 2026-12-15: "Whats with the dots"): the column fits
+   its box, so nothing is cut to "…", and it reads as plain text, a faint box
+   showing only on hover and a ring while typing. */
+.pr-sheet col.c-n { width: 116px; }
+.pr-sheet td.num:has(.pr-costin) { text-overflow: clip; }
+.pr-sheet .pr-costin { width: 100%; border-bottom: none; color: var(--text); border-radius: 6px; padding: 0 6px; margin: 0 -6px; height: 28px; transition: background .12s, box-shadow .12s; }
+.pr-sheet .pr-costin i { color: var(--muted); }
+.pr-sheet .pr-costin .pr-in, .pr-sheet .pr-costin .pr-in:hover, .pr-sheet .pr-costin .pr-in:focus { text-align: left; color: var(--text); }
+.pr-sheet tr:hover .pr-costin { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.pr-sheet .pr-costin:focus-within, .pr-sheet tr:hover .pr-costin:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pr-sheet .pr-costin.is-none .pr-in::placeholder { color: var(--neg-text); opacity: .8; }
+.pr-sheet .pr-costin.is-changed { background: var(--accent-soft); }
 
 /* Pricing drop-downs open with a short drop and fade, their lines following
    one after another (owner 2026-12-15: "Add like an animation when you click
