@@ -8240,3 +8240,14 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv { border-radius: 6px; padding: 2px 6px !important; margin: -2px 0 -2px 4px; outline: none !important; border-bottom: none !important; transition: background .12s; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv:focus-within { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none !important; border-bottom: none !important; }
 #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input:focus { background: transparent !important; box-shadow: none !important; outline: none !important; border: none !important; }
+/* the live walmart.com pane shows the desktop site (owner 2026-12-15), so it
+   gets more room and the listings less, which also closes the odd gap in their lines */
+#prPopDlg.is-live:has(.pr-bxd) { width: 97vw !important; }
+#prPopDlg.is-live:has(.pr-bxd) .pr-bxs { grid-template-columns: minmax(740px, 900px) minmax(360px, 1fr); }
+#prPopDlg.is-live:has(.pr-bxd) .pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 92px 80px 88px 236px; }
+#prPopDlg.is-live:has(.pr-bxd) .pr-wwho > .pr-mono { white-space: nowrap; }
+/* a winning line says "Winning" in a green pill where "Losing on price" sits,
+   and a losing line has no red edge (owner 2026-12-15: "this green thing i
+   dont like, i would rather see winning and remove the red highlight") */
+#prPopDlg:has(.pr-bxd) .pr-st.win { order: 2; margin-left: auto; font-size: 12px !important; width: auto; height: auto; padding: 2px 9px !important; background: var(--badge-green-bg) !important; color: var(--badge-green-text) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl.is-bad .pr-wwho { box-shadow: none; }
