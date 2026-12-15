@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.205 highlights
+
+- **Fix: the Walmart spark in a Pricing pop-up no longer closes the app** (owner: "when I press the walmart logo for the channel sku, why does it shut down the program"). The phone view was switched on before the walmart.com pane had ever loaded a page, and Electron crashes on that. The phone view now waits until the page is in.
+- Tried: the crash reproduced in a bare Electron app (setting the phone view on a view with no page = SIGSEGV), and the fixed order (load, then phone view, attached or not) runs clean. Not yet tried: on the owner's computer against walmart.com.
+
 ## v1.32.204 highlights
 
 - **The Pricing top on one line** (owner on the old top: "so crowded"; look 1 of `variants/pricing-topbar/`).
