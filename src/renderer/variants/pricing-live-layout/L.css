@@ -1,0 +1,13 @@
+/* Live walmart.com page layouts (owner 2026-12-15, on the live-page view: "How do you suggest we make this look better"). Preview only: applied as class lk1 / lk2 on #prPopDlg; the walmart page is a screenshot stand-in. L1 page below at full width, L2 page on the right with listings in two lines. */
+#prLiveView { background: #fff url(wm-page-sample.png) top center / 100% auto no-repeat !important; }
+#prLiveView .pr-lv-msg { display: none !important; }
+/* L1: page below, full width */
+#prPopDlg.lk1.is-live:has(.pr-bxd) { width: min(1040px, 96vw) !important; }
+#prPopDlg.lk1.is-live:has(.pr-bxd) .pr-bxs { display: flex !important; flex-direction: column; gap: 14px; }
+#prPopDlg.lk1.is-live:has(.pr-bxd) .pr-bxd .pr-wl { grid-template-columns: minmax(0, 1fr) 110px 96px 96px 260px !important; }
+#prPopDlg.lk1 .pr-live { height: 760px !important; flex: none; position: static !important; width: 100% !important; max-width: none !important; }
+/* L2: page on the right, listings in two lines */
+#prPopDlg.lk2.is-live:has(.pr-bxd) .pr-bxs { grid-template-columns: 600px minmax(0, 1fr) !important; }
+#prPopDlg.lk2.is-live:has(.pr-bxd) .pr-bxd .pr-wl { grid-template-columns: 1fr 1fr 1fr 250px !important; row-gap: 6px; padding-top: 10px; padding-bottom: 10px; }
+#prPopDlg.lk2.is-live:has(.pr-bxd) .pr-bxd .pr-wl > :first-child { grid-column: 1 / -1; }
+#prPopDlg.lk2.is-live:has(.pr-bxd) .pr-bxd .pr-wl.pr-wheads > :first-child { padding-bottom: 4px; }
