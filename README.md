@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.214 highlights
+
+- **No stock, said plainly** (owner: "if some items have no stock, just say it. include it"): a Pricing row with nothing in our warehouse or at WFS shows a grey **No stock** in its Walmart cell in place of Winning or "1 losing", and it no longer counts under Winning or Losing (a listing with nothing to sell loses the Buy Box anyway).
+- **Price History shared by every computer, with a Computer column** (owner: "does adjusting the min and max show in the price history ... And who changed it (which comptuer)"): every Walmart min / max and eBay / Temu price sent from Pricing is written to `pricinglog-<STATION>.jsonl` in the shared folder, and History (⋯ › History) lists every computer's changes, newest first, with the computer that sent it. Changes sent before this release join from each computer the first time it opens Pricing. Dry-run rows stay on the computer that made them. Changes made in Seller Center or by Walmart's repricer itself are still not in it.
+
 ## v1.32.213 highlights
 
 - **Right-click a Walmart listing's SKU in a Pricing pop-up** (owner: "I want an option to right click this, open on walmart, open on Seller center"): **Open on Walmart** opens its walmart.com page in the browser (item number found by SKU the same way as the sellers read), **Open on Seller Center** opens Seller Center's catalog filtered to that SKU.

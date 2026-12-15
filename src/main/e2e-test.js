@@ -1515,6 +1515,22 @@ module.exports = async function run({ app, win, db, clipboard }) {
       res && res.old.length === 0 && res.api.length === 0 && res.page && res.walmartHidden === true && res.tabs.includes('Pricing') && !res.tabs.includes('Walmart'), res);
     res = await exec(`api.getConfig().then(c => Object.keys(c.pages || {}))`);
     check('pricing tab removed: a fresh config has no Pricing page flag', Array.isArray(res) && !res.includes('pricing') && res.includes('stock'), res);
+    // shared price history (owner 2026-12-15: "which computer"): every row
+    // carries the computer that sent it, newest first, a row the folder also
+    // holds is listed once
+    {
+      const lf = path.join(app.getPath('userData'), 'pricing-log.json');
+      const had = fs.existsSync(lf) ? fs.readFileSync(lf, 'utf8') : null;
+      const a = { at: '2026-12-15T21:12:00.000Z', by: 'IMRAN', where: 'walmart', sku: 'E2E-LOG', listing: 'E2E-LOG-W', field: 'min', was: 10, now: 9 };
+      const b = { at: '2026-12-15T21:40:00.000Z', by: '', where: 'ebay', sku: 'E2E-LOG', listing: 'E2E-LOG', field: 'price', was: 12, now: 11, dry: true };
+      fs.writeFileSync(lf, JSON.stringify([b, a, { ...a }]));
+      res = await exec(`api.pricingLog().then(r => r.entries.filter(e => e.sku === 'E2E-LOG').map(e => [e.where, e.station || '']))`);
+      check('pricing history: each change names its computer, newest first, and the same change is listed once',
+        Array.isArray(res) && res.length === 2 && res[0][0] === 'ebay' && res[1][0] === 'walmart' && res.every(x => x[1]), res);
+      res = await exec(`(async () => { await prLoadLog(); return [...document.querySelectorAll('.pr-log thead th')].map(t => t.textContent).join(',') + '|' + ($('prLogRows').textContent.includes('E2E-LOG-W')); })()`);
+      check('pricing history: the History table has a Computer column', typeof res === 'string' && res.includes('Computer,By') && res.endsWith('|true'), res);
+      if (had == null) fs.rmSync(lf, { force: true }); else fs.writeFileSync(lf, had);
+    }
     // the channel map (src/main/channelmap.js): what Recovery's Profit and the
     // Walmart tab's break-even use to find the Linnworks SKU behind a listing.
     // It used to be read out of the Pricing page's snapshot.
