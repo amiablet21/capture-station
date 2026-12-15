@@ -33,7 +33,7 @@
   // To fix
   const fixes = [
     { cls: '', who: W1, text: 'loses on price', note: 'Buy Box $729.00, your min $739.00', eff: 'Profit $92.62', btn: 'Set min to $729.00', sel: `[data-prmin="${W1}"]`, val: '729.00' },
-    { cls: 'is-amber', who: W1, text: 'max is over the break cap', note: '$789.00, cap $769.00', eff: 'keeps the 2% break', btn: 'Set max to $769.00', sel: `[data-prmax="${W1}"]`, val: '769.00' },
+    { cls: 'is-amber', who: W1, text: 'max is above the approved break price', note: '$789.00, approved $769.00', eff: 'keeps the 2% break', btn: 'Set max to $769.00', sel: `[data-prmax="${W1}"]`, val: '769.00' },
     { cls: 'is-amber', who: 'eBay', text: 'Profit is under your 5% margin', note: '1.7% at $759.00', eff: 'Profit $40.04 (5.1%)', btn: 'Set price to $791.00', sel: '[data-prch="X230-256GB-GRAY|ebay"]', val: '791.00' },
   ];
   const box = document.createElement('div'); box.className = 'pfx';

@@ -98,3 +98,16 @@
 #prPopDlg.lk-P .pmk-eb i:nth-child(3) { color: var(--mk-eb-y); }
 #prPopDlg.lk-P .pmk-eb i:nth-child(4) { color: var(--mk-eb-g); }
 #prPopDlg.lk-P .pmk-tm { background: var(--mk-temu); color: #fff !important; font-size: 11px !important; font-weight: 800 !important; letter-spacing: .04em; padding: 3px 7px; border-radius: 5px; line-height: 1; }
+/* subtler To fix (owner 2026-12-14: "I dont like how the container looks,
+   make something more subtle"): no box and no grey band, just a line of
+   text, hairlines between the fixes, and soft buttons */
+#prPopDlg.lk-P .pfx { border: none; border-radius: 0; overflow: visible; margin: 0 0 10px; padding: 0 2px; }
+#prPopDlg.lk-P .pfx-h { background: none; border-bottom: none; padding: 2px 0 4px; font-size: 11px; }
+#prPopDlg.lk-P .pfx-h .pfx-n { background: none; padding: 0; color: var(--badge-red-text); }
+#prPopDlg.lk-P .pfx-r { padding: 4px 0; border-bottom: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-r:first-of-type { border-top: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-r:last-child { border-bottom: 1px solid var(--border-soft); }
+#prPopDlg.lk-P .pfx-d { width: 6px; height: 6px; }
+#prPopDlg.lk-P .pfx-go { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; padding: 3px 10px; }
+#prPopDlg.lk-P .pfx-go:hover { background: var(--accent); color: #fff; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h { padding-bottom: 2px; }
