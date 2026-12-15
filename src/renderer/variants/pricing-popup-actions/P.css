@@ -263,3 +263,14 @@
 #prPopDlg.lk-P.im-3 .pitem .pr-bxitem { gap: 8px !important; }
 #prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * { height: 36px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 0 16px !important; box-shadow: none !important; }
 #prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+/* Owner 2026-12-15 "why is the container so wide": hug the numbers */
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { padding: 0 14px !important; gap: 6px !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * { padding: 0 12px !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv { width: auto !important; gap: 2px; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv input { width: 6.2ch !important; padding: 0 !important; }
+#prPopDlg.lk-P.is-b .pitem label:nth-child(2) .pr-pfv input { width: 4.2ch !important; }
+#prPopDlg.lk-P.is-b .pit-wfs { margin-left: 4px; }
+#prPopDlg.lk-P.im-2 .pim-h { padding: 7px 14px; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv input { width: 5.4ch !important; }
+#prPopDlg.lk-P.is-b .pitem label:nth-child(2) .pr-pfv input { width: 3.6ch !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-pfv > i { margin-right: 2px; }
