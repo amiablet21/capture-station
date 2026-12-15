@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.209 highlights
+## v1.32.210 highlights
 
 - **A new Walmart listing shows in Mappings right away** (owner: "I create a new listing, press refresh on the mapping, and I don't see it. Is there no way to do it faster? I want the same thing with Walmart"). Stock › Actions › Mappings now reads Walmart's own item list beside Linnworks'. A listing Walmart has and Linnworks has not downloaded yet leads the list with a green **new** tag and links like any other row. Linnworks still downloads listings on its own schedule (hours); its API has no call that asks for a download now.
 - **A new eBay or Temu listing links by typing its SKU.** Nothing in the app can read eBay itself, so type the listing's SKU in the Mappings search. Where no listing carries it, **Link “SKU” now** makes it a row; press Link beside its Linnworks SKU. It stays on the list tagged **new** until Linnworks has downloaded the listing, and turns to **check SKU** when Linnworks still has no such listing after two days (a typing mistake).
