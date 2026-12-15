@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.213 highlights
+
+- **Right-click a Walmart listing's SKU in a Pricing pop-up** (owner: "I want an option to right click this, open on walmart, open on Seller center"): **Open on Walmart** opens its walmart.com page in the browser (item number found by SKU the same way as the sellers read), **Open on Seller Center** opens Seller Center's catalog filtered to that SKU.
+
 ## v1.32.212 highlights
 
 - **The Pricing table in the pop-up's look** (owner picked `variants/pricing-grid-table`: "i like how this looks, merge it"): the Walmart, eBay and Temu logos head their columns, a line between every column, plain rows, bold prices without dotted lines, Cost on the right. Each marketplace stays one cell ("you can keep everything in the same cell").

@@ -5992,6 +5992,27 @@ exit 1
     }
     return '';
   }
+  // right-click a Walmart listing in a Pricing pop-up (owner 2026-12-15:
+  // "open on walmart, open on Seller center"): its walmart.com page by item
+  // number (looked up by SKU like the sellers read), or Seller Center's
+  // catalog filtered to the SKU (the listing link template), in the browser
+  ipcMain.handle('pricing:wmOpen', async (_e, { sku, itemId, where } = {}) => {
+    const k = String(sku || '').trim();
+    if (!k) return { ok: false, error: 'No SKU.' };
+    let url = '';
+    if (where === 'sc') {
+      const tpl = String((config.load().listingUrlTemplates || {}).walmart || '').trim();
+      if (!/^https:\/\//i.test(tpl)) return { ok: false, error: 'No Seller Center link set.' };
+      url = tpl.replaceAll('{sku}', encodeURIComponent(k));
+    } else {
+      let id = wmDigits(itemId);
+      if (!id) { try { id = await wmItemIdFor(k); } catch { id = ''; } }
+      if (!id) return { ok: false, error: `No Walmart item number found for ${k}.` };
+      url = `https://www.walmart.com/ip/${encodeURIComponent(id)}`;
+    }
+    shell.openExternal(url).catch(() => {});
+    return { ok: true, url };
+  });
   ipcMain.handle('pricing:sellers', async (_e, { sku, itemId } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
