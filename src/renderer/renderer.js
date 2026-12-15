@@ -19213,9 +19213,17 @@ function prShown() {
   const rows = (pr.data && pr.data.rows) || [];
   const q = pr.q.trim().toUpperCase();
   const fx = [prRulesTest(pr.rules)];
-  return rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
+  const out = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
     && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r)))
     && fx.every(f => f(r)));
+  // a saved list shows its items in the list's own order (owner 2026-12-15:
+  // "when I am putting in the SKUs, I want it to be organized in that specific view")
+  const pick = prSetPick();
+  const l = pick.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === pick);
+  if (!l) return out;
+  const at = new Map(l.skus.map((x, i) => [x, i]));
+  const pos = (r) => Math.min(...prSkusOf(r).map(x => at.has(x) ? at.get(x) : Infinity));
+  return out.map(r => [pos(r), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
 // Check Buy Box checks only what is on screen when a search, a tab or a
 // filter narrows the list (owner 2026-12-12: "for certain items, not everything")
@@ -19248,10 +19256,10 @@ function prRowHtml(r) {
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : li.priceSrc === 'sold' ? ' is-guess' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : li.priceSrc === 'sold' && !ed ? `Linnworks has no price for this listing; this is the ${prSoldNote(li)}. Type one to set it.` : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
+    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
-    <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
+    <td class="num">${r.notLinked ? '<span class="pr-bad">—</span>' : `<label class="pr-inbox pr-costin${r.cost == null ? ' is-none' : ''}"><i>$</i><input class="pr-in" data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" placeholder="no cost" inputmode="decimal" title="Cost. Type a new one and press Enter: it saves for every computer." /></label>`}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
 function prFoot() {
@@ -19553,7 +19561,6 @@ function prWmBox(r0) {
   return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}${avg != null ? `<span class="pr-sg-avg" title="Average Profit of the Walmart listings: eBay and Temu's Suggested price makes the same">avg Profit <b>${prMoney(avg)}</b></span>` : ''}`, 'Buy Box', 'Min', 'Max')}${prWmLines(r0)}</div>`;
 }
 // Linnworks holds no price for the listing: the last sale stands in (main.js)
-const prSoldNote = (li) => `last sold ${li.soldOn ? new Date(li.soldOn).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) : ''}`.trim();
 function prChBox(r0, kind, solo) {
   const k = String(r0.sku).toUpperCase();
   const li = r0[kind];
@@ -19571,7 +19578,7 @@ function prChBox(r0, kind, solo) {
   const line = `<div class="pr-wl">
     <div class="pr-wwho"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>
     <div>${sugOn ? `<button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}. Click to use it.`)}">${sug.toFixed(2)}</button>` : ''}</div>
-    ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : li.priceSrc === 'sold' && !ed ? prSoldNote(li) : '')}
+    ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : '')}
     ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
     <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
   </div>`;

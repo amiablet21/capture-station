@@ -2,6 +2,16 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.207 highlights
+
+- **Clicking into Cost or Shipping in a Pricing pop-up looks clean** (owner: "It looks so ugly when I click in on it"): no green frame or heavy underline, just a thin rounded ring, like the listing lines' boxes. Light and dark.
+- **The live walmart.com page opens as the desktop site** (owner: "the phone/mobile version keeps making me do robot or human, i think desktop would be better"), with more room: the listings take up to 900px and the page gets the rest.
+- **Walmart lines say "Winning"** in a green pill where "Losing on price" sits, in place of the green dot, and a losing line has no red edge (owner: "i would rather see winning and remove the red highlight").
+- **No more "last sold" price** on eBay and Temu (owner: "I don't want it autofilling based on the last sold price"): a listing Linnworks holds no price for stays empty.
+- **Cost is typed right in the Pricing table** (owner: "allow me to change the cost on the pricing column"): click it, type, Enter. It saves for every computer, like the pop-up's Cost (not Linnworks). A row with no cost shows "no cost" with a red underline.
+- **A saved list shows its items in the list's own order** (owner: "I want it to be organized in that specific view").
+- Tried: preview screenshots light and dark at 1220 and 1920 wide, the list order. Not yet tried: walmart.com in the pane, on the owner's screen.
+
 ## v1.32.206 highlights
 
 - **Walmart listings not linked to a Linnworks SKU now show in Pricing** (owner picked "Show them as rows, tagged Not linked" after his December Incentive list matched 176 of 241 SKUs). Each gets its own row with a yellow **Not linked** tag: price, Buy Box, min, max and commission as usual, no cost or stock (the pop-up's Item box says to link it under Stock › Actions › Mappings). A saved list now finds them too.

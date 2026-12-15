@@ -5771,17 +5771,9 @@ exit 1
       }
     }
     if (need.length) prFillPrices(client, [...new Set(need)]);
-    // Linnworks holds no price at all: the last sale on that marketplace
-    // stands in, marked so the page can say so
-    for (const r of rows.values()) {
-      const sl = sales && sales[String(r.sku).toUpperCase()];
-      for (const kind of ['ebay', 'temu']) {
-        const li = r[kind];
-        if (!li || li.price || li.priceSrc === 'wait' || !sl) continue;
-        const last = pricing.lastSold(sl[kind]);
-        if (last) { li.price = last.price; li.priceSrc = 'sold'; li.soldOn = last.on; }
-      }
-    }
+    // Linnworks holds no price: the cell stays empty. The last sale no longer
+    // stands in (owner 2026-12-15: "I don't want it autofilling based on the
+    // last sold price")
     // the price just sent stands until the catalog scan catches up
     const sent = prRead('pricing-sent.json', {});
     for (const r of rows.values()) {
@@ -5969,7 +5961,7 @@ exit 1
     try {
       const id = wmDigits(itemId) || await wmItemIdFor(sku);
       if (!id) return { ok: false, error: "No Walmart item number for this listing yet. Walmart's item report has it; try again in about 30 minutes." };
-      wmSitePhone(true);
+      wmSitePhone(false); // desktop (owner 2026-12-15: the phone view "keeps making me do robot or human, i think desktop would be better")
       const url = `${WM_SITE}/ip/${id}`;
       ensureWmSite().webContents.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
       return { ok: true, itemId: id, url };
