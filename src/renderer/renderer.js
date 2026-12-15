@@ -18882,7 +18882,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { sell: {}, sellOpen: null, data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { pick: new Set(), sell: {}, sellOpen: null, data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -19065,7 +19065,10 @@ function prRender() {
   const show = prShown();
   prBbLabel();
   prEmpty(show.length ? '' : rows.length ? 'Nothing matches.' : 'No listings linked to Linnworks SKUs yet.');
+  if (!prPickList()) pr.pick.clear();
+  else { const on = new Set(show.map(r => String(r.sku).toUpperCase())); for (const k of [...pr.pick]) if (!on.has(k)) pr.pick.delete(k); }
   $('prRows').innerHTML = show.slice(0, 400).map(prRowHtml).join('');
+  $('prRows').closest('table').classList.toggle('is-picking', pr.pick.size > 0);
   prFoot();
 }
 // Filters under the tabs (owner 2026-12-12: "filtering for open box, maybe
@@ -19262,11 +19265,41 @@ function prRowHtml(r) {
     const v = prChPrice(r, kind);
     return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
-  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
+  // a saved list is shown: the picture is a tick box for taking items off it
+  // (owner 2026-12-15: "when I press the image it turns into a checkable box
+  // ... to remove certain items from custom lists. Do not allow this for All
+  // view or default New, Used, Open Box views")
+  const imgc = prPickList() ? `<button type="button" class="pr-pickb${pr.pick.has(k) ? ' is-on' : ''}" data-prpick="${esc(k)}" title="Tick to take it off this list" aria-label="Tick ${esc(r.sku)}">${img}<span class="pr-ck" aria-hidden="true"></span></button>` : img;
+  return `<tr${pr.pick.has(k) ? ' class="is-ticked"' : ''}><td class="pr-imgc">${imgc}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
     <td class="num">${r.notLinked ? '<span class="pr-bad">—</span>' : `<label class="pr-inbox pr-costin${r.cost == null ? ' is-none' : ''}"><i>$</i><input class="pr-in" data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" placeholder="no cost" inputmode="decimal" title="Cost. Type a new one and press Enter: it saves for every computer." /></label>`}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
+// the saved list on show, the only set whose items can be ticked off
+function prPickList() {
+  const k = prSetPick();
+  return k.startsWith('list:') ? pr.lists.find(x => 'list:' + x.id === k) || null : null;
+}
+async function prPickRemove() {
+  const l = prPickList();
+  if (!l || !pr.pick.size) return;
+  const drop = new Set();
+  for (const k of pr.pick) { const r = prRow(k); for (const x of (r ? prSkusOf(r) : [k])) drop.add(x); }
+  const skus = l.skus.filter(x => !drop.has(String(x).toUpperCase()));
+  const n = pr.pick.size;
+  const res = await api.pricingListSave({ id: l.id, name: l.name, skus }).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { toast((res && res.error) || 'Could not change the list.', 5000); return; }
+  pr.lists = res.lists || [];
+  pr.pick.clear();
+  prRender();
+  toast(`Took ${n} item${n === 1 ? '' : 's'} off ${l.name}`);
+}
 function prFoot() {
+  const l = prPickList();
+  if (l && pr.pick.size) {
+    const c = pr.pick.size;
+    $('prFoot').innerHTML = `<span class="pr-pickn"><b>${c}</b> ticked</span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-prpickclear>Cancel</button><button type="button" class="btn btn-danger" data-prpickrm>Remove ${c} from ${esc(l.name)}</button>`;
+    return;
+  }
   const n = prNEdits();
   const nw = Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length;
   $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min / max, ${n - nw} eBay / Temu price` : 'Type a price in eBay or Temu, or open a Walmart cell to change a listing’s min or max.'}</span>
@@ -19970,7 +20003,7 @@ document.addEventListener('mousedown', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pr.draft && !$('prListDlg').open) { pr.draft = null; prRender(); } });
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('.pr-setwrap, .pr-more')) prMenusClose(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') prMenusClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { prMenusClose(); if (pr.pick.size && !document.querySelector('dialog[open]')) { pr.pick.clear(); prRender(); } } });
 
 /* ----- events ----- */
 $('pricingPage').addEventListener('click', (e) => {
@@ -19979,6 +20012,9 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
+  else if (t.dataset.prpick) { const k = t.dataset.prpick; if (pr.pick.has(k)) pr.pick.delete(k); else pr.pick.add(k); prRender(); }
+  else if ('prpickclear' in t.dataset) { pr.pick.clear(); prRender(); }
+  else if ('prpickrm' in t.dataset) prPickRemove();
   else if (t.dataset.prset) prSetChoose(t.dataset.prset);
   else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); }
   else if (t.id === 'prSetBtn') {

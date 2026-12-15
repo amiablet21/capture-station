@@ -8331,3 +8331,19 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-nlalt { border: none; background: none; padding: 2px 4px; font: inherit; font-size: 13px; font-weight: 550; color: var(--accent); cursor: pointer; }
 .pr-nlalt:hover { text-decoration: underline; }
 .pr-listdlg .pr-listmsg:empty { display: none; }
+
+/* A saved list on show: the picture turns into a tick box to take items off
+   it (owner 2026-12-15); like the Orders numbers (bulk labels): hover shows
+   the box, and once one is ticked every row shows its box. */
+.pr-pickb { position: relative; width: 30px; height: 30px; padding: 0; border: none; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.pr-pickb .pr-img { transition: opacity .15s, transform .15s; }
+.pr-ck { position: absolute; inset: 6px; border-radius: 5px; border: 1.5px solid var(--muted); background: var(--surface); opacity: 0; transform: scale(.8); transition: opacity .15s, transform .15s, background .12s, border-color .12s; }
+.pr-ck::after { content: ""; position: absolute; left: 5px; top: 1.5px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.pr-pickb:hover .pr-ck, .pr-sheet.is-picking .pr-ck, .pr-pickb.is-on .pr-ck { opacity: 1; transform: none; }
+.pr-pickb:hover .pr-img, .pr-sheet.is-picking .pr-pickb .pr-img, .pr-pickb.is-on .pr-img { opacity: 0; transform: scale(.85); }
+.pr-pickb.is-on .pr-ck { background: var(--accent-fill); border-color: var(--accent-fill); }
+.pr-pickb.is-on .pr-ck::after { opacity: 1; }
+.pr-sheet tr.is-ticked td { background: var(--accent-soft); }
+.pr-pickn { font-size: 13px; color: var(--muted); }
+.pr-pickn b { color: var(--text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .pr-pickb .pr-img, .pr-ck { transition: none; } }
