@@ -72,3 +72,37 @@
     bxs.append(pane); d.classList.add('is-live');
   };
 })();
+// eBay and Temu prices that make Walmart's average Profit (owner 2026-12-14:
+// "Walmart is the pricing I use to follow for eBay and Temu ... suggestions
+// that will match the same profit (avg) of Walmart"). Mock numbers:
+// Walmart avg = (92.62 + 69.10 + 98.50 + 98.50) / 4 = 89.68
+// eBay: price x (1 - 13% - 3%) - 612 - 12.40 = 89.68 -> 850.10
+// Temu: price x (1 - 0%) - 612 - 11.00 = 89.68 -> 712.68
+window.pSug = (v) => {
+  const d = document.querySelector('#prPopDlg'); d.classList.add('sg-' + v);
+  const S = { ebay: { to: '850.10', pNow: '$13.16', diff: '+$76.52' }, temu: { to: '712.68', pNow: '$76.00', diff: '+$13.68' } };
+  const wmHead = d.querySelector('.pr-bx.is-wm .pr-wheads .pr-whm');
+  const avg = document.createElement('span'); avg.className = 'psg-avg'; avg.innerHTML = 'avg Profit <b>$89.68</b>'; wmHead.append(avg);
+  ['ebay', 'temu'].forEach(k => {
+    const inp = d.querySelector('[data-prch="X230-256GB-GRAY|' + k + '"]'); const row = inp.closest('.pr-wl'); const box = row.closest('.pr-bx'); const head = box.querySelector('.pr-wheads'); const s = S[k];
+    if (v === 1) { // a column beside the price
+      head.children[1].textContent = 'Suggested'; head.children[1].title = 'Price that makes Walmart\'s average Profit'; head.children[1].classList.add('psg-hd');
+      row.children[1].innerHTML = '<button type="button" class="psg-chip" title="Price that makes Walmart\'s average Profit, $89.68">' + s.to + '</button>';
+    }
+    if (v === 2) { // a line in the marketplace's header
+      const l = document.createElement('div'); l.className = 'psg-line';
+      l.innerHTML = 'To make Walmart\'s average Profit ($89.68): <b>$' + s.to + '</b> <span class="psg-diff">' + s.diff + ' Profit</span><button type="button" class="psg-use">Use</button>';
+      head.after(l);
+    }
+  });
+  if (v === 3) { // the To fix list, opened
+    const box = d.querySelector('.pfx'); box.classList.remove('is-folded');
+    [...box.querySelectorAll('.pfx-r')].forEach(r => { if (/eBay/.test(r.textContent)) r.remove(); });
+    const add = (k, name) => { const s = S[k]; const r = document.createElement('div'); r.className = 'pfx-r is-amber';
+      r.innerHTML = '<span class="pfx-d"></span><span class="pfx-t"><b>' + name + '</b> makes less than Walmart<small>Profit ' + s.pNow + ', Walmart avg $89.68</small></span><span class="pfx-ef">' + s.diff + ' Profit</span><button type="button" class="pfx-go">Set price to $' + s.to + '</button>'; box.append(r); };
+    add('ebay', 'eBay'); add('temu', 'Temu');
+    box.querySelector('.pfx-n').textContent = '4'; box.querySelector('.pfx-all').textContent = 'Do all 4';
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'pr-match psg-all'; all.textContent = 'Match Walmart on eBay and Temu';
+    box.querySelector('.pfx-h').insertBefore(all, box.querySelector('.pfx-all'));
+  }
+};
