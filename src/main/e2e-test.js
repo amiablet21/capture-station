@@ -1531,6 +1531,44 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing history: the History table has a Computer column', typeof res === 'string' && res.includes('Computer,By') && res.endsWith('|true'), res);
       if (had == null) fs.rmSync(lf, { force: true }); else fs.writeFileSync(lf, had);
     }
+    // Pricing shared between computers (owner 2026-12-15: "make sure
+    // literally everything is sycned with other computers", "no logical
+    // gaps"): steps from two computers fold into one state
+    {
+      const ps = require('./prshare.js');
+      const ev = [
+        { u: '1', at: '2026-12-15T10:00:00Z', station: 'A', t: 'lnew', id: 'l1', name: 'Incentive', skus: ['X1', 'X2', 'X3'] },
+        { u: '2', at: '2026-12-15T10:05:00Z', station: 'B', t: 'lrm', id: 'l1', skus: ['X2'] },
+        { u: '3', at: '2026-12-15T10:05:01Z', station: 'A', t: 'ladd', id: 'l1', skus: ['X4'] },
+        { u: '4', at: '2026-12-15T10:06:00Z', station: 'B', t: 'lname', id: 'l1', name: 'December Incentive', was: 'Incentive' },
+        { u: '5', at: '1970-01-01T00:00:00Z', station: 'B', t: 'ov', kind: 'wm', key: 'x1-w', value: 6, seed: true },
+        { u: '6', at: '2026-12-15T10:07:00Z', station: 'A', t: 'ov', kind: 'wm', key: 'X1-W', value: 2, was: 6 },
+        { u: '7', at: '2026-12-15T09:00:00Z', station: 'B', t: 'lnew', id: 'l2', name: 'Old', skus: ['Y'], seed: true },
+        { u: '8', at: '2026-12-15T10:08:00Z', station: 'A', t: 'ldel', id: 'l2' },
+        { u: '9', at: '2026-12-15T11:00:00Z', station: 'B', t: 'lnew', id: 'l2', name: 'Old', skus: ['Y'], seed: true },
+      ];
+      const f = ps.fold([...ev].reverse().concat(ev[0]));
+      check('pricing share: two computers\' steps on one list both land, in time order, the newest name wins',
+        f.lists.length === 1 && f.lists[0].name === 'December Incentive' && f.lists[0].skus.join(',') === 'X1,X3,X4', f.lists);
+      check('pricing share: a typed commission beats a seed; a deleted list never comes back from a seed', f.ov.wm['X1-W'] === 2 && !f.lists.some(l => l.id === 'l2'), f);
+      const h = ps.history(ev);
+      check('pricing share: History has every step but the seeds, newest first, under the name the list had',
+        h.length === 6 && h[0].label === 'List' && h[0].now === 'deleted' && h.some(x => x.sku === 'X2' && x.now === 'removed' && x.name === 'Incentive') && h.some(x => x.was === 'Incentive' && x.now === 'December Incentive') && !h.some(x => x.station === 'B' && x.kind === 'commission'), h);
+      res = await exec(`(async () => {
+        const a = await api.pricingListSave({ name: 'E2E share', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
+        const b = await api.pricingListSave({ id: a.id, name: 'E2E share 2', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
+        const c = await api.pricingListRemove(a.id, ['E2E-B']);
+        const l = c.lists.find(x => x.id === a.id);
+        await api.pricingViewSet('rows', 'roomy');
+        const v = await api.pricingView();
+        const log = await api.pricingLog();
+        const mine = log.entries.filter(e => e.name === 'E2E share 2' || e.name === 'E2E share' || (e.label === 'View' && e.now === 'Roomy'));
+        await api.pricingListDelete(a.id);
+        return { name: l && l.name, skus: l && l.skus.join(','), lock: l && l.lockCb, view: v.view.rows, kinds: mine.map(e => e.now) };
+      })()`);
+      check('pricing share: a list made, renamed and a SKU ticked off keeps its lock, and each step is in History',
+        res && res.name === 'E2E share 2' && res.skus === 'E2E-A,E2E-C' && res.lock === true && res.view === 'roomy' && ['made', 'E2E share 2', 'removed', 'Roomy'].every(x => res.kinds.includes(x)), res);
+    }
     // the channel map (src/main/channelmap.js): what Recovery's Profit and the
     // Walmart tab's break-even use to find the Linnworks SKU behind a listing.
     // It used to be read out of the Pricing page's snapshot.

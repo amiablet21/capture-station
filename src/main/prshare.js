@@ -1,0 +1,191 @@
+'use strict';
+/* Pricing shared between computers (owner 2026-12-15: "I want this pricing
+   to be connected across computers ... any changes I make (like removing
+   something from a list or changing a name ANYTHING should reflect in the
+   hisotry", "make sure literally everything is sycned with other
+   computers", "make sure there is no logical gaps").
+
+   Every change is one event. A computer keeps its own events in
+   pricing-share.jsonl in its data folder and appends them to
+   prshare-<STATION>.jsonl in returns-sync; every computer folds its own
+   journal and every station's file, oldest first, into one state. Events
+   are small steps (add these SKUs, rename, set one commission), not whole
+   copies, so two computers editing one list at once both land. The same
+   events are the History: one line per step, seeds left out.
+
+   Event: { u (unique), at (ISO), station, by, t, ...fields }
+     t 'lnew'   id, name, skus, lockCb, cb, file?      a list made (or seeded)
+       'lname'  id, name, was
+       'ladd'   id, skus                                SKUs added
+       'lrm'    id, skus                                SKUs taken out
+       'llock'  id, on
+       'lcb'    id, key, value, was                     a list's own commission
+       'ldel'   id
+       'fput'   id, name, rules, was?                   a named filter made or changed
+       'fdel'   id
+       'ov'     kind, key, value, was                   typed commission / ads / shipping
+       'set'    key, value, was                         Pricing settings
+       'breaks' breaks, file, count                     the commission-break file
+       'view'   key, value, was                         rows / text / pictures / zoom
+     seed: true  marks what a computer had before sharing began: it joins
+     the state at its own (old) time and never shows in History. */
+
+const OV_KINDS = ['wm', 'ebayFee', 'ebayAd', 'temu', 'ship'];
+const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
+const ms = (e) => Date.parse(e && e.at || '') || 0;
+
+function order(events) {
+  const seen = new Set();
+  const out = [];
+  for (const e of events || []) {
+    if (!e || !e.t) continue;
+    const k = e.u || `${e.at}|${e.station}|${e.t}|${e.id || e.key || ''}|${JSON.stringify(e.value ?? e.skus ?? e.name ?? '')}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(e);
+  }
+  return out.sort((a, b) => (ms(a) - ms(b)) || String(a.u || '').localeCompare(String(b.u || '')));
+}
+
+function fold(events) {
+  const lists = new Map();
+  const filters = new Map();
+  const ov = {}; for (const k of OV_KINDS) ov[k] = {};
+  const settings = {};
+  const view = {};
+  let breaks = null;
+  const gone = { lists: new Set(), filters: new Set() };
+  for (const e of order(events)) {
+    switch (e.t) {
+      case 'lnew': {
+        if (!e.id) break;
+        // a seed never brings back a list someone deleted
+        if (e.seed && gone.lists.has(e.id)) break;
+        const old = lists.get(e.id);
+        if (e.seed && old) break; // the list is already shared; its own steps hold
+        gone.lists.delete(e.id);
+        lists.set(e.id, { id: e.id, name: String(e.name || '').slice(0, 60), skus: [...new Set((e.skus || []).map(up).filter(Boolean))], lockCb: !!e.lockCb, cb: { ...(e.cb || {}) }, at: e.at, by: e.by || '', station: e.station || '' });
+        break;
+      }
+      case 'lname': { const l = lists.get(e.id); if (l && e.name) { l.name = String(e.name).slice(0, 60); l.at = e.at; } break; }
+      case 'ladd': { const l = lists.get(e.id); if (l) { const s = new Set(l.skus); for (const x of e.skus || []) if (up(x)) s.add(up(x)); l.skus = [...s]; l.at = e.at; } break; }
+      case 'lrm': { const l = lists.get(e.id); if (l) { const rm = new Set((e.skus || []).map(up)); l.skus = l.skus.filter(x => !rm.has(x)); l.at = e.at; } break; }
+      case 'llock': { const l = lists.get(e.id); if (l) { l.lockCb = !!e.on; l.at = e.at; } break; }
+      case 'lcb': { const l = lists.get(e.id); if (l) { const k = up(e.key); if (e.value == null) delete l.cb[k]; else l.cb[k] = Number(e.value); l.at = e.at; } break; }
+      case 'ldel': lists.delete(e.id); gone.lists.add(e.id); break;
+      case 'fput': {
+        if (!e.id || (e.seed && (gone.filters.has(e.id) || filters.has(e.id)))) break;
+        gone.filters.delete(e.id);
+        filters.set(e.id, { id: e.id, name: String(e.name || '').slice(0, 60), rules: Array.isArray(e.rules) ? e.rules : [] });
+        break;
+      }
+      case 'fdel': filters.delete(e.id); gone.filters.add(e.id); break;
+      case 'ov': {
+        if (!OV_KINDS.includes(e.kind) || !up(e.key)) break;
+        const k = up(e.key);
+        if (e.seed && k in ov[e.kind]) break;
+        if (e.value == null) delete ov[e.kind][k]; else ov[e.kind][k] = Number(e.value);
+        break;
+      }
+      case 'set': {
+        if (!e.key) break;
+        if (e.seed && e.key in settings) break;
+        if (e.value == null) delete settings[e.key]; else settings[e.key] = e.value;
+        break;
+      }
+      case 'breaks': breaks = { breaks: Array.isArray(e.breaks) ? e.breaks : [], file: e.file || '', at: e.at }; break;
+      case 'view': if (e.key && !(e.seed && e.key in view)) view[e.key] = e.value; break;
+      default: break;
+    }
+  }
+  return {
+    lists: [...lists.values()],
+    filters: [...filters.values()],
+    ov, settings, view, breaks,
+  };
+}
+
+// History lines, newest first. A list's name is the one it had then.
+const OV_LABEL = { wm: 'Commission', ebayFee: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission', ship: 'Shipping' };
+const SET_LABEL = {
+  wmPhone: 'Walmart commission, phones', wmTablet: 'Walmart commission, tablets', wmOther: 'Walmart commission, everything else',
+  ebay: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission',
+  shipPhone: 'Shipping, phones', shipTablet: 'Shipping, tablets', shipOther: 'Shipping, everything else',
+  minMargin: 'Lowest margin', storeName: 'Walmart store name',
+};
+const VIEW_LABEL = { rows: 'Rows', text: 'Text', pics: 'Pictures', zoom: 'Zoom' };
+const VIEW_VAL = { compact: 'Compact', normal: 'Normal', roomy: 'Roomy', s: 'Small', m: 'Normal', l: 'Large', on: 'Show', off: 'Hide' };
+const MANY = 12; // more SKUs than this in one step make one line
+
+function history(events) {
+  const names = new Map();
+  const out = [];
+  const money = (k, v) => (v == null || v === '' ? '' : k === 'ship' ? `$${Number(v).toFixed(2)}` : `${Number(v)}%`);
+  const viewVal = (k, v) => (v == null ? '' : k === 'zoom' ? `${Math.round(Number(v) * 100)}%` : VIEW_VAL[v] || String(v));
+  const setVal = (k, v) => (v == null || v === '' ? '' : k === 'storeName' ? String(v) : /^ship/.test(k) ? `$${Number(v).toFixed(2)}` : `${Number(v)}%`);
+  for (const e of order(events)) {
+    const base = { at: e.at, station: e.station || '', by: e.by || '' };
+    const lname = names.get(e.id) || e.name || '';
+    if (e.t === 'lnew') names.set(e.id, e.name || '');
+    if (e.t === 'lname') names.set(e.id, e.name || '');
+    if (e.t === 'fput') names.set(e.id, e.name || '');
+    if (e.seed) continue;
+    const L = (x) => out.push({ ...base, kind: 'lists', label: 'List', name: lname, ...x });
+    switch (e.t) {
+      case 'lnew': L({ name: e.name || '', sku: `${(e.skus || []).length} SKUs`, now: e.file ? `made from ${e.file}` : 'made' }); break;
+      case 'lname': L({ name: e.name || '', was: e.was || '', now: e.name || '' }); break;
+      case 'ladd': case 'lrm': {
+        const xs = (e.skus || []).map(up).filter(Boolean);
+        const word = e.t === 'ladd' ? 'added' : 'removed';
+        if (xs.length > MANY) L({ sku: `${xs.length} SKUs`, now: word });
+        else for (const s of xs) L({ sku: s, was: e.t === 'ladd' ? '' : 'in list', now: word });
+        break;
+      }
+      case 'llock': L({ was: e.on ? 'Lock CB off' : 'Lock CB on', now: e.on ? 'Lock CB on' : 'Lock CB off' }); break;
+      case 'lcb': out.push({ ...base, kind: 'commission', label: 'Commission', name: lname, listing: up(e.key), was: money('wm', e.was), now: e.value == null ? 'cleared' : money('wm', e.value) }); break;
+      case 'ldel': L({ now: 'deleted' }); break;
+      case 'fput': out.push({ ...base, kind: 'lists', label: 'Filter', name: e.name || '', was: e.was || '', now: e.was ? e.name || '' : e.changed ? 'rules changed' : 'made' }); break;
+      case 'fdel': out.push({ ...base, kind: 'lists', label: 'Filter', name: lname, now: 'deleted' }); break;
+      case 'ov': {
+        const wmLine = e.kind === 'wm';
+        out.push({ ...base, kind: e.kind === 'ship' ? 'settings' : 'commission', label: OV_LABEL[e.kind] || e.kind, sku: wmLine ? (e.sku || '') : up(e.key), listing: wmLine ? up(e.key) : '', was: money(e.kind, e.was), now: e.value == null ? 'cleared' : money(e.kind, e.value) });
+        break;
+      }
+      case 'set': out.push({ ...base, kind: 'settings', label: 'Settings', name: SET_LABEL[e.key] || e.key, was: setVal(e.key, e.was), now: setVal(e.key, e.value) || 'cleared' }); break;
+      case 'breaks': out.push({ ...base, kind: 'settings', label: 'Commission breaks', now: `${e.count ?? (e.breaks || []).length} breaks${e.file ? ` from ${e.file}` : ''}` }); break;
+      case 'view': out.push({ ...base, kind: 'settings', label: 'View', name: VIEW_LABEL[e.key] || e.key, was: viewVal(e.key, e.was), now: viewVal(e.key, e.value) }); break;
+      default: break;
+    }
+  }
+  return out.reverse();
+}
+
+// a list saved from the list window, as steps against the list as it stands
+function listSteps(old, next) {
+  if (!old) return [{ t: 'lnew', id: next.id, name: next.name, skus: next.skus, lockCb: !!next.lockCb, cb: next.cb || {}, file: next.file || undefined }];
+  const steps = [];
+  if (next.name !== old.name) steps.push({ t: 'lname', id: old.id, name: next.name, was: old.name });
+  const had = new Set(old.skus), has = new Set(next.skus);
+  const add = next.skus.filter(x => !had.has(x)), rm = old.skus.filter(x => !has.has(x));
+  if (add.length) steps.push({ t: 'ladd', id: old.id, skus: add });
+  if (rm.length) steps.push({ t: 'lrm', id: old.id, skus: rm });
+  if (!!next.lockCb !== !!old.lockCb) steps.push({ t: 'llock', id: old.id, on: !!next.lockCb });
+  return steps;
+}
+
+// named filters saved from the page, as steps against the shared ones
+function filterSteps(oldList, nextList) {
+  const old = new Map((oldList || []).map(f => [f.id, f]));
+  const steps = [];
+  for (const f of nextList || []) {
+    if (!f || !f.id) continue;
+    const o = old.get(f.id);
+    if (!o) steps.push({ t: 'fput', id: f.id, name: f.name, rules: f.rules });
+    else if (o.name !== f.name || JSON.stringify(o.rules) !== JSON.stringify(f.rules)) steps.push({ t: 'fput', id: f.id, name: f.name, rules: f.rules, ...(o.name !== f.name ? { was: o.name } : { changed: true }) });
+    old.delete(f.id);
+  }
+  for (const id of old.keys()) steps.push({ t: 'fdel', id });
+  return steps;
+}
+
+module.exports = { fold, history, order, listSteps, filterSteps, OV_KINDS };

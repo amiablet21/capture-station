@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.221 highlights
+
+- **Pricing › View** (owner: "its so cramped, put settings to change how it look and the spacing ... how many shows in the defualt view (like before it was 13 or 14). Make it customaizable"): the ⋯ menu has View: rows Compact (~25 on a laptop screen), Normal (~18, the new default) or Roomy (~14, like before), text Small / Normal / Large, pictures Show / Hide. The − and + zoom stay.
+- **Pricing is the same on every computer** (owner: "I want this pricing to be connected across computers", "make sure literally everything is sycned with other computers"): saved lists (and their locked CBs), named filters, typed commissions, eBay ads, Temu commission, typed shipping, the commission-break file, Pricing settings and the View now go through the shared Drive folder like costs and price changes already did. Every change is a small step (add these SKUs, take these off, rename), so two computers editing one list at once both land. What each computer had before joins once, without beating anything changed since; a list two computers both had with the same SKUs shows once. Another computer's change shows within half a minute while Pricing is open.
+- **History has every change** (owner: "any changes I make (like removing something from a list or changing a name ANYTHING should reflect in the hisotry"): price changes, list steps (made, renamed, SKUs added or removed, Lock CB, deleted), filters, commissions, costs, settings, the break file and the View, from every computer, with All / Prices / Lists / Commission / Costs / Settings tabs.
+
 ## v1.32.220 highlights
 
 - **eBay logo shows in Channel SKUs** (owner: "why am i not seeing the ebay logo"): every eBay logo shared one colour-gradient name, and the browser used the copy inside the hidden Pricing page, which draws nothing. Each logo now has its own.

@@ -8547,3 +8547,40 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sheet .pr-inbox i { color: var(--muted); }
 .pr-sheet .pr-wmline .pr-lnk, .pr-sheet .pr-lnkbtn { color: var(--pr-link); }
 #prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input { color: var(--pr-ink); }
+
+/* Pricing › View (owner 2026-12-15: "its so cramped ... Make it
+   customaizable"): rows Compact 24px / Normal 32px / Roomy 42px, text
+   Small / Normal / Large, pictures shown or hidden; per computer (prView) */
+#pricingPage[data-prd="normal"] .pr-sheet tbody tr, #pricingPage[data-prd="normal"] .pr-sheet tbody td { height: 32px; }
+#pricingPage[data-prd="roomy"] .pr-sheet tbody tr, #pricingPage[data-prd="roomy"] .pr-sheet tbody td { height: 42px; }
+#pricingPage[data-prd="normal"] .pr-sheet .pr-img { width: 22px; height: 22px; }
+#pricingPage[data-prd="roomy"] .pr-sheet .pr-img { width: 28px; height: 28px; border-radius: 6px; }
+#pricingPage[data-prd="roomy"] .pr-sheet thead th { height: 40px; }
+#pricingPage[data-prd="roomy"] .pr-sheet .pr-pickb { width: 30px; height: 30px; }
+#pricingPage[data-prt="m"] .pr-sheet tbody td, #pricingPage[data-prt="m"] .pr-sheet .pr-wmline b, #pricingPage[data-prt="m"] .pr-sheet .pr-in, #pricingPage[data-prt="m"] .pr-sheet .pr-inbox, #pricingPage[data-prt="m"] .pr-sheet .pr-lnk, #pricingPage[data-prt="m"] .pr-sheet .pr-lnkbtn { font-size: 13.5px !important; }
+#pricingPage[data-prt="m"] .pr-sheet .pr-skubtn { font-size: 13px !important; }
+#pricingPage[data-prt="m"] .pr-sheet .pr-st { font-size: 11px; }
+#pricingPage[data-prt="l"] .pr-sheet tbody td, #pricingPage[data-prt="l"] .pr-sheet .pr-wmline b, #pricingPage[data-prt="l"] .pr-sheet .pr-in, #pricingPage[data-prt="l"] .pr-sheet .pr-inbox, #pricingPage[data-prt="l"] .pr-sheet .pr-lnk, #pricingPage[data-prt="l"] .pr-sheet .pr-lnkbtn { font-size: 15px !important; }
+#pricingPage[data-prt="l"] .pr-sheet .pr-skubtn { font-size: 14.5px !important; }
+#pricingPage[data-prt="l"] .pr-sheet .pr-st { font-size: 12px; }
+#pricingPage[data-prpics="off"] .pr-sheet .pr-img { display: none; }
+#pricingPage[data-prpics="off"] .pr-sheet col.c-img { width: 10px; }
+#pricingPage[data-prpics="off"] .pr-sheet:has(.pr-pickb) col.c-img { width: 36px; }
+.pr-viewpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 330px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px var(--sh-a-2f3437-160); padding: 12px 16px 10px; font-size: 13px; color: var(--text); }
+.pr-viewpop[hidden] { display: none; }
+.pr-vh { font-weight: 600; margin-bottom: 6px; }
+.pr-vrow { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
+.pr-vl { color: var(--muted); }
+.pr-vseg { display: flex; gap: 14px; }
+.pr-vseg button { font: inherit; border: none; background: none; padding: 2px 0; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.pr-vseg button:hover { color: var(--text); }
+.pr-vseg button.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.pr-vn { color: var(--faint); font-size: 11.5px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* Pricing › History tabs and kind tags (owner 2026-12-15: every change, every computer) */
+.pr-htabs { display: flex; align-items: center; gap: 18px; padding: 8px 16px 6px; }
+.pr-htabs button { font: inherit; font-size: 13px; border: none; background: none; padding: 2px 0; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.pr-htabs button:hover { color: var(--text); }
+.pr-htabs button.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.pr-htn { margin-left: auto; color: var(--faint); font-size: 12px; }
+.pr-hk { display: inline-block; font-size: 11px; line-height: 1.5; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-right: 6px; }

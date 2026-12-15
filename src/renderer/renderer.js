@@ -19052,6 +19052,34 @@ function prRowsIn() {
   tb.classList.remove('pr-rowsin'); void tb.offsetWidth; tb.classList.add('pr-rowsin');
   prRowsInT = setTimeout(() => tb.classList.remove('pr-rowsin'), 700);
 }
+// another computer's change (a list, a filter, a commission, settings, the
+// view) shows here within half a minute while Pricing is open
+function prShareWatch() {
+  if (pr.shareT) return;
+  pr.shareT = setInterval(async () => {
+    if ($('pricingPage').hidden || document.hidden) return;
+    const res = await api.pricingShareRev().catch(() => null);
+    if (!res || !res.ok) return;
+    const was = pr.share;
+    pr.share = res;
+    if (!was || was.n === res.n) return;
+    await prListsLoad();
+    await prSavedLoad();
+    await prViewLoad();
+    // settings and the break file shape every row: read the list again
+    // (from its caches) once nothing is being typed or sent; a typed
+    // commission or shipping is laid straight over the rows
+    let rebuild = res.heavy !== was.heavy;
+    if (!rebuild && res.ov !== was.ov && pr.data) rebuild = await prOvSync();
+    if (rebuild) {
+      if (!pr.loading && !pr.sending && !document.querySelector('#prPopDlg[open], #prSetDlg[open], #prListDlg[open]')) await prLoad(false);
+      else pr.share = was; // try again on the next pass
+    }
+    if (pr.pop) prPopRender();
+    prRender();
+    if (pr.tab === 'history') prLoadLog();
+  }, 30000);
+}
 async function prEnter() {
   prTabShow(pr.tab);
   if (!pr.data || Date.now() - (pr.loadedAt || 0) > 5 * 60000) { const had = !!pr.data; await prLoad(false); if (had) prRowsIn(); }
@@ -19059,7 +19087,7 @@ async function prEnter() {
 }
 async function prLoad(force) {
   if (pr.loading) return;
-  if (!pr.listsRead) { pr.listsRead = true; prSavedLoad(); prListsLoad(); }
+  if (!pr.listsRead) { pr.listsRead = true; prSavedLoad().then(prViewLoad); prListsLoad(); prShareWatch(); }
   pr.loading = true;
   $('prRefreshBtn').disabled = true;
   const first = !pr.data;
@@ -19252,8 +19280,23 @@ function prRulesTest(rules) {
   const fs = prRulesOk(rules).map(x => { const f = prFxTest(x.k); return x.op === 'out' ? (r) => !f(r) : f; });
   return (r) => fs.every(f => f(r));
 }
-function prSavedLoad() { try { const v = JSON.parse(localStorage.getItem('prFilters') || '[]'); pr.saved = Array.isArray(v) ? v : []; } catch { pr.saved = []; } }
-const prSavedStore = () => { try { localStorage.setItem('prFilters', JSON.stringify(pr.saved)); } catch { /* full */ } };
+// named filters are shared between computers (owner 2026-12-15); what this
+// computer kept in localStorage before joins once (pricing:shareSeed)
+async function prSavedLoad() {
+  let local = [];
+  try { const v = JSON.parse(localStorage.getItem('prFilters') || '[]'); local = Array.isArray(v) ? v : []; } catch { local = []; }
+  if (!pr.saved.length) pr.saved = local;
+  if (!pr.seeded) {
+    pr.seeded = true;
+    const v = prViewGet();
+    await api.pricingShareSeed(local, { ...v, zoom: prZoomGet() }).catch(() => null);
+  }
+  const res = await api.pricingFilters().catch(() => null);
+  if (res && res.ok) { pr.saved = res.filters || []; prFxRender(); prRender(); }
+}
+const prSavedStore = () => {
+  api.pricingFiltersPut(pr.saved).then((res) => { if (res && res.ok) pr.saved = res.filters || pr.saved; }).catch(() => toast('Filter not saved.'));
+};
 // the item sets in the All drop-down (owner 2026-12-15: "include used, open
 // box, scrap"); his imported lists and named filters follow, then Import and
 // Custom filter. A pick is a set of rules, so Check Buy Box and the counts follow it.
@@ -19302,6 +19345,7 @@ function prMenusClose() {
   let ch = false;
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
+  const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
 }
 function prFxRender() {
@@ -19433,9 +19477,8 @@ async function prPickRemove() {
   if (!l || !pr.pick.size) return;
   const drop = new Set();
   for (const k of pr.pick) { const r = prRow(k); for (const x of (r ? prSkusOf(r) : [k])) drop.add(x); }
-  const skus = l.skus.filter(x => !drop.has(String(x).toUpperCase()));
   const n = pr.pick.size;
-  const res = await api.pricingListSave({ id: l.id, name: l.name, skus }).catch(e => ({ ok: false, error: e.message }));
+  const res = await api.pricingListRemove(l.id, [...drop]).catch(e => ({ ok: false, error: e.message }));
   if (!res || !res.ok) { toast((res && res.error) || 'Could not change the list.', 5000); return; }
   pr.lists = res.lists || [];
   pr.pick.clear();
@@ -20014,12 +20057,23 @@ async function prSend() {
 /* ----- History ----- */
 async function prLoadLog() {
   const res = await api.pricingLog();
-  const rows = (res && res.entries) || [];
-  $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td>${esc(new Date(e.at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</td>
-    <td>${e.where === 'walmart' ? `Walmart ${e.field === 'max' ? 'max' : 'min'}${e.strategy ? ' · ' + esc(e.strategy) : ''}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}</td>
-    <td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${prMoney(e.was)}</td><td class="num"><b>${prMoney(e.now)}</b></td><td>${esc(e.station || '')}</td><td>${esc(e.by || '')}</td></tr>`).join('')
-    : '<tr><td colspan="8" class="pr-faint">No price changes sent yet.</td></tr>';
+  pr.log = (res && res.entries) || [];
+  prLogRender();
 }
+function prLogRender() {
+  const tab = pr.logTab || 'all';
+  document.querySelectorAll('#prHistTabs [data-prhist]').forEach(b => b.classList.toggle('is-on', b.dataset.prhist === tab));
+  const rows = (pr.log || []).filter(e => tab === 'all' || (e.kind || 'prices') === tab);
+  const when = (at) => esc(new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+  const where = (e) => {
+    if ((e.kind || 'prices') === 'prices') return `${e.where === 'walmart' ? `Walmart ${e.field === 'max' ? 'max' : 'min'}${e.strategy ? ' · ' + esc(e.strategy) : ''}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}`;
+    return `<span class="pr-hk">${esc(e.label || '')}</span>${e.name ? esc(e.name) : ''}`;
+  };
+  const val = (e, k) => ((e.kind || 'prices') === 'prices' ? prMoney(e[k]) : esc(e[k] == null ? '' : String(e[k])));
+  $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td>${when(e.at)}</td><td>${where(e)}</td><td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${val(e, 'was')}</td><td class="num"><b>${val(e, 'now')}</b></td><td>${esc(e.station || '')}</td><td>${esc(e.by || '')}</td></tr>`).join('')
+    : `<tr><td colspan="8" class="pr-faint">${tab === 'all' ? 'No changes yet.' : 'Nothing here yet.'}</td></tr>`;
+}
+$('prHistTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-prhist]'); if (!b) return; pr.logTab = b.dataset.prhist; prLogRender(); });
 
 /* ----- Settings ----- */
 function prSettingsOpen() {
@@ -20113,12 +20167,13 @@ $('prListUpBtn').addEventListener('click', () => prListMode('file'));
   });
 }
 $('prListSave').addEventListener('click', async () => {
-  const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value), lockCb: $('prListLock').checked });
+  const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value), lockCb: $('prListLock').checked, file: !pr.listId && pr.listFile ? pr.listFile.name : undefined });
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
   pr.lists = res.lists || [];
-  if (!pr.listId && pr.draft) { const nw = pr.lists[pr.lists.length - 1]; if (nw) pr.draft.rules.push({ op: 'in', k: 'list:' + nw.id }); }
+  const nw = !pr.listId && pr.lists.find(l => l.id === res.id);
+  if (!pr.listId && pr.draft) { if (nw) pr.draft.rules.push({ op: 'in', k: 'list:' + nw.id }); }
   // a list imported from the All drop-down becomes the set shown
-  else if (!pr.listId && pr.listPick) { const nw = pr.lists[pr.lists.length - 1]; if (nw) { pr.rules = [{ op: 'in', k: 'list:' + nw.id }]; pr.savedOn = null; pr.chip = 'all'; } }
+  else if (!pr.listId && pr.listPick) { if (nw) { pr.rules = [{ op: 'in', k: 'list:' + nw.id }]; pr.savedOn = null; pr.chip = 'all'; } }
   pr.listPick = false;
   $('prListDlg').close();
   prRender();
@@ -20177,8 +20232,60 @@ function prZoomStep(d) {
   const z = Math.min(1.5, Math.max(0.7, Math.round((prZoomGet() + d * 0.1) * 10) / 10));
   try { localStorage.setItem(PR_ZOOM_KEY, String(z)); } catch { /* private mode: this window only */ }
   prZoomApply();
+  api.pricingViewSet('zoom', z).catch(() => null);
 }
 prZoomApply();
+
+/* View (owner 2026-12-15: "its so cramped, put settings to change how it
+   look and the spacing between it and such and how many shows in the
+   defualt view (like before it was 13 or 14). Make it customaizable"):
+   row spacing, text size and pictures, per computer, applied at once. */
+const PR_VIEW_KEY = 'prView';
+const PR_VIEW_OPTS = {
+  rows: [['compact', 'Compact'], ['normal', 'Normal'], ['roomy', 'Roomy']],
+  text: [['s', 'Small'], ['m', 'Normal'], ['l', 'Large']],
+  pics: [['on', 'Show'], ['off', 'Hide']],
+};
+function prViewGet() {
+  let v = {}; try { v = JSON.parse(localStorage.getItem(PR_VIEW_KEY) || '{}') || {}; } catch { v = {}; }
+  const ok = (k, d) => (PR_VIEW_OPTS[k].some(o => o[0] === v[k]) ? v[k] : d);
+  return { rows: ok('rows', 'normal'), text: ok('text', 'm'), pics: ok('pics', 'on') };
+}
+function prViewApply() {
+  const v = prViewGet(), pg = $('pricingPage');
+  pg.dataset.prd = v.rows; pg.dataset.prt = v.text; pg.dataset.prpics = v.pics;
+}
+// rows that fit in the table's box right now, for the pop-up's last line
+function prViewFit() {
+  const sc = document.querySelector('#prSecPrices .pr-scroll'), tr = document.querySelector('#prSecPrices .pr-sheet tbody tr');
+  if (!sc || !tr) return 0;
+  const head = document.querySelector('#prSecPrices .pr-sheet thead');
+  const h = tr.getBoundingClientRect().height;
+  return h ? Math.max(0, Math.floor((sc.getBoundingClientRect().height - (head ? head.getBoundingClientRect().height : 0)) / h)) : 0;
+}
+function prViewRender() {
+  const v = prViewGet(), n = prViewFit();
+  const seg = (k, label) => `<div class="pr-vrow"><span class="pr-vl">${label}</span><div class="pr-vseg">${PR_VIEW_OPTS[k].map(([val, name]) => `<button type="button" class="${v[k] === val ? 'is-on' : ''}" data-prview="${k}:${val}">${name}</button>`).join('')}</div></div>`;
+  $('prViewPop').innerHTML = `<div class="pr-vh">View</div>${seg('rows', 'Rows')}${seg('text', 'Text')}${seg('pics', 'Pictures')}<div class="pr-vn">${n ? `${n} rows fit here · ` : ''}same on every computer</div>`;
+}
+function prViewSet(k, val) {
+  const v = prViewGet(); v[k] = val;
+  try { localStorage.setItem(PR_VIEW_KEY, JSON.stringify(v)); } catch { /* private mode: this window only */ }
+  prViewApply(); prViewRender();
+  api.pricingViewSet(k, val).catch(() => null);
+}
+// the shared view (every computer the same, owner 2026-12-15: "literally
+// everything"); localStorage only lets this window start with it at once
+async function prViewLoad() {
+  const res = await api.pricingView().catch(() => null);
+  if (!res || !res.ok || !res.view) return;
+  const v = prViewGet();
+  for (const k of ['rows', 'text', 'pics']) if (res.view[k]) v[k] = res.view[k];
+  try { localStorage.setItem(PR_VIEW_KEY, JSON.stringify(v)); if (res.view.zoom) localStorage.setItem(PR_ZOOM_KEY, String(res.view.zoom)); } catch { /* this window only */ }
+  prViewApply(); prZoomApply();
+  if (!$('prViewPop').hidden) prViewRender();
+}
+prViewApply();
 $('pricingPage').addEventListener('wheel', (e) => {
   if (!(e.ctrlKey || e.metaKey) || !e.target.closest('.pr-sheet')) return;
   e.preventDefault();
@@ -20191,6 +20298,8 @@ $('pricingPage').addEventListener('click', (e) => {
   if (!t) return;
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
+  if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
+  if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prpick) { const k = t.dataset.prpick; if (pr.pick.has(k)) pr.pick.delete(k); else pr.pick.add(k); prRender(); }
@@ -20295,6 +20404,25 @@ async function prOverride(kind, key, value) {
   }
   prPopRender();
   prRender();
+}
+// the shared typed values laid over the rows; true when one can only come
+// from a fresh read (a typed shipping taken away)
+async function prOvSync() {
+  const res = await api.pricingOverrides().catch(() => null);
+  if (!res || !res.ok || !pr.data) return false;
+  const o = res.ov || {};
+  const get = (k, key) => (o[k] && key in o[k] ? o[k][key] : null);
+  let fresh = false;
+  for (const r of pr.data.rows) {
+    const k = String(r.sku).toUpperCase();
+    for (const l of r.wm || []) l.typed = get('wm', String(l.sku).toUpperCase());
+    const sh = get('ship', k);
+    if (sh != null) { r.ship = sh; r.shipSrc = 'typed'; for (const b of Object.values(r.shipBy || {})) { b.ship = sh; b.src = 'typed'; } }
+    else if (r.shipSrc === 'typed') fresh = true;
+    if (r.ebay) { r.ebay.fee = get('ebayFee', k); r.ebay.ad = get('ebayAd', k); }
+    if (r.temu) r.temu.fee = get('temu', k);
+  }
+  return fresh;
 }
 function prNum(el) { const v = String(el.value || '').replace(/[$,%\s]/g, ''); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? prR2(n) : NaN; }
 document.addEventListener('change', async (e) => {

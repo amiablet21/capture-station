@@ -5642,7 +5642,90 @@ exit 1
     return out.sort((a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0));
   };
   // typed on a line: { wm: { LISTING: % }, ebayFee: { SKU: % }, ebayAd: { SKU: % }, temu: { SKU: % }, ship: { SKU: $ } }
-  const prOverrides = () => { const o = prRead('pricing-overrides.json', {}); for (const k of ['wm', 'ebayFee', 'ebayAd', 'temu', 'ship']) o[k] = o[k] || {}; return o; };
+  // Everything typed or chosen in Pricing is shared between computers
+  // (owner 2026-12-15: "make sure literally everything is sycned with other
+  // computers"; how in src/main/prshare.js). This computer's own steps are
+  // in pricing-share.jsonl (so nothing is lost while the folder is away) and
+  // in prshare-<STATION>.jsonl in returns-sync; the state is every
+  // computer's steps folded, oldest first. What a computer had before (its
+  // lists, typed commissions, break file, settings) joins once as a seed.
+  const prshare = require('./prshare.js');
+  const PRS_SEED_AT = '1970-01-01T00:00:00.000Z';
+  const prsS = { journal: null, aux: {}, folder: [], ensured: false, fold: { n: -1, v: null } };
+  const prsJournalPath = () => prPath('pricing-share.jsonl');
+  function prsAll() {
+    if (prsS.journal == null) {
+      prsS.journal = [];
+      try { for (const ln of fs.readFileSync(prsJournalPath(), 'utf8').split('\n')) { if (!ln.trim()) continue; try { prsS.journal.push(JSON.parse(ln)); } catch { /* torn line */ } } } catch { /* none yet */ }
+      // the other computers first, so a seed can see what is shared already
+      if (retsync.enabled()) prsS.folder.push(...retsync.readAuxNew('prshare', prsS.aux));
+      prsSeedMain();
+    }
+    if (retsync.enabled()) {
+      // this computer's folder file holds every step it made, also those made
+      // while the folder was off or an append failed
+      if (!prsS.ensured && prsS.journal.length) {
+        const me = prStation();
+        const there = new Set(retsync.readAux('prshare').filter(e => e.station === me).map(e => e.u));
+        let ok = true;
+        for (const e of prsS.journal) if (!there.has(e.u) && !retsync.appendAux('prshare', e)) ok = false;
+        prsS.ensured = ok;
+      }
+      const n = retsync.readAuxNew('prshare', prsS.aux);
+      if (n.length) prsS.folder.push(...n);
+    }
+    return prsS.journal.concat(prsS.folder);
+  }
+  function prsState() {
+    const ev = prsAll();
+    if (ev.length !== prsS.fold.n) prsS.fold = { n: ev.length, v: prshare.fold(ev) };
+    return prsS.fold.v;
+  }
+  function prsPut(steps, opts = {}) {
+    if (!steps || !steps.length) return;
+    const at = opts.at || new Date().toISOString();
+    const station = prStation();
+    const by = String(config.load().returnsReceivedBy || '').trim();
+    for (const st of steps) {
+      const e = { u: require('crypto').randomUUID(), at, station, by, ...st };
+      if (opts.seed) e.seed = true;
+      try { fs.appendFileSync(prsJournalPath(), JSON.stringify(e) + '\n'); } catch { /* the folder copy still carries it */ }
+      if (prsS.journal) prsS.journal.push(e);
+      if (!retsync.appendAux('prshare', e)) prsS.ensured = false;
+    }
+    prsS.fold.n = -1;
+  }
+  // what this computer had before sharing joins once, at its own old time,
+  // so it never beats a change someone made since (seeds are not History)
+  const prsSeeded = () => prRead('pricing-share-seeded.json', {});
+  function prsSeedMain() {
+    const done = prsSeeded();
+    if (done.main) return;
+    const steps = [];
+    // a list another computer shared already under the same name: the same
+    // SKUs is the same list (left out); other SKUs keep this computer's
+    // copy under the name with this computer's name after it
+    const have = prshare.fold(prsS.journal.concat(prsS.folder)).lists;
+    const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+    for (const l of (prRead('pricing-lists.json', { lists: [] }).lists || [])) {
+      if (!l || !l.id) continue;
+      const skus = [...new Set((l.skus || []).map(x => String(x).toUpperCase()))];
+      const twin = have.find(h => h.id !== l.id && h.name === l.name);
+      if (twin && same(twin.skus, skus)) continue;
+      steps.push({ t: 'lnew', id: l.id, name: twin ? `${l.name} (${prStation()})`.slice(0, 60) : l.name, skus, lockCb: !!l.lockCb, cb: l.cb || {}, at: l.at });
+    }
+    const o = prRead('pricing-overrides.json', {});
+    for (const k of prshare.OV_KINDS) for (const [key, value] of Object.entries(o[k] || {})) steps.push({ t: 'ov', kind: k, key, value });
+    const b = prRead('pricing-breaks.json', null);
+    if (b && Array.isArray(b.breaks) && b.breaks.length) steps.push({ t: 'breaks', breaks: b.breaks, file: b.file || '', count: b.breaks.length, at: b.at });
+    for (const [key, value] of Object.entries(config.load().pricing || {})) if (value != null && value !== '') steps.push({ t: 'set', key, value });
+    for (const st of steps) { const at = st.at || PRS_SEED_AT; delete st.at; prsPut([st], { seed: true, at }); }
+    prWrite('pricing-share-seeded.json', { ...done, main: true, at: new Date().toISOString() });
+  }
+  const prOverrides = () => { const o = prsState().ov; const out = {}; for (const k of prshare.OV_KINDS) out[k] = { ...(o[k] || {}) }; return out; };
+  // Pricing settings: this computer's, with the shared ones over them
+  const prSettings = (cfg) => ({ ...((cfg || config.load()).pricing || {}), ...prsState().settings });
+  const prBreaks = () => prsState().breaks || { breaks: [], file: '', at: '' };
   let prLast = null; // the last list built: Send reads strategy, max and Linnworks ids from it, never from the page
   let prSalesBusy = false;
   const prDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -5692,7 +5775,8 @@ exit 1
   }
   async function buildPricingList(force) {
     const cfg = config.load();
-    const st = pricing.settings(cfg.pricing);
+    const prSet = prSettings(cfg);
+    const st = pricing.settings(prSet);
     const ov = prOverrides();
     const client = new LinnworksClient(cfg.linnworks);
     const day = prDay(new Date());
@@ -5737,7 +5821,7 @@ exit 1
     prog('wm', 'done');
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
-    const breaksFile = prRead('pricing-breaks.json', { breaks: [] });
+    const breaksFile = prBreaks();
     const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
@@ -5902,7 +5986,7 @@ exit 1
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])) };
     return {
-      ok: true, at: new Date().toISOString(), rows: list, settings: { ...st, storeName: (cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT }, salesPending: !sales,
+      ok: true, at: new Date().toISOString(), rows: list, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
@@ -5980,7 +6064,7 @@ exit 1
     // for every 12 hours for the repricer map: every listing, ours by SKU
     const repIds = wmRepRead().itemIds || {};
     if (wmDigits(repIds[k])) return keep(wmDigits(repIds[k]));
-    for (const b of prRead('pricing-breaks.json', { breaks: [] }).breaks || []) if (same(b.sku) && wmDigits(b.itemId)) return keep(wmDigits(b.itemId));
+    for (const b of prBreaks().breaks || []) if (same(b.sku) && wmDigits(b.itemId)) return keep(wmDigits(b.itemId));
     for (const f of wmReadFeeds()) for (const o of (f && f.offers) || []) if (same(o.sku) && wmDigits(o.itemId)) return keep(wmDigits(o.itemId));
     // Walmart's catalog: item id when it gives one, and the GTIN
     if (wmKeys() && Date.now() - c.catAt > 3600000) {
@@ -6072,7 +6156,7 @@ exit 1
       // "digitalworldshop and hotdeals is the same"): walmart.com names it
       // one way in the buy box and the other in the sellers list, so both
       // always count as ours
-      const stores = [...new Set([...String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).split(','), ...WM_STORE_ALIASES].map(low).filter(Boolean))];
+      const stores = [...new Set([...String(prSettings(cfg).storeName || WM_STORE_DEFAULT).split(','), ...WM_STORE_ALIASES].map(low).filter(Boolean))];
       const flat = (x) => low(x).replace(/[^a-z0-9]/g, '');
       const storeKeys = new Set(stores.map(flat));
       for (const o of offers) o.you = storeKeys.has(flat(o.seller));
@@ -6169,8 +6253,12 @@ exit 1
     const k = String(key).toUpperCase();
     const v = value === null || value === '' ? null : Number(value);
     if (v !== null && (!Number.isFinite(v) || v < 0 || (kind !== 'ship' && v > 60))) return { ok: false, error: kind === 'ship' ? 'Type a shipping cost of 0 or more.' : 'Type a percent from 0 to 60.' };
-    if (v === null) delete o[kind][k]; else o[kind][k] = Math.round(v * 100) / 100;
-    prWrite('pricing-overrides.json', o);
+    const next = v === null ? null : Math.round(v * 100) / 100;
+    const was = o[kind][k] ?? null;
+    if (was === next) return { ok: true };
+    // a Walmart listing's line names its Linnworks SKU in History
+    const row = kind === 'wm' && prLast && (prLast.rows || []).find(r => (r.wm || []).some(l => String(l.sku).toUpperCase() === k));
+    prsPut([{ t: 'ov', kind, key: k, value: next, was, ...(row ? { sku: row.sku } : {}) }]);
     return { ok: true };
   });
   // the cost is the shop's one cost per SKU (the Stock sheet's), shared
@@ -6182,13 +6270,19 @@ exit 1
   });
   ipcMain.handle('pricing:settings', (_e, values = {}) => {
     const cfg = config.load();
-    const next = { ...(cfg.pricing || {}) };
+    const cur = prSettings(cfg);
+    const next = { ...cur };
     if ('storeName' in values) next.storeName = String(values.storeName || '').trim().slice(0, 80);
     for (const k of Object.keys(pricing.DEFAULTS)) {
       if (!(k in values)) continue;
       const v = Number(values[k]);
       if (Number.isFinite(v) && v >= 0) next[k] = Math.round(v * 100) / 100;
     }
+    // one step per setting that changed, shared with every computer
+    const eff = (o, k) => (k === 'storeName' ? String(o[k] || '') : (o[k] ?? pricing.settings(o)[k]));
+    const steps = [];
+    for (const k of ['storeName', ...Object.keys(pricing.DEFAULTS)]) if (String(eff(next, k)) !== String(eff(cur, k))) steps.push({ t: 'set', key: k, value: next[k], was: eff(cur, k) });
+    prsPut(steps);
     config.save({ pricing: next });
     return { ok: true, settings: { ...pricing.settings(next), storeName: next.storeName || WM_STORE_DEFAULT } };
   });
@@ -6203,7 +6297,7 @@ exit 1
       for (const rows of sheets) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
       if (!best) return { ok: false, error: pricing.parseBreaks(sheets[0] || []).error };
       const rec = { breaks: best.breaks, file: path.basename(pick.filePaths[0]), at: new Date().toISOString() };
-      prWrite('pricing-breaks.json', rec);
+      prsPut([{ t: 'breaks', breaks: rec.breaks, file: rec.file, count: rec.breaks.length }]);
       const day = prDay(new Date());
       return { ok: true, count: rec.breaks.length, running: rec.breaks.filter(b => b.start && b.end && b.start <= day && day <= b.end).length, skipped: best.skipped, file: rec.file };
     } catch (e) {
@@ -6213,45 +6307,95 @@ exit 1
   // Pricing filters: saved SKU lists (owner 2026-12-12: "create filters …
   // an incentives list … that I need buy box information for"). Kept per
   // computer in pricing-lists.json; SKUs are Linnworks or Walmart SKUs.
-  const prLists = () => { const v = prRead('pricing-lists.json', { lists: [] }); return Array.isArray(v.lists) ? v : { lists: [] }; };
+  // Shared between computers since 2026-12-15 (prshare.js); every step is
+  // in History.
+  const prLists = () => ({ lists: prsState().lists });
   ipcMain.handle('pricing:lists', () => ({ ok: true, lists: prLists().lists }));
-  ipcMain.handle('pricing:listSave', (_e, { id, name, skus, lockCb } = {}) => {
+  ipcMain.handle('pricing:listSave', (_e, { id, name, skus, lockCb, file } = {}) => {
     const nm = String(name || '').trim().slice(0, 60);
     const list = [...new Set((skus || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean))];
     if (!nm) return { ok: false, error: 'Give the list a name.' };
     if (!list.length) return { ok: false, error: 'Add at least one SKU.' };
-    const v = prLists();
-    const at = new Date().toISOString();
-    const old = id && v.lists.find(l => l.id === id);
-    if (old) Object.assign(old, { name: nm, skus: list, at, lockCb: !!lockCb });
-    else v.lists.push({ id: `l${Date.now().toString(36)}`, name: nm, skus: list, at, lockCb: !!lockCb, cb: {} });
-    prWrite('pricing-lists.json', v);
-    return { ok: true, lists: v.lists };
+    const old = id && prLists().lists.find(l => l.id === id);
+    if (id && !old) return { ok: false, error: 'That list was deleted on another computer.' };
+    const nid = old ? old.id : `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    prsPut(prshare.listSteps(old, { id: nid, name: nm, skus: list, lockCb: !!lockCb, cb: {}, file: file ? String(file).slice(0, 120) : undefined }));
+    return { ok: true, lists: prLists().lists, id: nid };
   });
   // a list with "Lock CB prices to this list" keeps its own commission per
   // Walmart listing (owner 2026-12-15: "in this view, when I change CBS its
   // only for this view"). Only the Pricing sums read it; Walmart has one
   // real max, and Send still moves that.
   ipcMain.handle('pricing:listCb', (_e, { id, key, value } = {}) => {
-    const v = prLists();
-    const l = v.lists.find(x => x.id === id);
+    const l = prLists().lists.find(x => x.id === id);
     if (!l || !l.lockCb) return { ok: false, error: 'That list does not keep its own CBs.' };
     const k = String(key || '').trim().toUpperCase();
     if (!k) return { ok: false, error: 'No listing.' };
-    l.cb = l.cb || {};
     const n = Number(value);
-    if (value == null || value === '') delete l.cb[k];
-    else if (!Number.isFinite(n) || n < 0 || n > 50) return { ok: false, error: 'Type a commission between 0 and 50%.' };
-    else l.cb[k] = Math.round(n * 100) / 100;
-    prWrite('pricing-lists.json', v);
-    return { ok: true, lists: v.lists };
+    const next = value == null || value === '' ? null : Math.round(n * 100) / 100;
+    if (next != null && (!Number.isFinite(n) || n < 0 || n > 50)) return { ok: false, error: 'Type a commission between 0 and 50%.' };
+    const was = l.cb && k in l.cb ? l.cb[k] : null;
+    if (was !== next) prsPut([{ t: 'lcb', id: l.id, key: k, value: next, was }]);
+    return { ok: true, lists: prLists().lists };
   });
   ipcMain.handle('pricing:listDelete', (_e, { id } = {}) => {
-    const v = prLists();
-    v.lists = v.lists.filter(l => l.id !== id);
-    prWrite('pricing-lists.json', v);
-    return { ok: true, lists: v.lists };
+    if (prLists().lists.some(l => l.id === id)) prsPut([{ t: 'ldel', id }]);
+    return { ok: true, lists: prLists().lists };
   });
+  // SKUs ticked off a list (owner: "removing something from a list")
+  ipcMain.handle('pricing:listRemove', (_e, { id, skus } = {}) => {
+    const l = prLists().lists.find(x => x.id === id);
+    if (!l) return { ok: false, error: 'That list was deleted on another computer.' };
+    const rm = new Set((skus || []).map(x => String(x || '').trim().toUpperCase()));
+    const gone = l.skus.filter(x => rm.has(x));
+    if (gone.length) prsPut([{ t: 'lrm', id: l.id, skus: gone }]);
+    return { ok: true, lists: prLists().lists };
+  });
+  // named filters (were per computer in the page's localStorage)
+  ipcMain.handle('pricing:filters', () => ({ ok: true, filters: prsState().filters }));
+  ipcMain.handle('pricing:filtersPut', (_e, { filters } = {}) => {
+    const clean = (Array.isArray(filters) ? filters : []).filter(f => f && f.id && String(f.name || '').trim()).map(f => ({ id: String(f.id), name: String(f.name).trim().slice(0, 60), rules: Array.isArray(f.rules) ? f.rules : [] }));
+    prsPut(prshare.filterSteps(prsState().filters, clean));
+    return { ok: true, filters: prsState().filters };
+  });
+  // View (rows, text, pictures, zoom), shared too (owner: "literally everything")
+  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'] };
+  ipcMain.handle('pricing:view', () => ({ ok: true, view: prsState().view }));
+  ipcMain.handle('pricing:viewSet', (_e, { key, value } = {}) => {
+    const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5 : (PR_VIEW_OK[key] || []).includes(value);
+    if (!ok) return { ok: false, error: 'Not a view choice.' };
+    const v = key === 'zoom' ? Math.round(Number(value) * 10) / 10 : value;
+    const cur = prsState().view;
+    if (cur[key] !== v) prsPut([{ t: 'view', key, value: v, was: cur[key] ?? null }]);
+    return { ok: true, view: prsState().view };
+  });
+  // what the page had in localStorage before sharing (named filters, view)
+  // joins once, as a seed
+  ipcMain.handle('pricing:shareSeed', (_e, { filters, view } = {}) => {
+    const done = prsSeeded();
+    if (done.page) return { ok: true };
+    const steps = [];
+    const have = prsState().filters;
+    for (const f of Array.isArray(filters) ? filters : []) if (f && f.id && f.name && !have.some(h => h.name === f.name && JSON.stringify(h.rules) === JSON.stringify(f.rules))) steps.push({ t: 'fput', id: String(f.id), name: String(f.name).slice(0, 60), rules: Array.isArray(f.rules) ? f.rules : [] });
+    for (const [k, v] of Object.entries(view || {})) if (k === 'zoom' ? Number(v) >= 0.7 && Number(v) <= 1.5 : (PR_VIEW_OK[k] || []).includes(v)) steps.push({ t: 'view', key: k, value: k === 'zoom' ? Number(v) : v });
+    for (const st of steps) prsPut([st], { seed: true, at: PRS_SEED_AT });
+    prWrite('pricing-share-seeded.json', { ...prsSeeded(), page: true });
+    return { ok: true, filters: prsState().filters, view: prsState().view };
+  });
+  // the page asks every half minute whether another computer changed
+  // something; n counts every other computer's steps read so far
+  ipcMain.handle('pricing:shareRev', () => {
+    const me = prStation();
+    let n = 0, ov = 0, heavy = 0;
+    for (const e of prsAll()) {
+      if (!e.station || e.station === me) continue;
+      n++;
+      if (e.t === 'ov') ov++;
+      if (e.t === 'set' || e.t === 'breaks') heavy++;
+    }
+    return { ok: true, n, ov, heavy };
+  });
+  ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status
   // file is read as-is (its Walmart SKU column, rows not rejected) and its
   // breaks join the break list too; any other sheet gives its SKU column, else
@@ -6277,11 +6421,12 @@ exit 1
       if (best && best.breaks.length) {
         const skus = [...new Set(best.breaks.map(b => b.sku).filter(Boolean))];
         // merge into the break list: same listing + same start replaces
-        const cur = prRead('pricing-breaks.json', { breaks: [] });
+        const cur = prBreaks();
         const key = (b) => `${b.sku || ''}|${b.itemId || ''}|${b.start || ''}`;
         const m = new Map((cur.breaks || []).map(b => [key(b), b]));
         for (const b of best.breaks) m.set(key(b), b);
-        prWrite('pricing-breaks.json', { breaks: [...m.values()], file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), at: new Date().toISOString() });
+        const merged = [...m.values()];
+        prsPut([{ t: 'breaks', breaks: merged, file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), count: merged.length }]);
         return { ok: true, name, file: path.basename(file), skus, isBreaks: true, breaks: best.breaks.length };
       }
       const rows = sheets.find(r => r && r.length) || [];
@@ -6374,7 +6519,28 @@ exit 1
     out.dryRun = !!cfg.dryRun;
     return out;
   });
-  ipcMain.handle('pricing:log', () => ({ ok: true, entries: prLogAll().slice(0, 300) }));
+  // History: price changes, every shared Pricing step (lists, filters,
+  // commissions, settings, view) and every cost change, from every computer
+  ipcMain.handle('pricing:log', () => {
+    const prices = prLogAll().map(e => ({ ...e, kind: 'prices' }));
+    const steps = prshare.history(prsAll());
+    const costs = [];
+    try {
+      const rows = retsync.enabled() ? retsync.readAux('costs') : [];
+      rows.sort((a, b) => String(a.updated_at || '').localeCompare(String(b.updated_at || '')));
+      const last = new Map();
+      for (const r of rows) {
+        const k = String(r.sku || '').toUpperCase();
+        if (!k || !(Number(r.cost) >= 0)) continue;
+        const was = last.get(k);
+        last.set(k, Number(r.cost));
+        if (was === Number(r.cost)) continue;
+        costs.push({ at: r.updated_at, kind: 'costs', label: 'Cost', sku: k, was: was == null ? '' : `$${was.toFixed(2)}`, now: `$${Number(r.cost).toFixed(2)}`, station: r.station || '', by: r.by || '' });
+      }
+    } catch { /* folder away */ }
+    const all = [...prices, ...steps, ...costs].sort((a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0));
+    return { ok: true, entries: all.slice(0, 600) };
+  });
   // Walmart's own incentives the listings are in now (owner 2026-12-15 picked
   // B of the incentive tags: short WF / RRF tags after the SKU): a reduced
   // referral fee, enrolled, with its rate, price limit and end; a
