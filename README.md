@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.220 highlights
+
+- **eBay logo shows in Channel SKUs** (owner: "why am i not seeing the ebay logo"): every eBay logo shared one colour-gradient name, and the browser used the copy inside the hidden Pricing page, which draws nothing. Each logo now has its own.
+
 ## v1.32.219 highlights
 
 - **CB on every commission typed under normal** (owner: "anytime i reduce the cb from its original, its in an incentive that we neogitat with the acountm manager"): a Walmart listing with its commission typed below the normal rate shows CB even when it is on no repricer strategy and has no max.
