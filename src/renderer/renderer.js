@@ -421,6 +421,7 @@ function render() {
   $('tabPricing').hidden = !pages.stock || pages.pricing === false || pages.profit === false;
   $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship || pages.hubx);
   $('historyBtn').hidden = !pages.history;
+  $('snHistory').hidden = !pages.history;
   $('stockActWholesale').hidden = !(pages.stock && pages.wholesale); // Actions menu item, per-station opt-in (owner 2026-09-30)
 
   $('orderCount').textContent = state.todayCount ?? state.rows.length;
@@ -482,6 +483,15 @@ function render() {
   } else {
     syncEl.textContent = 'Never synced';
     syncEl.classList.remove('is-fail');
+  }
+  // in the side menu's foot the line is short, the full one on hover
+  // (owner 2026-12-15: the foot "seems super crowded")
+  syncEl.title = '';
+  if (document.documentElement.dataset.menu === 'left' && !state.captureOnly) {
+    const ls = state.lastSync;
+    const full = syncEl.textContent;
+    syncEl.textContent = state.syncRunning ? 'Syncing…' : !ls ? 'Not synced yet' : ls.error ? `Sync failed ${fmtTime(ls.at)}` : ls.failed > 0 ? `${ls.failed} failed ${fmtTime(ls.at)}` : `Synced ${fmtTime(ls.at)}`;
+    syncEl.title = full;
   }
   $('syncBtn').disabled = !!state.syncRunning;
 
@@ -10676,6 +10686,13 @@ function updChip() {
 function updPlace() {
   const b = $('updateCheckBtn');
   const left = document.documentElement.dataset.menu === 'left' && $('snFootUpd');
+  // the sync line goes to the side menu's foot too, above History (owner
+  // 2026-12-15: "we don't need this bottom part anymore ... the sync stuff
+  // can also be on the left side"); the footer then shows only on Orders,
+  // for Process and Undo
+  const ss = $('syncStatus');
+  const sHome = left ? $('snFootSync') : $('historyBtn').parentNode;
+  if (ss.parentNode !== sHome) { if (left) sHome.appendChild(ss); else sHome.insertBefore(ss, sHome.firstChild); }
   const home = left ? $('snFootUpd') : $('historyBtn').parentNode;
   if (b.parentNode === home) return;
   if (left) home.appendChild(b); else home.insertBefore(b, $('historyBtn'));
@@ -13493,6 +13510,7 @@ async function openHistory() {
 }
 
 $('historyBtn').addEventListener('click', () => openHistory());
+$('snHistory').addEventListener('click', () => openHistory());
 $('historyClose').addEventListener('click', () => $('historyDialog').close());
 $('historyDialog').addEventListener('close', () => focusScan());
 
@@ -19418,7 +19436,7 @@ function prFoot() {
   }
   const n = prNEdits();
   const nw = Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length;
-  $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min / max, ${n - nw} eBay / Temu price` : 'Type a price in eBay or Temu, or open a Walmart cell to change a listing’s min or max.'}</span>
+  $('prFoot').innerHTML = `<span class="pr-faint">${n ? `${n} change${n > 1 ? 's' : ''}: ${nw} Walmart min / max, ${n - nw} eBay / Temu price` : ''}</span>
     <span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-prclear ${n ? '' : 'disabled'}>Clear</button><button type="button" class="btn btn-primary" data-prreview ${n ? '' : 'disabled'}>Review ${n || ''} change${n === 1 ? '' : 's'}</button>`;
 }
 
@@ -19802,7 +19820,7 @@ function prFixBox(fx) {
   const peek = [c.lose && `${c.lose} losing on price`, c.max && `${c.max} max above the break price`, c.ebay && `eBay under ${mm}%`, c.temu && `Temu under ${mm}%`].filter(Boolean).join(' · ');
   return `<div class="pr-tf${pr.fixOpen ? '' : ' is-folded'}">
     <div class="pr-tf-h" data-prfxtog title="${pr.fixOpen ? 'Fold' : 'Open'} the list">To fix <span class="pr-tf-n">${fx.length}</span><span class="pr-tf-peek">${peek}</span>${fx.length > 1 ? `<button type="button" class="pr-match pr-tf-all" data-prfxall>Do all ${fx.length}</button>` : ''}</div>
-    ${fx.map((f, i) => `<div class="pr-tf-r${f.red ? '' : ' is-amber'}"><span class="pr-tf-d"></span><span class="pr-tf-t">${f.who} ${f.text}<small>${f.note}</small></span><span class="pr-tf-ef">${f.eff}</span><button type="button" class="pr-tf-go" data-prfx="${i}">${f.btn}</button></div>`).join('')}
+    <div class="pr-tf-b"><div class="pr-tf-bi">${fx.map((f, i) => `<div class="pr-tf-r${f.red ? '' : ' is-amber'}"><span class="pr-tf-d"></span><span class="pr-tf-t">${f.who} ${f.text}<small>${f.note}</small></span><span class="pr-tf-ef">${f.eff}</span><button type="button" class="pr-tf-go" data-prfx="${i}">${f.btn}</button></div>`).join('')}</div></div>
   </div>`;
 }
 // a fix fills the box in; Review → Send still sends it
@@ -20179,7 +20197,16 @@ $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRe
 $('prPopDlg').addEventListener('click', async (e) => {
   if (e.target === $('prPopDlg')) { prPopClose(); return; }
   // the To fix line folds and opens on a click anywhere but its button
-  if (!e.target.closest('button, a, input') && e.target.closest('[data-prfxtog]')) { pr.fixOpen = !pr.fixOpen; prPopRender(); return; }
+  // folds and opens in place, sliding (owner 2026-12-15: "Can you add an
+  // animation here"); no re-render, so the slide can run
+  if (!e.target.closest('button, a, input') && e.target.closest('[data-prfxtog]')) {
+    pr.fixOpen = !pr.fixOpen;
+    const box = e.target.closest('.pr-tf');
+    if (!box) { prPopRender(); return; }
+    box.classList.toggle('is-folded', !pr.fixOpen);
+    box.querySelector('[data-prfxtog]').title = `${pr.fixOpen ? 'Fold' : 'Open'} the list`;
+    return;
+  }
   const t = e.target.closest('button, a');
   if (!t) return;
   if ('prpopclose' in t.dataset) prPopClose();

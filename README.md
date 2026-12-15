@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.215 highlights
+
+- **No bottom bar with the menu on the left** (owner: "I don't think we need this bottom part anymore, we can make a history button on the corner side (only for this left hand side view). And the sync stuff can also be on the left side"): with Settings › Appearance › Menu on the left side, the last-sync line and a History button sit at the foot of the side menu, above the version and Settings, and the bottom bar is gone from every page except Orders, where it keeps Process and Undo. The top menu is unchanged. The foot is one short line ("Synced 5:13 PM", the full line on hover) with History and Settings as small icons, then the version (owner: the first try "seems super crowded").
+- **Pricing pop-up price boxes are a plain line** (owner on the boxed focus ring: "why can it just be a line that higlights when I hover my mouse over it"): Min, Max, Commission, Our price, Cost and Shipping show no box; a faint line on hover, a blue line while typing.
+- **To fix slides open and shut** (owner: "Can you add an animation here"), its arrow turning with it.
+- The Pricing foot's hint ("Type a price in eBay or Temu…") is gone (owner: "remove this text its dumb").
+
 ## v1.32.214 highlights
 
 - **No stock, said plainly** (owner: "if some items have no stock, just say it. include it"): a Pricing row with nothing in our warehouse or at WFS shows a grey **No stock** in its Walmart cell in place of Winning or "1 losing", and it no longer counts under Winning or Losing (a listing with nothing to sell loses the Buy Box anyway).
