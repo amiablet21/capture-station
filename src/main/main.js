@@ -5619,6 +5619,28 @@ exit 1
   const prPath = (n) => path.join(app.getPath('userData'), n);
   const prRead = (n, d) => { try { return JSON.parse(fs.readFileSync(prPath(n), 'utf8')); } catch { return d; } };
   const prWrite = (n, v) => { try { fs.writeFileSync(prPath(n), JSON.stringify(v)); } catch { /* next time */ } };
+  // Price history is shared (owner 2026-12-15: "does adjusting the min and
+  // max show in the price history ... And who changed it (which computer)").
+  // Each computer keeps its own pricing-log.json and appends every real
+  // (not dry-run) change to pricinglog-<STATION>.jsonl in returns-sync; the
+  // History and the pop-up's price marks read every computer's file.
+  const prStation = () => (retsync.enabled() ? retsync.stationName() : stockLogComputer());
+  const prLogKey = (e) => [Date.parse(e.at || '') || 0, e.where, String(e.listing || '').toUpperCase(), e.field || 'price', e.now].join('|');
+  const prLogAll = () => {
+    const own = prRead('pricing-log.json', []);
+    const me = prStation();
+    // rows sent before sharing began join the folder once
+    retsync.auxBackfill('pricinglog', () => own.filter(e => !e.dry).map(e => ({ ...e, station: e.station || me })).reverse());
+    const seen = new Set();
+    const out = [];
+    for (const e of [...own.map(e => ({ ...e, station: e.station || me })), ...retsync.readAux('pricinglog')]) {
+      const k = prLogKey(e);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(e);
+    }
+    return out.sort((a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0));
+  };
   // typed on a line: { wm: { LISTING: % }, ebayFee: { SKU: % }, ebayAd: { SKU: % }, temu: { SKU: % }, ship: { SKU: $ } }
   const prOverrides = () => { const o = prRead('pricing-overrides.json', {}); for (const k of ['wm', 'ebayFee', 'ebayAd', 'temu', 'ship']) o[k] = o[k] || {}; return o; };
   let prLast = null; // the last list built: Send reads strategy, max and Linnworks ids from it, never from the page
@@ -5736,7 +5758,7 @@ exit 1
       return [...(before ? [{ at: histFrom, cost: before.cost, start: true }] : []), ...steps.filter(c => c.at >= histFrom)].slice(-12);
     };
     const priceLog = {};
-    for (const e of prRead('pricing-log.json', [])) {
+    for (const e of prLogAll()) {
       const at = Date.parse(e.at || '') || 0;
       if (at < histFrom || e.dry) continue;
       const k = String(e.sku || '').toUpperCase();
@@ -6315,11 +6337,16 @@ exit 1
       }
     }
     prWrite('pricing-sent.json', sent);
-    if (logRows.length) prWrite('pricing-log.json', [...logRows.reverse(), ...prRead('pricing-log.json', [])].slice(0, 1000));
+    if (logRows.length) {
+      const me = prStation();
+      for (const e of logRows) e.station = me;
+      prWrite('pricing-log.json', [...logRows.slice().reverse(), ...prRead('pricing-log.json', [])].slice(0, 1000));
+      for (const e of logRows) if (!e.dry) retsync.appendAux('pricinglog', e);
+    }
     out.dryRun = !!cfg.dryRun;
     return out;
   });
-  ipcMain.handle('pricing:log', () => ({ ok: true, entries: prRead('pricing-log.json', []).slice(0, 300) }));
+  ipcMain.handle('pricing:log', () => ({ ok: true, entries: prLogAll().slice(0, 300) }));
   // Walmart's own incentives the listings are in now (owner 2026-12-15 picked
   // B of the incentive tags: short WF / RRF tags after the SKU): a reduced
   // referral fee, enrolled, with its rate, price limit and end; a

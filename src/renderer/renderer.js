@@ -19999,8 +19999,8 @@ async function prLoadLog() {
   const rows = (res && res.entries) || [];
   $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td>${esc(new Date(e.at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</td>
     <td>${e.where === 'walmart' ? `Walmart ${e.field === 'max' ? 'max' : 'min'}${e.strategy ? ' · ' + esc(e.strategy) : ''}` : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}</td>
-    <td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${prMoney(e.was)}</td><td class="num"><b>${prMoney(e.now)}</b></td><td>${esc(e.by || '')}</td></tr>`).join('')
-    : '<tr><td colspan="7" class="pr-faint">Nothing sent from here yet.</td></tr>';
+    <td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${prMoney(e.was)}</td><td class="num"><b>${prMoney(e.now)}</b></td><td>${esc(e.station || '')}</td><td>${esc(e.by || '')}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="pr-faint">No price changes sent yet.</td></tr>';
 }
 
 /* ----- Settings ----- */

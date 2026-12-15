@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.214 highlights
 
 - **No stock, said plainly** (owner: "if some items have no stock, just say it. include it"): a Pricing row with nothing in our warehouse or at WFS shows a grey **No stock** in its Walmart cell in place of Winning or "1 losing", and it no longer counts under Winning or Losing (a listing with nothing to sell loses the Buy Box anyway).
+- **Price History shared by every computer, with a Computer column** (owner: "does adjusting the min and max show in the price history ... And who changed it (which comptuer)"): every Walmart min / max and eBay / Temu price sent from Pricing is written to `pricinglog-<STATION>.jsonl` in the shared folder, and History (⋯ › History) lists every computer's changes, newest first, with the computer that sent it. Changes sent before this release join from each computer the first time it opens Pricing. Dry-run rows stay on the computer that made them. Changes made in Seller Center or by Walmart's repricer itself are still not in it.
 
 ## v1.32.213 highlights
 
