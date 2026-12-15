@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.224 highlights
+
+- **Shipping per marketplace** (owner: "i want to make a drop down for price to adjust it for each marketplace", picked look A of `variants/pricing-ship-split`): the pop-up's Item box shows the shipping range (e.g. $9.80 – 12.40 ▾). Its drop-down has one box each for Walmart, eBay and Temu, and Same for all. A value typed for one marketplace beats the one for all, which beats the label average and the default. Shared between computers and listed in History under the marketplace's name.
+- **No shipping in the eBay and Temu headers** (owner: "you can remove it from here as well").
+
 ## v1.32.223 highlights
 
 - **A first eBay or Temu price reaches Linnworks** (owner: "getting this error, what does it mean"): Send failed with a 404 the first time a SKU got an eBay or Temu price, because the app called a Linnworks address that does not exist (`Inventory/AddInventoryItemPrices`). A new price row now goes to `Inventory/CreateInventoryItemPrices` under its own row id. Changing a price Linnworks already holds was not affected. Linnworks passes a price on only while **Price change** is ticked on that channel in Linnworks (Settings › Channel Integration); it is on for eBay and Temu and off for Walmart since 2026-12-15.
