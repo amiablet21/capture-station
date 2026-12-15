@@ -7988,3 +7988,5 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-sdr.is-you { background: var(--accent-soft); }
 #prPopDlg:has(.pr-bxd) .pr-tg { background: none !important; border-radius: 0 !important; padding: 0 !important; font-size: 11.5px !important; }
 #prPopDlg:has(.pr-bxd) .pr-sdn { gap: 8px !important; }
+/* an eBay / Temu price Linnworks doesn't hold: the last sale, in grey (owner 2026-12-14 on X610-128GB-BLACK's "no price") */
+.pr-inbox.is-guess input { color: var(--faint); font-style: italic; }

@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.202 highlights
+
+- **Pricing finds every Walmart listing Linnworks links** (owner on X610-128GB-BLACK: "Something is wrong here"; it read "not listed" on Walmart while Linnworks links 2 Walmart listings, S9+ FE BLACK 128GB and X610-128GB-BLACK-INTL-VER). The tab now also reads Linnworks' Walmart catalog. A linked listing that Walmart's Pricing Insights left out is asked for by its SKU, and if Walmart still has nothing it shows with the repricer's min and max and "No Buy Box".
+- **eBay and Temu show the last sale when Linnworks has no price** (same SKU: "no price" on both). The last paid sale on that marketplace stands in, in grey italics, with "last sold Dec 10" under it in the pop-up. Typing a price still sends it as before.
+- Mockups only: terminal looks for the pop-up in `variants/pricing-popup-terminal/` (T1-T3 own colours, S1-S2 in the app's colours), waiting on the owner's pick.
+- Tried: e2e suite with two new checks. Not yet tried: a live read on the owner's data (this session can't reach Linnworks or Walmart).
+
 ## v1.32.201 highlights
 
 - **Today's jobs is gone again** (owner: "remove the todays job thing its stupid for now"). The Overview opens on What to buy as it did before v1.32.199. Ticks already saved in `jobs-<STATION>.jsonl` in returns-sync are left alone, and nothing reads them now. The mock-up stays in `src/renderer/variants/staff-jobs.html`.

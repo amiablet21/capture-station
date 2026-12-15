@@ -19214,7 +19214,7 @@ function prRowHtml(r) {
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
+    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : li.priceSrc === 'sold' ? ' is-guess' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : li.priceSrc === 'sold' && !ed ? `Linnworks has no price for this listing; this is the ${prSoldNote(li)}. Type one to set it.` : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button></td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
@@ -19478,6 +19478,8 @@ function prWmBox(r0) {
   // the marketplace's name in its column-name row: one band, not two
   return `<div class="pr-bx is-wm">${prWcHead(`<b title="${esc(tip)}">Walmart</b>${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}`, 'Buy Box', 'Min', 'Max')}${prWmLines(r0)}</div>`;
 }
+// Linnworks holds no price for the listing: the last sale stands in (main.js)
+const prSoldNote = (li) => `last sold ${li.soldOn ? new Date(li.soldOn).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) : ''}`.trim();
 function prChBox(r0, kind, solo) {
   const k = String(r0.sku).toUpperCase();
   const li = r0[kind];
@@ -19491,7 +19493,7 @@ function prChBox(r0, kind, solo) {
   const line = `<div class="pr-wl">
     <div class="pr-wwho"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>
     <div></div>
-    ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : '')}
+    ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : li.priceSrc === 'sold' && !ed ? prSoldNote(li) : '')}
     ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
     <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
   </div>`;

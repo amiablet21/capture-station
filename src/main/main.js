@@ -5575,7 +5575,8 @@ exit 1
     // variants/pricing-loading.html)
     const prog = (step, state) => wmSend('pricing:progress', { step, state });
     prog('lw', 'on');
-    const chans = (await client.getMappingChannels()).filter(c => /ebay|temu/i.test(c.source));
+    const allChans = await client.getMappingChannels();
+    const chans = allChans.filter(c => /ebay|temu/i.test(c.source));
     const invP = withWalmartWfs(cfg, client.listInventory());
     const catalogs = [];
     for (const kind of ['ebay', 'temu']) {
@@ -5588,6 +5589,17 @@ exit 1
         catalogs.push({ ch, kind, rows });
       }
       prog(kind, 'done');
+    }
+    // Walmart's own catalog in Linnworks: which Walmart listings each SKU has,
+    // so one Pricing Insights left out still shows (owner 2026-12-14 on
+    // X610-128GB-BLACK: "not listed" while Linnworks links 2 Walmart listings)
+    const wmCat = [];
+    for (const ch of allChans.filter(c => /walmart/i.test(c.source))) {
+      const key = `${ch.id}|${ch.source}|${ch.subSource}`;
+      const hit = mappingCache.get(key);
+      let rows = !force && hit && Date.now() - hit.at < 10 * 60 * 1000 ? hit.items : null;
+      if (!rows) { rows = await client.getChannelItems(ch.id, ch.source, ch.subSource).catch(() => []); mappingCache.set(key, { at: Date.now(), items: rows }); }
+      wmCat.push(...rows);
     }
     const inventory = await invP;
     prog('lw', 'done');
@@ -5664,6 +5676,28 @@ exit 1
         brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
       });
     }
+    // a Walmart listing linked in Linnworks that Pricing Insights didn't
+    // return: asked for by SKU, else shown with what the repricer map knows
+    if (wm.ok) {
+      const missing = pricing.wmMissing(wmCat, new Set(wm.items.map(x => String(x.sku).toUpperCase())), byId);
+      if (missing.size) {
+        let got = [];
+        try { got = await wmClient().insightsBySku([...missing.values()].map(m => String(m.li.sku).trim()).slice(0, 500)); } catch { /* shown from the map below */ }
+        const byK = new Map(got.map(x => [String(x.sku).toUpperCase(), x]));
+        for (const [k, { li, inv }] of missing) {
+          const it = byK.get(k);
+          const r = rowFor(inv);
+          const m = rep[k] || {};
+          const b = pricing.breakFor(breaksFile.breaks, { sku: li.sku }, day);
+          r.wm.push({
+            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
+            strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
+            typed: ov.wm[k] ?? null, noInsights: !it,
+            brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
+          });
+        }
+      }
+    }
     for (const { ch, kind, rows: list } of catalogs) {
       for (const li of list) {
         if (!li.linked || !li.linkedItemId) continue;
@@ -5697,6 +5731,17 @@ exit 1
       }
     }
     if (need.length) prFillPrices(client, [...new Set(need)]);
+    // Linnworks holds no price at all: the last sale on that marketplace
+    // stands in, marked so the page can say so
+    for (const r of rows.values()) {
+      const sl = sales && sales[String(r.sku).toUpperCase()];
+      for (const kind of ['ebay', 'temu']) {
+        const li = r[kind];
+        if (!li || li.price || li.priceSrc === 'wait' || !sl) continue;
+        const last = pricing.lastSold(sl[kind]);
+        if (last) { li.price = last.price; li.priceSrc = 'sold'; li.soldOn = last.on; }
+      }
+    }
     // the price just sent stands until the catalog scan catches up
     const sent = prRead('pricing-sent.json', {});
     for (const r of rows.values()) {
