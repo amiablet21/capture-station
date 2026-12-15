@@ -19230,6 +19230,7 @@ function prBbLabel() {
   lbl.textContent = sc ? `Check ${sc.length} shown` : 'Check Buy Box';
 }
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
@@ -19249,7 +19250,7 @@ function prRowHtml(r) {
     const v = prChPrice(r, kind);
     return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : li.priceSrc === 'sold' ? ' is-guess' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : li.priceSrc === 'sold' && !ed ? `Linnworks has no price for this listing; this is the ${prSoldNote(li)}. Type one to set it.` : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
-  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button></td>
+  return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
     <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
@@ -19381,7 +19382,7 @@ const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>
 const prWcHead = (a, b, c, d) => `<div class="pr-wl pr-wheads"><span class="pr-whm">${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
 // Profit under the lowest margin turns amber (look P)
 const prLow = (p, at) => p != null && p >= 0 && at > 0 && (p / at) * 100 < (prSt().minMargin || 0);
-const prPftCell = (p, at) => `<div class="pr-wpft${prLow(p, at) ? ' is-low' : ''}">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : '<span class="pr-faint">type a cost</span>'}</div>`;
+const prPftCell = (p, at, nl) => `<div class="pr-wpft${prLow(p, at) ? ' is-low' : ''}">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : `<span class="pr-faint">${nl ? 'no cost' : 'type a cost'}</span>`}</div>`;
 // the people icon beside a Walmart listing's Buy Box (owner 2026-12-14: "use
 // that same function for Walmart to see what I am losing to. Maybe a small
 // icon"): who sells it on walmart.com, read on a click (`pricing:sellers`)
@@ -19527,7 +19528,7 @@ function prWmLines(r0) {
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
-        ${prPftCell(p, at)}</div>
+        ${prPftCell(p, at, r0.notLinked)}</div>
     </div>${pr.sellOpen === lk ? prSellDrop(l) : ''}`;
   }).join('');
 }
@@ -19535,6 +19536,7 @@ function prWmLines(r0) {
 // picked box model 2: an "Item" title band, the three on one line)
 function prItemBox(r, wm) {
   const k = String(r.sku).toUpperCase();
+  if (r.notLinked) return '<div class="pr-pitem"><div class="pr-pitem-h">Item</div><div class="pr-bxitem pr-nlnote"><div>Not linked to a Linnworks SKU, so no cost or stock. Link it under Stock › Actions › Mappings.</div></div></div>';
   return (`<div class="pr-pitem"><div class="pr-pitem-h">Item</div><div class="pr-bxitem">
     <label><span>Cost</span>${prPfv(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label>
     <label title="${prShipNote(wm)}"><span>Shipping</span>${prPfv(`data-prov="ship" data-prkey="${esc(k)}"`, Number(wm.ship || 0).toFixed(2), '$', '')}</label>
