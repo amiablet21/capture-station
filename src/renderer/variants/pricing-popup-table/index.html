@@ -73,10 +73,10 @@ td.sku { text-align: left; }
 .tag .tx { font-weight: 500; opacity: .75; }
 .ppl.on { background: var(--rbg); border-radius: 6px; padding: 2px 4px; }
 tr.sell > td { height: auto; padding: 12px 14px 14px; text-align: left; background: var(--s2); }
-.sd { position: relative; width: 600px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 0 0 4px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.sd { position: relative; width: 860px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 0 0 4px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
 .sd .caret { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--s2); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
 .sdt { position: absolute; top: 8px; right: 14px; color: var(--faint); font-size: 11.5px; }
-.sdr { display: grid; grid-template-columns: 22px 1fr 84px 170px; column-gap: 12px; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
+.sdr { display: grid; grid-template-columns: 22px 1fr 96px 230px; column-gap: 12px; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
 .sdr .k { width: 20px; height: 20px; border-radius: 50%; background: var(--s3); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .sdr .n { display: flex; align-items: center; gap: 6px; }
 .sdr b { text-align: right; font-weight: 600; }
@@ -130,7 +130,7 @@ tr.sell > td { height: auto; padding: 12px 14px 14px; text-align: left; backgrou
 const ic = document.querySelector('.ppl.on'), sd = document.querySelector('.sd');
 // centred under the icon (kept inside the table), caret on the icon
 const td = sd.parentElement, icx = ic.getBoundingClientRect().left + ic.offsetWidth / 2, tl = td.getBoundingClientRect().left;
-const left = Math.max(0, Math.min(td.clientWidth - 28 - sd.offsetWidth, icx - tl - 14 - sd.offsetWidth / 2));
+const left = Math.max(0, Math.min(td.clientWidth - 28 - sd.offsetWidth, icx - tl - 14 - sd.offsetWidth * 0.62));
 sd.style.marginLeft = left + 'px';
 const c = sd.querySelector('.caret'); c.style.left = (icx - sd.getBoundingClientRect().left - 6) + 'px';
 </script>
