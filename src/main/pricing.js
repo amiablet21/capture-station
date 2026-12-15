@@ -200,4 +200,29 @@ function shipFor(sku, { typed, labels, channel, st }) {
   return { ship: shipDefault(sku, st), src: 'default' };
 }
 
-module.exports = { DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+
+// Walmart listings Linnworks links to a SKU that Pricing Insights left out
+// (owner 2026-12-14: X610-128GB-BLACK read "not listed" with 2 linked
+// listings). wmCat: Linnworks' Walmart catalog rows; have: listing SKUs
+// (upper-case) Insights returned; byId: stockItemId -> inventory item.
+// -> Map(LISTING SKU -> { li, inv })
+function wmMissing(wmCat, have, byId) {
+  const out = new Map();
+  for (const li of wmCat || []) {
+    const k = String((li && li.sku) || '').trim().toUpperCase();
+    if (!k || have.has(k) || out.has(k) || !li.linked || !li.linkedItemId) continue;
+    const inv = byId.get(String(li.linkedItemId));
+    if (inv) out.set(k, { li, inv });
+  }
+  return out;
+}
+
+// the price of the last sale with money on it ({ price, on }), for an eBay
+// or Temu listing Linnworks holds no price for; null when none
+function lastSold(lines) {
+  const last = (lines || []).filter(l => (Number(l.revenue) || 0) > 0 && (Number(l.qty) || 0) > 0)
+    .sort((a, b) => (Date.parse(b.processedOn) || 0) - (Date.parse(a.processedOn) || 0))[0];
+  return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
+}
+
+module.exports = { wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };

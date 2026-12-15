@@ -686,6 +686,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: shipping is the average of the last 10 labels on that channel, else the default',
         P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
           && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'temu', st }).ship === st.shipTablet && P.shipFor('A16-128GB-BLACK', { typed: 4, labels: lab, st }).ship === 4);
+      const inv610 = { stockItemId: 's610', sku: 'X610-128GB-BLACK' };
+      const miss = P.wmMissing([{ sku: 'S9+ FE BLACK 128GB', linked: true, linkedItemId: 's610' }, { sku: 'X610-128GB-BLACK-INTL-VER ', linked: true, linkedItemId: 's610' },
+        { sku: 'X230-256GB-GRAY-W1', linked: true, linkedItemId: 's230' }, { sku: 'UNLINKED-1', linked: false }], new Set(['X230-256GB-GRAY-W1']), new Map([['s610', inv610], ['s230', { stockItemId: 's230' }]]));
+      check('pricing: Walmart listings Linnworks links but Pricing Insights left out are found by SKU',
+        miss.size === 2 && miss.has('S9+ FE BLACK 128GB') && miss.get('X610-128GB-BLACK-INTL-VER').inv === inv610, [...miss.keys()]);
+      const ls = P.lastSold([{ processedOn: '2026-12-01T10:00:00Z', qty: 1, revenue: 250 }, { processedOn: '2026-12-10T10:00:00Z', qty: 2, revenue: 519.98 }, { processedOn: '2026-12-12T10:00:00Z', qty: 1, revenue: 0 }]);
+      check('pricing: an eBay / Temu listing with no Linnworks price takes its last paid sale',
+        ls && ls.price === 259.99 && ls.on === '2026-12-10T10:00:00Z' && P.lastSold([]) === null, ls);
     }
     await exec(`
       const m = document.querySelector('.ws-emenu'); if (m) m.remove();
