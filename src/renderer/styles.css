@@ -8584,3 +8584,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-htabs button.is-on { color: var(--text); border-bottom-color: var(--accent); }
 .pr-htn { margin-left: auto; color: var(--faint); font-size: 12px; }
 .pr-hk { display: inline-block; font-size: 11px; line-height: 1.5; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-right: 6px; }
+
+/* New list window: the SKUs not mapped in Linnworks (owner 2026-12-15) */
+.pr-lmiss { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.pr-lmiss[hidden] { display: none; }
+.pr-lmh { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--neg-text); margin-bottom: 4px; }
+.pr-lmb { max-height: 110px; overflow: auto; white-space: pre; font-size: 12px; color: var(--text); line-height: 1.55; }
