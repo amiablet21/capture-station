@@ -19133,7 +19133,7 @@ function prSetMenu() {
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     + (mine.length ? '<div class="pr-msep"></div>' + mine.join('') : '')
     + '<div class="pr-msep"></div>'
-    + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>Import a list (Excel or CSV)…</span><small></small></button>'
+    + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>New list…</span><small></small></button>'
     + `<button type="button" role="menuitem" class="pr-mmore${on === 'custom' ? ' is-on' : ''}" data-prfxopen><span class="pr-tick">${on === 'custom' ? '✓' : ''}</span><span>Custom filter…</span><small>${on === 'custom' ? cnt(pr.rules) : ''}</small></button></div>`;
 }
 function prSetChoose(k) {
@@ -19944,7 +19944,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
   if (t.dataset.prtab) prTabShow(t.dataset.prtab);
   else if (t.dataset.prset) prSetChoose(t.dataset.prset);
-  else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); $('prListFile').click(); }
+  else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); }
   else if (t.id === 'prSetBtn') {
     const was = pr.chip;
     const open = !pr.setOpen; prMenusClose(); pr.setOpen = open;
