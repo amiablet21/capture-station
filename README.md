@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.203 highlights
 
-- **The Pricing pop-ups look like the rest of the app again** (owner: "The excel design does not look similar to the software, can you fix it"). Same grid and fields as the Excel look, now in the Pricing table's own style: Geist type, mono SKUs, upper-case grey column names, rounded boxes, Winning / Losing pills, and prices in blue on a dashed line like the grid's. Still fits one screen (716px for 4 listings + eBay + Temu + charts).
+- **The Pricing pop-ups look like the rest of the app again** (owner: "The excel design does not look similar to the software, can you fix it"). Same grid and fields as the Excel look, now in the Pricing table's own style: Geist type, mono SKUs, upper-case grey column names, rounded boxes, Winning / Losing pills, and prices in blue on a dashed line like the grid's. Still fits one screen (716px for 4 listings + eBay + Temu + charts). Cost, Shipping and Stock in the header are plain fields now, no box around them (owner: "I dont like how this looks").
 - Mockup only: the people icon opening the live walmart.com listing beside the pop-up (`variants/pricing-split-walmart/`), waiting on the owner's go.
 - Tried: e2e suite, preview screenshots light and dark. Not yet tried: on the owner's screen.
 

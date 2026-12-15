@@ -8025,3 +8025,11 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-sdt { border-radius: 8px 8px 0 0; }
 #prPopDlg:has(.pr-bxd) .pr-sdr:last-child { border-radius: 0 0 8px 8px !important; }
 #prPopDlg:has(.pr-bxd) .pr-sdk { background: none !important; }
+/* cost, shipping and stock in the header as plain fields, no box around
+   them (owner 2026-12-14 on the boxed trio: "I dont like how this looks") */
+#prPopDlg:has(.pr-bxd) .pr-bxitem { border: none !important; background: none !important; border-radius: 0; overflow: visible; gap: 22px !important; align-items: flex-end !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem > * { border-left: none !important; padding: 0 !important; width: auto !important; min-width: 0; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv { width: 86px !important; border-bottom: 1px dashed var(--accent) !important; padding: 0 0 2px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv:focus-within { border-bottom-style: solid !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv input { color: var(--accent); text-align: left; font-size: 14px !important; font-weight: 600; }
+#prPopDlg:has(.pr-bxd) .pr-bxitem .pr-bxstock { font-size: 14px !important; padding-bottom: 3px; }
