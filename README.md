@@ -8,6 +8,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **The live walmart.com page opens as the desktop site** (owner: "the phone/mobile version keeps making me do robot or human, i think desktop would be better"), with more room: the listings take up to 900px and the page gets the rest.
 - **Walmart lines say "Winning"** in a green pill where "Losing on price" sits, in place of the green dot, and a losing line has no red edge (owner: "i would rather see winning and remove the red highlight").
 - **No more "last sold" price** on eBay and Temu (owner: "I don't want it autofilling based on the last sold price"): a listing Linnworks holds no price for stays empty.
+- **Cost is typed right in the Pricing table** (owner: "allow me to change the cost on the pricing column"): click it, type, Enter. It saves for every computer, like the pop-up's Cost (not Linnworks). A row with no cost shows "no cost" with a red underline.
 - **A saved list shows its items in the list's own order** (owner: "I want it to be organized in that specific view").
 - Tried: preview screenshots light and dark at 1220 and 1920 wide, the list order. Not yet tried: walmart.com in the pane, on the owner's screen.
 

@@ -8251,3 +8251,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    dont like, i would rather see winning and remove the red highlight") */
 #prPopDlg:has(.pr-bxd) .pr-st.win { order: 2; margin-left: auto; font-size: 12px !important; width: auto; height: auto; padding: 2px 9px !important; background: var(--badge-green-bg) !important; color: var(--badge-green-text) !important; }
 #prPopDlg:has(.pr-bxd) .pr-wl.is-bad .pr-wwho { box-shadow: none; }
+/* the grid's Cost is typed in place (owner 2026-12-15: "allow me to change the cost on the pricing column") */
+.pr-sheet .pr-costin { margin-left: auto; width: 82px; }
+.pr-sheet .pr-costin .pr-in { text-align: left; }
+.pr-sheet .pr-costin.is-none { border-bottom-color: var(--neg-text); }

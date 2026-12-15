@@ -19259,7 +19259,7 @@ function prRowHtml(r) {
     return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   return `<tr><td class="pr-imgc">${img}</td><td class="pr-sku"><button type="button" class="pr-skubtn" data-propen="${esc(r.sku)}" data-prkind="all" title="Every marketplace for ${esc(r.sku)}">${esc(r.sku)}</button>${r.notLinked ? PR_NL : ''}</td>
-    <td class="num">${r.cost == null ? '<span class="pr-bad">—</span>' : prMoney(r.cost)}</td>
+    <td class="num">${r.notLinked ? '<span class="pr-bad">—</span>' : `<label class="pr-inbox pr-costin${r.cost == null ? ' is-none' : ''}"><i>$</i><input class="pr-in" data-prcost="${esc(r.sku)}" value="${r.cost == null ? '' : Number(r.cost).toFixed(2)}" placeholder="no cost" inputmode="decimal" title="Cost. Type a new one and press Enter: it saves for every computer." /></label>`}</td>
     ${wm}${mk('ebay')}${mk('temu')}</tr>`;
 }
 function prFoot() {
