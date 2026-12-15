@@ -127,3 +127,4 @@
 #prPopDlg.lk-P .pmk-eb .s2 { stop-color: var(--mk-eb-b); }
 #prPopDlg.lk-P .pmk-eb .s3 { stop-color: var(--mk-eb-y); }
 #prPopDlg.lk-P .pmk-eb .s4 { stop-color: var(--mk-eb-g); }
+#prPopDlg.lk-P .pmk-tmi img { width: 26px; height: 26px; display: block; border-radius: 6px; }
