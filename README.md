@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.209 highlights
+## v1.32.211 highlights
 
 - **A saved list can lock its own CB prices** (owner: "in this view, when I change CBS its only for this view"). Tick **Lock CB prices to this list** in the New list window; while that list is shown, a commission you type in a pop-up stays in that list only (a lock on its CB tag, "CBs locked to …" above the table). Walmart still has one real max per listing.
 - **Big Profit figures no longer run over the commission's % sign** (owner: "Is there a glitch here"): the Profit column in the pop-ups is wider (160px), so $1,054.10 and its pill fit.
@@ -11,6 +11,13 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **No more "type a cost" on a listing with no Buy Box** (owner: "Why would it say to type cost its dumb"): with no Buy Box, Profit is worked out at your own price; "no cost" shows only when the cost is really missing.
 - **Cost in the Pricing table is flat** (owner: "I dont like this container, i want it to be flat"): no box on hover or while typing, just a thin underline (blue while typing).
 - **No "avg Profit" in the Walmart box of a Pricing pop-up** (owner: "Remove this thing i dont really need it"). eBay and Temu's Suggested price still makes Walmart's average Profit.
+## v1.32.210 highlights
+
+- **A new Walmart listing shows in Mappings right away** (owner: "I create a new listing, press refresh on the mapping, and I don't see it. Is there no way to do it faster? I want the same thing with Walmart"). Stock › Actions › Mappings now reads Walmart's own item list beside Linnworks'. A listing Walmart has and Linnworks has not downloaded yet leads the list with a green **new** tag and links like any other row. Linnworks still downloads listings on its own schedule (hours); its API has no call that asks for a download now.
+- **A new eBay or Temu listing links by typing its SKU.** Nothing in the app can read eBay itself, so type the listing's SKU in the Mappings search. Where no listing carries it, **Link “SKU” now** makes it a row; press Link beside its Linnworks SKU. It stays on the list tagged **new** until Linnworks has downloaded the listing, and turns to **check SKU** when Linnworks still has no such listing after two days (a typing mistake).
+- **What an early link does:** orders for that listing use it from that minute. Linnworks sends the listing stock counts only once it has downloaded it, as before.
+- **Fixed: the app read 400 of Walmart's items, not all of them** (1,040 on the owner's account). Walmart repeats one page cursor and the read stopped at the repeat. The item-number lookup behind Pricing's sellers box and the Incentives prices read this list.
+- Tried: e2e suite (685 checks); Walmart's and Linnworks' real lists, read only (599 active listings in both, none waiting); preview screenshots light and dark. Not yet tried: a real link made before Linnworks' download, which writes to Linnworks and waits for the owner's go.
 
 ## v1.32.208 highlights
 

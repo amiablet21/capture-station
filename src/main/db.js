@@ -1308,6 +1308,13 @@ function costOwnRows(stations) {
 function costLogRows() {
   return open().prepare(`SELECT * FROM stock_log WHERE reason = 'cost' ORDER BY created_at ASC, id ASC`).all();
 }
+// every MAPPED / UNMAPPED history line since a moment, oldest first, from
+// every station: the Mappings window reads them to know a link made before
+// Linnworks downloaded the listing (src/main/mapahead.js)
+function mappingLogRows(sinceIso) {
+  return open().prepare(`SELECT sku, created_at, reason, data FROM stock_log WHERE reason IN ('mapped', 'unmapped') AND created_at >= ? ORDER BY created_at ASC, id ASC`)
+    .all(String(sinceIso || ''));
+}
 
 function wsOwnRows(table, stations) {
   const set = new Set((stations || []).filter(Boolean).map(s => String(s).toUpperCase()));
@@ -1507,6 +1514,6 @@ module.exports = {
   cuUpsert, cuList, cuGet, cuCleanOrders,
   wsGid, wsUpsertCustomer, wsListCustomers, wsGetCustomer, wsUpsertInvoice, wsListInvoices, wsGetInvoice, wsNextNumber, wsCleanLines,
   wsUpsertSerial, wsListSerials, wsGetSerial, wsSerialCounts, wsOwnRows,
-  costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows,
+  costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows, mappingLogRows,
   shipLabelAdd, shipLabelList, shipLabelGet, shipLabelFind, shipLabelsForRows, shipLabelsMadeInTab, shipLabelsLive, shipLabelsForShare, shipLabelSetRow, shipLabelVoid, shipLabelSetImage, shipAddrList, shipAddrSave, shipAddrTouch, shipAddrDelete,
 };

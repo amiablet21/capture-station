@@ -1681,6 +1681,20 @@ td.bulk-h-sku[data-bfx] { cursor: text; }
   background: var(--badge-green-bg);
   color: var(--badge-green-text);
 }
+/* a link typed for a listing Linnworks still has not found after two days */
+.chmap-late {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--badge-yellow-bg);
+  color: var(--badge-yellow-text);
+}
+/* "Link “SKU” now": a SKU typed for a listing Linnworks has not downloaded */
+.chmap-typed { color: var(--accent-soft-text); background: var(--accent-soft); border-color: transparent; padding: 3px 11px; margin-left: 4px; }
+.chmap-typednote { margin: 6px auto 8px; max-width: 360px; line-height: 1.45; white-space: normal; }
+.chmap-typednote + .chmap-typed { margin-left: 0; }
 .chmap-nfin { border-radius: 999px; }
 
 

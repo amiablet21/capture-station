@@ -2342,8 +2342,42 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('a search hit hidden by With qty is named, and shows once With qty is off (no Refresh on the demo seed)',
       cmHid[0] === '1 Walmart listing matches with no quantity listed — turn off With qty to see it.' && cmHid[1] === true && cmShown === 1, { cmHid, cmShown });
     await exec(`chmap.hasQty = true`);
+    // A listing Linnworks has not downloaded yet (owner 2026-12-15: a new
+    // eBay or Walmart listing did not show after Refresh). A SKU no listing
+    // carries links as typed; a row read from the marketplace itself shows
+    // though it has no quantity here.
+    await exec(`$('chmapWmQ').value = 'Brand-New 1'; renderChmap()`);
+    const tyBtn = await exec(`(document.querySelector('#chmapWmBody .chmap-typed') || {}).textContent || ''`);
+    await exec(`document.querySelector('#chmapWmBody .chmap-typed').click()`);
+    await sleep(80);
+    const tyRow = await exec(`[chmap.items[0].sku, chmap.items[0].temp, chmap.sel, document.querySelectorAll('#chmapWmBody tr[data-wm]').length,
+      (document.querySelector('#chmapWmBody .chmap-new') || {}).textContent, [...document.querySelectorAll('#chmapLwBody .chmap-link')].some(b => !b.disabled),
+      !!document.querySelector('#chmapWmBody .chmap-typed')]`);
+    check('mapping: a SKU no listing carries is offered as "Link … now" and becomes a selected row of its own',
+      tyBtn === 'Link “Brand-New 1” now' && tyRow[0] === 'Brand-New 1' && tyRow[1] === true && tyRow[2] === 'Brand-New 1' && tyRow[3] === 1
+        && tyRow[4] === 'typed' && tyRow[5] === true && tyRow[6] === false, { tyBtn, tyRow });
+    await exec(`document.querySelectorAll('#chmapLwBody .chmap-link')[0].click()`);
+    await sleep(120);
+    const tyLinked = await exec(`[chmap.items[0].linked, chmap.items[0].linkedSkuOverride, !!chmap.items[0].temp,
+      (document.querySelector('#chmapWmBody .chmap-new') || {}).textContent, !!document.querySelector('#chmapWmBody .chmap-unlink')]`);
+    check('mapping: the typed listing links to the chosen SKU, is tagged new and can be unlinked',
+      tyLinked[0] === true && tyLinked[1] === 'LW-1' && tyLinked[2] === false && tyLinked[3] === 'new' && tyLinked[4] === true, tyLinked);
+    await exec(`chmap.items[0].late = true; renderChmap()`);
+    const tyLate = await exec(`(document.querySelector('#chmapWmBody .chmap-late') || {}).textContent || ''`);
+    await exec(`document.querySelector('#chmapWmBody .chmap-unlink').click()`);
+    await sleep(80);
+    const tyGone = await exec(`chmap.items.some(w => w.sku === 'Brand-New 1')`);
+    check('mapping: a typed link Linnworks never found says "check SKU", and unlinking it takes its row away', tyLate === 'check SKU' && tyGone === false, { tyLate, tyGone });
+    await exec(`chmap.items.unshift({ sku: 'WM-AHEAD', title: 'Just listed', wfs: false, qty: 0, linked: false, linkedItemId: '', rowId: '', ahead: 'own' });
+      chmap.own = true; chmap.hasQty = true; $('chmapWmQ').value = ''; renderChmap()`);
+    const ow = await exec(`[document.querySelectorAll('#chmapWmBody tr[data-wm]')[0].cells[0].textContent.replace(/\\s+/g, ' ').trim(),
+      [...document.querySelectorAll('#chmapWmBody tr[data-wm]')].some(tr => tr.dataset.wm === 'DEAD-1')]`);
+    await exec(`$('chmapWmQ').value = 'nothing-like-it'; renderChmap()`);
+    const owNone = await exec(`[document.querySelector('#chmapWmBody .chmap-none').textContent, !!document.querySelector('#chmapWmBody .chmap-typed')]`);
+    check('mapping: a listing read from the marketplace itself shows with With qty on, tagged new; with that list read, no SKU is typed in',
+      ow[0] === 'WM-AHEAD new' && ow[1] === false && owNone[0] === "No Walmart listing matches. Walmart's own list was checked too." && owNone[1] === false, { ow, owNone });
     await exec(`$('chmapWmQ').value = ''; $('chmapDialog').close();
-      chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null;
+      chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null; chmap.own = false;
       recvItems = null; recvBySku = null; recvByBarcode = null; recvLookup = ${JSON.stringify(prevLookup2)};`);
 
     // screenshot of the live window for visual review
@@ -4657,6 +4691,148 @@ module.exports = async function run({ app, win, db, clipboard }) {
         check('a customer needs a name or a company', noName && noName.ok === false, noName);
       } else {
         check('the Customers page answers (or says why it is off)', !!list && typeof list.error === 'string', list);
+      }
+    }
+
+    // Mappings: a listing Linnworks has not downloaded yet (owner 2026-12-15).
+    // Walmart's own item list is read beside Linnworks'; a link made ahead
+    // is kept in the stock history and read back from it. Linnworks and
+    // Walmart are faked at the clients.
+    {
+      const mapahead = require('./mapahead');
+      const wmMod = require('./walmart');
+      const lwMod = require('./linnworks');
+      {
+        const c = new wmMod.WalmartClient({ clientId: 'x', clientSecret: 'y' });
+        const pages = [
+          { ItemResponse: [{ sku: 'A' }, { sku: 'B' }], nextCursor: 'same' },
+          { ItemResponse: [{ sku: 'C', lifecycleStatus: 'ARCHIVED' }], nextCursor: 'same' },
+          { ItemResponse: [{ sku: 'D', lifecycleStatus: 'ACTIVE', publishedStatus: 'PUBLISHED', itemId: 123 }], nextCursor: 'same' },
+          { ItemResponse: [], nextCursor: 'same' },
+        ];
+        let n = 0;
+        c.call = async () => pages[n++] || { ItemResponse: [] };
+        const all = await c.allItems();
+        const loop = [{ ItemResponse: [{ sku: 'A' }], nextCursor: 'k' }, { ItemResponse: [{ sku: 'A' }], nextCursor: 'k' }, { ItemResponse: [{ sku: 'Z' }] }];
+        let m = 0;
+        c.call = async () => loop[m++];
+        const once = await c.allItems();
+        check('walmart item list: every page is read though Walmart repeats one cursor, and a page with nothing new ends it',
+          all.map(x => x.sku).join() === 'A,B,C,D' && n === 4 && all[2].lifecycle === 'ARCHIVED' && all[3].lifecycle === 'ACTIVE' && all[3].itemId === '123'
+            && once.length === 1 && m === 2, { all, n, once, m });
+      }
+      {
+        const now = Date.parse('2026-12-15T12:00:00Z');
+        const ago = (d) => new Date(now - d * 86400000).toISOString();
+        const line = (sku, at, reason, channelSku, extra) => ({ sku, created_at: at, reason, data: JSON.stringify({ channelSku, source: 'EBAY', subSource: 'S1', ...(extra || {}) }) });
+        const links = mapahead.logLinks([
+          line('LW-1', ago(3), 'mapped', 'E-LATE', { ahead: true }),
+          line('LW-2', ago(20), 'mapped', 'E-OLD', { ahead: true }),
+          line('LW-3', ago(2), 'mapped', 'E-UNDONE', { ahead: true }), line('LW-3', ago(1), 'unmapped', 'E-UNDONE'),
+          line('LW-4', ago(1), 'mapped', 'E-NORMAL'),
+          line('LW-5', ago(0.5), 'mapped', 'e-fresh', { ahead: true }),
+          line('LW-6', ago(1), 'mapped', 'E-HAVE', { ahead: true }),
+          { sku: 'LW-7', created_at: ago(1), reason: 'mapped', data: JSON.stringify({ channelSku: 'W-OTHER', source: 'WALMART', subSource: 'W1', ahead: true }) },
+        ], 'EBAY', 'S1');
+        const rows = mapahead.rows({ feed: [{ sku: 'e-have' }], own: null, links, chrecs: {}, source: 'EBAY', subSource: 'S1', now });
+        const own = mapahead.rows({
+          feed: [{ sku: 'W-IN' }], links: new Map(), chrecs: { 'sid-9': [{ sku: 'w-scan', source: 'WALMART', subSource: 'W1' }] }, source: 'WALMART', subSource: 'W1', now,
+          own: [{ sku: 'w-in', lifecycle: 'ACTIVE' }, { sku: 'W-NEW', title: 'T', lifecycle: 'ACTIVE', itemId: '5', price: 9 }, { sku: 'W-SCAN', lifecycle: 'ACTIVE' }, { sku: 'W-RET', lifecycle: 'RETIRED' }],
+        });
+        check('mapping ahead: typed links show until Linnworks has the SKU (late after two days, dropped after fourteen); an undone or ordinary link never does',
+          rows.map(r => r.sku).sort().join() === 'E-LATE,e-fresh' && rows.find(r => r.sku === 'E-LATE').late === true && rows.find(r => r.sku === 'E-LATE').linkedSkuOverride === 'LW-1'
+            && rows.find(r => r.sku === 'e-fresh').late === false && rows.every(r => r.ahead === 'typed' && r.linked), rows);
+        check('mapping ahead: an active marketplace listing Linnworks lacks is a row (the unlinked first), a retired one is not, and the link scan\'s records name its item',
+          own.map(r => r.sku).join() === 'W-NEW,W-SCAN' && own[0].linked === false && own[0].channelRefId === '5' && own[0].ahead === 'own'
+            && own[1].linked === true && own[1].linkedItemId === 'sid-9', own);
+      }
+      const LP = lwMod.LinnworksClient.prototype;
+      const WP = wmMod.WalmartClient.prototype;
+      const keep = { gci: LP.getChannelItems, ids: LP.getStockItemIdsBySkus, gcs: LP.getChannelSkus, find: LP.findStockItemIdBySku, link: LP.linkChannelSku, unlink: LP.unlinkChannelSku, locs: LP.getLocations, open: LP.listOpenOrders, all: WP.allItems };
+      const was = await exec('api.getConfig()');
+      const inv = { 'LW-TAB': 'sid-tab', 'WM-EXACT': 'sid-exact', 'LW-PHONE': 'sid-phone' };
+      const records = new Map([['sid-exact', [{ sku: 'WM-EXACT', source: 'WALMART', subSource: 'WSUB', rowId: 'row-exact', refId: '' }]]]);
+      let ebayFeed = [{ sku: 'EB-OLD', title: 'Old eBay', qty: 2, linked: false, linkedItemId: '', rowId: '', channelRefId: '9' }];
+      let wmFail = false;
+      let wmReads = 0;
+      let linkLands = true;
+      LP.getChannelItems = async (id, source) => (/walmart/i.test(source)
+        ? [{ sku: 'WM-OLD', title: 'Old', qty: 4, linked: true, linkedItemId: 'sid-tab', rowId: 'row-old', channelRefId: '1' }]
+        : ebayFeed.map(x => ({ ...x })));
+      LP.getStockItemIdsBySkus = async (skus) => new Map(skus.map(x => String(x).toUpperCase()).filter(x => inv[x]).map(x => [x, inv[x]]));
+      LP.getChannelSkus = async (id) => (records.get(id) || []).map(r => ({ ...r }));
+      LP.findStockItemIdBySku = async (sku) => inv[String(sku).toUpperCase()] || null;
+      LP.linkChannelSku = async (channelSku, source, subSource, stockItemId) => {
+        if (!linkLands) return;
+        const l = records.get(stockItemId) || [];
+        l.push({ sku: channelSku, source, subSource, rowId: `row-${stockItemId}-${l.length + 1}`, refId: '' });
+        records.set(stockItemId, l);
+      };
+      LP.unlinkChannelSku = async (rowId) => { for (const [id, l] of records) records.set(id, l.filter(r => r.rowId !== rowId)); };
+      LP.getLocations = async () => [];
+      LP.listOpenOrders = async () => [];
+      WP.allItems = async () => {
+        wmReads += 1;
+        if (wmFail) throw new Error('Walmart is down');
+        return [
+          { sku: 'WM-OLD', title: 'Old', lifecycle: 'ACTIVE', published: 'PUBLISHED', itemId: '1', price: 10 },
+          { sku: 'WM-NEW', title: 'Brand new tablet', lifecycle: 'ACTIVE', published: 'PUBLISHED', itemId: '777', price: 99 },
+          { sku: 'WM-EXACT', title: 'Named like its item', lifecycle: 'ACTIVE', published: 'PUBLISHED', itemId: '778', price: 50 },
+          { sku: 'WM-GONE', title: 'Archived', lifecycle: 'ARCHIVED', published: 'UNPUBLISHED', itemId: '5', price: 5 },
+        ];
+      };
+      try {
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: false, linnworks: { applicationId: 'APP-E2E', locationId: 'LOC-W', locationName: 'Digital World Shop' }, walmart: { clientId: 'WCID', clientSecret: 'WSEC' } })})`);
+        const r1 = await exec(`api.mappingItems(1, 'WALMART', 'WSUB', true)`);
+        const s1 = r1.ok ? r1.items.map(i => `${i.sku}:${i.ahead || ''}:${i.linked ? 'L' : 'U'}`).join() : '';
+        const ex = r1.ok && r1.items.find(i => i.sku === 'WM-EXACT');
+        check('mapping: Walmart\'s own list is read beside Linnworks\'; a listing Linnworks lacks leads the list, an archived one is left out',
+          r1.ok && r1.own === true && r1.ahead === 2 && s1 === 'WM-NEW:own:U,WM-EXACT:own:L,WM-OLD::L' && r1.items[0].channelRefId === '777' && wmReads === 1, { s1, r1 });
+        check('mapping: a listing ahead that is named like a Linnworks SKU reads its link from that item\'s own records', ex && ex.linked && ex.linkedItemId === 'sid-exact' && ex.rowId === 'row-exact', ex);
+        const l1 = await exec(`api.mappingLink('WM-NEW', 'WALMART', 'WSUB', 'LW-TAB', '777', true)`);
+        const hist = db.mappingLogRows('2000-01-01T00:00:00Z').filter(x => /WM-NEW/.test(x.data)).pop();
+        check('mapping: a listing ahead of Linnworks links, its record id comes back, and the history line says it was linked ahead',
+          l1.ok && l1.stockItemId === 'sid-tab' && l1.rowId === 'row-sid-tab-1' && (records.get('sid-tab') || []).length === 1
+            && hist && hist.reason === 'mapped' && hist.sku === 'LW-TAB' && JSON.parse(hist.data).ahead === true, { l1, hist });
+        const r2 = await exec(`api.mappingItems(1, 'WALMART', 'WSUB', false)`);
+        const n2 = r2.ok && r2.items.find(i => i.sku === 'WM-NEW');
+        check('mapping: the linked listing reads linked to its SKU on the next load, with Walmart\'s list kept for ten minutes',
+          n2 && n2.linked === true && n2.linkedSkuOverride === 'LW-TAB' && n2.ahead === 'own' && wmReads === 1 && r2.items[r2.items.length - 1].sku === 'WM-OLD', { n2, wmReads });
+        const again = await exec(`api.mappingLink('WM-NEW', 'WALMART', 'WSUB', 'LW-TAB', '777', true)`);
+        const lines = db.mappingLogRows('2000-01-01T00:00:00Z').filter(x => /WM-NEW/.test(x.data)).length;
+        check('mapping: linking it again makes no second record and no second history line', again.ok && again.alreadyLinked === true && (records.get('sid-tab') || []).length === 1 && lines === 1, { again, lines });
+        const u1 = await exec(`api.mappingUnlink('', { sku: 'LW-TAB', channelSku: 'WM-NEW', source: 'WALMART', subSource: 'WSUB' })`);
+        const r3 = await exec(`api.mappingItems(1, 'WALMART', 'WSUB', false)`);
+        const n3 = r3.ok && r3.items.find(i => i.sku === 'WM-NEW');
+        check('mapping: Unlink finds the record by the listing\'s SKU when the row holds no id, and the listing reads not linked again',
+          u1.ok && (records.get('sid-tab') || []).length === 0 && n3 && n3.linked === false && r3.items[0].sku === 'WM-NEW', { u1, n3 });
+        wmFail = true;
+        const r4 = await exec(`api.mappingItems(1, 'WALMART', 'WSUB', true)`);
+        check('mapping: with Walmart not answering the list is Linnworks\' alone, and says so', r4.ok && r4.own === false && r4.ownErr === 'Walmart is down' && r4.items.length === 1 && r4.items[0].sku === 'WM-OLD', r4);
+        wmFail = false;
+
+        // eBay: nothing reads the marketplace, so the SKU is typed
+        const e1 = await exec(`api.mappingLink('EB-Typed 1', 'EBAY', 'ESUB', 'LW-PHONE', '', true)`);
+        const r5 = await exec(`api.mappingItems(2, 'EBAY', 'ESUB', true)`);
+        check('mapping: an eBay SKU typed ahead of Linnworks links and leads the eBay list until Linnworks has it',
+          e1.ok && e1.rowId === 'row-sid-phone-1' && r5.ok && r5.own === false && r5.items.length === 2 && r5.items[0].sku === 'EB-Typed 1' && r5.items[0].ahead === 'typed'
+            && r5.items[0].linked === true && r5.items[0].linkedSkuOverride === 'LW-PHONE' && r5.items[0].late === false && r5.items[1].sku === 'EB-OLD', { e1, r5 });
+        linkLands = false;
+        const e2 = await exec(`api.mappingLink('EB-NOPE', 'EBAY', 'ESUB', 'LW-PHONE', '', true)`);
+        linkLands = true;
+        const nope = db.mappingLogRows('2000-01-01T00:00:00Z').filter(x => /EB-NOPE/.test(x.data)).length;
+        check('mapping: a link ahead that Linnworks did not keep is refused, with no history line', e2.ok === false && /did not keep the link/.test(e2.error || '') && nope === 0, { e2, nope });
+        ebayFeed = ebayFeed.concat([{ sku: 'EB-TYPED 1', title: 'Now downloaded', qty: 1, linked: true, linkedItemId: 'sid-phone', rowId: 'row-sid-phone-1', channelRefId: '10' }]);
+        const r6 = await exec(`api.mappingItems(2, 'EBAY', 'ESUB', true)`);
+        check('mapping: once Linnworks has downloaded the listing its own row takes over', r6.ok && r6.ahead === 0 && r6.items.length === 2 && r6.items.every(i => !i.ahead), r6);
+        ebayFeed = ebayFeed.slice(0, 1);
+        const u2 = await exec(`api.mappingUnlink('', { sku: 'LW-PHONE', channelSku: 'EB-Typed 1', source: 'EBAY', subSource: 'ESUB' })`);
+        const r7 = await exec(`api.mappingItems(2, 'EBAY', 'ESUB', true)`);
+        check('mapping: a typed link unlinked leaves the list', u2.ok && (records.get('sid-phone') || []).length === 0 && r7.ok && r7.items.length === 1 && r7.items[0].sku === 'EB-OLD', { u2, r7 });
+      } finally {
+        Object.assign(LP, { getChannelItems: keep.gci, getStockItemIdsBySkus: keep.ids, getChannelSkus: keep.gcs, findStockItemIdBySku: keep.find, linkChannelSku: keep.link, unlinkChannelSku: keep.unlink, getLocations: keep.locs, listOpenOrders: keep.open });
+        WP.allItems = keep.all;
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: !!was.captureOnly, linnworks: { applicationId: was.linnworks.applicationId || '', locationId: was.linnworks.locationId || '', locationName: was.linnworks.locationName || '' } })})`);
       }
     }
 

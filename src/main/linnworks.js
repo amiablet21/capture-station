@@ -1015,6 +1015,9 @@ class LinnworksClient {
       listedQuantity: c.ListedQuantity ?? null,
       ignoreSync: !!c.IgnoreSync,
       refId: String(c.ChannelReferenceId || c.ChannelReferenceID || '').trim(), // eBay item number etc.
+      // the link record's own id: Unlink needs it, and a link made before
+      // Linnworks downloaded the listing has it nowhere else
+      rowId: c.ChannelSKURowId && c.ChannelSKURowId !== '00000000-0000-0000-0000-000000000000' ? String(c.ChannelSKURowId) : '',
     }));
   }
 
