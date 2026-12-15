@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.208 highlights
 
 - **New list no longer opens your files by itself** (owner: "I dont like how when I press new, it just opens up my downloads. Don't do that. I would rather press a button"): All ▾ › **New list…** opens the list window only. Paste SKUs, or press **Load from a spreadsheet** to pick a file. The new list still becomes the shown set when saved.
+- **The Pricing drop-downs open with a short animation** (owner: "Add like an animation when you click on the dropdown, make it look nicer"): All ▾ and the ⋯ menu drop in and fade, their lines follow one after another, and the ▾ turns over. Softer corners. Off where the computer asks for less motion.
 
 ## v1.32.207 highlights
 

@@ -8255,3 +8255,34 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sheet .pr-costin { margin-left: auto; width: 82px; }
 .pr-sheet .pr-costin .pr-in { text-align: left; }
 .pr-sheet .pr-costin.is-none { border-bottom-color: var(--neg-text); }
+
+/* Pricing drop-downs open with a short drop and fade, their lines following
+   one after another (owner 2026-12-15: "Add like an animation when you click
+   on the dropdown, make it look nicer"). The All menu is drawn again on every
+   repaint, so it plays only with .is-in, set on the click that opens it; the
+   ⋯ menu is only shown and hidden, so it plays each time it shows. */
+@keyframes prMenuIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes prMenuItemIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes prCarFlip { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+.pr-menu { border-radius: 12px; padding: 6px; }
+.pr-menu button { transition: background .12s, color .12s; }
+.pr-menu button:hover .pr-tick { color: var(--accent); }
+.pr-setmenu.is-in { transform-origin: top left; animation: prMenuIn .2s cubic-bezier(.2, .8, .2, 1); }
+#prMoreMenu:not([hidden]) { transform-origin: top right; animation: prMenuIn .2s cubic-bezier(.2, .8, .2, 1); }
+.pr-setmenu.is-in > button, .pr-setmenu.is-in > .pr-msep,
+#prMoreMenu:not([hidden]) > button { animation: prMenuItemIn .24s ease both; }
+.pr-setmenu.is-in > :nth-child(1), #prMoreMenu > :nth-child(1) { animation-delay: .02s; }
+.pr-setmenu.is-in > :nth-child(2), #prMoreMenu > :nth-child(2) { animation-delay: .04s; }
+.pr-setmenu.is-in > :nth-child(3), #prMoreMenu > :nth-child(3) { animation-delay: .06s; }
+.pr-setmenu.is-in > :nth-child(4) { animation-delay: .08s; }
+.pr-setmenu.is-in > :nth-child(5) { animation-delay: .10s; }
+.pr-setmenu.is-in > :nth-child(6) { animation-delay: .12s; }
+.pr-setmenu.is-in > :nth-child(7) { animation-delay: .14s; }
+.pr-setmenu.is-in > :nth-child(8) { animation-delay: .16s; }
+.pr-setmenu.is-in > :nth-child(n+9) { animation-delay: .18s; }
+.pr-car { display: inline-block; transition: transform .2s; }
+.pr-setwrap:has(.pr-setmenu:not([hidden])) .pr-car { transform: rotate(180deg); }
+.pr-setwrap:has(.pr-setmenu.is-in) .pr-car { animation: prCarFlip .2s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .pr-setmenu.is-in, #prMoreMenu:not([hidden]), .pr-setmenu.is-in > *, #prMoreMenu > *, .pr-setwrap .pr-car { animation: none !important; }
+}

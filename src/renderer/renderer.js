@@ -19128,7 +19128,11 @@ function prSetMenu() {
     ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
     ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
   ];
-  return `<div class="pr-menu pr-setmenu" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
+  // plays the opening animation once, on the click that opens it, not on every
+  // repaint while it is open (owner 2026-12-15: "Add like an animation when
+  // you click on the dropdown")
+  const anim = pr.setAnim; pr.setAnim = false;
+  return `<div class="pr-menu pr-setmenu${anim ? ' is-in' : ''}" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
     + it('all', 'All items', rows.length, 'data-prset="all"')
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     + (mine.length ? '<div class="pr-msep"></div>' + mine.join('') : '')
@@ -19947,7 +19951,7 @@ $('pricingPage').addEventListener('click', (e) => {
   else if ('prsetimport' in t.dataset) { prMenusClose(); pr.listPick = true; prListOpen(null); }
   else if (t.id === 'prSetBtn') {
     const was = pr.chip;
-    const open = !pr.setOpen; prMenusClose(); pr.setOpen = open;
+    const open = !pr.setOpen; prMenusClose(); pr.setOpen = open; pr.setAnim = open;
     pr.chip = 'all'; pr.draft = null; prRender(); if (was !== 'all') prRowsIn();
   }
   else if (t.dataset.prchip) { prMenusClose(); pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
