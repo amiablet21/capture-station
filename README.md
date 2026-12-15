@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.223 highlights
+
+- **A first eBay or Temu price reaches Linnworks** (owner: "getting this error, what does it mean"): Send failed with a 404 the first time a SKU got an eBay or Temu price, because the app called a Linnworks address that does not exist (`Inventory/AddInventoryItemPrices`). A new price row now goes to `Inventory/CreateInventoryItemPrices` under its own row id. Changing a price Linnworks already holds was not affected. Linnworks passes a price on only while **Price change** is ticked on that channel in Linnworks (Settings › Channel Integration); it is on for eBay and Temu and off for Walmart since 2026-12-15.
+
 ## v1.32.222 highlights
 
 - **Pricing shows only channel SKUs mapped in Linnworks** (owner: "why is the pricing showing every single Walmart SKU from my channel SKU? I don't want that", "I only want to see channels skus that are apped on innworks"): a Walmart listing that isn't linked to a Linnworks SKU no longer gets its own row tagged Not linked (added in v1.32.206).
