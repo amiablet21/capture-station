@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.219 highlights
+
+- **CB on every commission typed under normal** (owner: "anytime i reduce the cb from its original, its in an incentive that we neogitat with the acountm manager"): a Walmart listing with its commission typed below the normal rate shows CB even when it is on no repricer strategy and has no max.
+
 ## v1.32.218 highlights
 
 - **Our offer shows once in the sellers list** (owner: "digitalworldshop and hotdeals is the same", "its reading the page wrong"): walmart.com names our store Digital World Shop in one place and HotDeals in another, so the list showed us twice. Both names now always count as ours (on top of Pricing settings' store name), and our offer read under both names at the same price is one line, tagged You, keeping its WFS and shipping.

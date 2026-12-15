@@ -19719,17 +19719,19 @@ function prWmLines(r0) {
   return r.wm.map(l => {
     const { lk, st, onStrat, at, p, mx, cap, over, ed, edx } = prWmInfo(r, l);
     const pct = prWmPct(r, l, l.price);
-    // a commission typed under the normal rate with a max set is a
-    // commission break, its max the approved price (owner 2026-12-14); a
-    // break from the imported status file counts while it runs
+    // a commission typed under the normal rate is always a commission break
+    // negotiated with the account manager, max or no max (owner 2026-12-15:
+    // "anytime i reduce the cb from its original, its in an incentive");
+    // with a max, the max is the approved price (owner 2026-12-14). A break
+    // from the imported status file counts while it runs
     const fileBrk = l.brk && (!l.brk.cap || l.price <= l.brk.cap + 0.005);
     // in a list that locks its CBs, its own commission stands in for the typed one
     const cbl = prCbList(), lock = prCbLock(l);
     const ty = lock != null ? lock : l.typed;
     const cb = lock != null && lock < r.wmDefault
       ? `<span class="pr-cb is-lock" title="${esc(`Commission break ${lock}% kept in ${cbl.name} only`)}">${PR_LOCK}CB</span>`
-      : (ty != null && ty < r.wmDefault && l.max > 0) || (ty == null && fileBrk)
-      ? `<span class="pr-cb" title="${esc(ty == null && l.brk ? `Commission break ${l.brk.rate}%${l.brk.end ? ' to ' + l.brk.end : ''}${l.brk.cap ? `, approved price ${prMoney(l.brk.cap)}` : ''}` : `Commission break: ${pct}% while the price is at or under the max (${prMoney(mx)})`)}">CB</span>` : '';
+      : (ty != null && ty < r.wmDefault) || (ty == null && fileBrk)
+      ? `<span class="pr-cb" title="${esc(ty == null && l.brk ? `Commission break ${l.brk.rate}%${l.brk.end ? ' to ' + l.brk.end : ''}${l.brk.cap ? `, approved price ${prMoney(l.brk.cap)}` : ''}` : (l.max > 0 ? `Commission break: ${pct}% while the price is at or under the max (${prMoney(mx)})` : `Commission break: ${pct}%`))}">CB</span>` : '';
     const lost = ty == null && l.brk && !fileBrk ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
     const reset = lock != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Kept in ${esc(cbl.name)}. Click to take it out of this list.">↺</a>`
       : l.typed != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Typed by you. Click to go back to the default commission.">↺</a>` : '';
