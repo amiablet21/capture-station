@@ -1372,7 +1372,9 @@
         <label class="check"><input id="setPageHubx" type="checkbox" /> HubX</label>
         <label class="check"><input id="setPageCustomers" type="checkbox" /> Customers</label>
       </div>
-      <p class="dlg-note">Capture is always on. Recovery needs Returns; Pricing needs Stock and Profit in Recovery; Customers needs Stock. An order of <input id="setCuBig" class="input cu-bigin" type="number" min="2" max="999" step="1" /> units or more makes its buyer a customer by itself. Untick Profit in Recovery to take the Profit screen out of Recovery, and Pricing with it, on this computer.</p>
+      <!-- owner 2026-12-15: "TLDR PLS for the customers" -->
+      <p class="dlg-note">Capture is always on. Recovery needs Returns, Pricing needs Stock and Profit, Customers needs Stock.</p>
+      <p class="dlg-note">Track customers who order <input id="setCuBig" class="input cu-bigin" type="number" min="2" max="999" step="1" />+ units</p>
 
       <!-- owner 2026-11-30: light, dark, or follow the computer. Per computer,
            applied the moment it is picked (theme.js) -->

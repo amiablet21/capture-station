@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.218 highlights
+
+- **Our offer shows once in the sellers list** (owner: "digitalworldshop and hotdeals is the same", "its reading the page wrong"): walmart.com names our store Digital World Shop in one place and HotDeals in another, so the list showed us twice. Both names now always count as ours (on top of Pricing settings' store name), and our offer read under both names at the same price is one line, tagged You, keeping its WFS and shipping.
+- **Settings › Pages note cut down** (owner: "TLDR PLS for the customers"): one line on what each page needs, then "Track customers who order [5]+ units".
+
 ## v1.32.217 highlights
 
 - **No bottom bar with the menu on the left** (owner: "I don't think we need this bottom part anymore, we can make a history button on the corner side (only for this left hand side view). And the sync stuff can also be on the left side"): with Settings › Appearance › Menu on the left side, the last-sync line and a History button sit at the foot of the side menu, above the version and Settings, and the bottom bar is gone from every page except Orders, where it keeps Process and Undo. The top menu is unchanged. The foot is one short line ("Synced 5:13 PM", the full line on hover) with History and Settings as small icons, then the version (owner: the first try "seems super crowded").
