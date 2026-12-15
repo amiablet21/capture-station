@@ -18882,7 +18882,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { pick: new Set(), sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -18955,11 +18955,34 @@ async function prLoad(force) {
     if (first) prLoadHide();
     prRender();
     if (first) prRowsIn();
+    prIncLoad(force);
   } finally {
     pr.loading = false;
     $('prRefreshBtn').disabled = false;
     if (!pr.data) prLoadHide();
   }
+}
+// Walmart's own incentives per listing SKU (pricing:incentives), read after
+// the table shows; the WF / RRF tags after a Walmart listing's SKU
+async function prIncLoad(fresh) {
+  if (!api.pricingIncentives) return;
+  const res = await api.pricingIncentives(fresh).catch(() => null);
+  if (!res || !res.map) return;
+  pr.inc = res.map;
+  if (pr.pop) prPopRender();
+}
+const prDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
+function prIncTags(l) {
+  const i = pr.inc && pr.inc[String(l.sku).toUpperCase()];
+  if (!i) return '';
+  let h = '';
+  if (i.wf) h += `<span class="pr-itag is-wf" title="${esc(`Walmart-funded discount: Walmart pays a discount to the shopper and you still get your full price${i.wf.end ? `. Ends ${prDay(i.wf.end)}` : ''}`)}">WF</span>`;
+  if (i.rrf) {
+    const r = i.rrf;
+    const tip = `Reduced referral fee: ${r.rate != null ? `${r.rate}%` : 'a lower commission'}${r.base != null ? ` (normally ${r.base}%)` : ''}${r.target != null ? ` while the price is ${prMoney(r.target)} or less` : ''}${r.end ? `, to ${prDay(r.end)}` : ''}`;
+    h += `<span class="pr-itag is-rrf" title="${esc(tip)}">RRF</span>`;
+  }
+  return h;
 }
 // First read of the tab (owner 2026-12-14 picked B of variants/pricing-loading.html):
 // Linnworks, eBay, Temu and Walmart in a row, each spinning while main reads
@@ -19424,10 +19447,10 @@ function prOn(r, kind) {
 const prShipNote = (r) => (r.shipSrc === 'labels' ? `average of the last ${r.shipN} order${r.shipN > 1 ? 's' : ''}` : r.shipSrc === 'typed' ? 'typed' : 'default, no orders yet');
 const prPfv = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
 const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
-const prWcHead = (a, b, c, d) => `<div class="pr-wl pr-wheads"><span class="pr-whm">${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
+const prWcHead = (a, b, c, d, e) => `<div class="pr-wl pr-wheads"><span class="pr-whm">${a}</span>${e ? `<span>${e}</span>` : ''}<span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
 // Profit under the lowest margin turns amber (look P)
 const prLow = (p, at) => p != null && p >= 0 && at > 0 && (p / at) * 100 < (prSt().minMargin || 0);
-const prPftCell = (p, at, nl) => `<div class="pr-wpft${prLow(p, at) ? ' is-low' : ''}">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : `<span class="pr-faint">${nl ? 'no cost' : 'type a cost'}</span>`}</div>`;
+const prPftCell = (p, at, nl) => `<div class="pr-wpft${prLow(p, at) ? ' is-low' : ''}">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : `<span class="pr-faint">${at > 0 ? 'no cost' : '—'}</span>`}</div>`;
 // the people icon beside a Walmart listing's Buy Box (owner 2026-12-14: "use
 // that same function for Walmart to see what I am losing to. Maybe a small
 // icon"): who sells it on walmart.com, read on a click (`pricing:sellers`)
@@ -19517,7 +19540,8 @@ function prWmInfo(r, l) {
   const lk = String(l.sku).toUpperCase();
   const st = prWmStatus(r, l);
   const onStrat = !!l.strategy && l.max > 0;
-  const at = st === 'win' ? l.price : l.buyBox;
+  // no Buy Box at all: Profit at our own price (owner 2026-12-15: "type a cost" there was "dumb")
+  const at = st === 'win' || !(l.buyBox > 0) ? l.price : l.buyBox;
   const p = at > 0 ? prProfit(r, at, prWmPct(r, l, at), 0) : null;
   const mx = prWmMax(l), cap = prBrkCap(l);
   return { lk, st, onStrat, at, p, mx, cap, over: onStrat && cap != null && mx > cap + 0.005, ed: lk in pr.edits.wm, edx: lk in pr.edits.wmx };
@@ -19568,7 +19592,8 @@ function prWmLines(r0) {
       <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
     return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span>${PR_ST[st]}</div>
+      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span>${prIncTags(l)}${PR_ST[st]}</div>
+      <div class="pr-wprc" title="Your price on Walmart now">${l.price > 0 ? prMoney(l.price) : '<span class="pr-faint">—</span>'}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
@@ -19593,7 +19618,7 @@ function prWmBox(r0) {
   const losing = r0.wm.filter(l => /^(lose|floor)$/.test(prWmStatus(r, l))).length;
   const tip = `${r0.wm.length} listing${r0.wm.length > 1 ? 's' : ''}${losing ? `, ${losing} losing` : ''}${strats.length ? ` · ${strats.join(', ')}` : ''}`;
   // the marketplace's name in its column-name row: one band, not two
-  return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}`, 'Buy Box', 'Min', 'Max')}${prWmLines(r0)}</div>`;
+  return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}`, 'Buy Box', 'Min', 'Max', 'Price')}${prWmLines(r0)}</div>`;
 }
 // Linnworks holds no price for the listing: the last sale stands in (main.js)
 function prChBox(r0, kind, solo) {

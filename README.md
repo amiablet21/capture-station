@@ -5,6 +5,9 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.209 highlights
 
 - **Big Profit figures no longer run over the commission's % sign** (owner: "Is there a glitch here"): the Profit column in the pop-ups is wider (160px), so $1,054.10 and its pill fit.
+- **Walmart incentive tags on Walmart lines** (owner asked "does the Walmart API allow me to see if something is funded with an incentive", picked B): **WF** after the SKU when the listing is opted into a Walmart-funded discount, **RRF** when it is enrolled in a reduced referral fee; hover shows the rate, normal rate, price limit and end date. Read from Walmart's incentives API after the table shows, kept 30 minutes. Account-manager commission breaks are not in that API and still come from the imported status file. The tags don't change the commission used for Profit.
+- **Your own Walmart price on every listing line** (owner: "I dont know what our current price is"): a Price column before Buy Box in the Walmart box; the pop-up is a little wider (1020px) to fit it.
+- **No more "type a cost" on a listing with no Buy Box** (owner: "Why would it say to type cost its dumb"): with no Buy Box, Profit is worked out at your own price; "no cost" shows only when the cost is really missing.
 - **No "avg Profit" in the Walmart box of a Pricing pop-up** (owner: "Remove this thing i dont really need it"). eBay and Temu's Suggested price still makes Walmart's average Profit.
 
 ## v1.32.208 highlights

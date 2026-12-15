@@ -316,6 +316,7 @@ const API = {
   pricingListFile: (dropped) => ipcRenderer.invoke('pricing:listFile', dropped || null),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),
   pricingLog: () => ipcRenderer.invoke('pricing:log'),
+  pricingIncentives: (fresh) => ipcRenderer.invoke('pricing:incentives', { fresh: !!fresh }),
   pricingSellers: (sku, itemId) => ipcRenderer.invoke('pricing:sellers', { sku, itemId }),
   pricingLive: (sku, itemId) => ipcRenderer.invoke('pricing:live', { sku, itemId }),
   onPricingRefreshed: (cb) => ipcRenderer.on('pricing:refreshed', () => cb()),

@@ -8345,3 +8345,16 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-pickn { font-size: 13px; color: var(--muted); }
 .pr-pickn b { color: var(--text); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .pr-pickb .pr-img, .pr-ck { transition: none; } }
+
+/* Walmart's own incentives after a listing's SKU (owner 2026-12-15 picked B
+   of the incentive tags): WF Walmart-funded, RRF reduced referral fee */
+#prPopDlg:has(.pr-bxd) .pr-itag { flex: none; margin-left: 8px; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; white-space: nowrap; cursor: default; }
+#prPopDlg:has(.pr-bxd) .pr-itag + .pr-itag { margin-left: 4px; }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-wf { background: var(--badge-green-bg); color: var(--badge-green-text); }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-rrf { background: var(--accent-soft); color: var(--accent); }
+/* the listing's own price beside the Buy Box (owner 2026-12-15: "I dont
+   know what our current price is"): one more column in the Walmart box only */
+.pr-bxd .pr-bx.is-wm .pr-wl { grid-template-columns: minmax(0, 1fr) 96px 100px 92px 118px 264px; }
+#prPopDlg:has(.pr-bxd) .pr-wprc { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-bxd) .pr-wheads > span:nth-child(2):not(:last-child) { justify-content: flex-end; }
+#prPopDlg.pr-pop.is-wmt:has(.pr-bxd) { width: min(1020px, 94vw); }

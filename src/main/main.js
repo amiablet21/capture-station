@@ -6200,6 +6200,31 @@ exit 1
     return out;
   });
   ipcMain.handle('pricing:log', () => ({ ok: true, entries: prRead('pricing-log.json', []).slice(0, 300) }));
+  // Walmart's own incentives the listings are in now (owner 2026-12-15 picked
+  // B of the incentive tags: short WF / RRF tags after the SKU): a reduced
+  // referral fee, enrolled, with its rate, price limit and end; a
+  // Walmart-funded discount, opted in. Read after the table shows, kept 30 min.
+  // Account-manager commission breaks are not in this answer (status file only).
+  let prIncCache = null;
+  ipcMain.handle('pricing:incentives', async (_e, { fresh } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!wmKeys()) return { ok: true, map: {} };
+    if (!fresh && prIncCache && Date.now() - prIncCache.at < 30 * 60000) return { ok: true, map: prIncCache.map };
+    try {
+      const c = wmClient();
+      const [rr, wf] = await Promise.all([c.incentives('REDUCED_REFERRAL', 'ENROLLED'), c.incentives('WALMART_FUNDED', 'ENROLLED')]);
+      const map = {};
+      const at = (sku) => (map[String(sku).toUpperCase()] = map[String(sku).toUpperCase()] || {});
+      for (const i of rr) at(i.sku).rrf = { rate: i.reducedFee, base: i.baseFee, target: i.target, end: i.expires || '' };
+      for (const i of wf) at(i.sku).wf = { end: i.expires || '' };
+      prIncCache = { at: Date.now(), map };
+      return { ok: true, map };
+    } catch (e) {
+      return { ok: false, error: e.message, map: (prIncCache && prIncCache.map) || {} };
+    }
+  });
   ipcMain.handle('walmart:saveStrategy', async (_e, s = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     if (!String(s.name || '').trim()) return { ok: false, error: 'Give the strategy a name.' };
