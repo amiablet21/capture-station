@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.215 highlights
+## v1.32.216 highlights
 
 - **"Link “SKU” now" in Mappings is plain underlined words** (owner: "Can you make this more subtle i dont want this blue highlight just make it underlined", then "A is good"): the same grey as "Not in this list yet?", underlined, darker when pointed at. The blue pill is gone, in both places the link shows.
 - Tried: a preview sheet of three looks taken from the real window, light and dark; e2e suite. Not yet tried: on the owner's screen.
