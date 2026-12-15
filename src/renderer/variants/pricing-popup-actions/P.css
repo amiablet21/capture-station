@@ -247,3 +247,19 @@
 #prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; line-height: 1; }
 #prPopDlg.lk-P.is-a .pitem .pr-bxitem > * + * { box-shadow: inset 1px 0 0 var(--border); }
 #prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { height: 36px; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; }
+/* Owner 2026-12-15 on final-2-live: "put it in a container": the three in one small box like the marketplace boxes */
+#prPopDlg.lk-P.is-b .pitem { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 0; overflow: hidden; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem { gap: 0 !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { border: none; border-radius: 0; background: none; height: 42px; padding: 0 20px !important; }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * + * { box-shadow: inset 1px 0 0 var(--border); }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+/* Model 2: grey header band "Item", like the marketplace boxes */
+#prPopDlg.lk-P.im-2 .pim-h { background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 8px 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+#prPopDlg.lk-P.im-2 .pitem { display: block; }
+#prPopDlg.lk-P.im-2 .pitem .pr-bxitem > * { height: 46px; }
+#prPopDlg.lk-P.im-2 .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+/* Model 3: a grey tray holding the three pills */
+#prPopDlg.lk-P.im-3 .pitem { background: var(--surface-2); border-color: var(--border); padding: 8px; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem { gap: 8px !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * { height: 36px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 0 16px !important; box-shadow: none !important; }
+#prPopDlg.lk-P.im-3 .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }

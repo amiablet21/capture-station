@@ -139,3 +139,9 @@ window.pItemS = (v) => {
 
 // Owner picked B (three pills) 2026-12-15: "B looks good honestyl".
 if (document.querySelector('#prPopDlg .pitem')) window.pItemS('b');
+// Boxed models of the item row (owner 2026-12-15: "put it in a container", "make me 3 models").
+window.pItemM = (v) => {
+  const d = document.querySelector('#prPopDlg'); d.classList.add('im-' + v);
+  const box = d.querySelector('.pitem');
+  if (v === 2) { const h = document.createElement('div'); h.className = 'pim-h'; h.textContent = 'Item'; box.prepend(h); }
+};
