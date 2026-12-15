@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.212 highlights
+
+- **The Pricing table in the pop-up's look** (owner picked `variants/pricing-grid-table`: "i like how this looks, merge it"): the Walmart, eBay and Temu logos head their columns, a line between every column, plain rows, bold prices without dotted lines, Cost on the right. Each marketplace stays one cell ("you can keep everything in the same cell").
+- **The pop-up as one table** (owner picked `variants/pricing-popup-table`: "this is fine as well, merge it"): wider (up to 1400px); Walmart, eBay and Temu are bands of one frame with the same columns and a line between each; eBay and Temu read Our price, Suggested (grey price and a **Use** link), Ads, Commission, Profit; CB sits at the left of Commission; the Item box is one slim strip.
+- **Clearer incentive tags** (owner: "For Walmart funded incentives, we need to make it better or clearer"): **Walmart funded · to Dec 31** instead of WF, **Fee 4% under $739** instead of RRF.
+- **Sellers box** under a Walmart line is its own box with column names (Seller, Price, Shipping, read time), a little off centre, pointing at the icon that opened it (owner: "it can be in the middle and more organized", "slightly wider, not exactly centered").
+
 ## v1.32.211 highlights
 
 - **A saved list can lock its own CB prices** (owner: "in this view, when I change CBS its only for this view"). Tick **Lock CB prices to this list** in the New list window; while that list is shown, a commission you type in a pop-up stays in that list only (a lock on its CB tag, "CBs locked to …" above the table). Walmart still has one real max per listing.
