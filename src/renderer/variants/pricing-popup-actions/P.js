@@ -106,3 +106,23 @@ window.pSug = (v) => {
     box.querySelector('.pfx-h').insertBefore(all, box.querySelector('.pfx-all'));
   }
 };
+
+// Item box looks (owner 2026-12-15: "I want to make this container look better").
+window.pItem = (v) => {
+  const d = document.querySelector('#prPopDlg'); d.classList.add('it-' + v);
+  const box = d.querySelector('.pitem'); const it = box.querySelector('.pr-bxitem');
+  const [cost, ship, stock] = it.children;
+  const hint = (el, t) => { const s = document.createElement('small'); s.className = 'pit-hint'; s.textContent = t; el.append(s); };
+  if (v === 1 || v === 3) {
+    hint(cost, 'per unit'); hint(ship, 'avg of last 10 orders');
+    const st = stock.querySelector('.pr-bxstock'); st.innerHTML = '<b>39</b>'; hint(stock, '18 here · 21 at WFS');
+  }
+  if (v === 2) {
+    const st = stock.querySelector('.pr-bxstock'); st.innerHTML = '<b>18</b><span class="pit-sep">here</span><b>21</b><span class="pit-sep">at WFS</span>';
+  }
+  if (v === 3) {
+    const h = document.createElement('div'); h.className = 'pit-h'; h.innerHTML = '<span>Item</span><span>Cost</span><span>Shipping</span><span>Stock</span>';
+    const sku = document.createElement('div'); sku.className = 'pit-sku'; sku.textContent = 'X230-256GB-GRAY';
+    it.prepend(sku); box.prepend(h);
+  }
+};
