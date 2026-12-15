@@ -122,3 +122,8 @@
 #prPopDlg.lk-P .pfx-r { padding: 7px 0; gap: 14px; }
 #prPopDlg.lk-P .ptab > .pr-tr { padding: 12px 18px 10px !important; }
 #prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { white-space: nowrap; }
+#prPopDlg.lk-P .pmk-eb svg { height: 22px; width: auto; display: block; }
+#prPopDlg.lk-P .pmk-eb .s1 { stop-color: var(--mk-eb-r); }
+#prPopDlg.lk-P .pmk-eb .s2 { stop-color: var(--mk-eb-b); }
+#prPopDlg.lk-P .pmk-eb .s3 { stop-color: var(--mk-eb-y); }
+#prPopDlg.lk-P .pmk-eb .s4 { stop-color: var(--mk-eb-g); }
