@@ -1037,8 +1037,10 @@ class LinnworksClient {
   // Set the Linnworks channel price for one Source/SubSource: the price
   // Linnworks pushes to that marketplace (the Pricing tab, eBay and Temu).
   // Updates the existing row; with no exact row, the channel's default row
-  // (empty SubSource); with neither, adds one. Brought back from v1.32.156;
-  // the add path follows Linnworks' documented shape and was never run live.
+  // (empty SubSource); with neither, adds one. Brought back from v1.32.156.
+  // A new row goes to Inventory/CreateInventoryItemPrices with its own row id
+  // (owner 2026-12-15: the first price ever typed for a SKU failed with a 404,
+  // "AddInventoryItemPrices" is not a Linnworks call).
   async setChannelPrice(stockItemId, source, subSource, price) {
     const rows = await this.call(`Inventory/GetInventoryItemPrices?inventoryItemId=${encodeURIComponent(stockItemId)}`, undefined, { method: 'GET' }) || [];
     const same = (a, b) => String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase();
@@ -1050,9 +1052,9 @@ class LinnworksClient {
       await this.call('Inventory/UpdateInventoryItemPrices', { inventoryItemPrices: [hit] });
       return { updated: true, was: Number.isFinite(was) ? was : null };
     }
-    await this.call('Inventory/AddInventoryItemPrices', {
+    await this.call('Inventory/CreateInventoryItemPrices', {
       inventoryItemPrices: [{
-        pkRowId: '00000000-0000-0000-0000-000000000000',
+        pkRowId: crypto.randomUUID(),
         StockItemId: stockItemId,
         Source: source,
         SubSource: subSource || '',
