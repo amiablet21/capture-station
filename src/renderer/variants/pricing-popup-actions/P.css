@@ -111,3 +111,14 @@
 #prPopDlg.lk-P .pfx-go { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; padding: 3px 10px; }
 #prPopDlg.lk-P .pfx-go:hover { background: var(--accent); color: #fff; }
 #prPopDlg.lk-P .pfx.is-folded .pfx-h { padding-bottom: 2px; }
+/* more room (owner 2026-12-14: "The overall spacing for these containers
+   are pretty small") */
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) { min-height: 42px; }
+#prPopDlg.lk-P .pr-wl:not(.pr-wheads) > :not(.pr-wrt), #prPopDlg.lk-P .pr-wl:not(.pr-wheads) .pr-wrt > * { padding: 8px 14px !important; }
+#prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { padding: 10px 14px !important; }
+#prPopDlg.lk-P .pr-wl > .pr-wrt { padding: 0 !important; }
+#prPopDlg.lk-P .pfx { margin-bottom: 16px; }
+#prPopDlg.lk-P .pfx-h { padding: 2px 0 8px; }
+#prPopDlg.lk-P .pfx-r { padding: 7px 0; gap: 14px; }
+#prPopDlg.lk-P .ptab > .pr-tr { padding: 12px 18px 10px !important; }
+#prPopDlg.lk-P .pr-wl.pr-wheads > *, #prPopDlg.lk-P .pr-wl.pr-wheads .pr-wrt > * { white-space: nowrap; }
