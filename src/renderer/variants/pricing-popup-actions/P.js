@@ -126,3 +126,13 @@ window.pItem = (v) => {
     it.prepend(sku); box.prepend(h);
   }
 };
+// Small looks (owner: "it doesnt have to be the whole container").
+window.pItemS = (v) => {
+  const d = document.querySelector('#prPopDlg'); d.classList.add('is-' + v);
+  const box = d.querySelector('.pitem'); const it = box.querySelector('.pr-bxitem');
+  const st = it.children[2].querySelector('.pr-bxstock');
+  if (v === 'a') st.innerHTML = '<b>18</b><span class="pit-wfs">+ 21 WFS</span>';
+  if (v === 'b') st.innerHTML = '<b>18</b><span class="pit-wfs">· 21 WFS</span>';
+  if (v === 'c') { st.innerHTML = '<b>18</b><span class="pit-wfs">+ 21 WFS</span>';
+    const h = document.createElement('div'); h.className = 'pit-h'; h.innerHTML = '<span>Cost</span><span>Shipping</span><span>Stock</span>'; box.prepend(h); }
+};
