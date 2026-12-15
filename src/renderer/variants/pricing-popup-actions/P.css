@@ -246,3 +246,4 @@
 #prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { align-items: center !important; }
 #prPopDlg.lk-P.is-b .pitem .pr-bxitem > * > span:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; line-height: 1; }
 #prPopDlg.lk-P.is-a .pitem .pr-bxitem > * + * { box-shadow: inset 1px 0 0 var(--border); }
+#prPopDlg.lk-P.is-b .pitem .pr-bxitem > * { height: 36px; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; }
