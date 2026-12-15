@@ -128,3 +128,8 @@
 #prPopDlg.lk-P .pmk-eb .s3 { stop-color: var(--mk-eb-y); }
 #prPopDlg.lk-P .pmk-eb .s4 { stop-color: var(--mk-eb-g); }
 #prPopDlg.lk-P .pmk-tmi img { width: 26px; height: 26px; display: block; border-radius: 6px; }
+/* each marketplace its own box (owner 2026-12-14: "can you make each
+   marketplace its own container") */
+#prPopDlg.lk-P .ptab { border: none !important; border-radius: 0; overflow: visible; background: none; display: grid; gap: 12px; }
+#prPopDlg.lk-P .ptab > .pr-bx, #prPopDlg.lk-P .ptab > .pr-tr { border: 1px solid var(--border) !important; border-radius: 10px !important; overflow: hidden; background: var(--surface); }
+#prPopDlg.lk-P .ptab > .pr-bx + .pr-bx { border-top: 1px solid var(--border) !important; }
