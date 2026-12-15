@@ -74,3 +74,12 @@
 /* charts: one slim strip */
 #prPopDlg.lk-P .pr-tr-f { font-size: 12px; }
 #prPopDlg.lk-P .pr-tr > div:last-child .pr-tr-f .pr-faint { display: none; }
+/* To fix folds on a click of its header (owner 2026-12-14: "can we make this
+   compressable"); folded it is one line, kept per computer */
+#prPopDlg.lk-P .pfx-h { cursor: pointer; user-select: none; }
+#prPopDlg.lk-P .pfx-h::before { content: '▾'; font-size: 11px; color: var(--faint); transition: transform .15s; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h::before { transform: rotate(-90deg); }
+#prPopDlg.lk-P .pfx.is-folded .pfx-h { border-bottom: none; }
+#prPopDlg.lk-P .pfx.is-folded .pfx-r { display: none; }
+#prPopDlg.lk-P .pfx-h .pfx-peek { display: none; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+#prPopDlg.lk-P .pfx.is-folded .pfx-peek { display: inline; }

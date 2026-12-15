@@ -31,13 +31,14 @@
     { cls: 'is-amber', who: 'eBay', text: 'Profit is under your 5% margin', note: '1.7% at $759.00', eff: 'Profit $40.04 (5.1%)', btn: 'Set price to $791.00', sel: '[data-prch="X230-256GB-GRAY|ebay"]', val: '791.00' },
   ];
   const box = document.createElement('div'); box.className = 'pfx';
-  box.innerHTML = `<div class="pfx-h">To fix <span class="pfx-n">${fixes.length}</span><button type="button" class="pr-match pfx-all">Do all 3</button></div>`;
+  box.innerHTML = `<div class="pfx-h">To fix <span class="pfx-n">${fixes.length}</span><span class="pfx-peek">1 losing on price · 1 max above the break price · eBay under 5%</span><button type="button" class="pr-match pfx-all">Do all 3</button></div>`;
   fixes.forEach(f => { const r = document.createElement('div'); r.className = 'pfx-r ' + f.cls;
     r.innerHTML = `<span class="pfx-d"></span><span class="pfx-t">${f.who === 'eBay' ? '<b>eBay</b>' : `<span class="pr-mono">${f.who}</span>`} ${f.text}<small>${f.note}</small></span><span class="pfx-ef">${f.eff}</span><button type="button" class="pfx-go">${f.btn}</button>`;
     r.querySelector('.pfx-go').onclick = () => { const i = q(f.sel); i.value = f.val; i.closest('.pr-pfv').classList.add('is-staged'); i.closest('.pr-pfv').classList.remove('is-warn');
       r.classList.add('is-done'); r.querySelector('.pfx-go').textContent = 'Undo'; r.querySelector('.pfx-ef').textContent = 'set, waiting for Review';
       if (f.sel.includes('prmax')) q('.pwarn', mx)?.remove(); };
     box.append(r); });
+  box.querySelector('.pfx-h').onclick = (e) => { if (!e.target.closest('.pfx-all')) box.classList.toggle('is-folded'); };
   box.querySelector('.pfx-all').onclick = () => qa('.pfx-r:not(.is-done) .pfx-go', box).forEach(b => b.click());
   // one table: the marketplaces and a slimmer chart strip share one frame
   const bxs = q('.pr-bxs'); const tab = document.createElement('div'); tab.className = 'ptab';
