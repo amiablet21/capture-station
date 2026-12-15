@@ -5953,6 +5953,8 @@ exit 1
   // click; never a bulk scan. Our offer is the one under our store name,
   // else the one at this listing's price.
   const WM_STORE_DEFAULT = 'HotDeals';
+  // the same store under the name walmart.com shows in some places (owner 2026-12-15)
+  const WM_STORE_ALIASES = ['HotDeals', 'Digital World Shop'];
   // A listing's walmart.com item number. Pricing Insights gives it for most
   // listings; for the rest (owner 2026-12-14: "Not reading some of these",
   // X230-128GB-GRAY-1) it is looked for, in this order: the commission-break
@@ -6066,8 +6068,34 @@ exit 1
       if (bb) bb.buyBox = true;
       // ours: the store names under Pricing settings (Walmart Listing
       // Browser's "my store" is HotDeals), several split by commas
-      const stores = String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).split(',').map(low).filter(Boolean);
-      for (const o of offers) o.you = stores.includes(low(o.seller));
+      // Digital World Shop and HotDeals are the same store (owner 2026-12-15:
+      // "digitalworldshop and hotdeals is the same"): walmart.com names it
+      // one way in the buy box and the other in the sellers list, so both
+      // always count as ours
+      const stores = [...new Set([...String((cfg.pricing && cfg.pricing.storeName) || WM_STORE_DEFAULT).split(','), ...WM_STORE_ALIASES].map(low).filter(Boolean))];
+      const flat = (x) => low(x).replace(/[^a-z0-9]/g, '');
+      const storeKeys = new Set(stores.map(flat));
+      for (const o of offers) o.you = storeKeys.has(flat(o.seller));
+      // our one offer read twice under its two names: keep one line, the one
+      // with more on it (WFS, shipping), named as the sellers list names it
+      for (let i = 0; i < offers.length; i++) {
+        const a = offers[i];
+        if (!a || !a.you) continue;
+        for (let j = i + 1; j < offers.length; j++) {
+          const b = offers[j];
+          if (!b || !b.you || Math.abs(a.price - b.price) >= 0.005) continue;
+          const score = (o) => (o.wfs ? 2 : 0) + (o.ship != null || o.shipNote ? 1 : 0) + (o.condition ? 1 : 0);
+          const keep = score(b) > score(a) ? b : a, drop = keep === a ? b : a;
+          keep.buyBox = !!(keep.buyBox || drop.buyBox);
+          keep.wfs = !!(keep.wfs || drop.wfs);
+          if (keep.ship == null) keep.ship = drop.ship;
+          if (!keep.shipNote) keep.shipNote = drop.shipNote;
+          if (!keep.condition) keep.condition = drop.condition;
+          offers[keep === a ? j : i] = null;
+          if (keep === b) break;
+        }
+      }
+      for (let i = offers.length - 1; i >= 0; i--) if (!offers[i]) offers.splice(i, 1);
       offers.sort((a, b) => tot(a) - tot(b) || (b.buyBox ? 1 : 0) - (a.buyBox ? 1 : 0));
       return { ok: true, itemId: id, sku, at: new Date().toISOString(), buyBoxSeller: r.buyBoxSeller, price: r.price, offers, why: r.why };
     } catch (e) {
