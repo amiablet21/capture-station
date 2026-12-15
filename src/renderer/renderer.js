@@ -18882,7 +18882,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { pick: new Set(), sell: {}, sellOpen: null, data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
+const pr = { pick: new Set(), sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {} }, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -19383,7 +19383,7 @@ function prTrend(r, kind, width, h = 124) {
 // good"): the pop-up fades in and lifts a few pixels, and fades out on close
 function prOpen(sku, kind) {
   const dlg = $('prPopDlg');
-  pr.pop = { sku, kind }; pr.sellOpen = null; pr.fixOpen = false; pr.live = null;
+  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.fixOpen = false; pr.live = null;
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
@@ -19436,7 +19436,7 @@ function prSellIcon(l, st) {
   const lk = String(l.sku).toUpperCase();
   const s = pr.sell[lk];
   const tip = s && s.res ? `Who sells it on walmart.com · read ${prClock(s.res.at)}` : 'Who sells it on walmart.com';
-  return `<button type="button" class="pr-sic${pr.sellOpen === lk ? ' is-on' : ''}${st === 'lose' || st === 'floor' ? ' is-bad' : ''}" data-prsellers="${esc(lk)}" title="${esc(tip)}" aria-label="${esc(tip)}">${PR_PPL}</button>`;
+  return `<button type="button" class="pr-sic${pr.sellOpen.has(lk) ? ' is-on' : ''}${st === 'lose' || st === 'floor' ? ' is-bad' : ''}" data-prsellers="${esc(lk)}" title="${esc(tip)}" aria-label="${esc(tip)}">${PR_PPL}</button>`;
 }
 // look D1 of variants/pricing-boxed-sellers.html, without its "Losing by"
 // line (owner 2026-12-14: "remove the Losing by 20 row, it isn't necessary")
@@ -19568,13 +19568,13 @@ function prWmLines(r0) {
       <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
     const live = pr.live && pr.live.lk === lk;
-    return `<div class="pr-wl${pr.sellOpen === lk ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
+    return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
       <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span><button type="button" class="pr-lvb${live ? ' is-on' : ''}" data-prlive="${esc(lk)}" title="Open the live walmart.com page in its own window" aria-label="Open the live walmart.com page in its own window">${ICONS.spark}</button>${PR_ST[st]}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
         ${prPftCell(p, at, r0.notLinked)}</div>
-    </div>${pr.sellOpen === lk ? prSellDrop(l) : ''}`;
+    </div>${pr.sellOpen.has(lk) ? prSellDrop(l) : ''}`;
   }).join('');
 }
 // Cost, Shipping and Stock in a small box of their own (owner 2026-12-15
@@ -20061,9 +20061,11 @@ $('prPopDlg').addEventListener('click', async (e) => {
   else if (t.dataset.prsellers) {
     const lk = t.dataset.prsellers;
     if (t.dataset.again) { prSellRead(lk, true); return; }
-    pr.sellOpen = pr.sellOpen === lk ? null : lk;
+    // several can be open at once (owner 2026-12-15: "allow me to open more than one")
+    const open = !pr.sellOpen.has(lk);
+    if (open) pr.sellOpen.add(lk); else pr.sellOpen.delete(lk);
     prPopRender();
-    if (pr.sellOpen) prSellRead(lk);
+    if (open) prSellRead(lk);
   }
   else if (t.dataset.prmatch) { const r = prRow(pr.pop.sku); const l = r && r.wm.find(x => String(x.sku).toUpperCase() === t.dataset.prmatch); if (l) { pr.edits.wm[t.dataset.prmatch] = l.buyBox; prPopRender(); prRender(); } }
   else if (t.dataset.prwmreset) { e.preventDefault(); await prOverride('wm', t.dataset.prwmreset, null); }
