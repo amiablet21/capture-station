@@ -38,7 +38,7 @@
     { cls: 'is-amber', who: W1, text: 'max is above the approved break price', note: '$789.00, approved $769.00', eff: 'keeps the 2% break', btn: 'Set max to $769.00', sel: `[data-prmax="${W1}"]`, val: '769.00' },
     { cls: 'is-amber', who: 'eBay', text: 'Profit is under your 5% margin', note: '1.7% at $759.00', eff: 'Profit $40.04 (5.1%)', btn: 'Set price to $791.00', sel: '[data-prch="X230-256GB-GRAY|ebay"]', val: '791.00' },
   ];
-  const box = document.createElement('div'); box.className = 'pfx';
+  const box = document.createElement('div'); box.className = 'pfx is-folded'; // owner 2026-12-14: "always have this compressed"
   box.innerHTML = `<div class="pfx-h">To fix <span class="pfx-n">${fixes.length}</span><span class="pfx-peek">1 losing on price · 1 max above the break price · eBay under 5%</span><button type="button" class="pr-match pfx-all">Do all 3</button></div>`;
   fixes.forEach(f => { const r = document.createElement('div'); r.className = 'pfx-r ' + f.cls;
     r.innerHTML = `<span class="pfx-d"></span><span class="pfx-t">${f.who === 'eBay' ? '<b>eBay</b>' : `<span class="pr-mono">${f.who}</span>`} ${f.text}<small>${f.note}</small></span><span class="pfx-ef">${f.eff}</span><button type="button" class="pfx-go">${f.btn}</button>`;
