@@ -19567,9 +19567,8 @@ function prWmLines(r0) {
     const rep = onStrat ? `${cell(inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''))}
       <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
       : '<div class="pr-faint pr-wnone">Not on a repricer strategy</div>';
-    const live = pr.live && pr.live.lk === lk;
     return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span><button type="button" class="pr-lvb${live ? ' is-on' : ''}" data-prlive="${esc(lk)}" title="Open the live walmart.com page in its own window" aria-label="Open the live walmart.com page in its own window">${ICONS.spark}</button>${PR_ST[st]}</div>
+      <div class="pr-wwho"><span class="pr-mono" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''}">${esc(l.sku)}</span>${PR_ST[st]}</div>
       <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
       ${rep}
       <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
