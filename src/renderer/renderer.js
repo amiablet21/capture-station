@@ -8080,7 +8080,7 @@ function renderChmap() {
   const typed = $('chmapWmQ').value.trim();
   const canType = !!typed && typed.length <= 100 && !chmap.busy && !!chmap.chan && !chmap.own
     && !chmap.items.some(w => String(w.sku).toUpperCase() === typed.toUpperCase());
-  const typedBtn = canType ? `<button class="pillbtn chmap-typed" type="button" title="Link ${esc(typed)} to a Linnworks SKU now, before Linnworks has downloaded the listing">Link “${esc(typed)}” now</button>` : '';
+  const typedBtn = canType ? `<button class="chmap-typed" type="button" title="Link ${esc(typed)} to a Linnworks SKU now, before Linnworks has downloaded the listing">Link “${esc(typed)}” now</button>` : '';
   const list = rows.slice(0, 400).map(w => {
     const linkedSku = w.linkedSkuOverride || byId.get(w.linkedItemId) || (w.linked ? '(linked)' : '');
     return `

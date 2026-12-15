@@ -1691,8 +1691,16 @@ td.bulk-h-sku[data-bfx] { cursor: text; }
   background: var(--badge-yellow-bg);
   color: var(--badge-yellow-text);
 }
-/* "Link “SKU” now": a SKU typed for a listing Linnworks has not downloaded */
-.chmap-typed { color: var(--accent-soft-text); background: var(--accent-soft); border-color: transparent; padding: 3px 11px; margin-left: 4px; }
+/* "Link “SKU” now": a SKU typed for a listing Linnworks has not downloaded.
+   Plain underlined words in the sentence's own grey, no pill (owner
+   2026-12-15: "I dont want this blue highlight just make it underlined") */
+.chmap-typed {
+  font: inherit; color: var(--muted); background: none; border: 0; padding: 0; margin-left: 4px;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  transition: color 120ms var(--ease);
+}
+.chmap-typed:hover { color: var(--text); }
+.chmap-typed:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .chmap-typednote { margin: 6px auto 8px; max-width: 360px; line-height: 1.45; white-space: normal; }
 .chmap-typednote + .chmap-typed { margin-left: 0; }
 .chmap-nfin { border-radius: 999px; }
