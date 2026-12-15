@@ -7104,6 +7104,17 @@ html[data-menu="left"] #settingsBtn { display: none; }
 .upd-side-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-fill); flex: none; margin-right: 4px; }
 .update-check.is-dl .upd-side-dot { box-shadow: 0 0 0 3px var(--sh-a-1e3a66-180); }
 .sn-set { align-self: flex-start; }
+/* the foot's first line: short sync note, then History and Settings as icons */
+.sn-frow { display: flex; align-items: center; gap: 2px; }
+.sn-sync { flex: 1; min-width: 0; }
+.sn-sync .sync-status { display: block; padding: 0 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: none; background: none; border-radius: 6px; color: var(--muted); cursor: pointer; padding: 0; }
+.sn-ic:hover { color: var(--text); background: var(--bg-efeeea); }
+.sn-ic[hidden] { display: none; }
+.sn-ic svg { width: 16px; height: 16px; }
+/* with the menu on the left the footer only carries Orders' Process and Undo */
+html[data-menu="left"] body:not(:has(#rowsRow:not([hidden]))) .footbar { display: none; }
+html[data-menu="left"] .footbar-right #historyBtn { display: none; }
 .sn-set { display: flex; align-items: center; gap: 8px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
 .sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
 .sn-set svg { width: 16px; height: 16px; }
@@ -8473,3 +8484,66 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-wl .pr-wc:not(.is-inl) .pr-pfv input { width: 100% !important; min-width: 0; }
 #prPopDlg:has(.pr-bxd) .pr-wc.is-inl { position: relative; padding-right: 22px !important; }
 #prPopDlg:has(.pr-bxd) .pr-wc.is-inl .pr-wreset { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+
+/* Pop-up inputs as a plain line (owner 2026-12-15 on the boxed focus ring:
+   "why can it just be a line that higlights when I hover my mouse over it"):
+   no box, no fill; a faint line on hover, the accent line while typing */
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv,
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv { border-radius: 0 !important; background: none !important; box-shadow: none !important; border-bottom: 1px solid transparent !important; transition: border-color .12s; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv:hover,
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv:hover { border-bottom: 1px solid var(--faint) !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv:focus-within,
+#prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv:focus-within { border-bottom: 1px solid var(--accent) !important; background: none !important; box-shadow: none !important; }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv.is-changed,
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv.is-staged { background: var(--badge-yellow-bg) !important; }
+#prPopDlg:has(.pr-bxd) .pr-pfv input:focus { outline: none !important; box-shadow: none !important; }
+
+/* To fix slides open and shut (owner 2026-12-15: "Can you add an animation
+   here"): the rows' height runs from 0 to its own, the arrow turns with it */
+#prPopDlg:has(.pr-bxd) .pr-tf-b { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .22s ease, opacity .18s ease; }
+#prPopDlg:has(.pr-bxd) .pr-tf.is-folded .pr-tf-b { grid-template-rows: 0fr; opacity: 0; }
+#prPopDlg:has(.pr-bxd) .pr-tf-bi { min-height: 0; overflow: hidden; }
+#prPopDlg:has(.pr-bxd) .pr-tf.is-folded .pr-tf-r { display: grid; }
+#prPopDlg:has(.pr-bxd) .pr-tf-h::before { transition: transform .22s ease; }
+@media (prefers-reduced-motion: reduce) { #prPopDlg:has(.pr-bxd) .pr-tf-b, #prPopDlg:has(.pr-bxd) .pr-tf-h::before { transition: none; } }
+
+/* Channel SKUs: marketplace logos as in the Pricing table (owner 2026-12-15, A) */
+.chs-table .pr-mk { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.chs-table .pr-mk-wm svg { width: 16px; height: 16px; color: var(--mk-wm-yellow); }
+.chs-table .pr-mk-wm b { color: var(--mk-wm-blue); font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.chs-table .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.chs-table .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); }
+.chs-table .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); }
+.chs-table .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); }
+.chs-table .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.chs-table .pr-mk-tm img { width: 22px; height: 22px; display: block; border-radius: 5px; }
+
+/* Pricing table, compact (owner 2026-12-15 picked B of project files
+   pricing-zoom/: 25+ rows in one view); zoom scales it from the ⋯ menu */
+.pr-sheet tbody tr { height: 24px; }
+.pr-sheet tbody td { height: 24px; padding: 0 10px; font-size: 12.5px; line-height: 1.25; }
+.pr-sheet thead th { height: 32px; padding: 0 10px; }
+.pr-sheet .pr-img { width: 18px; height: 18px; border-radius: 4px; }
+.pr-sheet .pr-skubtn, .pr-sheet .pr-wmline b, .pr-sheet .pr-in, .pr-sheet .pr-inbox, .pr-sheet .pr-lnk, .pr-sheet .pr-lnkbtn { font-size: 12.5px !important; }
+.pr-sheet .pr-skubtn { font-size: 12px !important; }
+.pr-sheet .pr-st { font-size: 10.5px; padding: 1px 7px; line-height: 1.35; }
+.pr-sheet .pr-wmline, .pr-sheet .pr-chline, .pr-sheet .pr-inbox, .pr-sheet .pr-costin, .pr-sheet .pr-skubtn, .pr-sheet .pr-lnkbtn { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; height: auto !important; line-height: 1.25 !important; }
+.pr-sheet .pr-in { height: auto !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+.pr-sheet .pr-mkh .pr-mk-wm b { font-size: 13px; }
+.pr-sheet .pr-mk-eb svg { height: 17px; }
+.pr-sheet .pr-mk-tm img { width: 19px; height: 19px; }
+.pr-zb { width: 26px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: none; background: none; color: var(--muted); cursor: pointer; padding: 0; border-radius: 6px; }
+.pr-zb:hover { color: var(--text); background: var(--surface-2); }
+.pr-zb:disabled { opacity: .35; cursor: default; background: none; }
+.pr-zb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.pr-zb + .pr-more { margin-left: 4px; }
+.pr-sheet .pr-pickb { width: 22px; height: 22px; }
+.pr-sheet .pr-ck { inset: 2px; }
+
+/* Pricing ink: prices and typed numbers in --pr-ink, links in --pr-link
+   (navy in light, as before; text and grey in dark) */
+.pr-sheet .pr-wmline b { color: var(--pr-ink); }
+.pr-sheet .pr-inbox, .pr-sheet .pr-inbox .pr-in, .pr-sheet .pr-inbox .pr-in:hover, .pr-sheet .pr-inbox .pr-in:focus, .pr-sheet .pr-inbox .pr-in.is-changed { color: var(--pr-ink); }
+.pr-sheet .pr-inbox i { color: var(--muted); }
+.pr-sheet .pr-wmline .pr-lnk, .pr-sheet .pr-lnkbtn { color: var(--pr-link); }
+#prPopDlg:has(.pr-bxd) .pr-wl .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-bxitem .pr-pfv input, #prPopDlg:has(.pr-bxd) .pr-pitem .pr-pfv input { color: var(--pr-ink); }
