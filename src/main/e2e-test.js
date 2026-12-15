@@ -4800,6 +4800,23 @@ module.exports = async function run({ app, win, db, clipboard }) {
           own.map(r => r.sku).join() === 'W-NEW,W-SCAN' && own[0].linked === false && own[0].channelRefId === '5' && own[0].ahead === 'own'
             && own[1].linked === true && own[1].linkedItemId === 'sid-9', own);
       }
+      {
+        // the price Linnworks sends on to eBay and Temu: an existing row is
+        // updated in place, a first price is a new row with its own id
+        const c = new lwMod.LinnworksClient({});
+        const calls = [];
+        let rows = [{ pkRowId: 'row-1', Source: 'EBAY', SubSource: 'store', Price: 100, StockItemId: 'sid-1' }];
+        c.call = async (name, body) => { calls.push({ name, body }); return /GetInventoryItemPrices/.test(name) ? rows : null; };
+        const upd = await c.setChannelPrice('sid-1', 'ebay', 'STORE', 140.08);
+        rows = [{ pkRowId: 'row-w', Source: 'WALMART', SubSource: 'W1', Price: 90, StockItemId: 'sid-1' }];
+        const made = await c.setChannelPrice('sid-1', 'TEMU US', 'Digital World Shop', 128.87);
+        const u = calls[1] || {}, m = calls[3] || {};
+        const row = ((m.body || {}).inventoryItemPrices || [])[0] || {};
+        check('channel price: a price Linnworks already holds is updated, a first price is created under its own row id',
+          upd.updated === true && upd.was === 100 && u.name === 'Inventory/UpdateInventoryItemPrices' && u.body.inventoryItemPrices[0].pkRowId === 'row-1' && u.body.inventoryItemPrices[0].Price === 140.08
+            && made.created === true && m.name === 'Inventory/CreateInventoryItemPrices' && /^[0-9a-f-]{36}$/.test(row.pkRowId) && !/^[0-]+$/.test(row.pkRowId)
+            && row.StockItemId === 'sid-1' && row.Source === 'TEMU US' && row.SubSource === 'Digital World Shop' && row.Price === 128.87, { calls });
+      }
       const LP = lwMod.LinnworksClient.prototype;
       const WP = wmMod.WalmartClient.prototype;
       const keep = { gci: LP.getChannelItems, ids: LP.getStockItemIdsBySkus, gcs: LP.getChannelSkus, find: LP.findStockItemIdBySku, link: LP.linkChannelSku, unlink: LP.unlinkChannelSku, locs: LP.getLocations, open: LP.listOpenOrders, all: WP.allItems };
