@@ -16,7 +16,12 @@
      ?v=I radar: sonar rings ping out of the logo, done ones drop in as chips
      ?v=J typed: "connecting to linnworks" types and retypes, a log ticks off
      With the owner GIF (../pricing-loading-1.webm): ?v=K card, ?v=L circle with orbit, ?v=M film with caption
-     ?v=N the GIFs one after another in the K card (CLIPS) -->
+     ?v=N the GIFs one after another in the K card (CLIPS)
+     ?v=O the same with a straight cut, no slide, no bars
+     Small and round, plain cut ("make the image smaller and put it in a circle", "get more creative"):
+     ?v=P four arcs round it fill per source, logos on the ring
+     ?v=Q "CONNECTING TO WALMART" runs round the rim
+     ?v=R the four logos orbit it, ticked when read -->
 <html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
 @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
 @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
@@ -244,6 +249,44 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 .gn .reel .rd{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:2}
 .gn .reel .rd i{width:18px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;position:relative}
 .gn .reel .rd i b{position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0)}
+
+/* O: same GIFs in turn, a straight cut, no slide or bars (owner: "i dont want the carousel animation") */
+.go .reel video{transform:none!important;transition:none!important;opacity:0}
+.go .reel video.is-on{opacity:1}
+.go .reel .rd{display:none}
+
+/* P-R: the GIFs small and round, a plain cut between them (owner 2026-12-16:
+   "make the image smaller and put it in a circle", "get more creative") */
+.cg{padding:70px 20px 60px;display:flex;flex-direction:column;align-items:center;gap:16px;animation:fade .3s ease}
+.cg.out{animation:out .45s ease forwards}
+.dot{position:relative;border-radius:50%;overflow:hidden;background:#111;box-shadow:0 8px 22px rgba(13,24,55,.18)}
+.dot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:0}
+.dot video.is-on{opacity:1}
+.wrapc{position:relative;display:flex;align-items:center;justify-content:center}
+.wrapc>svg{position:absolute;inset:0;overflow:visible}
+/* P: four arcs round the face, one per source, filling as each is read; the logos sit on the ring */
+.arc-bg{fill:none;stroke:var(--border);stroke-width:5;stroke-linecap:round}
+.arc{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .5s ease,stroke .3s}
+.arc.on{animation:arcgrow 2.4s ease-out forwards}
+@keyframes arcgrow{from{stroke-dasharray:0 100}to{stroke-dasharray:15 100}}
+.arc.done{stroke:var(--green);stroke-dasharray:21 100;animation:none}
+.badge{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(13,24,55,.16),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.85);filter:grayscale(1);opacity:.5;transition:all .35s cubic-bezier(.3,1.5,.5,1)}
+.badge .mk b{display:none}.badge .mk svg,.badge .mk img{width:18px!important;height:18px!important}.badge .mk-eb svg{width:26px!important;height:auto!important}
+.badge.on{filter:none;opacity:1;transform:translate(-50%,-50%) scale(1)}
+.badge.done{filter:none;opacity:1;transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 2px var(--green),0 2px 8px rgba(13,24,55,.16)}
+/* Q: the words run round the circle */
+.qtext{font:600 11px var(--mono);letter-spacing:.18em;fill:var(--accent);text-transform:uppercase}
+.qspin{animation:spin 9s linear infinite;transform-origin:50% 50%}
+.qglow{position:absolute;inset:18px;border-radius:50%;box-shadow:0 0 0 0 rgba(30,58,102,.25);animation:ring 1.6s ease-out infinite}
+.done .qglow{animation:none;box-shadow:0 0 0 4px var(--green)}
+/* R: the four logos orbit the face; a finished one turns to colour and gets a tick */
+.orbit{position:absolute;inset:0;animation:spin 7s linear infinite}
+.orbit .oslot{position:absolute;transform:translate(-50%,-50%)}
+.orbit .badge,.orbit .badge.on,.orbit .badge.done{position:relative;left:auto;top:auto;transform:none;animation:spin 7s linear infinite reverse}
+.orbit .badge .t{position:absolute;right:-3px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--green);transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.orbit .badge .t::after{content:'';position:absolute;left:5px;top:2.5px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.orbit .badge.done .t{transform:scale(1)}
+.orbit-ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--border2)}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -520,6 +563,70 @@ LOOKS.N = {
     show(0); tickBar();
   },
   set(el, k, s, state) { const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+
+
+/* O: N with a straight cut from one GIF to the next */
+LOOKS.O = Object.assign({}, LOOKS.N, {
+  name: 'O · GIFs, plain cut',
+  build(el) { LOOKS.N.build(el); el.querySelector('.gn').classList.add('go'); },
+});
+
+
+/* the GIFs in a circle, each played once and cut straight to the next */
+function clipDot(size) { return `<div class="dot" style="width:${size}px;height:${size}px">${CLIPS.map(c => `<video src="${c}" muted playsinline preload="auto"></video>`).join('')}</div>`; }
+function clipCycle(el) {
+  const vs = [...el.querySelectorAll('.dot video')];
+  const show = (n) => { vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); if (j !== n) v.pause(); }); vs[n].currentTime = 0; vs[n].play(); };
+  vs.forEach((v, j) => v.addEventListener('ended', () => show((j + 1) % vs.length)));
+  show(0);
+}
+const QUART = { lw: 0, ebay: 1, temu: 2, wm: 3 };
+/* P: progress ring. Four arcs round the GIF, one per source; each grows while
+   it is read and goes green when done. The logos sit on the ring. */
+LOOKS.P = {
+  name: 'P · Ring', cool: true,
+  build(el) {
+    const S = 190, r = 84, c = S / 2;
+    const arc = (i) => { const a0 = -90 + i * 90 + 6, a1 = a0 + 78, rad = d => d * Math.PI / 180; return `M${c + r * Math.cos(rad(a0))},${c + r * Math.sin(rad(a0))} A${r},${r} 0 0 1 ${c + r * Math.cos(rad(a1))},${c + r * Math.sin(rad(a1))}`; };
+    const at = (i) => { const d = (-45 + i * 90) * Math.PI / 180; return [c + r * Math.cos(d), c + r * Math.sin(d)]; };
+    el.innerHTML = `<div class="cg"><div class="wrapc" style="width:${S}px;height:${S}px"><svg viewBox="0 0 ${S} ${S}">${STEPS.map((_, i) => `<path class="arc-bg" d="${arc(i)}"/>`).join('')}${STEPS.map(([k], i) => `<path class="arc" data-a="${k}" pathLength="21" d="${arc(i)}"/>`).join('')}</svg>${clipDot(132)}${STEPS.map(([k], i) => `<span class="badge" data-b="${k}" style="left:${at(i)[0]}px;top:${at(i)[1]}px">${MK[k]()}</span>`).join('')}</div><div class="shine">Connecting</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  set(el, k, s, state) {
+    for (const x of [el.querySelector(`[data-a="${k}"]`), el.querySelector(`[data-b="${k}"]`)]) { x.classList.toggle('on', s === 'on'); x.classList.toggle('done', s === 'done'); }
+    el.querySelector('.shine').innerHTML = shineTxt(curOn(state));
+  },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* Q: words round the rim. "CONNECTING TO WALMART" runs in a slow circle round
+   the GIF, a soft pulse behind it, green at the end. */
+LOOKS.Q = {
+  name: 'Q · Words round', cool: true,
+  build(el) {
+    const S = 200;
+    el.innerHTML = `<div class="cg"><div class="wrapc" style="width:${S}px;height:${S}px"><span class="qglow"></span><svg viewBox="0 0 ${S} ${S}"><defs><path id="qp" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs><g class="qspin"><text class="qtext"><textPath href="#qp" class="qt">connecting · connecting · connecting ·</textPath></text></g></svg>${clipDot(140)}</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  words(el, t) { const n = Math.max(1, Math.floor(52 / (t.length + 3))); el.querySelector('.qt').textContent = Array(n).fill(t).join(' · ') + ' ·'; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); this.words(el, on ? `connecting to ${CN[on[0]]}` : 'connecting');
+  },
+  finish(el) { this.words(el, 'connected'); el.querySelector('.wrapc').classList.add('done'); el.querySelector('.qtext').style.fill = 'var(--green)'; },
+};
+/* R: orbit. The four logos circle the GIF slowly, grey until read; the one
+   being read lights up and the finished ones get a green tick. */
+LOOKS.R = {
+  name: 'R · Logos orbit', cool: true,
+  build(el) {
+    const S = 220, r = 98, c = S / 2;
+    const at = (i) => { const d = (-90 + i * 90) * Math.PI / 180; return [c + r * Math.cos(d), c + r * Math.sin(d)]; };
+    el.innerHTML = `<div class="cg" style="padding-top:56px"><div class="wrapc" style="width:${S}px;height:${S}px"><span class="orbit-ring" style="inset:${c - r}px"></span><div class="orbit">${STEPS.map(([k], i) => `<span class="oslot" style="left:${at(i)[0]}px;top:${at(i)[1]}px"><span class="badge" data-b="${k}">${MK[k]()}<span class="t"></span></span></span>`).join('')}</div>${clipDot(120)}</div><div class="shine">Connecting</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  set(el, k, s, state) { const b = el.querySelector(`[data-b="${k}"]`); b.classList.toggle('on', s === 'on'); b.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
   finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
 };
 
