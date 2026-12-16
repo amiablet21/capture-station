@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Pricing pop-up in Listing Browser boxes: looks A, B, C</title>
+<!-- Mockup only (owner 2026-12-16: "take inspiration from my walmart listing
+     browser repo for these boxes. I like the way they are shaped"). Boxes as in
+     Walmart Listing Browser: rounded frame, grey upper-case header band with a
+     note on the right, labels above values, values on an underline. Colours
+     are DWS Stock's own tokens. ?v=A stacked / B two columns / C card per
+     listing; &t=dark for dark mode. Example numbers. -->
+<style>
+@font-face { font-family: "Geist"; src: url("../../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --canvas: #F7F6F3; --surface: #FFFFFF; --band: #F9F9F8; --text: #2F3437; --muted: #787774; --faint: #A5A29C;
+  --line: #E9E8E4; --line-2: #D9D6CF; --accent: #1E3A66; --accent-soft: #E4EAF4; --scrim: rgba(47,52,55,.28);
+  --ok-bg: #EDF3EC; --ok: #346538; --bad-bg: #FDEBEC; --bad: #9F2F2D; --warn-bg: #FBF3DB; --warn: #956400;
+  --blue-bg: #E1F3FE; --blue: #1F6C9F; --wm-blue: #0071dc; --wm-yellow: #ffc220;
+  --eb-r: #e53238; --eb-b: #0064d2; --eb-y: #f5af02; --eb-g: #86b817;
+}
+[data-theme="dark"] {
+  --canvas: #181817; --surface: #212120; --band: #282827; --text: #E7E5E0; --muted: #A3A19B; --faint: #75736E;
+  --line: #33332F; --line-2: #45443F; --accent: #8DB1F0; --accent-soft: #25324A; --scrim: rgba(0,0,0,.55);
+  --ok-bg: #1E2F21; --ok: #8FCB95; --bad-bg: #3B2021; --bad: #F0928F; --warn-bg: #3A3018; --warn: #E2B659;
+  --blue-bg: #1B3140; --blue: #7CC0EE; --wm-blue: #5aa9ff; --eb-r: #ef5a5f; --eb-b: #4a90ff; --eb-g: #93c62a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 "Geist", system-ui, sans-serif; color: var(--text); background: var(--scrim); min-height: 100vh;
+  display: flex; align-items: flex-start; justify-content: center; padding: 28px; font-variant-numeric: tabular-nums; }
+.dlg { background: var(--canvas); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.25); overflow: hidden; }
+.top { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.top .pic { width: 30px; height: 30px; border-radius: 7px; background: linear-gradient(140deg, #5b6270, #2a2f38); }
+.top .sku { font: 600 15px "Geist Mono", monospace; }
+.top .sp { flex: 1; }
+.top .lnk { color: var(--muted); font-size: 12.5px; }
+.top .x { color: var(--muted); font-size: 18px; margin-left: 6px; }
+.body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* the Listing Browser box */
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+.bh { display: flex; align-items: center; gap: 9px; padding: 9px 18px; background: var(--band); border-bottom: 1px solid var(--line);
+  font-size: 11px; font-weight: 500; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); min-height: 38px; }
+.bh .r { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.bh .r b { color: var(--text); font-weight: 600; }
+.bb { padding: 12px 18px 14px; }
+.sub + .sub { border-top: 1px solid var(--line); }
+
+/* labels above values, values on a line */
+.fl { display: grid; gap: 4px 18px; }
+.f label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; white-space: nowrap; }
+.v { display: flex; align-items: baseline; gap: 4px; border-bottom: 1px solid var(--line-2); padding: 2px 0 5px; font-size: 15px; min-height: 29px; white-space: nowrap; }
+.v i { font-style: normal; color: var(--faint); font-size: 13px; }
+.v.ro { border-bottom-color: transparent; }
+.v .u { color: var(--faint); font-size: 12px; margin-left: auto; }
+.v.edit { border-bottom: 1.5px solid var(--accent); }
+.v.sug { color: var(--faint); }
+.use { color: var(--accent); font-size: 12px; margin-left: 6px; text-decoration: underline; text-underline-offset: 2px; }
+.pos { color: var(--ok); font-weight: 600; }
+.neg { color: var(--bad); font-weight: 600; }
+
+/* tags and logos */
+.tg { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.tg.ok { background: var(--ok-bg); color: var(--ok); } .tg.bad { background: var(--bad-bg); color: var(--bad); }
+.tg.warn { background: var(--warn-bg); color: var(--warn); } .tg.blue { background: var(--blue-bg); color: var(--blue); }
+.tg.cb { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.mk { display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0; text-transform: none; }
+.mk svg { width: 17px; height: 17px; }
+.mk.wm svg { color: var(--wm-yellow); } .mk.wm b { color: var(--wm-blue); font-size: 14px; font-weight: 700; }
+.mk.eb svg { width: 46px; height: 24px; }
+.mk.tm img { width: 22px; height: 22px; border-radius: 5px; }
+.lsku { font: 600 13px "Geist Mono", monospace; }
+.ppl { color: var(--muted); width: 15px; height: 15px; vertical-align: -2px; }
+.strat { color: var(--muted); font-size: 12px; }
+.add { color: var(--accent); font-size: 13px; }
+
+/* to fix */
+.fix { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.fix + .fix { border-top: 1px solid var(--line); }
+.fix .t { flex: 1; }
+.fix .t small { display: block; color: var(--muted); font-size: 12px; }
+.btn { border: 1px solid var(--line-2); background: var(--surface); color: var(--text); border-radius: 7px; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+.btn.pri { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 500; }
+
+/* look A: one column, a sub-block per listing */
+.A { width: 780px; }
+.A .head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.A .head .r { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.A .wmf { grid-template-columns: repeat(6, 1fr); }
+.A .chf { grid-template-columns: repeat(5, 1fr); }
+.A .itf { grid-template-columns: 1fr 1.5fr 1fr 1fr; }
+
+/* look B: two columns, labels once per box */
+.B { width: 1260px; }
+.B .body { display: grid; grid-template-columns: 320px 1fr; align-items: start; }
+.B .col { display: flex; flex-direction: column; gap: 12px; }
+.B .itf { grid-template-columns: 1fr; gap: 10px; }
+.B .ship { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; }
+.B .ship span { color: var(--muted); font-size: 12px; }
+.B table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.B th { text-align: right; font-weight: 400; font-size: 12px; color: var(--muted); padding: 10px 12px 2px; white-space: nowrap; }
+.B th:first-child, .B td:first-child { text-align: left; padding-left: 18px; }
+.B th:last-child, .B td:last-child { padding-right: 18px; }
+.B td { padding: 7px 12px 9px; vertical-align: middle; text-align: right; }
+.B tr + tr td { border-top: 1px solid var(--line); }
+.B tr.hd + tr td { border-top: 0; }
+.B td .v { justify-content: flex-end; font-size: 14.5px; }
+.B td .tags { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+.B .bbx { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.B td.w-sku { width: 30%; }
+
+/* look C: same box for every listing */
+.C { width: 1260px; }
+.C .strip { grid-template-columns: 1fr 1.6fr 1fr 1fr; max-width: 640px; }
+.C .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.C .bh .lsku { letter-spacing: 0; text-transform: none; color: var(--text); font-size: 12.5px; }
+.C .cf { grid-template-columns: 1fr 1fr 1fr; gap: 10px 16px; }
+.C .cardfoot { display: flex; gap: 6px; align-items: center; padding: 8px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; min-height: 37px; }
+.C .fixline { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 11px; }
+.C .fixline .t { flex: 1; }
+</style>
+</head>
+<body>
+<div id="out"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const V = (q.get('v') || 'A').toUpperCase();
+if (q.get('t') === 'dark') document.documentElement.dataset.theme = 'dark';
+
+const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor">' + [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/>`).join('') + '</svg>';
+const EBP = 'M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.020l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.070-2.040-2.330-4.380c.130.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z';
+const MK = {
+  wm: `<span class="mk wm">${SPARK}<b>Walmart</b></span>`,
+  eb: `<span class="mk eb"><svg viewBox="0 4.6 24 13"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="24"><stop offset=".252" stop-color="var(--eb-r)"/><stop offset=".252" stop-color="var(--eb-b)"/><stop offset=".5" stop-color="var(--eb-b)"/><stop offset=".5" stop-color="var(--eb-y)"/><stop offset=".742" stop-color="var(--eb-y)"/><stop offset=".742" stop-color="var(--eb-g)"/></linearGradient></defs><path fill="url(#g)" d="${EBP}"/></svg></span>`,
+  tm: '<span class="mk tm"><img src="../../temu-logo.png" alt="Temu"></span>',
+};
+const PPL = '<svg class="ppl" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="5" r="2.4"/><path d="M1.5 13c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4z"/><circle cx="11.3" cy="5.6" r="1.9" opacity=".6"/><path d="M11 9.2c2 .1 3.6 1.4 3.6 3.8h-3" opacity=".6"/></svg>';
+
+// example item
+const COST = 182, SHIP = { wm: 9.80, eb: 11.20, tm: 10.40 };
+const WM = [
+  { sku: 'X230-128GB-GRAY', tags: ['<span class="tg cb">CB</span>'], strat: 'IMRAN BUY BOX 2', our: 249.99, bb: 249.99, win: true, min: 239.00, max: 249.99, com: 2 },
+  { sku: 'X230-128GB-GRAY-GLOBAL', tags: ['<span class="tg warn">Walmart funded · to Dec 31</span>'], strat: 'IMRAN BUY BOX 2', our: 254.99, bb: 244.50, win: false, by: 'Spice Mobile', min: 252.00, max: 264.99, com: 6 },
+  { sku: 'X230-128GB-GRAY-1', tags: ['<span class="tg blue">Fee 4% under $259</span>'], strat: '', our: 259.99, bb: 0, com: 6 },
+];
+const EB = { our: 279.99, ads: 3, com: 13.25 };
+const TM = { our: 238.00 };
+const m = n => n.toFixed(2);
+const $ = n => `<i>$</i>${m(n)}`;
+const wmProfit = l => { const p = l.bb && !l.win ? l.bb : l.our; return p - p * l.com / 100 - COST - SHIP.wm; };
+const ebProfit = p => p - p * (EB.com + EB.ads) / 100 - COST - SHIP.eb;
+const tmProfit = p => p - COST - SHIP.tm;
+const avg = WM.reduce((s, l) => s + wmProfit(l), 0) / WM.length;
+const ebSug = (avg + COST + SHIP.eb) / (1 - (EB.com + EB.ads) / 100);
+const tmSug = avg + COST + SHIP.tm;
+const pf = n => `<span class="${n >= 0 ? 'pos' : 'neg'}">${n < 0 ? '−' : ''}$${m(Math.abs(n))}</span>`;
+const st = l => l.bb ? (l.win ? '<span class="tg ok">Winning</span>' : `<span class="tg bad">Losing to ${l.by}</span>`) : '<span class="tg">No Buy Box</span>';
+const fld = (lab, val, cls = '') => `<div class="f"><label>${lab}</label><div class="v ${cls}">${val}</div></div>`;
+const shipRange = `<i>$</i>${m(SHIP.wm)} – ${m(SHIP.eb)} <span class="u">▾</span>`;
+const lost = WM[1];
+const FIXES = [
+  [`${lost.sku} is losing by $${m(lost.min - lost.bb)}`, 'Buy Box $244.50 is under your min of $252.00', `Set min to $${m(lost.bb)}`],
+  ['eBay makes less than Walmart', `Walmart averages ${'$' + m(avg)} profit`, `eBay to $${m(ebSug)}`],
+];
+const fixRows = FIXES.map(([t, s, b]) => `<div class="fix"><div class="t">${t}<small>${s}</small></div><span class="btn pri">${b}</span></div>`).join('');
+
+const TOPBAR = `<div class="top"><span class="pic"></span><span class="sku">X230-128GB-GRAY</span><span class="sp"></span><span class="lnk">Check Buy Box</span><span class="x">×</span></div>`;
+
+function lookA() {
+  const wm = WM.map(l => `<div class="bb sub">
+    <div class="head"><span class="lsku">${l.sku}</span>${l.tags.join('')}${PPL}<span class="r">${l.strat ? `<span class="strat">${l.strat}</span>` : ''}${st(l)}</span></div>
+    <div class="fl wmf">${fld('Our price', $(l.our), l.strat ? 'ro' : '')}${fld('Buy Box', l.bb ? $(l.bb) : '<i>—</i>', 'ro')}
+      ${l.strat ? fld('Min', $(l.min), l === lost ? 'edit' : '') + fld('Max', $(l.max)) : `<div class="f" style="grid-column:span 2"><label>Repricer</label><div class="v ro"><span class="add">+ Add to strategy ▾</span></div></div>`}
+      ${fld('Commission', `${l.com}<span class="u">%</span>`)}${fld('Profit', pf(wmProfit(l)), 'ro')}</div></div>`).join('');
+  return `<div class="dlg A">${TOPBAR}<div class="body">
+    <div class="box"><div class="bh">To fix<span class="r"><b>2</b> things</span></div><div class="bb" style="padding-top:4px;padding-bottom:4px">${fixRows}</div></div>
+    <div class="box"><div class="bh">Item<span class="r">cost and stock are shared by every marketplace</span></div><div class="bb"><div class="fl itf">
+      ${fld('Cost', $(COST))}${fld('Shipping', shipRange)}${fld('Warehouse', '14', 'ro')}${fld('WFS', '21', 'ro')}</div></div></div>
+    <div class="box"><div class="bh">${MK.wm}<span class="r"><b>3</b> listings · <b>1</b> losing</span></div>${wm}</div>
+    <div class="box"><div class="bh">${MK.eb}<span class="r">profit ${pf(ebProfit(EB.our))}</span></div><div class="bb"><div class="fl chf">
+      ${fld('Our price', $(EB.our))}${fld('Suggested', `$${m(ebSug)}<span class="use">Use</span>`, 'sug ro')}${fld('Ads', `${EB.ads}<span class="u">%</span>`)}${fld('Commission', `${EB.com}<span class="u">%</span>`)}${fld('Profit', pf(ebProfit(EB.our)), 'ro')}</div></div></div>
+    <div class="box"><div class="bh">${MK.tm}<span class="r">profit ${pf(tmProfit(TM.our))}</span></div><div class="bb"><div class="fl chf">
+      ${fld('Base price', $(TM.our))}${fld('Suggested', `$${m(tmSug)}<span class="use">Use</span>`, 'sug ro')}<div></div><div></div>${fld('Profit', pf(tmProfit(TM.our)), 'ro')}</div></div></div>
+  </div></div>`;
+}
+
+function lookB() {
+  const v = (x, c = '') => `<div class="v ${c}">${x}</div>`;
+  const wmRows = WM.map(l => `<tr>
+    <td class="w-sku"><span class="lsku">${l.sku}</span> ${PPL}<div class="tags">${l.bb ? st(l).replace(/ to [^<]+/, '') : ''}${l.tags.join('')}${l.strat ? `<span class="strat">${l.strat}</span>` : ''}</div></td>
+    <td>${v($(l.our), l.strat ? 'ro' : '')}</td>
+    <td><div class="bbx">${l.bb ? `<span class="${l.win ? '' : 'neg'}">$${m(l.bb)}</span>` : '<span class="strat">none</span>'}</div></td>
+    ${l.strat ? `<td>${v($(l.min), l === lost ? 'edit' : '')}</td><td>${v($(l.max))}</td>` : `<td colspan="2" style="text-align:right"><span class="add">+ Add to strategy ▾</span></td>`}
+    <td>${v(`${l.com}<span class="u" style="margin-left:2px">%</span>`)}</td><td>${v(pf(wmProfit(l)), 'ro')}</td></tr>`).join('');
+  const CG = '<colgroup><col style="width:31%"><col span="6"></colgroup>';
+  const head = cols => CG + `<tr class="hd">${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+  return `<div class="dlg B">${TOPBAR}<div class="body">
+    <div class="col">
+      <div class="box"><div class="bh">Item</div><div class="bb"><div class="fl itf">
+        ${fld('Cost', $(COST))}
+        <div class="f"><label>Shipping</label><div class="ship">
+          <span>Walmart</span><div class="v"><i>$</i>${m(SHIP.wm)}</div><span>eBay</span><div class="v"><i>$</i>${m(SHIP.eb)}</div><span>Temu</span><div class="v"><i>$</i>${m(SHIP.tm)}</div></div></div>
+        <div class="fl" style="grid-template-columns:1fr 1fr">${fld('Warehouse', '14', 'ro')}${fld('WFS', '21', 'ro')}</div></div></div></div>
+      <div class="box"><div class="bh">To fix<span class="r"><b>2</b></span></div><div class="bb" style="padding-top:4px;padding-bottom:4px">${fixRows.replace(/<small>[^<]*<\/small>/g, '')}</div></div>
+    </div>
+    <div class="col">
+      <div class="box"><div class="bh">${MK.wm}<span class="r"><b>3</b> listings · <b>1</b> losing</span></div>
+        <table>${head(['Listing', 'Our price', 'Buy Box', 'Min', 'Max', 'Commission', 'Profit'])}${wmRows}</table></div>
+      <div class="box"><div class="bh">${MK.eb}</div><table>${head(['Listing', 'Our price', 'Suggested', 'Ads', '', 'Commission', 'Profit'])}
+        <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(EB.our))}</td><td>${v(`$${m(ebSug)}<span class="use">Use</span>`, 'sug ro')}</td><td>${v(`${EB.ads}<span class="u" style="margin-left:2px">%</span>`)}</td><td></td><td>${v(`${EB.com}<span class="u" style="margin-left:2px">%</span>`)}</td><td>${v(pf(ebProfit(EB.our)), 'ro')}</td></tr></table></div>
+      <div class="box"><div class="bh">${MK.tm}</div><table>${head(['Listing', 'Base price', 'Suggested', '', '', '', 'Profit'])}
+        <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(TM.our))}</td><td>${v(`$${m(tmSug)}<span class="use">Use</span>`, 'sug ro')}</td><td></td><td></td><td></td><td>${v(pf(tmProfit(TM.our)), 'ro')}</td></tr></table></div>
+    </div>
+  </div></div>`;
+}
+
+function lookC() {
+  const card = (mk, sku, right, fields, foot) => `<div class="box"><div class="bh">${mk}<span class="lsku">${sku}</span><span class="r">${right}</span></div>
+    <div class="bb"><div class="fl cf">${fields}</div></div><div class="cardfoot">${foot}</div></div>`;
+  const wm = WM.map(l => card(MK.wm.replace('<b>Walmart</b>', ''), l.sku, st(l).replace(/ to [^<]+/, ''),
+    fld('Our price', $(l.our), l.strat ? 'ro' : '') + fld('Buy Box', l.bb ? $(l.bb) : '<i>—</i>', 'ro') + fld('Profit', pf(wmProfit(l)), 'ro')
+    + (l.strat ? fld('Min', $(l.min), l === lost ? 'edit' : '') + fld('Max', $(l.max)) : `<div class="f" style="grid-column:span 2"><label>Repricer</label><div class="v ro"><span class="add">+ Add to strategy ▾</span></div></div>`)
+    + fld('Commission', `${l.com}<span class="u">%</span>`),
+    `${l.tags.join('')}${l.strat ? `<span>${l.strat}</span>` : ''}<span style="margin-left:auto">${PPL}</span>`)).join('');
+  const eb = card(MK.eb, 'X230-128GB-GRAY', '',
+    fld('Our price', $(EB.our)) + fld('Suggested', `$${m(ebSug)}<span class="use">Use</span>`, 'sug ro') + fld('Profit', pf(ebProfit(EB.our)), 'ro')
+    + fld('Ads', `${EB.ads}<span class="u">%</span>`) + fld('Commission', `${EB.com}<span class="u">%</span>`) + '<div></div>', 'Shipping $' + m(SHIP.eb));
+  const tm = card(MK.tm, 'X230-128GB-GRAY', '',
+    fld('Base price', $(TM.our)) + fld('Suggested', `$${m(tmSug)}<span class="use">Use</span>`, 'sug ro') + fld('Profit', pf(tmProfit(TM.our)), 'ro'), 'Shipping $' + m(SHIP.tm));
+  return `<div class="dlg C">${TOPBAR}<div class="body">
+    <div class="box"><div class="bh">Item</div><div class="bb"><div class="fl strip">${fld('Cost', $(COST))}${fld('Shipping', shipRange)}${fld('Warehouse', '14', 'ro')}${fld('WFS', '21', 'ro')}</div></div></div>
+    <div class="fixline"><span class="tg bad">To fix 2</span><span class="t">${FIXES[0][0]} · ${FIXES[1][0]}</span><span class="btn pri">${FIXES[0][2]}</span><span class="btn pri">${FIXES[1][2]}</span></div>
+    <div class="grid">${wm}${eb}${tm}</div>
+  </div></div>`;
+}
+
+document.getElementById('out').outerHTML = ({ A: lookA, B: lookB, C: lookC }[V] || lookA)();
+</script>
+</body>
+</html>
