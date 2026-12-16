@@ -2,9 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.234 highlights
+## v1.32.235 highlights
 
-- **Tidier Walmart listings in the Pricing pop-up** (owner's pick A2 of `variants/pricing-listing-tags`): the row of tags under each Walmart listing (Losing on price, CB, the strategy name, incentives) is now one Winning or Losing chip. Click it for one short line each: the Buy Box price and who holds it (our store by name, or how far over it we are), CB as Yes | 2% CB, the strategy, the incentive with its end date, and when the Buy Box was last checked.
+- **Tidier Walmart listings in the Pricing pop-up** (owner's pick A2 of `variants/pricing-listing-tags`): the row of tags under each Walmart listing (Losing on price, CB, the strategy name, incentives) is now one Winning or Losing chip. Click it for a short table: Buy Box (price, then our store by name, or the holder and how far over it we are), CB, Strategy and Incentive as Yes or No with the detail beside it, and when the Buy Box was last checked.
+- **Push changes from the pop-up**: an item with changes typed shows Push N changes in its pop-up's head. It opens the usual Review with that item's changes only, and Send sends just those.
 
 ## v1.32.233 highlights
 
