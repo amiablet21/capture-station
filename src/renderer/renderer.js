@@ -19702,6 +19702,30 @@ function prPopRender() {
     sm.style.top = `${Math.round(b.bottom + 6 - o.top)}px`;
     sm.style.left = `${Math.round(b.right - sm.offsetWidth - o.left)}px`;
   }
+  prFloatDrops();
+}
+// the listing drop-down and the shipping clock's list float over the dialog
+// (it scrolls and clips), under their button, or above it where the window
+// has no room below (owner 2026-12-16: "why is this cut off like this")
+function prFloatDrops() {
+  const body = $('prPopBody');
+  [['.pr-ldd', '.pr-lchip', 'left'], ['.pr-lclkp', '.pr-lclk', 'right']].forEach(([dsel, bsel, side]) => {
+    const dd = body.querySelector(dsel), btn = dd && dd.parentElement.querySelector(bsel);
+    if (!dd || !btn) return;
+    dd.style.position = 'fixed'; dd.style.right = 'auto'; dd.style.bottom = 'auto';
+    dd.style.top = '0px'; dd.style.left = '0px';
+    // fixed sits on the viewport, or on the dialog while it is moved; measure the origin either way
+    const o = dd.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    const h = dd.offsetHeight, w = dd.offsetWidth, vh = window.innerHeight, vw = window.innerWidth;
+    let top = b.bottom + 6;
+    if (top + h > vh - 8 && b.top - 6 - h >= 8) top = b.top - 6 - h;
+    else if (top + h > vh - 8) top = Math.max(8, vh - 8 - h);
+    let left = side === 'right' ? b.right - w : b.left;
+    left = Math.min(Math.max(8, left), vw - 8 - w);
+    dd.style.top = `${Math.round(top - o.top)}px`;
+    dd.style.left = `${Math.round(left - o.left)}px`;
+    dd.classList.toggle('is-up', top < b.top);
+  });
 }
 const prBox = (attrs, val, pre, suf, cls = '') => `<span class="pr-box ${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<i>${suf}</i>` : ''}</span>`;
 // a row as one channel sees it: that channel's shipping (typed, else the
@@ -20240,11 +20264,13 @@ function prBxFrame(r, sub, boxes, kind, item = '') {
   const kinds = prPopKinds(kind);
   return `<div class="pr-pp pr-bxd pr-lb">
     <div class="pr-lb-hd">${r.image ? `<img class="pr-img" src="${esc(r.image)}" alt="" />` : '<span class="pr-lb-pic"></span>'}<div class="pr-lb-sku">${esc(r.sku)}</div>${sub ? `<span class="pr-faint">${sub}</span>` : ''}
-      <span class="pr-lb-sp"></span>${prPushBtn(r)}${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
+      <span class="pr-lb-sp"></span>${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-lb-body"><div class="pr-lb-l">${item}${prFixBox(prFixes(r, kinds))}</div>
-      <div class="pr-lb-r">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div></div>`;
+      <div class="pr-lb-r">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div>${prPushFoot(r)}</div>`;
 }
+// Push N changes sits at the pop-up's bottom right (owner 2026-12-16)
+const prPushFoot = (r) => { const b = prPushBtn(r); return b ? `<div class="pr-lb-foot">${b}</div>` : ''; };
 // Walmart alone (the grid's Walmart cell)
 function prWmPop(r0) {
   // only Check Buy Box under the SKU (owner 2026-12-15: "I just want the
@@ -20818,7 +20844,8 @@ $('prPopDlg').addEventListener('click', async (e) => {
 });
 $('prPopDlg').addEventListener('close', () => { pr.pop = null; pr.live = null; prLiveSync(); prRender(); });
 // the walmart.com view follows its pane when the pop-up scrolls
-$('prPopDlg').addEventListener('scroll', () => { if (pr.live) prLiveSync(); }, true);
+$('prPopDlg').addEventListener('scroll', () => { if (pr.live) prLiveSync(); prFloatDrops(); }, true);
+window.addEventListener('resize', () => { if ($('prPopDlg').open) prFloatDrops(); });
 $('prPopDlg').addEventListener('cancel', (e) => { e.preventDefault(); prPopClose(); });
 // a typed value lands when the box is left (or Enter)
 // a commission typed while a list that locks its CBs is shown stays in that list
