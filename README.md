@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.238 highlights
+
+- **Promotion tag back in the Pricing pop-up**: a Walmart listing off the repricer that's on a Walmart promotion shows its Promotion tag beside the Winning / Losing chip again (v1.32.235 had moved it into the drop-down only). Its price stays locked while the promotion runs.
+
 ## v1.32.237 highlights
 
 - **Pricing history is only Pricing now** (owner: "it looks bad and simple. I just want it to be pricing, i dont need every single history for the app on there"). It lists the prices you sent (Walmart min, max, price and strategy; eBay and Temu), and the commissions, eBay ads, shipping and costs typed on the Pricing tab, from every computer. List, filter, settings and view changes (zoom, rows, text size) are gone, and so are costs typed elsewhere in the app. It is one table, look C of `variants/pricing-history` without the totals: time, marketplace logo, SKU with the listing under it, what changed, was (struck through), now, a red or green pill with the difference, and who on which computer. Chips filter Walmart, eBay or Temu; a days filter (Today, Yesterday, Last 7, 30 or 90 days, All time) replaces day rows; and there is a SKU search.
