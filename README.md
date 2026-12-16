@@ -2,11 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.227 highlights
+## v1.32.229 highlights
 
 - **Walmart cancel requests show in Orders** (owner: "does linnworks show which items customers want to cancel"; it doesn't, for any channel). Every 15 minutes, and when you press Refresh, the app reads Walmart's unshipped orders. Where a customer has asked to cancel, the line gets a red **Customer wants to cancel** tag after its order number. Hover the tag for the reason and the time it was first seen. The tag goes away once Walmart cancels the order or it ships. Nothing is cancelled from the app: cancel it on Seller Center. The owner picked look A of `variants/orders-cancel-flag.html`, without the line over the list.
 - eBay comes next, once there is an eBay sign-in. Temu needs Temu's partner API approval first.
 - Tried: e2e suite with one new check. Not yet tried: a live cancel request (this session can't reach Walmart).
+
+## v1.32.228 highlights
+
+- **Pricing pop-up in Walmart Listing Browser's boxes** (owner: "take inspiration from my walmart listing browser repo for these boxes. I like the way they are shaped", picked look B of `variants/pricing-lb-boxes`, "push as is"): two columns. On the left, an **Item** box (Cost, Shipping for Walmart, eBay and Temu each typed in place with Same for all, Warehouse and WFS) and a **To fix** box, open, each fix with its button. On the right, Walmart, eBay and Temu stacked, each a box with a grey title band (logo, "3 listings · 1 losing") and its column names once, the price columns lined up across all three. A Walmart listing shows its SKU and sellers icon, then a line of tags: Winning / Losing, CB, incentives and its strategy; a losing Buy Box is red; Profit is one green number (margin on hover). Values sit on a line that turns blue while typing. Below 1100px wide it is one column. Nothing sent or worked out changes.
 
 ## v1.32.226 highlights
 
