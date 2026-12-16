@@ -151,6 +151,7 @@
   --mk-wm-blue: #0071dc; --mk-wm-yellow: #ffc220;
   --pr-lface-bg: #1B1B1A; --pr-lshadow: rgba(13, 24, 55, .18);
   --mk-eb-r: #e53238; --mk-eb-b: #0064d2; --mk-eb-y: #f5af02; --mk-eb-g: #86b817;
+  --mk-tm: #fb7701;
   /* Pricing numbers you can change, and its "N listings" links: navy in light,
      plain text and grey in dark (owner 2026-12-15: "These blue accents are weird in the dark") */
   --pr-ink: #1E3A66; --pr-link: #1E3A66;
@@ -328,5 +329,6 @@
   --mk-wm-blue: #5aa9ff; --mk-wm-yellow: #ffc220;
   --pr-lface-bg: #0E0E0D; --pr-lshadow: rgba(0, 0, 0, .45);
   --mk-eb-r: #ef5a5f; --mk-eb-b: #4a90ff; --mk-eb-y: #f5af02; --mk-eb-g: #93c62a;
+  --mk-tm: #ff8a2a;
   --pr-ink: #E7E5E0; --pr-link: #A3A19B;
 }

@@ -7262,7 +7262,6 @@ html[data-menu="left"] .footbar-right #historyBtn { display: none; }
 .pr-set-b { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .pr-set-b > span { flex: 1; }
 .pr-set-n { font-size: 11.5px; margin-top: 6px; }
-.pr-log td { white-space: nowrap; }
 
 /* ---------- HubX stock (owner 2026-12-12): read only, search + list ---------- */
 .hx-search { width: 340px; }
@@ -8590,12 +8589,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-vn { color: var(--faint); font-size: 11.5px; padding-top: 8px; border-top: 1px solid var(--border); }
 
 /* Pricing › History tabs and kind tags (owner 2026-12-15: every change, every computer) */
-.pr-htabs { display: flex; align-items: center; gap: 18px; padding: 8px 16px 6px; }
-.pr-htabs button { font: inherit; font-size: 13px; border: none; background: none; padding: 2px 0; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
-.pr-htabs button:hover { color: var(--text); }
-.pr-htabs button.is-on { color: var(--text); border-bottom-color: var(--accent); }
-.pr-htn { margin-left: auto; color: var(--faint); font-size: 12px; }
-.pr-hk { display: inline-block; font-size: 11px; line-height: 1.5; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-right: 6px; }
 
 /* New list window: the SKUs not mapped in Linnworks (owner 2026-12-15) */
 .pr-lmiss { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
@@ -8798,3 +8791,30 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 @media (max-width: 1100px) {
   #prPopDlg:has(.pr-lb) .pr-lb-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
 }
+
+/* Pricing history (owner 2026-12-16): only Pricing changes, look C of
+   variants/pricing-history without its totals, a filter for days */
+.pr-hbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px 10px; }
+.pr-hchips { display: flex; gap: 6px; }
+.pr-hdays { height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.pr-hlog td { vertical-align: middle; white-space: nowrap; }
+.pr-hlog td:nth-child(4) { white-space: normal; }
+.pr-hlst { display: block; font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 2px; }
+.pr-hmk .pr-mk { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.pr-hmk .pr-mk-wm svg { width: 16px; height: 16px; color: var(--mk-wm-yellow); }
+.pr-hmk .pr-mk-wm b { color: var(--mk-wm-blue); font-size: 13px; font-weight: 700; }
+.pr-hmk .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.pr-hmk .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); } .pr-hmk .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); } .pr-hmk .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); } .pr-hmk .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-hmk .pr-mk-tm img { width: 18px; height: 18px; display: block; border-radius: 4px; }
+.pr-hmk { display: inline-flex; align-items: center; gap: 6px; }
+.pr-htm { color: var(--mk-tm); font-size: 13px; font-weight: 700; }
+.pr-hwas { color: var(--faint); text-decoration: line-through; }
+.pr-hnow { font-weight: 600; }
+.pr-hd { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.pr-hd.is-up { background: var(--pos-bg); color: var(--pos-text); }
+.pr-hd.is-dn { background: var(--neg-bg); color: var(--neg-text); }
+.pr-hd.is-new { background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.pr-hdry { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+.pr-hwho { display: inline-flex; align-items: center; gap: 8px; line-height: 1.25; }
+.pr-hwho small { display: block; font-size: 11px; color: var(--faint); }
+.pr-hav { width: 22px; height: 22px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent-soft-text); }

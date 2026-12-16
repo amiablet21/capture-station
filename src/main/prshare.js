@@ -164,6 +164,32 @@ function history(events) {
   return out.reverse();
 }
 
+// Pricing history (owner 2026-12-16: "I just want it to be pricing"): only
+// the commissions, eBay ads and shipping typed on the Pricing tab and a
+// list's locked CBs, as numbers; lists, filters, settings and view are left out
+const OV_FIELD = { wm: 'commission', ebayFee: 'commission', ebayAd: 'ads', temu: 'commission', ship: 'shipping' };
+const OV_WHERE = { wm: 'walmart', ebayFee: 'ebay', ebayAd: 'ebay', temu: 'temu' };
+const MK_WHERE = { WM: 'walmart', EBAY: 'ebay', TEMU: 'temu' };
+function priceSteps(events) {
+  const names = new Map();
+  const out = [];
+  const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  for (const e of order(events)) {
+    if (e.t === 'lnew' || e.t === 'lname') names.set(e.id, e.name || '');
+    if (e.seed) continue;
+    const base = { at: e.at, station: e.station || '', by: e.by || '' };
+    if (e.t === 'ov' && OV_FIELD[e.kind]) {
+      const [sk, mk] = String(e.key || '').split('|');
+      const ship = e.kind === 'ship';
+      out.push({ ...base, field: OV_FIELD[e.kind], unit: ship ? '$' : '%', where: ship ? MK_WHERE[up(mk)] || '' : OV_WHERE[e.kind],
+        sku: e.kind === 'wm' ? up(e.sku) : up(ship ? sk : e.key), listing: e.kind === 'wm' ? up(e.key) : '', was: num(e.was), now: num(e.value) });
+    } else if (e.t === 'lcb') {
+      out.push({ ...base, field: 'commission', unit: '%', where: 'walmart', sku: '', listing: up(e.key), note: `locked to ${names.get(e.id) || 'a list'}`, was: num(e.was), now: num(e.value) });
+    }
+  }
+  return out.reverse();
+}
+
 // a list saved from the list window, as steps against the list as it stands
 function listSteps(old, next) {
   if (!old) return [{ t: 'lnew', id: next.id, name: next.name, skus: next.skus, lockCb: !!next.lockCb, cb: next.cb || {}, file: next.file || undefined }];
@@ -192,4 +218,4 @@ function filterSteps(oldList, nextList) {
   return steps;
 }
 
-module.exports = { fold, history, order, listSteps, filterSteps, OV_KINDS };
+module.exports = { fold, history, priceSteps, order, listSteps, filterSteps, OV_KINDS };

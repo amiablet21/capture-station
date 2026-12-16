@@ -20234,25 +20234,77 @@ async function prSend() {
 }
 
 /* ----- History ----- */
+// only what was changed on the Pricing tab (owner 2026-12-16): prices sent,
+// commissions / ads / shipping / costs typed; look C of
+// variants/pricing-history, no totals, a filter for days instead of day rows
 async function prLoadLog() {
   const res = await api.pricingLog();
   pr.log = (res && res.entries) || [];
   prLogRender();
 }
-function prLogRender() {
-  const tab = pr.logTab || 'all';
-  document.querySelectorAll('#prHistTabs [data-prhist]').forEach(b => b.classList.toggle('is-on', b.dataset.prhist === tab));
-  const rows = (pr.log || []).filter(e => tab === 'all' || (e.kind || 'prices') === tab);
-  const when = (at) => esc(new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
-  const where = (e) => {
-    if ((e.kind || 'prices') === 'prices') return `${e.where === 'walmart' ? (e.field === 'strategy' ? 'Walmart · added to strategy' : e.field === 'price' ? 'Walmart price · no strategy' : `Walmart ${e.field === 'max' ? 'max' : 'min'}${e.strategy ? ' · ' + esc(e.strategy) : ''}`) : e.where === 'ebay' ? 'eBay price' : 'Temu price'}${e.dry ? ' <span class="pr-faint">(dry run)</span>' : ''}`;
-    return `<span class="pr-hk">${esc(e.label || '')}</span>${e.name ? esc(e.name) : ''}`;
-  };
-  const val = (e, k) => ((e.kind || 'prices') === 'prices' && e.field !== 'strategy' ? prMoney(e[k]) : esc(e[k] == null || e[k] === '' ? (e.field === 'strategy' && k === 'was' ? 'none' : '') : String(e[k])));
-  $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td>${when(e.at)}</td><td>${where(e)}</td><td class="pr-mono">${esc(e.sku || '')}</td><td class="pr-mono">${esc(e.listing || '')}</td><td class="num">${val(e, 'was')}</td><td class="num"><b>${val(e, 'now')}</b></td><td>${esc(e.station || '')}</td><td>${esc(e.by || '')}</td></tr>`).join('')
-    : `<tr><td colspan="8" class="pr-faint">${tab === 'all' ? 'No changes yet.' : 'Nothing here yet.'}</td></tr>`;
+const PR_H_DAY = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+function prLogInDays(e, days) {
+  if (days === 'all') return true;
+  const at = Date.parse(e.at || '');
+  if (!at) return false;
+  if (days === 'today') return PR_H_DAY(at) === PR_H_DAY(Date.now());
+  if (days === 'yesterday') return PR_H_DAY(at) === PR_H_DAY(Date.now() - 864e5);
+  // whole days, today counted as one (Eastern)
+  return PR_H_DAY(at) > PR_H_DAY(Date.now() - Number(days) * 864e5);
 }
-$('prHistTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-prhist]'); if (!b) return; pr.logTab = b.dataset.prhist; prLogRender(); });
+function prLogVal(e, v) {
+  if (v == null) return '';
+  return e.unit === '%' ? `${Math.round(Number(v) * 100) / 100}%` : prMoney(v);
+}
+function prLogChange(e) {
+  const strat = e.strategy ? ` <span class="pr-faint">· ${esc(e.strategy)}</span>` : '';
+  switch (e.field) {
+    case 'min': return `Min${strat}`;
+    case 'max': return `Max${strat}`;
+    case 'strategy': return 'Added to strategy';
+    case 'price': return e.where === 'walmart' ? 'Price <span class="pr-faint">· no strategy</span>' : 'Price <span class="pr-faint">· through Linnworks</span>';
+    case 'commission': return `Commission${e.note ? ` <span class="pr-faint">· ${esc(e.note)}</span>` : ''}`;
+    case 'ads': return 'eBay ads';
+    case 'shipping': return 'Shipping';
+    case 'cost': return 'Cost';
+    default: return esc(e.field || '');
+  }
+}
+function prLogDelta(e) {
+  if (e.field === 'strategy') return '<span class="pr-hd is-new">new</span>';
+  if (e.now == null) return '<span class="pr-hd is-new">cleared</span>';
+  if (e.was == null) return '';
+  const d = Number(e.now) - Number(e.was);
+  if (Math.abs(d) < 0.005) return '';
+  const amt = e.unit === '%' ? `${Math.round(Math.abs(d) * 100) / 100} pts` : prMoney(Math.abs(d));
+  return `<span class="pr-hd ${d > 0 ? 'is-up' : 'is-dn'}">${d > 0 ? '▲' : '▼'} ${amt}</span>`;
+}
+function prLogMk(e) {
+  if (e.field === 'cost') return '<span class="pr-faint">Cost</span>';
+  if (!e.where) return '<span class="pr-faint">All</span>';
+  if (e.where === 'temu') return `<span class="pr-hmk">${PR_MK.temu()}<b class="pr-htm">Temu</b></span>`;
+  return `<span class="pr-hmk">${PR_MK[e.where === 'walmart' ? 'wm' : 'ebay']()}</span>`;
+}
+function prLogRender() {
+  const days = $('prHistDays').value;
+  const q = String($('prHistQ').value || '').trim().toUpperCase();
+  const inRange = (pr.log || []).filter(e => prLogInDays(e, days) && (!q || String(e.sku || '').includes(q) || String(e.listing || '').includes(q)));
+  const chip = pr.logChip || 'all';
+  const n = (w) => inRange.filter(e => e.where === w).length;
+  const chipBtn = (k, label) => `<button type="button" class="pr-chip${chip === k ? ' is-on' : ''}" data-prhchip="${k}">${label}<b>${k === 'all' ? inRange.length : n(k)}</b></button>`;
+  $('prHistChips').innerHTML = chipBtn('all', 'All') + chipBtn('walmart', 'Walmart') + chipBtn('ebay', 'eBay') + chipBtn('temu', 'Temu');
+  const rows = chip === 'all' ? inRange : inRange.filter(e => e.where === chip);
+  const oneDay = days === 'today' || days === 'yesterday';
+  const when = (at) => esc(new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', ...(oneDay ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' }));
+  const who = (e) => { const name = e.by || e.station || ''; return name ? `<span class="pr-hwho"><span class="pr-hav">${esc(name.trim()[0].toUpperCase())}</span><span>${esc(e.by || '')}${e.station ? `<small>${esc(e.station)}</small>` : ''}</span></span>` : ''; };
+  const was = (e) => e.field === 'strategy' ? '<span class="pr-faint">none</span>' : e.was == null ? '' : `<span class="pr-hwas">${prLogVal(e, e.was)}</span>`;
+  const now = (e) => e.field === 'strategy' ? esc(e.now || '') : e.now == null ? '<span class="pr-faint">cleared</span>' : prLogVal(e, e.now);
+  $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td class="pr-faint">${when(e.at)}</td><td>${prLogMk(e)}</td><td><span class="pr-mono">${esc(e.sku || e.listing || '')}</span>${e.listing && e.sku && e.listing !== e.sku ? `<small class="pr-hlst">${esc(e.listing)}</small>` : ''}</td><td>${prLogChange(e)}${e.dry ? ' <span class="pr-hdry">dry run</span>' : ''}</td><td class="num">${was(e)}</td><td class="num pr-hnow">${now(e)}</td><td class="num">${prLogDelta(e)}</td><td>${who(e)}</td></tr>`).join('')
+    : `<tr><td colspan="8" class="pr-faint">${(pr.log || []).length ? 'No changes in these days.' : 'No changes yet.'}</td></tr>`;
+}
+$('prHistChips').addEventListener('click', (e) => { const b = e.target.closest('[data-prhchip]'); if (!b) return; pr.logChip = b.dataset.prhchip; prLogRender(); });
+$('prHistDays').addEventListener('change', prLogRender);
+$('prHistQ').addEventListener('input', prLogRender);
 
 /* ----- Settings ----- */
 function prSettingsOpen() {
