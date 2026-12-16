@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.243 highlights
+
+- **What the promotion is**: in the Pricing pop-up, a Walmart listing's drop-down now shows its promotion's price, the price before it and when it ends (for example "$199.99 was $219.99 · Ends Dec 31"). It reads Walmart's promotions for the listings Pricing Insights marks as on a promotion, repricer or not.
+
 ## v1.32.242 highlights
 
 - **One GIF out of the Pricing loading ring** (owner: "remove this gif"): the cigar-in-a-field clip is gone; the other five still play in turn.
