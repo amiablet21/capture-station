@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<!-- Pricing tab loading animation, round 2 (owner 2026-12-16: "I want a different
+     animation, show me what it can look like. Be creative").
+     Each look plays the real order of 'pricing:progress' (Linnworks on, eBay and
+     Temu inside it, Linnworks done, then Walmart), then the rows arrive, and loops.
+     ?v=A Hub: the marketplaces feed the DWS tile, dots run down the lines
+     ?v=B Receipt: a till roll prints one line per source and tears off
+     ?v=C Board: a split-flap departures board, WAITING / READING / READY
+     ?v=D Scanner: a barcode in four parts, a laser reads each part
+     Simpler round (owner: "Make it simpler, like connecting..."):
+     ?v=E one line "Connecting to Linnworks…" with a small spinner
+     ?v=F "Connecting…" under the four logos, grey until read
+     ?v=G "Connecting…" and a hairline that fills
+     Cooler round (owner: "make it coole"):
+     ?v=H orbit: a comet circles the logo being read, pips count off
+     ?v=I radar: sonar rings ping out of the logo, done ones drop in as chips
+     ?v=J typed: "connecting to linnworks" types and retypes, a log ticks off
+     With the owner GIF (../pricing-loading-1.webm): ?v=K card, ?v=L circle with orbit, ?v=M film with caption
+     ?v=N the GIFs one after another in the K card (CLIPS)
+     ?v=O the same with a straight cut, no slide, no bars
+     Small and round, plain cut ("make the image smaller and put it in a circle", "get more creative"):
+     ?v=P four arcs round it fill per source, logos on the ring
+     ?v=Q "CONNECTING TO WALMART" runs round the rim
+     ?v=R the four logos orbit it, ticked when read -->
+<html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root{color-scheme:only light;--canvas:#F7F6F3;--surface:#fff;--soft:#F9F9F8;--border:#EAEAEA;--border2:#DEDCD6;--text:#2F3437;--muted:#787774;--faint:#A5A29C;--accent:#1E3A66;--accent-soft:#E4EAF4;--green:#346538;--greenbg:#EDF3EC;--orange:#FF7A1A;--laser:#E5484D;
+  --wm-blue:#0071dc;--wm-yellow:#ffc220;--eb-r:#e53238;--eb-b:#0064d2;--eb-y:#f5af02;--eb-g:#86b817;
+  --board:#141B28;--flap:#232D3F;--flap2:#1C2534;--flapink:#F3EFE6;--flapgreen:#7FD08A;--flapamber:#FFC66B;
+  --font:'Geist','Segoe UI',sans-serif;--mono:'Geist Mono','Cascadia Mono',monospace}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--text);font:13px/1.4 var(--font);padding:22px}
+.pick{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:16px}
+.pick a{white-space:nowrap;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-weight:500}
+.pick a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{max-width:1060px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.hd h1{font-size:17px;font-weight:650;letter-spacing:-.01em}
+.seg{display:flex;background:#EFEEEA;border-radius:8px;padding:3px}.seg b,.seg span{padding:4px 12px;border-radius:6px;font-size:12.5px}.seg b{background:#fff;font-weight:600}.seg span{color:var(--muted)}
+.sp{flex:1}
+.search{width:240px;border:1px solid var(--border);border-radius:8px;padding:6px 11px;color:var(--faint)}
+.bb{background:var(--accent);color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;display:flex;gap:6px;align-items:center}.bb svg{width:14px;color:var(--wm-yellow)}
+.ic{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.body{min-height:430px;position:relative}
+.msg{min-height:18px;color:var(--muted);font-size:13px;text-align:center;transition:opacity .2s}
+.stage{padding:40px 20px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;animation:fade .3s ease}
+.stage.out{animation:out .45s ease forwards}
+@keyframes fade{from{opacity:0}}
+@keyframes out{to{opacity:0;transform:translateY(-8px)}}
+/* logos */
+.mk{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.mk-wm svg{width:17px;height:17px;color:var(--wm-yellow)}.mk-wm b{color:var(--wm-blue);font-size:14px;letter-spacing:-.01em}
+.mk-eb svg{height:20px;width:auto;display:block}
+.mk-eb .s1{stop-color:var(--eb-r)}.mk-eb .s2{stop-color:var(--eb-b)}.mk-eb .s3{stop-color:var(--eb-y)}.mk-eb .s4{stop-color:var(--eb-g)}
+.mk-tm img{width:22px;height:22px;border-radius:5px;display:block}.mk-tm b{color:#F96F1F;font-size:14px}
+.mk-lw svg{width:16px;height:16px;color:var(--accent)}.mk-lw b{color:var(--accent);font-size:14px;letter-spacing:-.01em}
+/* the rows that arrive */
+table{width:100%;border-collapse:collapse}
+th{background:var(--soft);text-align:left;font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:9px 14px;border-bottom:1px solid var(--border);text-transform:uppercase}
+th.n,td.n{text-align:right}
+td{padding:0 14px;height:40px;border-bottom:1px solid var(--border)}
+td.sku{font-family:var(--mono);font-size:12px;font-weight:600}
+.pic{width:24px;height:24px;border-radius:6px;background:#F1F0EC;border:1px solid var(--border)}
+.win{color:var(--green);background:var(--greenbg);border-radius:20px;padding:2px 8px;font-size:11.5px;font-weight:600}
+.lose{color:#9F2F2D;background:#FDEBEC;border-radius:20px;padding:2px 8px;font-size:11.5px;font-weight:600}
+tbody tr{animation:rowin .35s ease both}
+tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay:.08s}tbody tr:nth-child(4){animation-delay:.12s}tbody tr:nth-child(5){animation-delay:.16s}tbody tr:nth-child(n+6){animation-delay:.2s}
+@keyframes rowin{from{opacity:0;transform:translateY(4px)}}
+
+/* ---------- A: hub ---------- */
+.hub{position:relative;width:600px;height:300px}
+.hub svg.wires{position:absolute;inset:0}
+.wire{fill:none;stroke:var(--border2);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;transition:stroke .3s}
+.wire.on{stroke:var(--accent);stroke-dasharray:6 8;animation:march .6s linear infinite}
+.wire.done{stroke:var(--green);stroke-dasharray:none;opacity:.55}
+@keyframes march{to{stroke-dashoffset:-14}}
+.pkt{fill:var(--accent);opacity:0;transition:opacity .25s}
+.pkts.on .pkt{opacity:1}
+.node{position:absolute;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .3s,box-shadow .3s}
+.node.on{border-color:var(--accent);animation:ring 1.4s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(30,58,102,.22)}100%{box-shadow:0 0 0 12px rgba(30,58,102,0)}}
+.node.done{border-color:#CBE2CC}
+.node .tick{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.node .tick::after{content:'';width:4px;height:8px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.node.done .tick{transform:scale(1)}
+.node.wait{opacity:.55}
+.core{position:absolute;left:300px;top:150px;transform:translate(-50%,-50%)}
+.core svg{width:84px;height:84px;display:block;filter:drop-shadow(0 6px 14px rgba(13,24,55,.25))}
+.core.gulp svg{animation:gulp .45s ease}
+@keyframes gulp{40%{transform:scale(1.1)}100%{transform:scale(1)}}
+.core .burst{position:absolute;inset:-6px;border-radius:26px;border:2px solid var(--green);opacity:0}
+.core.burst .burst{animation:burst .8s ease-out}
+@keyframes burst{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.7)}}
+
+/* ---------- B: receipt ---------- */
+.till{display:flex;flex-direction:column;align-items:center;height:330px;justify-content:flex-end;position:relative}
+.paper{width:290px;background:#FFFEFB;font-family:var(--mono);font-size:12px;color:#3A3A38;padding:16px 18px 12px;box-shadow:0 2px 10px rgba(0,0,0,.08);position:relative;transition:transform .7s cubic-bezier(.5,0,.7,.4),opacity .5s}
+.paper::before{content:'';position:absolute;left:0;right:0;top:-8px;height:8px;background:linear-gradient(135deg,transparent 50%,#FFFEFB 50%) 0 0/10px 8px,linear-gradient(225deg,transparent 50%,#FFFEFB 50%) 0 0/10px 8px;opacity:0}
+.paper.torn::before{opacity:1}
+.paper.gone{transform:translateY(-420px) rotate(-4deg);opacity:0}
+.pl{white-space:pre;overflow:hidden;animation:feed .28s steps(4) both;line-height:20px}
+@keyframes feed{from{max-height:0}to{max-height:20px}}
+.pl.c{text-align:center}.pl.dim{color:#9B9993}.pl.big{font-size:17px;font-weight:700;text-align:center;line-height:28px;letter-spacing:.12em;color:var(--text)}
+.pl .ok{color:var(--green);font-weight:700}.pl .dots::after{content:'';animation:dots 1s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.pl.rule{border-top:1px dashed #C9C7C2;height:10px;margin-top:9px;line-height:0}
+.bars{height:34px;margin:8px auto 2px;width:200px;background:repeating-linear-gradient(90deg,#2F3437 0 2px,transparent 2px 4px,#2F3437 4px 5px,transparent 5px 8px,#2F3437 8px 11px,transparent 11px 12px,#2F3437 12px 13px,transparent 13px 17px);animation:feed .4s steps(6) both}
+.slot{width:340px;height:16px;border-radius:8px;background:linear-gradient(#3B4250,#1F242C);position:relative;z-index:2;margin-top:-3px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.slot::after{content:'';position:absolute;left:12px;top:6px;width:6px;height:4px;border-radius:2px;background:#3E4652}
+.slot.busy::after{background:#7FD08A;box-shadow:0 0 6px #7FD08A}
+
+/* ---------- C: split-flap board ---------- */
+.board{background:var(--board);border-radius:14px;padding:18px 22px 16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),0 10px 30px rgba(13,24,55,.18)}
+.bhd{display:flex;justify-content:space-between;color:#7D879A;font:600 10.5px var(--font);letter-spacing:.14em;margin-bottom:10px;padding:0 2px}
+.brow{display:flex;gap:22px;align-items:center;margin:6px 0}
+.cells{display:flex;gap:3px}
+.cell{width:24px;height:34px;border-radius:4px;background:linear-gradient(var(--flap) 50%,var(--flap2) 50%);color:var(--flapink);font:600 19px/34px var(--mono);text-align:center;position:relative;perspective:200px}
+.cell::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55)}
+.cell.flip{animation:flip .09s linear}
+@keyframes flip{50%{transform:rotateX(70deg) scaleY(.85)}}
+.cells.dim .cell{color:#5E6779}
+.cells.amb .cell{color:var(--flapamber)}
+.cells.grn .cell{color:var(--flapgreen)}
+.lamp{width:8px;height:8px;border-radius:50%;background:#2E3850;margin-left:4px}
+.brow.on .lamp{background:var(--flapamber);box-shadow:0 0 8px var(--flapamber);animation:blink .8s steps(2) infinite}
+.brow.done .lamp{background:var(--flapgreen);box-shadow:0 0 8px var(--flapgreen)}
+@keyframes blink{50%{opacity:.25}}
+.bsep{height:1px;background:rgba(255,255,255,.06);margin:12px 0 10px}
+
+/* ---------- D: barcode scanner ---------- */
+.scan{position:relative;width:600px}
+.code{display:flex;gap:12px;height:130px;padding:0 6px}
+.zone{flex:1;position:relative;display:flex;align-items:stretch;gap:0}
+.zone i{display:block;background:#E3E1DC;transition:background .35s}
+.zone.on i{animation:shim 1.1s ease-in-out infinite;background:#C9D2E2}
+.zone.on i:nth-child(3n){animation-delay:.15s}.zone.on i:nth-child(3n+1){animation-delay:.3s}
+@keyframes shim{50%{background:#9FB0CB}}
+.zone.done i{background:var(--text);animation:none}
+.zone.done i.g{background:transparent}
+.zone i.g{background:transparent!important}
+.laser{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--laser);box-shadow:0 0 6px 1px rgba(229,72,77,.7),0 0 18px 4px rgba(229,72,77,.25);opacity:0;left:0}
+.zone.on .laser{opacity:1;animation:sweep 1.1s ease-in-out infinite alternate}
+@keyframes sweep{from{left:0}to{left:calc(100% - 2px)}}
+.zone .flash{position:absolute;inset:-10px -6px;border-radius:6px;background:rgba(52,101,56,.18);opacity:0}
+.zone.done .flash{animation:beep .6s ease-out}
+@keyframes beep{0%{opacity:1}100%{opacity:0}}
+.labels{display:flex;gap:12px;padding:0 6px;margin-top:16px}
+.labels div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s}
+.labels div.wait{opacity:.45}
+.labels .st{font-size:11.5px;color:var(--faint);height:16px;display:flex;align-items:center;gap:5px}
+.labels div.on .st{color:var(--accent);font-weight:600}
+.labels div.done .st{color:var(--green);font-weight:600}
+.labels div.done .st::before{content:'';width:4px;height:8px;margin-top:-3px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.full{position:absolute;top:-14px;bottom:-14px;width:3px;background:var(--green);box-shadow:0 0 10px 2px rgba(52,101,56,.5);left:0;opacity:0}
+.scan.final .full{animation:fullsweep .55s ease-in forwards}
+@keyframes fullsweep{0%{opacity:1;left:0}90%{opacity:1}100%{opacity:0;left:100%}}
+
+/* ---------- simpler round (owner 2026-12-16: "Make it simpler, like connecting...") ---------- */
+.simple{padding:120px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:fade .3s ease}
+.simple.out{animation:out .45s ease forwards}
+.cn{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text);font-weight:500;height:24px}
+.cn .who{display:inline-block;animation:swap .35s ease}
+@keyframes swap{from{opacity:0;transform:translateY(5px)}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ell::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+.sub{font-size:12px;color:var(--faint);height:16px}
+.logos{display:flex;gap:26px;align-items:center}
+.logos .mk{opacity:.25;filter:grayscale(1);transition:opacity .4s,filter .4s}
+.logos .mk.on{opacity:1;filter:none;animation:breathe 1.2s ease-in-out infinite}
+.logos .mk.done{opacity:1;filter:none}
+@keyframes breathe{50%{opacity:.45}}
+.hair{width:220px;height:2px;border-radius:2px;background:var(--border);position:relative;overflow:hidden}
+.hair span{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .6s ease}
+
+/* ---------- cooler round (owner 2026-12-16: "make it coole") ---------- */
+.cool{padding:90px 20px 80px;display:flex;flex-direction:column;align-items:center;gap:22px;animation:fade .3s ease}
+.cool.out{animation:out .45s ease forwards}
+.shine{font-size:15px;font-weight:550;letter-spacing:-.005em;background:linear-gradient(100deg,var(--muted) 0%,var(--muted) 40%,var(--accent) 50%,var(--muted) 60%,var(--muted) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.8s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+.shine b{font-weight:650}
+.orb{width:120px;height:120px;position:relative;display:flex;align-items:center;justify-content:center}
+.orb .ringc{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,rgba(30,58,102,.15) 70%,var(--accent) 99%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.1s linear infinite}
+.orb .track{position:absolute;inset:0;border-radius:50%;border:4px solid var(--border)}
+.orb .face{width:84px;height:84px;border-radius:50%;background:var(--surface);box-shadow:0 6px 18px rgba(13,24,55,.10),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;position:relative}
+.orb .face>*{position:absolute;transition:opacity .35s,transform .45s cubic-bezier(.3,1.4,.5,1),filter .35s}
+.orb .face>.leave{opacity:0;transform:scale(.6);filter:blur(4px)}
+.orb .face>.enter{opacity:0;transform:scale(1.3);filter:blur(4px)}
+.orb .face .mk b{display:none}
+.orb .face .mk svg,.orb .face .mk img{width:34px!important;height:34px!important}
+.orb .face .mk-eb svg{width:52px!important;height:auto!important}
+.orb.done .ringc{background:var(--green);animation:none;transition:background .3s}
+.orb.done .face{animation:gulp .45s ease}
+.ok{width:22px;height:22px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center}
+.ok::after{content:'';width:5px;height:10px;margin-top:-2px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pips{display:flex;gap:8px}
+.pips i{width:6px;height:6px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s}
+.pips i.on{background:var(--accent);animation:breathe 1s ease-in-out infinite}
+.pips i.done{background:var(--green);transform:scale(1.15)}
+/* radar */
+.radar{width:170px;height:170px;position:relative;display:flex;align-items:center;justify-content:center}
+.radar .ping{position:absolute;width:70px;height:70px;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:ping 2.1s cubic-bezier(.2,.6,.4,1) infinite}
+.radar .ping:nth-child(2){animation-delay:.7s}.radar .ping:nth-child(3){animation-delay:1.4s}
+@keyframes ping{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
+.radar.done .ping{border-color:var(--green)}
+.radar .face{width:70px;height:70px;border-radius:20px;background:var(--surface);box-shadow:0 8px 22px rgba(13,24,55,.13),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.radar .face>*{position:absolute;transition:opacity .3s,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.radar .face>.leave{opacity:0;transform:translateY(-14px) scale(.8)}
+.radar .face>.enter{opacity:0;transform:translateY(14px) scale(.8)}
+.radar .face .mk b{display:none}
+.radar .face .mk svg,.radar .face .mk img{width:30px!important;height:30px!important}
+.radar .face .mk-eb svg{width:46px!important;height:auto!important}
+.chips{display:flex;gap:8px;height:28px}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:20px;background:var(--greenbg);color:var(--green);font-size:12px;font-weight:600;animation:chipin .4s cubic-bezier(.3,1.5,.5,1)}
+.chip::before{content:'';width:4px;height:8px;margin:-2px 2px 0 2px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes chipin{from{opacity:0;transform:translateY(6px) scale(.8)}}
+/* typewriter */
+.term{font-family:var(--mono);font-size:20px;color:var(--text);letter-spacing:-.01em;height:30px;display:flex;align-items:center}
+.term .tx,.term .nm{white-space:pre}
+.term .pr{color:var(--accent);margin-right:12px}
+.term .cur{display:inline-block;width:10px;height:22px;background:var(--accent);margin-left:3px;animation:blink 1s steps(2) infinite}
+.term .nm{color:var(--accent);font-weight:600}
+.tlog{font-family:var(--mono);font-size:12px;color:var(--faint);display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:80px;width:300px}
+.tlog div{animation:chipin .3s ease;white-space:pre}.tlog b{color:var(--green);font-weight:600}
+
+/* ---------- the owner GIF (2026-12-16: "use this gif while the prices are loading") ---------- */
+.gf{padding:56px 20px 60px;display:flex;flex-direction:column;align-items:center;gap:18px;animation:fade .3s ease}
+.gf.out{animation:out .45s ease forwards}
+.gf video{display:block}
+.gk video{width:300px;border-radius:14px;box-shadow:0 10px 30px rgba(13,24,55,.16)}
+.gl .disc{width:190px;height:190px;position:relative;display:flex;align-items:center;justify-content:center}
+.gl .disc video{width:170px;height:170px;border-radius:50%;object-fit:cover;object-position:50% 30%}
+.gl .disc .ringc,.gl .disc .track{position:absolute;inset:0;border-radius:50%}
+.gl .disc .track{border:4px solid var(--border)}
+.gl .disc .ringc{background:conic-gradient(from 0deg,transparent 0 55%,rgba(30,58,102,.15) 70%,var(--accent) 99%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.1s linear infinite}
+.gl .disc.done .ringc{background:var(--green);animation:none}
+.gm .tv{position:relative;width:340px;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(13,24,55,.2)}
+.gm .tv video{width:100%}
+.gm .tv .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:14px;font-weight:550;display:flex;align-items:center;justify-content:space-between}
+.gm .tv .cap .pips i{background:rgba(255,255,255,.35)}.gm .tv .cap .pips i.on{background:#fff}.gm .tv .cap .pips i.done{background:var(--flapgreen)}
+.gm .tv .bar{position:absolute;left:0;top:0;height:3px;background:var(--wm-yellow);width:0;transition:width .6s ease}
+
+/* N: carousel of the owner GIFs (2026-12-16: "Make a carousel of gifs that load one after another") */
+.gn .reel{width:300px;height:264px;border-radius:14px;overflow:hidden;position:relative;background:#111;box-shadow:0 10px 30px rgba(13,24,55,.16)}
+.gn .reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(100%);transition:transform .6s cubic-bezier(.6,0,.2,1),opacity .6s,filter .6s}
+.gn .reel video.is-on{transform:none}
+.gn .reel video.is-off{transform:translateX(-35%) scale(.92);opacity:0;filter:blur(3px)}
+.gn .reel .rd{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:2}
+.gn .reel .rd i{width:18px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;position:relative}
+.gn .reel .rd i b{position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0)}
+
+/* O: same GIFs in turn, a straight cut, no slide or bars (owner: "i dont want the carousel animation") */
+.go .reel video{transform:none!important;transition:none!important;opacity:0}
+.go .reel video.is-on{opacity:1}
+.go .reel .rd{display:none}
+
+/* P-R: the GIFs small and round, a plain cut between them (owner 2026-12-16:
+   "make the image smaller and put it in a circle", "get more creative") */
+.cg{padding:70px 20px 60px;display:flex;flex-direction:column;align-items:center;gap:16px;animation:fade .3s ease}
+.cg.out{animation:out .45s ease forwards}
+.dot{position:relative;border-radius:50%;overflow:hidden;background:#111;box-shadow:0 8px 22px rgba(13,24,55,.18)}
+.dot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:0}
+.dot video.is-on{opacity:1}
+.wrapc{position:relative;display:flex;align-items:center;justify-content:center}
+.wrapc>svg{position:absolute;inset:0;overflow:visible}
+/* P: four arcs round the face, one per source, filling as each is read; the logos sit on the ring */
+.arc-bg{fill:none;stroke:var(--border);stroke-width:5;stroke-linecap:round}
+.arc{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .5s ease,stroke .3s}
+.arc.on{animation:arcgrow 2.4s ease-out forwards}
+@keyframes arcgrow{from{stroke-dasharray:0 100}to{stroke-dasharray:15 100}}
+.arc.done{stroke:var(--green);stroke-dasharray:21 100;animation:none}
+.badge{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--surface);box-shadow:0 2px 8px rgba(13,24,55,.16),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.85);filter:grayscale(1);opacity:.5;transition:all .35s cubic-bezier(.3,1.5,.5,1)}
+.badge .mk b{display:none}.badge .mk svg,.badge .mk img{width:18px!important;height:18px!important}.badge .mk-eb svg{width:26px!important;height:auto!important}
+.badge.on{filter:none;opacity:1;transform:translate(-50%,-50%) scale(1)}
+.badge.done{filter:none;opacity:1;transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 2px var(--green),0 2px 8px rgba(13,24,55,.16)}
+/* Q: the words run round the circle */
+.qtext{font:600 11px var(--mono);letter-spacing:.18em;fill:var(--accent);text-transform:uppercase}
+.qspin{animation:spin 9s linear infinite;transform-origin:50% 50%}
+.qglow{position:absolute;inset:18px;border-radius:50%;box-shadow:0 0 0 0 rgba(30,58,102,.25);animation:ring 1.6s ease-out infinite}
+.done .qglow{animation:none;box-shadow:0 0 0 4px var(--green)}
+/* R: the four logos orbit the face; a finished one turns to colour and gets a tick */
+.orbit{position:absolute;inset:0;animation:spin 7s linear infinite}
+.orbit .oslot{position:absolute;transform:translate(-50%,-50%)}
+.orbit .badge,.orbit .badge.on,.orbit .badge.done{position:relative;left:auto;top:auto;transform:none;animation:spin 7s linear infinite reverse}
+.orbit .badge .t{position:absolute;right:-3px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--green);transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.orbit .badge .t::after{content:'';position:absolute;left:5px;top:2.5px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.orbit .badge.done .t{transform:scale(1)}
+.orbit-ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--border2)}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head><body>
+<nav class="pick" id="pick"></nav>
+<div class="card">
+  <div class="hd"><h1>Pricing</h1><div class="seg"><b>All ▾</b><span>Winning</span><span>Losing</span></div><div class="sp"></div><div class="search">Search SKU…</div><div class="bb"><svg viewBox="0 0 24 24" fill="currentColor"><path id="sp" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><use href="#sp" transform="rotate(60 12 12)"/><use href="#sp" transform="rotate(120 12 12)"/><use href="#sp" transform="rotate(180 12 12)"/><use href="#sp" transform="rotate(240 12 12)"/><use href="#sp" transform="rotate(300 12 12)"/></svg>Check Buy Box</div><div class="ic">−</div><div class="ic">+</div><div class="ic">⋯</div></div>
+  <div class="body" id="body"></div>
+</div>
+<script>
+const EBAY_PATH = 'M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z';
+const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor"><path id="spk" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/>' + [60,120,180,240,300].map(a => `<use href="#spk" transform="rotate(${a} 12 12)"/>`).join('') + '</svg>';
+let ebSeq = 0;
+const MK = {
+  lw: () => `<span class="mk mk-lw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><b>Linnworks</b></span>`,
+  ebay: () => { const id = 'eb' + (++ebSeq); return `<span class="mk mk-eb"><svg viewBox="0 4.6 24 13"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="24" y1="0" y2="0"><stop offset=".252" class="s1"/><stop offset=".252" class="s2"/><stop offset=".5" class="s2"/><stop offset=".5" class="s3"/><stop offset=".742" class="s3"/><stop offset=".742" class="s4"/></linearGradient></defs><path fill="url(#${id})" d="${EBAY_PATH}"/></svg></span>`; },
+  temu: () => `<span class="mk mk-tm"><img src="../temu-logo.png" alt=""><b>Temu</b></span>`,
+  wm: () => `<span class="mk mk-wm">${SPARK}<b>Walmart</b></span>`,
+};
+const DWS = `<svg viewBox="0 0 256 256"><defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34436C"/><stop offset="1" stop-color="#0D1837"/></linearGradient></defs><rect x="25" y="25" width="206" height="206" rx="46" fill="url(#tile)"/><text x="40" y="154" font-size="81" font-weight="700" letter-spacing="-3" fill="#fff" font-family="Geist">dws</text><circle cx="209.5" cy="145" r="7.5" fill="#FF7A1A"/></svg>`;
+
+// same steps and words as PR_STEPS in renderer.js
+const STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
+// the order main.js sends 'pricing:progress' in, with believable gaps
+const TL = [[300, 'lw', 'on'], [500, 'ebay', 'on'], [1900, 'ebay', 'done'], [2000, 'temu', 'on'], [3200, 'temu', 'done'], [3900, 'lw', 'done'], [4000, 'wm', 'on'], [6800, 'wm', 'done']];
+const END = (new URLSearchParams(location.search).get('long') ? 11000 : 7600), HOLD = 2600;
+
+const ROWS = [['X135-64GB-GRAY', 14, '$84.00', 'win'], ['X230-256GB-GRAY', 21, '$129.00', 'lose'], ['OPEN-BOX-X135-64GB-BLUE', 3, '$76.50', 'win'], ['X610-128GB-BLACK', 9, '$112.00', 'win'], ['T50-32GB-SILVER', 6, '$58.99', 'lose'], ['X230-128GB-BLUE', 17, '$118.00', 'win'], ['USED-X135-64GB-GRAY', 2, '$61.00', 'win']];
+function table() {
+  return `<table><thead><tr><th></th><th>SKU</th><th class="n">Stock</th><th class="n">Cost</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead><tbody>${ROWS.map(([s, q, p, w]) => `<tr><td style="width:40px"><div class="pic"></div></td><td class="sku">${s}</td><td class="n">${q}</td><td class="n">$${(parseFloat(p.slice(1)) * .7).toFixed(2)}</td><td>${p} <span class="${w}">${w === 'win' ? 'Winning' : 'Losing'}</span></td><td>${p}</td><td>$${(parseFloat(p.slice(1)) - 3).toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+const LOOKS = {};
+
+/* A: hub. Each source sits on a corner and feeds the DWS tile; while a source
+   is read its wire marches and dots run down it, done = green tick. */
+LOOKS.A = {
+  name: 'A · Hub',
+  pos: { lw: [110, 62], ebay: [490, 62], temu: [490, 238], wm: [110, 238] },
+  build(el) {
+    const path = ([x, y]) => `M${x},${y} C${x + (300 - x) * .55},${y} ${300 - (300 - x) * .15},${150 + (y - 150) * .5} 300,150`;
+    el.innerHTML = `<div class="stage"><div class="hub"><svg class="wires" viewBox="0 0 600 300">${STEPS.map(([k]) => `<path class="wire" id="w-${k}" d="${path(this.pos[k])}"/><g class="pkts" data-pk="${k}">${[0, .33, .66].map(d => `<circle class="pkt" r="3.5"><animateMotion dur="1.1s" begin="-${d * 1.1}s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .6 1"><mpath href="#w-${k}"/></animateMotion></circle>`).join('')}</g>`).join('')}</svg>
+      ${STEPS.map(([k]) => `<div class="node wait" data-n="${k}" style="left:${this.pos[k][0]}px;top:${this.pos[k][1]}px">${MK[k]()}<span class="tick"></span></div>`).join('')}
+      <div class="core"><span class="burst"></span>${DWS}</div></div><div class="msg"></div></div>`;
+  },
+  set(el, k, s) {
+    const n = el.querySelector(`[data-n="${k}"]`), w = el.querySelector(`#w-${k}`), p = el.querySelector(`[data-pk="${k}"]`);
+    n.classList.remove('wait'); n.classList.toggle('on', s === 'on'); n.classList.toggle('done', s === 'done');
+    w.classList.toggle('on', s === 'on'); w.classList.toggle('done', s === 'done'); p.classList.toggle('on', s === 'on');
+    if (s === 'done') { const c = el.querySelector('.core'); c.classList.remove('gulp'); void c.offsetWidth; c.classList.add('gulp'); }
+  },
+  finish(el) { el.querySelector('.core').classList.add('burst'); },
+};
+
+/* B: receipt. A till roll rises out of a slot: one line per source, dots while
+   it reads, OK when done, then READY and a barcode, and it is torn off. */
+LOOKS.B = {
+  name: 'B · Receipt',
+  build(el) {
+    const now = new Date();
+    const when = now.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    el.innerHTML = `<div class="stage"><div class="till"><div class="paper"><div class="pl c" style="font-weight:700;letter-spacing:.1em">DWS STOCK · PRICES</div><div class="pl c dim">${when}</div><div class="pl rule"></div></div><div class="slot busy"></div></div><div class="msg"></div></div>`;
+  },
+  line(k) { const [, n] = STEPS.find(s => s[0] === k); return n.toUpperCase(); },
+  set(el, k, s) {
+    const paper = el.querySelector('.paper');
+    let l = paper.querySelector(`[data-l="${k}"]`);
+    if (!l) { l = document.createElement('div'); l.className = 'pl'; l.dataset.l = k; paper.appendChild(l); }
+    const name = this.line(k), pad = 22 - name.length;
+    l.innerHTML = s === 'done' ? `${name} ${'.'.repeat(pad)} <span class="ok">OK</span>` : `${name} <span class="dim dots"></span>`;
+  },
+  finish(el) {
+    const paper = el.querySelector('.paper');
+    paper.insertAdjacentHTML('beforeend', `<div class="pl rule"></div><div class="pl big">READY</div><div class="pl c dim">412 items · 3 marketplaces</div><div class="bars"></div><div class="pl c dim">THANK YOU</div>`);
+    el.querySelector('.slot').classList.remove('busy');
+    setTimeout(() => paper.classList.add('torn'), 450);
+  },
+  leave(el) { el.querySelector('.paper').classList.add('gone'); return 650; },
+};
+
+/* C: split-flap board. One row per source; letters flap from WAITING to
+   READING (amber lamp blinking) to READY (green). */
+LOOKS.C = {
+  name: 'C · Board',
+  W: 9,
+  build(el) {
+    el.innerHTML = `<div class="stage" style="padding-top:34px"><div class="board"><div class="bhd"><span>SOURCE</span><span style="margin-right:20px">STATUS</span></div>${STEPS.map(([k, n]) => `<div class="brow" data-r="${k}"><div class="cells">${this.cells(n.toUpperCase(), 9)}</div><div class="cells dim" data-st="${k}">${this.cells('WAITING', this.W)}</div><span class="lamp"></span></div>`).join('')}<div class="bsep"></div><div class="brow"><div class="cells">${this.cells('ITEMS', 9)}</div><div class="cells" data-items>${this.cells('', this.W)}</div><span class="lamp" style="visibility:hidden"></span></div></div><div class="msg"></div></div>`;
+  },
+  cells(t, w) { return [...t.padEnd(w)].map(c => `<span class="cell">${c === ' ' ? '' : c}</span>`).join(''); },
+  roll(box, text, cls) {
+    const cs = [...box.children], AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    box.className = 'cells ' + (cls || '');
+    cs.forEach((c, i) => {
+      const want = (text[i] || ' ').trim();
+      let n = 3 + i + Math.floor(Math.random() * 3);
+      const tick = () => {
+        c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip');
+        c.textContent = n-- > 0 ? AZ[Math.floor(Math.random() * AZ.length)] : want;
+        if (n >= 0) setTimeout(tick, 55);
+      };
+      setTimeout(tick, i * 25);
+    });
+  },
+  set(el, k, s) {
+    const r = el.querySelector(`[data-r="${k}"]`);
+    r.classList.toggle('on', s === 'on'); r.classList.toggle('done', s === 'done');
+    this.roll(r.querySelector(`[data-st="${k}"]`), s === 'on' ? 'READING' : 'READY', s === 'on' ? 'amb' : 'grn');
+  },
+  finish(el) { this.roll(el.querySelector('[data-items]'), '412', ''); },
+};
+
+/* D: scanner. One barcode in four parts, one per source; a red laser sweeps
+   the part being read, it turns solid with a green flash when done, and a
+   last green sweep runs the whole code. */
+LOOKS.D = {
+  name: 'D · Scanner',
+  build(el) {
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const bars = () => { let h = ''; for (let i = 0; i < 26; i++) { h += `<i style="flex:${1 + Math.floor(rnd() * 4)}"></i><i class="g" style="flex:${1 + Math.floor(rnd() * 3)}"></i>`; } return h; };
+    el.innerHTML = `<div class="stage" style="padding-top:56px"><div class="scan"><span class="full"></span><div class="code">${STEPS.map(([k]) => `<div class="zone" data-z="${k}">${bars()}<span class="laser"></span><span class="flash"></span></div>`).join('')}</div>
+      <div class="labels">${STEPS.map(([k]) => `<div class="wait" data-lb="${k}">${MK[k]()}<span class="st">Waiting</span></div>`).join('')}</div></div><div class="msg" style="margin-top:8px"></div></div>`;
+  },
+  set(el, k, s) {
+    const z = el.querySelector(`[data-z="${k}"]`), lb = el.querySelector(`[data-lb="${k}"]`);
+    z.classList.toggle('on', s === 'on'); z.classList.toggle('done', s === 'done');
+    lb.classList.remove('wait'); lb.classList.toggle('on', s === 'on'); lb.classList.toggle('done', s === 'done');
+    lb.querySelector('.st').textContent = s === 'on' ? 'Reading…' : 'Read';
+  },
+  finish(el) { el.querySelector('.scan').classList.add('final'); },
+};
+
+
+/* E: one line. A small spinner and "Connecting to Linnworks…", the name
+   changing as each source starts, nothing else. */
+const CN = { lw: 'Linnworks', ebay: 'eBay', temu: 'Temu', wm: 'Walmart' };
+LOOKS.E = {
+  name: 'E · Connecting', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="cn"><span class="spin"></span><span>Connecting<span class="who"></span><span class="ell"></span></span></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const on = STEPS.filter(([x]) => state[x] === 'on').pop(), w = el.querySelector('.who');
+    const t = on ? `\u00a0to ${CN[on[0]]}` : '';
+    if (w.textContent !== t) { const n = w.cloneNode(); n.textContent = t; w.replaceWith(n); }
+  },
+  finish(el) { const c = el.querySelector('.cn'); c.innerHTML = '<span class="spin"></span><span>Almost there<span class="ell"></span></span>'; },
+};
+/* F: "Connecting…" over the four logos in grey; the one being read breathes
+   in colour, a finished one stays in colour. */
+LOOKS.F = {
+  name: 'F · Logos', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="logos">${STEPS.map(([k]) => MK[k]().replace('class="mk ', `data-m="${k}" class="mk `)).join('')}</div><div class="cn" style="font-size:13.5px;color:var(--muted);font-weight:400"><span>Connecting<span class="ell"></span></span></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s) { const m = el.querySelector(`[data-m="${k}"]`); m.classList.toggle('on', s === 'on'); m.classList.toggle('done', s === 'done'); },
+  finish(el) {},
+};
+/* G: the word and a hairline that fills a quarter per source. */
+LOOKS.G = {
+  name: 'G · Line', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="cn" style="font-size:14px"><span>Connecting<span class="ell"></span></span></div><div class="hair"><span></span></div><div class="sub"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const n = STEPS.filter(([x]) => state[x] === 'done').length;
+    el.querySelector('.hair span').style.transform = `scaleX(${.06 + n * .235})`;
+    const on = STEPS.filter(([x]) => state[x] === 'on').pop();
+    el.querySelector('.sub').textContent = on ? on[1] : '';
+  },
+  finish(el) { el.querySelector('.sub').textContent = ''; },
+};
+
+
+/* cooler round: the source being read in the middle, swapped with a short
+   blur, a shine running across "Connecting to …" */
+const curOn = (state) => STEPS.filter(([x]) => state[x] === 'on').pop();
+function swapFace(face, k) {
+  if (face.dataset.k === k) return;
+  face.dataset.k = k;
+  for (const o of [...face.children]) { o.classList.add('leave'); setTimeout(() => o.remove(), 450); }
+  const t = document.createElement('div'); t.innerHTML = k === 'ok' ? '<span class="ok"></span>' : MK[k](); const n = t.firstElementChild;
+  n.classList.add('enter'); face.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove('enter')));
+}
+const shineTxt = (on) => on ? `Connecting to <b>${CN[on[0]]}</b>` : 'Connecting';
+/* H: orbit. A comet runs round the logo of the source being read, four pips
+   count them off, the ring turns green at the end. */
+LOOKS.H = {
+  name: 'H · Orbit', cool: true,
+  build(el) { el.innerHTML = `<div class="cool"><div class="orb"><span class="track"></span><span class="ringc"></span><div class="face"></div></div><div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); if (on) swapFace(el.querySelector('.face'), on[0]);
+    el.querySelector('.shine').innerHTML = shineTxt(on);
+  },
+  finish(el) { el.querySelector('.orb').classList.add('done'); swapFace(el.querySelector('.face'), 'ok'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* I: radar. Sonar rings ping out of the source being read; each one done
+   drops in below as a green chip. */
+LOOKS.I = {
+  name: 'I · Radar', cool: true,
+  build(el) { el.innerHTML = `<div class="cool" style="padding-top:60px;gap:14px"><div class="radar"><span class="ping"></span><span class="ping"></span><span class="ping"></span><div class="face"></div></div><div class="shine">Connecting</div><div class="chips"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const on = curOn(state); if (on) swapFace(el.querySelector('.face'), on[0]);
+    el.querySelector('.shine').innerHTML = shineTxt(on);
+    if (s === 'done') el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`);
+  },
+  finish(el) { el.querySelector('.radar').classList.add('done'); swapFace(el.querySelector('.face'), 'ok'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* J: typewriter. "connecting to linnworks" types itself, the name backspaces
+   and retypes for the next source, a log line ticks each one off. */
+LOOKS.J = {
+  name: 'J · Typed', cool: true,
+  build(el) { this.t0 = Date.now(); this.shown = ''; this.want = ''; el.innerHTML = `<div class="cool" style="padding-top:110px;gap:18px"><div class="term"><span class="pr">›</span><span class="tx"></span><span class="nm"></span><span class="cur"></span></div><div class="tlog"></div><div class="msg" style="display:none"></div></div>`; this.type(el, 'connecting', ''); },
+  type(el, base, name) {
+    const tx = el.querySelector('.tx'), nm = el.querySelector('.nm');
+    clearInterval(this.iv);
+    this.iv = setInterval(() => {
+      if (!document.body.contains(tx)) return clearInterval(this.iv);
+      const cur = tx.textContent, curN = nm.textContent;
+      if (!base.startsWith(cur)) tx.textContent = cur.slice(0, -1);
+      else if (cur !== base && !curN) tx.textContent = base.slice(0, cur.length + 1);
+      else if (curN && !name.startsWith(curN)) nm.textContent = curN.slice(0, -1);
+      else if (curN !== name) nm.textContent = name.slice(0, curN.length + 1);
+      else clearInterval(this.iv);
+    }, 38);
+  },
+  set(el, k, s, state) {
+    const on = curOn(state);
+    this.type(el, on ? 'connecting to ' : 'connecting', on ? CN[on[0]].toLowerCase() : '');
+    if (s === 'done') el.querySelector('.tlog').insertAdjacentHTML('beforeend', `<div><b>✓</b> ${CN[k].toLowerCase().padEnd(10)} ${((Date.now() - this.t0) / 1000).toFixed(1)}s</div>`);
+  },
+  finish(el) { this.type(el, 'ready', ''); },
+};
+
+
+/* the owner GIF, played as a small looping video (the 9 MB GIF is 130 KB as WebM) */
+const GIF = '<video src="../pricing-loading-1.webm" autoplay loop muted playsinline></video>';
+/* K: the GIF in a rounded card, "Connecting to Walmart" shining under it, pips. */
+LOOKS.K = {
+  name: 'K · GIF card', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gk">${GIF}<div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) { const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* L: the GIF cut to a circle, a comet running round it, green at the end. */
+LOOKS.L = {
+  name: 'L · GIF orbit', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gl"><div class="disc"><span class="track"></span><span class="ringc"></span>${GIF}</div><div class="shine">Connecting</div><div class="chips"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) { el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); if (s === 'done') el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`); },
+  finish(el) { el.querySelector('.disc').classList.add('done'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* M: the GIF wide like a film, a caption over its foot and a thin bar on top. */
+LOOKS.M = {
+  name: 'M · GIF film', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gm"><div class="tv">${GIF}<span class="bar"></span><div class="cap"><span class="ct">Connecting…</span><span class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</span></div></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); el.querySelector('.ct').textContent = on ? `Connecting to ${CN[on[0]]}…` : 'Connecting…';
+    el.querySelector('.bar').style.width = (6 + STEPS.filter(([x]) => state[x] === 'done').length * 23.5) + '%';
+  },
+  finish(el) { el.querySelector('.ct').textContent = 'Connected'; },
+};
+
+
+/* N: the GIFs in turn. Each plays once, then the next slides in; story-style
+   bars in the corner show which one is up. A new GIF is one more name here. */
+const CLIPS = ['../pricing-loading-1.webm', '../pricing-loading-2.webm'];
+LOOKS.N = {
+  name: 'N · GIF carousel', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="gf gk gn"><div class="reel"><span class="rd">${CLIPS.map(() => '<i><b></b></i>').join('')}</span>${CLIPS.map(c => `<video src="${c}" muted playsinline preload="auto"></video>`).join('')}</div><div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    const vs = [...el.querySelectorAll('.reel video')], bars = [...el.querySelectorAll('.rd b')];
+    let i = 0, raf;
+    const tickBar = () => { const v = vs[i]; if (!document.body.contains(v)) return; bars[i].style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; raf = requestAnimationFrame(tickBar); };
+    const show = (n) => {
+      vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); v.classList.toggle('is-off', j !== n && v.classList.contains('is-on')); });
+      bars.forEach((b, j) => { if (j !== n) b.style.transform = `scaleX(${j < n ? 1 : 0})`; });
+      const v = vs[n]; v.currentTime = 0; v.play();
+      setTimeout(() => vs.forEach((w, j) => { if (j !== n) { w.classList.remove('is-off'); w.pause(); } }), 650);
+    };
+    vs.forEach((v, j) => v.addEventListener('ended', () => { i = (j + 1) % vs.length; show(i); }));
+    show(0); tickBar();
+  },
+  set(el, k, s, state) { const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+
+
+/* O: N with a straight cut from one GIF to the next */
+LOOKS.O = Object.assign({}, LOOKS.N, {
+  name: 'O · GIFs, plain cut',
+  build(el) { LOOKS.N.build(el); el.querySelector('.gn').classList.add('go'); },
+});
+
+
+/* the GIFs in a circle, each played once and cut straight to the next */
+function clipDot(size) { return `<div class="dot" style="width:${size}px;height:${size}px">${CLIPS.map(c => `<video src="${c}" muted playsinline preload="auto"></video>`).join('')}</div>`; }
+function clipCycle(el) {
+  const vs = [...el.querySelectorAll('.dot video')];
+  const show = (n) => { vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); if (j !== n) v.pause(); }); vs[n].currentTime = 0; vs[n].play(); };
+  vs.forEach((v, j) => v.addEventListener('ended', () => show((j + 1) % vs.length)));
+  show(0);
+}
+const QUART = { lw: 0, ebay: 1, temu: 2, wm: 3 };
+/* P: progress ring. Four arcs round the GIF, one per source; each grows while
+   it is read and goes green when done. The logos sit on the ring. */
+LOOKS.P = {
+  name: 'P · Ring', cool: true,
+  build(el) {
+    const S = 190, r = 84, c = S / 2;
+    const arc = (i) => { const a0 = -90 + i * 90 + 6, a1 = a0 + 78, rad = d => d * Math.PI / 180; return `M${c + r * Math.cos(rad(a0))},${c + r * Math.sin(rad(a0))} A${r},${r} 0 0 1 ${c + r * Math.cos(rad(a1))},${c + r * Math.sin(rad(a1))}`; };
+    const at = (i) => { const d = (-45 + i * 90) * Math.PI / 180; return [c + r * Math.cos(d), c + r * Math.sin(d)]; };
+    el.innerHTML = `<div class="cg"><div class="wrapc" style="width:${S}px;height:${S}px"><svg viewBox="0 0 ${S} ${S}">${STEPS.map((_, i) => `<path class="arc-bg" d="${arc(i)}"/>`).join('')}${STEPS.map(([k], i) => `<path class="arc" data-a="${k}" pathLength="21" d="${arc(i)}"/>`).join('')}</svg>${clipDot(132)}${STEPS.map(([k], i) => `<span class="badge" data-b="${k}" style="left:${at(i)[0]}px;top:${at(i)[1]}px">${MK[k]()}</span>`).join('')}</div><div class="shine">Connecting</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  set(el, k, s, state) {
+    for (const x of [el.querySelector(`[data-a="${k}"]`), el.querySelector(`[data-b="${k}"]`)]) { x.classList.toggle('on', s === 'on'); x.classList.toggle('done', s === 'done'); }
+    el.querySelector('.shine').innerHTML = shineTxt(curOn(state));
+  },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* Q: words round the rim. "CONNECTING TO WALMART" runs in a slow circle round
+   the GIF, a soft pulse behind it, green at the end. */
+LOOKS.Q = {
+  name: 'Q · Words round', cool: true,
+  build(el) {
+    const S = 200;
+    el.innerHTML = `<div class="cg"><div class="wrapc" style="width:${S}px;height:${S}px"><span class="qglow"></span><svg viewBox="0 0 ${S} ${S}"><defs><path id="qp" d="M100,100 m-86,0 a86,86 0 1,1 172,0 a86,86 0 1,1 -172,0"/></defs><g class="qspin"><text class="qtext"><textPath href="#qp" class="qt">connecting · connecting · connecting ·</textPath></text></g></svg>${clipDot(140)}</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  words(el, t) { const n = Math.max(1, Math.floor(52 / (t.length + 3))); el.querySelector('.qt').textContent = Array(n).fill(t).join(' · ') + ' ·'; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); this.words(el, on ? `connecting to ${CN[on[0]]}` : 'connecting');
+  },
+  finish(el) { this.words(el, 'connected'); el.querySelector('.wrapc').classList.add('done'); el.querySelector('.qtext').style.fill = 'var(--green)'; },
+};
+/* R: orbit. The four logos circle the GIF slowly, grey until read; the one
+   being read lights up and the finished ones get a green tick. */
+LOOKS.R = {
+  name: 'R · Logos orbit', cool: true,
+  build(el) {
+    const S = 220, r = 98, c = S / 2;
+    const at = (i) => { const d = (-90 + i * 90) * Math.PI / 180; return [c + r * Math.cos(d), c + r * Math.sin(d)]; };
+    el.innerHTML = `<div class="cg" style="padding-top:56px"><div class="wrapc" style="width:${S}px;height:${S}px"><span class="orbit-ring" style="inset:${c - r}px"></span><div class="orbit">${STEPS.map(([k], i) => `<span class="oslot" style="left:${at(i)[0]}px;top:${at(i)[1]}px"><span class="badge" data-b="${k}">${MK[k]()}<span class="t"></span></span></span>`).join('')}</div>${clipDot(120)}</div><div class="shine">Connecting</div><div class="msg" style="display:none"></div></div>`;
+    clipCycle(el);
+  },
+  set(el, k, s, state) { const b = el.querySelector(`[data-b="${k}"]`); b.classList.toggle('on', s === 'on'); b.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+
+// player: plays TL into the chosen look, then the rows, then again
+const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
+const look = LOOKS[v] || LOOKS.A;
+const body = document.getElementById('body');
+function play() {
+  look.build(body);
+  const state = {};
+  const msg = () => {
+    const on = STEPS.filter(([k]) => state[k] === 'on').pop();
+    body.querySelector('.msg').textContent = on ? on[2] : STEPS.every(([k]) => state[k] === 'done') ? 'Putting it together…' : 'Reading Walmart, eBay and Temu…';
+  };
+  msg();
+  for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
+  setTimeout(() => look.finish && look.finish(body), END - 600);
+  setTimeout(() => {
+    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple, .cool, .gf').classList.add('out'), 450);
+    setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
+  }, END + 700);
+}
+play();
+</script></body></html>
