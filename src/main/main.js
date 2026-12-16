@@ -6340,7 +6340,7 @@ exit 1
       const rec = { breaks: best.breaks, file: path.basename(pick.filePaths[0]), at: new Date().toISOString() };
       prsPut([{ t: 'breaks', breaks: rec.breaks, file: rec.file, count: rec.breaks.length }]);
       const day = prDay(new Date());
-      return { ok: true, count: rec.breaks.length, running: rec.breaks.filter(b => b.start && b.end && b.start <= day && day <= b.end).length, skipped: best.skipped, file: rec.file };
+      return { ok: true, count: rec.breaks.length, running: rec.breaks.filter(b => pricing.breakFor([b], b, day)).length, skipped: best.skipped, file: rec.file };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -6461,14 +6461,8 @@ exit 1
       for (const rows of sheets) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
       if (best && best.breaks.length) {
         const skus = [...new Set(best.breaks.map(b => b.sku).filter(Boolean))];
-        // merge into the break list: same listing + same start replaces
-        const cur = prBreaks();
-        const key = (b) => `${b.sku || ''}|${b.itemId || ''}|${b.start || ''}`;
-        const m = new Map((cur.breaks || []).map(b => [key(b), b]));
-        for (const b of best.breaks) m.set(key(b), b);
-        const merged = [...m.values()];
-        prsPut([{ t: 'breaks', breaks: merged, file: cur.file ? `${cur.file} + ${path.basename(file)}` : path.basename(file), count: merged.length }]);
-        return { ok: true, name, file: path.basename(file), skus, isBreaks: true, breaks: best.breaks.length };
+        // shown in the list window and kept only on Save (pricing:breaksAdd)
+        return { ok: true, name, file: path.basename(file), skus, isBreaks: true, breaks: best.breaks };
       }
       const rows = sheets.find(r => r && r.length) || [];
       const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -6481,6 +6475,38 @@ exit 1
       const skus = [...new Set(rows.slice(start).map(r => String((r || [])[col] ?? '').trim().toUpperCase()).filter(x => x && x.length <= 80))];
       if (!skus.length) return { ok: false, error: 'No SKUs found in that file.' };
       return { ok: true, name, file: path.basename(file), skus, isBreaks: false };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  // the breaks a file in the list window carried, kept when the list is
+  // saved: merged into the break list, the same listing + start replacing
+  ipcMain.handle('pricing:breaksAdd', async (_e, { breaks, file } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const add = (Array.isArray(breaks) ? breaks : []).filter(b => b && (b.sku || b.itemId) && Number.isFinite(Number(b.rate)));
+    if (!add.length) return { ok: false, error: 'No commission breaks to add.' };
+    const cur = prBreaks();
+    const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.start || ''}`;
+    const m = new Map((cur.breaks || []).map(b => [key(b), b]));
+    for (const b of add) m.set(key(b), b);
+    const merged = [...m.values()];
+    const name = path.basename(String(file || 'list'));
+    prsPut([{ t: 'breaks', breaks: merged, file: cur.file && cur.file !== name ? `${cur.file} + ${name}` : name, count: merged.length }]);
+    return { ok: true, count: add.length };
+  });
+  // a blank commission-break template to fill in (owner 2026-12-16: "the AM
+  // usually changes the format"); the list window reads it like Walmart's file
+  ipcMain.handle('pricing:cbTemplate', async () => {
+    const pick = await dialog.showSaveDialog(win, { title: 'Commission break template', defaultPath: path.join(app.getPath('downloads'), 'Commission break template.xlsx'), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+    try {
+      const { buildWorkbook } = require('./xlsxwrite.js');
+      const kinds = ['text', 'dec', 'dec', 'money', 'money', 'text', 'text'];
+      const widths = [34, 20, 22, 14, 14, 13, 13];
+      fs.writeFileSync(pick.filePath, buildWorkbook({ sheetName: 'Commission breaks', columns: pricing.CB_TEMPLATE.map((h, i) => ({ header: h, width: widths[i], kind: kinds[i] })), rows: [] }));
+      shell.showItemInFolder(pick.filePath);
+      return { ok: true, file: pick.filePath };
     } catch (e) {
       return { ok: false, error: e.message };
     }

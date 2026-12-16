@@ -61,25 +61,35 @@ function dateOf(v) {
   return '';
 }
 
-// Walmart's commission-break status file (rows of cell strings, the header
-// anywhere in the first 10 rows). Columns by name: Walmart SKU, Item ID,
-// Item Condition Code, Regular Commission Rate, Incentive Start Date,
-// Incentive End Date, Incentive Commission Rate, Price During Incentive,
-// Status. Returns { breaks: [...], skipped } or { error }.
+// Walmart's commission-break status file, or the app's own template (rows of
+// cell strings, the header anywhere in the first 10 rows). Columns by name:
+// Walmart SKU, Item ID, Item Condition Code, Regular Commission Rate,
+// Incentive Start Date, Incentive End Date, Incentive Commission Rate, Price
+// During Incentive, Status; the template's names (CB_TEMPLATE: Walmart SKU,
+// Commission break %, Normal commission %, Before price, Break price,
+// Starts, Ends; the before price is the listing's price before the break,
+// owner 2026-12-16 "allow a column to import the before price") are
+// read the same way, because the account manager changes the file's layout
+// from month to month (owner 2026-12-16: "create a template I can fill in an
+// import"). Returns { breaks: [...], skipped } or { error }.
+const CB_RATE = ['incentivecommissionrate', 'commissionbreak', 'cbcommission', 'cb'];
+// the template's columns, in order (pricing:cbTemplate writes it)
+const CB_TEMPLATE = ['Walmart SKU', 'Commission break %', 'Normal commission %', 'Before price', 'Break price', 'Starts', 'Ends'];
 function parseBreaks(rows) {
   const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
   let hi = -1, cols = null;
   for (let i = 0; i < Math.min(10, (rows || []).length); i++) {
     const h = (rows[i] || []).map(norm);
-    if (h.includes('incentivecommissionrate')) { hi = i; cols = h; break; }
+    if (CB_RATE.some(n => h.includes(n))) { hi = i; cols = h; break; }
   }
-  if (hi < 0) return { error: 'No "Incentive Commission Rate" column. Use Walmart\'s commission-break status file.' };
-  const at = (name) => cols.indexOf(name);
+  if (hi < 0) return { error: 'No commission break column. Use Walmart\'s commission-break status file or the template.' };
+  const at = (...names) => { for (const n of names) { const i = cols.indexOf(n); if (i >= 0) return i; } return -1; };
   const c = {
-    sku: [at('walmartsku'), at('sku'), at('sellersku')].find(i => i >= 0),
-    item: at('itemid'), cond: at('itemconditioncode'), regular: at('regularcommissionrate'),
-    start: at('incentivestartdate'), end: at('incentiveenddate'), rate: at('incentivecommissionrate'),
-    capPrice: at('priceduringincentive'), status: at('status'),
+    sku: at('walmartsku', 'sku', 'sellersku'),
+    item: at('itemid'), cond: at('itemconditioncode'), regular: at('regularcommissionrate', 'normalcommission', 'regularcommission'),
+    start: at('incentivestartdate', 'starts', 'start', 'startdate'), end: at('incentiveenddate', 'ends', 'end', 'enddate'), rate: at(...CB_RATE),
+    capPrice: at('priceduringincentive', 'breakprice', 'cbprice'), status: at('status'),
+    before: at('beforeprice', 'pricebeforeincentive', 'pricebeforeincentive', 'regularprice', 'pricebefore'),
   };
   const breaks = [];
   let skipped = 0;
@@ -91,9 +101,14 @@ function parseBreaks(rows) {
     const itemId = g(c.item);
     if (rate == null || (!sku && !itemId)) { skipped++; continue; }
     if (/reject|declin|cancel/i.test(g(c.status))) { skipped++; continue; }
+    const start = dateOf(g(c.start)), end = dateOf(g(c.end));
     breaks.push({
       sku, itemId, cond: g(c.cond), regular: pct(g(c.regular)), rate,
-      start: dateOf(g(c.start)), end: dateOf(g(c.end)), cap: num(g(c.capPrice)) || null,
+      start, end, cap: num(g(c.capPrice)) || null, ...(num(g(c.before)) ? { before: num(g(c.before)) } : {}),
+      // no dates but Walmart calls it active (8 of the November file's rows,
+      // owner 2026-12-16), or a template row with no dates: running until
+      // the next file replaces it
+      ...(!start && !end && (c.status < 0 || /active/i.test(g(c.status))) ? { open: true } : {}),
     });
   }
   return { breaks, skipped };
@@ -101,13 +116,15 @@ function parseBreaks(rows) {
 
 // the break for one Walmart listing on a day: matched by Walmart SKU, else
 // Item ID. An undated row counts as ended (Walmart's own file leaves the
-// dates off breaks that are over).
+// dates off breaks that are over), unless it was read as active (open); a
+// missing start or end alone leaves that side open.
 function breakFor(breaks, listing, day) {
   const sku = String(listing.sku || '').toUpperCase();
   const id = String(listing.itemId || '');
   for (const b of breaks || []) {
     if (!((b.sku && b.sku === sku) || (id && b.itemId && b.itemId === id))) continue;
-    if (!b.start || !b.end || day < b.start || day > b.end) continue;
+    if (!b.open && !b.start && !b.end) continue;
+    if ((b.start && day < b.start) || (b.end && day > b.end)) continue;
     return b;
   }
   return null;
@@ -228,4 +245,4 @@ function lastSold(lines) {
   return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
 }
 
-module.exports = { SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+module.exports = { CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
