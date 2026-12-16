@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.231 highlights
+
+- **Pricing loading ring fixed** (owner's screenshot: the logos piled up in the middle of a large GIF): the ring's size and the logos' places were set inline, which the page's security policy drops. They are in the stylesheet now, so the GIF sits small inside the four arcs with a logo on each.
+
 ## v1.32.230 highlights
 
 - **Walmart cancel requests show in Orders** (owner: "does linnworks show which items customers want to cancel"; it doesn't, for any channel). Every 15 minutes, and when you press Refresh, the app reads Walmart's unshipped orders. Where a customer has asked to cancel, the line gets a red **Customer wants to cancel** tag after its order number. Hover the tag for the reason and the time it was first seen. The tag goes away once Walmart cancels the order or it ships. Nothing is cancelled from the app: cancel it on Seller Center. The owner picked look A of `variants/orders-cancel-flag.html`, without the line over the list.
