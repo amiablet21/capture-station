@@ -7690,7 +7690,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-load { padding: 64px 20px 80px; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: prFadeIn .3s ease; }
 .pr-load[hidden] { display: none; }
 /* the first read's ring (owner 2026-12-16 picked P of variants/pricing-loading-2.html) */
-.pr-lring { position: relative; display: flex; align-items: center; justify-content: center; }
+.pr-lring { position: relative; width: 190px; height: 190px; flex: none; display: flex; align-items: center; justify-content: center; }
 .pr-lring > svg { position: absolute; inset: 0; overflow: visible; }
 .pr-larc-bg { fill: none; stroke: var(--border); stroke-width: 5; stroke-linecap: round; }
 .pr-larc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke .3s; }
@@ -7701,6 +7701,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-lface video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; opacity: 0; }
 .pr-lface video.is-on { opacity: 1; }
 .pr-lsrc { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px var(--pr-lshadow), inset 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.85); filter: grayscale(1); opacity: .5; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .35s, filter .35s, box-shadow .35s; }
+/* the logos on the ring at 45° between the arcs (r 84 round the 190px ring's middle) */
+.pr-lsrc[data-prstep="lw"] { left: 154.4px; top: 35.6px; } .pr-lsrc[data-prstep="ebay"] { left: 154.4px; top: 154.4px; }
+.pr-lsrc[data-prstep="temu"] { left: 35.6px; top: 154.4px; } .pr-lsrc[data-prstep="wm"] { left: 35.6px; top: 35.6px; }
 .pr-lsrc.is-on, .pr-lsrc.is-done { filter: none; opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .pr-lsrc.is-done { box-shadow: 0 0 0 2px var(--badge-green-text), 0 2px 8px var(--pr-lshadow); }
 .pr-lsrc .pr-mk { display: flex; }
