@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.232 highlights
+
+- **Open orders count in the side menu**: with the menu on the left side, Orders › Open orders shows how many orders are open, in the same small pill as Recovery's counts. It updates with the list and hides when nothing is open.
+
 ## v1.32.231 highlights
 
 - **Pricing loading ring fixed** (owner's screenshot: the logos piled up in the middle of a large GIF): the ring's size and the logos' places were set inline, which the page's security policy drops. They are in the stylesheet now, so the GIF sits small inside the four arcs with a logo on each.
