@@ -8663,3 +8663,124 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-wprc.pr-wc { flex-direction: row !important; align-items: center !important; justify-content: flex-end; gap: 6px; }
 #prPopDlg:has(.pr-bxd) .pr-wprc.pr-wc .pr-pfv { width: 84px !important; }
 #prPopDlg:has(.pr-bxd) .pr-wprc .pr-was { color: var(--faint); font-size: 12px; }
+
+/* The pop-up in Walmart Listing Browser's boxes (owner 2026-12-16 picked look
+   B of variants/pricing-lb-boxes "as is"): Item and To fix on the left,
+   Walmart, eBay and Temu stacked on the right. Each box has a grey upper-case
+   title band with a note on its right, column names once, values on a line.
+   Every rule is scoped #prPopDlg:has(.pr-lb) so it wins over the older
+   .pr-bxd blocks above, whose tag, logo, sellers and menu styles still apply. */
+#prPopDlg.pr-pop.is-wmt:has(.pr-lb) { width: min(1280px, 96vw); padding: 0; background: var(--canvas); }
+#prPopDlg:has(.pr-lb) .pr-lb { padding: 0; gap: 0; display: block; }
+#prPopDlg:has(.pr-lb) .pr-lb-hd { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
+#prPopDlg:has(.pr-lb) .pr-lb-hd .pr-img, #prPopDlg:has(.pr-lb) .pr-lb-pic { width: 30px; height: 30px; border-radius: 7px; flex: none; object-fit: cover; }
+#prPopDlg:has(.pr-lb) .pr-lb-pic { background: var(--surface-2); border: 1px solid var(--border); }
+#prPopDlg:has(.pr-lb) .pr-lb-sku { font: 600 15px var(--mono); color: var(--text); }
+#prPopDlg:has(.pr-lb) .pr-lb-sp { flex: 1; }
+#prPopDlg:has(.pr-lb) .pr-lb-bb { background: none; border: 0; padding: 4px 6px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; border-radius: 6px; }
+#prPopDlg:has(.pr-lb) .pr-lb-bb:hover { color: var(--accent); background: var(--accent-soft); }
+#prPopDlg:has(.pr-lb) .pr-lb-hd .pr-x { position: static; margin: 0; }
+#prPopDlg:has(.pr-lb) .pr-lb-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; padding: 14px; align-items: start; }
+#prPopDlg.is-live:has(.pr-lb) .pr-lb-body { grid-template-columns: 300px minmax(0, 1fr) 400px; }
+#prPopDlg:has(.pr-lb) .pr-lb-l, #prPopDlg:has(.pr-lb) .pr-lb-r { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* half-screen width: one column, Item and To fix on top */
+@media (max-width: 1100px) { #prPopDlg:has(.pr-lb) .pr-lb-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* the box */
+#prPopDlg:has(.pr-lb) .pr-lbx { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; }
+#prPopDlg:has(.pr-lb) .pr-lbh { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 8px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 500; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-lbn { margin-left: auto; display: flex; align-items: center; gap: 8px; letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+#prPopDlg:has(.pr-lb) .pr-lbn b { color: var(--text); font-weight: 600; }
+#prPopDlg:has(.pr-lb) .pr-lbb { padding: 12px 18px 14px; }
+
+/* values on a line; the line turns accent while typing */
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv { display: flex; align-items: baseline; gap: 4px; border: 0 !important; border-bottom: 1px solid var(--bd-d9d6cf) !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; padding: 2px 0 5px !important; margin: 0; width: auto !important; min-width: 0; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv:hover { border-bottom-color: var(--muted) !important; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv:focus-within { border-bottom: 1.5px solid var(--accent) !important; padding-bottom: 4.5px !important; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-warn { border-bottom-color: var(--badge-yellow-text) !important; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv i { font-style: normal; color: var(--faint); font-size: 13px; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv em { font-style: normal; color: var(--faint); font-size: 12px; margin-left: 2px; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv input { font: inherit; font-size: 15px; color: var(--text); text-align: left; width: 100%; padding: 0; font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-changed input { color: var(--accent); font-weight: 600; }
+
+/* Item */
+#prPopDlg:has(.pr-lb) .pr-litem { display: flex; flex-direction: column; gap: 14px; }
+#prPopDlg:has(.pr-lb) .pr-lf { display: block; min-width: 0; }
+#prPopDlg:has(.pr-lb) .pr-lf > span { display: flex; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+#prPopDlg:has(.pr-lb) .pr-lf > b { display: block; font-size: 15px; font-weight: 400; padding: 2px 0 5px; color: var(--text); }
+#prPopDlg:has(.pr-lb) .pr-lship { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 12px; }
+#prPopDlg:has(.pr-lb) .pr-lship > span { font-size: 12px; color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-lsame { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--accent); cursor: pointer; }
+#prPopDlg:has(.pr-lb) .pr-lsame:hover { text-decoration: underline; }
+#prPopDlg:has(.pr-lb) .pr-lstock { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* To fix */
+#prPopDlg:has(.pr-lb) .pr-lfix { padding-top: 2px; padding-bottom: 2px; }
+#prPopDlg:has(.pr-lb) .pr-lfr { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 13px; }
+#prPopDlg:has(.pr-lb) .pr-lfr + .pr-lfr { border-top: 1px solid var(--border); }
+#prPopDlg:has(.pr-lb) .pr-lft { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#prPopDlg:has(.pr-lb) .pr-lft .pr-mono { font-size: 12.5px; }
+#prPopDlg:has(.pr-lb) .pr-lft small { display: block; color: var(--muted); font-size: 12px; }
+#prPopDlg:has(.pr-lb) .pr-lfgo, #prPopDlg:has(.pr-lb) .pr-lfixall { flex: none; font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; padding: 4px 10px; border-radius: 7px; border: 0; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+#prPopDlg:has(.pr-lb) .pr-lfgo:hover, #prPopDlg:has(.pr-lb) .pr-lfixall:hover { background: var(--accent-fill); color: #fff; }
+#prPopDlg:has(.pr-lb) .pr-lfixall { padding: 2px 9px; font-size: 12px; }
+
+/* the marketplace tables: column names once, numbers right-aligned */
+#prPopDlg:has(.pr-lb) .pr-ltab { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 30%; }
+#prPopDlg:has(.pr-lb) .pr-ltab th { text-align: right; font-weight: 400; font-size: 12px; color: var(--muted); padding: 10px 12px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg:has(.pr-lb) .pr-ltab td { padding: 8px 12px 9px; text-align: right; vertical-align: middle; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-lb) .pr-ltab th:first-child, #prPopDlg:has(.pr-lb) .pr-ltab td:first-child { text-align: left; padding-left: 18px; }
+#prPopDlg:has(.pr-lb) .pr-ltab th:last-child, #prPopDlg:has(.pr-lb) .pr-ltab td:last-child { padding-right: 18px; }
+#prPopDlg:has(.pr-lb) .pr-ltab tr + tr:not(.pr-lsell) td { border-top: 1px solid var(--border); }
+#prPopDlg:has(.pr-lb) .pr-ltab tr.pr-lhd + tr td { border-top: 0; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv input { text-align: right; font-size: 14.5px; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv i { margin-right: auto; }
+#prPopDlg:has(.pr-lb) .pr-lskun { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#prPopDlg:has(.pr-lb) .pr-lskun .pr-mono { font: 600 13px var(--mono) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg:has(.pr-lb) .pr-ltags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+#prPopDlg:has(.pr-lb) .pr-ltags .pr-itag, #prPopDlg:has(.pr-lb) .pr-ltags .pr-cb { margin: 0 !important; }
+#prPopDlg:has(.pr-lb) .pr-ltags .pr-st { font-size: 11px; font-weight: 500; padding: 1px 8px; }
+#prPopDlg:has(.pr-lb) .pr-lstrat { font-size: 12px; color: var(--muted); white-space: nowrap; }
+#prPopDlg:has(.pr-lb) .pr-sic { width: 20px; height: 20px; border: 0 !important; background: none !important; color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-sic:hover, #prPopDlg:has(.pr-lb) .pr-sic.is-on { color: var(--accent); }
+#prPopDlg:has(.pr-lb) .pr-sic.is-bad { color: var(--neg-text); }
+#prPopDlg:has(.pr-lb) .pr-lbb.is-bad, #prPopDlg:has(.pr-lb) td.pr-lbb.is-bad { color: var(--neg-text); font-weight: 600; }
+#prPopDlg:has(.pr-lb) td.pr-lbb { padding-top: 8px; }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-wprc { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; padding: 0 !important; border: 0 !important; }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-wprc .pr-pfv { width: 100% !important; }
+#prPopDlg:has(.pr-lb) .pr-lcom { display: flex; align-items: center; justify-content: flex-end; gap: 4px; position: relative; }
+#prPopDlg:has(.pr-lb) .pr-lcom .pr-pfv { flex: 1; }
+#prPopDlg:has(.pr-lb) .pr-lcom .pr-wreset { position: static; transform: none; }
+#prPopDlg:has(.pr-lb) .pr-ltab tr:hover .pr-wreset { opacity: 1; }
+#prPopDlg:has(.pr-lb) .pr-lpf { font-weight: 600; color: var(--badge-green-text); font-size: 15px; }
+#prPopDlg:has(.pr-lb) .pr-lpf.is-low { color: var(--badge-yellow-text); }
+#prPopDlg:has(.pr-lb) .pr-lpf.is-neg { color: var(--neg-text); }
+#prPopDlg:has(.pr-lb) .pr-lsug { display: inline-flex; align-items: baseline; gap: 8px; color: var(--faint); }
+#prPopDlg:has(.pr-lb) .pr-lsug .pr-sg { font-size: 12.5px !important; text-decoration: underline; text-underline-offset: 2px; }
+#prPopDlg:has(.pr-lb) .pr-nolist .pr-lsku span { color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-stradd { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-wnone { font-size: 13px; }
+#prPopDlg:has(.pr-lb) .pr-wn { flex: none; }
+#prPopDlg:has(.pr-lb) .pr-ltab td:has(> .pr-wn) { white-space: nowrap; }
+#prPopDlg:has(.pr-lb) .pr-ltab td:has(> .pr-wn) .pr-pfv { display: inline-flex; width: calc(100% - 22px) !important; }
+#prPopDlg:has(.pr-lb) tr.pr-lsell td { padding: 0 14px 6px; text-align: left; }
+#prPopDlg:has(.pr-lb) .pr-cbnote { margin: 0 0 -4px 2px; }
+#prPopDlg:has(.pr-lb) .pr-ltab tr { display: table-row; }
+#prPopDlg:has(.pr-lb) .pr-ltab th, #prPopDlg:has(.pr-lb) .pr-ltab td { display: table-cell; }
+#prPopDlg:has(.pr-lb) .pr-ltags .pr-st { order: -1; margin: 0 !important; font-size: 11px !important; font-weight: 500 !important; padding: 1px 8px !important; width: auto; height: auto; }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-stradd > .pr-faint { display: none; }
+#prPopDlg:has(.pr-lb) .pr-lb-bb { border: 0 !important; box-shadow: none !important; outline: none; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv { justify-content: flex-end; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv i { margin-right: 0; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv input { flex: 0 1 auto; width: 100%; max-width: 8ch; }
+#prPopDlg:has(.pr-lb) .pr-ltab td .pr-pfv input { field-sizing: content; width: auto; min-width: 2ch; max-width: none; }
+#prPopDlg:has(.pr-lb) .pr-lb-sku { font-family: var(--mono) !important; }
+#prPopDlg:has(.pr-lb) .pr-lbn { display: block; }
+#prPopDlg:has(.pr-lb) .pr-lbn .pr-lfixall { margin-left: 8px; }
+#prPopDlg:has(.pr-lb) tr.pr-lsell td { background: none !important; border-top: 0 !important; }
+@media (max-width: 1100px) {
+  #prPopDlg:has(.pr-lb) .pr-lb-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+}

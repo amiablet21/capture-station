@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.228 highlights
+
+- **Pricing pop-up in Walmart Listing Browser's boxes** (owner: "take inspiration from my walmart listing browser repo for these boxes. I like the way they are shaped", picked look B of `variants/pricing-lb-boxes`, "push as is"): two columns. On the left, an **Item** box (Cost, Shipping for Walmart, eBay and Temu each typed in place with Same for all, Warehouse and WFS) and a **To fix** box, open, each fix with its button. On the right, Walmart, eBay and Temu stacked, each a box with a grey title band (logo, "3 listings · 1 losing") and its column names once, the price columns lined up across all three. A Walmart listing shows its SKU and sellers icon, then a line of tags: Winning / Losing, CB, incentives and its strategy; a losing Buy Box is red; Profit is one green number (margin on hover). Values sit on a line that turns blue while typing. Below 1100px wide it is one column. Nothing sent or worked out changes.
+
 ## v1.32.226 highlights
 
 - **Shipping per marketplace** (owner: "i want to make a drop down for price to adjust it for each marketplace", picked look A of `variants/pricing-ship-split`): the pop-up's Item box shows the shipping range (e.g. $9.80 – 12.40 ▾). Its drop-down has one box each for Walmart, eBay and Temu, and Same for all. A value typed for one marketplace beats the one for all, which beats the label average and the default. Shared between computers and listed in History under the marketplace's name.

@@ -19605,7 +19605,7 @@ function prTrend(r, kind, width, h = 124) {
 // good"): the pop-up fades in and lifts a few pixels, and fades out on close
 function prOpen(sku, kind) {
   const dlg = $('prPopDlg');
-  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.fixOpen = false; pr.live = null; pr.shipOpen = null; pr.stratMenu = null;
+  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.live = null; pr.stratMenu = null;
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
@@ -19656,10 +19656,8 @@ function prOn(r, kind) {
 const prShipNote = (r) => (r.shipSrc === 'labels' ? `average of the last ${r.shipN} order${r.shipN > 1 ? 's' : ''}` : r.shipSrc === 'typed' ? 'typed' : 'default, no orders yet');
 const prPfv = (attrs, val, pre, suf, cls = '') => `<span class="pr-pfv${cls}">${pre ? `<i>${pre}</i>` : ''}<input ${attrs} value="${val}" inputmode="decimal" />${suf ? `<em>${suf}</em>` : ''}</span>`;
 const prWc = (input, note = '') => `<div class="pr-wc">${input}${note ? `<small>${note}</small>` : ''}</div>`;
-const prWcHead = (a, b, c, d, e) => `<div class="pr-wl pr-wheads"><span class="pr-whm">${a}</span>${e ? `<span>${e}</span>` : ''}<span>${b}</span><span>${c}</span><span>${d}</span><div class="pr-wrt"><span>Commission</span><span class="pr-wpft">Profit</span></div></div>`;
 // Profit under the lowest margin turns amber (look P)
 const prLow = (p, at) => p != null && p >= 0 && at > 0 && (p / at) * 100 < (prSt().minMargin || 0);
-const prPftCell = (p, at, nl) => `<div class="pr-wpft${prLow(p, at) ? ' is-low' : ''}">${p != null ? `<b class="${p < 0 ? 'pr-bad' : ''}">${prMoney(p)}</b>${at > 0 ? `<span class="${p < 0 ? 'pr-bad' : 'pr-good'}">${Math.round(p / at * 1000) / 10}%</span>` : ''}` : `<span class="pr-faint">${at > 0 ? 'no cost' : '—'}</span>`}</div>`;
 // the people icon beside a Walmart listing's Buy Box (owner 2026-12-14: "use
 // that same function for Walmart to see what I am losing to. Maybe a small
 // icon"): who sells it on walmart.com, read on a click (`pricing:sellers`)
@@ -19804,7 +19802,7 @@ const PR_MK = {
 };
 function prWmLines(r0) {
   const r = prOn(r0, 'wm');
-  const inp = prPfv, cell = prWc;
+  const inp = prPfv;
   return r.wm.map(l => {
     const { lk, st, onStrat, at, p, mx, cap, over, ed, edx } = prWmInfo(r, l);
     const pct = prWmPct(r, l, l.price);
@@ -19824,23 +19822,35 @@ function prWmLines(r0) {
     const lost = ty == null && l.brk && !fileBrk ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
     const reset = lock != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Kept in ${esc(cbl.name)}. Click to take it out of this list.">↺</a>`
       : l.typed != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Typed by you. Click to go back to the default commission.">↺</a>` : '';
-    const rep = onStrat ? `${cell(inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''))}
-      <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</div>`
+    const rep = onStrat ? `<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>
+      <td>${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</td>`
       : lk in pr.edits.wms
       // being put on a strategy: min and max typed in, sent with the add
-      ? `${cell(inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ' is-changed'))}
-      <div class="pr-wc">${inp(`data-prmax="${esc(lk)}"`, prWmMax(l) != null ? Number(prWmMax(l)).toFixed(2) : '', '$', '', ' is-changed')}</div>`
-      : prStratCell(lk);
-    return `<div class="pr-wl${pr.sellOpen.has(lk) ? ' is-open' : ''}${/^(lose|floor)$/.test(st) ? ' is-bad' : ''}">
-      <div class="pr-wwho"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}${prIncTags(l)}${PR_ST[st]}</div>
-      ${prWmPriceCell(l, lk, onStrat)}
-      <div class="pr-wbbc">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">—</span>'}${prSellIcon(l, st)}</div>
+      ? `<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ' is-changed')}</td>
+      <td>${inp(`data-prmax="${esc(lk)}"`, prWmMax(l) != null ? Number(prWmMax(l)).toFixed(2) : '', '$', '', ' is-changed')}</td>`
+      : `<td colspan="2">${prStratCell(lk)}</td>`;
+    const bad = /^(lose|floor)$/.test(st);
+    // the SKU, then a line of tags: Winning / Losing, CB, incentives, the strategy
+    const tags = `${st === 'none' ? '' : PR_ST[st]}${cb}${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}${prIncTags(l)}${onStrat ? `<span class="pr-lstrat">${esc(l.strategy)}</span>` : ''}`;
+    return `<tr class="${pr.sellOpen.has(lk) ? 'is-open' : ''}${bad ? ' is-bad' : ''}">
+      <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prSellIcon(l, st)}</div>${tags ? `<div class="pr-ltags">${tags}</div>` : ''}</td>
+      <td>${prWmPriceCell(l, lk, onStrat)}</td>
+      <td class="pr-lbb${bad ? ' is-bad' : ''}">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">none</span>'}</td>
       ${rep}
-      <div class="pr-wrt"><div class="pr-wc is-inl">${cb}${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div>
-        ${prPftCell(p, at, r0.notLinked)}</div>
-    </div>${pr.sellOpen.has(lk) ? prSellDrop(l) : ''}`;
+      <td><div class="pr-lcom">${inp(`data-prov="wm" data-prkey="${esc(lk)}"`, pct, '', '%')}${lost}${reset}</div></td>
+      <td>${prLbPft(p, at)}</td>
+    </tr>${pr.sellOpen.has(lk) ? `<tr class="pr-lsell"><td colspan="7">${prSellDrop(l)}</td></tr>` : ''}`;
   }).join('');
 }
+// Profit as one green (or red) number, its margin on hover
+const prLbPft = (p, at) => (p != null
+  ? `<span class="pr-lpf${p < 0 ? ' is-neg' : ''}${prLow(p, at) ? ' is-low' : ''}" title="${at > 0 ? `${Math.round(p / at * 1000) / 10}% of ${prMoney(at)}` : ''}">${p < 0 ? '−' : ''}${prMoney(Math.abs(p))}</span>`
+  : `<span class="pr-faint">${at > 0 ? 'no cost' : '—'}</span>`);
+// the column names under a box's title band
+const prLbCols = (cols) => `<colgroup><col class="pr-lc-sku" />${'<col />'.repeat(6)}</colgroup><tr class="pr-lhd">${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+// a box in Walmart Listing Browser's shape (owner 2026-12-16 picked look B of
+// variants/pricing-lb-boxes): a grey title band, a note on its right
+const prLbBox = (title, note, body, cls = '') => `<div class="pr-lbx${cls}"><div class="pr-lbh">${title}${note ? `<span class="pr-lbn">${note}</span>` : ''}</div>${body}</div>`;
 // Our price: as it is on a strategy (the repricer sets it), typed in place
 // off one (owner 2026-12-16: "I want to be able to change the Walmart price
 // when there is no repricer strategy"), locked while a promotion runs
@@ -19863,26 +19873,13 @@ function prStratCell(lk) {
 // Cost, Shipping and Stock in a small box of their own (owner 2026-12-15
 // picked box model 2: an "Item" title band, the three on one line)
 // shipping per marketplace (owner 2026-12-15 picked look A of
-// variants/pricing-ship-split): the Item box shows the range; its drop-down
-// has one box per marketplace the SKU sells on (typed key SKU|WM, SKU|EBAY,
-// SKU|TEMU) and Same for all (typed key SKU, the per-marketplace ones cleared)
+// variants/pricing-ship-split): the Item box has one box per marketplace the
+// SKU sells on (typed key SKU|WM, SKU|EBAY, SKU|TEMU) and Same for all (typed
+// key SKU, the per-marketplace ones cleared)
 const PR_SHIP_KINDS = ['wm', 'ebay', 'temu'];
 // eBay and Temu count even where not listed, while the pop-up shows their
 // suggested price (a Walmart listing is there to suggest from)
 const prShipKinds = (r) => PR_SHIP_KINDS.filter(k => (k === 'wm' ? (r.wm || []).length : r[k] || (r.wm || []).length));
-function prShipDd(r) {
-  const k = String(r.sku).toUpperCase();
-  const kinds = prShipKinds(r);
-  const vals = (kinds.length ? kinds : ['wm']).map(kd => Number(prOn(r, kd).ship) || 0);
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  const open = pr.shipOpen === k;
-  const first = kinds[0] || 'wm';
-  const pop = open ? `<div class="pr-shpop" role="dialog">${kinds.map(kd => {
-    const o = prOn(r, kd);
-    return `<div class="pr-shrow" title="${esc(prShipNote(o))}">${PR_MK[kd]()}${prPfv(`data-prov="ship" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, Number(o.ship || 0).toFixed(2), '$', '')}</div>`;
-  }).join('')}${kinds.length > 1 ? `<div class="pr-shfoot"><button type="button" data-prshipsame="${esc(k)}" title="${esc(`Use ${prMoney(prOn(r, first).ship || 0)} on every marketplace`)}">Same for all</button></div>` : ''}</div>` : '';
-  return `<div class="pr-shipdd${open ? ' is-open' : ''}"><span>Shipping</span><button type="button" class="pr-shbtn" data-prshipdd="${esc(k)}" title="Shipping on each marketplace">${prMoney(lo)}${hi - lo >= 0.005 ? ` – ${Number(hi).toFixed(2)}` : ''}<i>▾</i></button>${pop}</div>`;
-}
 // typed shipping laid over a row: that marketplace's, else the one for all,
 // else the estimate main.js sent (`est`, labels or the default)
 function prShipApply(r, ship) {
@@ -19899,22 +19896,26 @@ function prShipApply(r, ship) {
   if (all != null) { r.ship = all; r.shipSrc = 'typed'; }
   else if (r.shipBy && r.shipBy.wm) { r.ship = r.shipBy.wm.ship; r.shipSrc = r.shipBy.wm.src; r.shipN = r.shipBy.wm.n; }
 }
-function prItemBox(r, wm) {
+function prItemBox(r) {
+  if (r.notLinked) return prLbBox('Item', '', '<div class="pr-lbb pr-faint">Not linked to a Linnworks SKU, so no cost or stock. Link it under Stock › Actions › Mappings.</div>');
   const k = String(r.sku).toUpperCase();
-  if (r.notLinked) return '<div class="pr-pitem"><div class="pr-pitem-h">Item</div><div class="pr-bxitem pr-nlnote"><div>Not linked to a Linnworks SKU, so no cost or stock. Link it under Stock › Actions › Mappings.</div></div></div>';
-  return (`<div class="pr-pitem"><div class="pr-pitem-h">Item</div><div class="pr-bxitem">
-    <label><span>Cost</span>${prPfv(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label>
-    ${prShipDd(r)}
-    <div title="In our warehouse (Digital World Shop), plus units at Walmart's warehouse (WFS)"><span>Stock</span><div class="pr-bxstock"><b>${Number(r.wh) || 0}</b>${Number(r.wfs) ? `<span class="pr-pitem-wfs">· ${Number(r.wfs)} WFS</span>` : ''}</div></div>
-  </div></div>`);
+  const kinds = prShipKinds(r);
+  // shipping per marketplace, each typed in place (look A's drop-down, opened)
+  const ship = (kinds.length ? kinds : ['wm']).map(kd => {
+    const o = prOn(r, kd);
+    return `<span title="${esc(prShipNote(o))}">${kd === 'wm' ? 'Walmart' : prChName(kd)}</span>${prPfv(`data-prov="ship" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, Number(o.ship || 0).toFixed(2), '$', '')}`;
+  }).join('');
+  return prLbBox('Item', '', `<div class="pr-lbb pr-litem">
+    <label class="pr-lf"><span>Cost</span>${prPfv(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label>
+    <div class="pr-lf"><span>Shipping${kinds.length > 1 ? `<button type="button" class="pr-lsame" data-prshipsame="${esc(k)}" title="${esc(`Use ${prMoney(prOn(r, kinds[0]).ship || 0)} on every marketplace`)}">Same for all</button>` : ''}</span><div class="pr-lship">${ship}</div></div>
+    <div class="pr-lstock" title="In our warehouse (Digital World Shop), and units at Walmart's warehouse (WFS)"><div class="pr-lf"><span>Warehouse</span><b>${Number(r.wh) || 0}</b></div><div class="pr-lf"><span>WFS</span><b>${Number(r.wfs) || 0}</b></div></div>
+  </div>`);
 }
 function prWmBox(r0) {
   const r = prOn(r0, 'wm');
-  const strats = [...new Set(r0.wm.map(l => l.strategy).filter(Boolean))];
   const losing = r0.wm.filter(l => /^(lose|floor)$/.test(prWmStatus(r, l))).length;
-  const tip = `${r0.wm.length} listing${r0.wm.length > 1 ? 's' : ''}${losing ? `, ${losing} losing` : ''}${strats.length ? ` · ${strats.join(', ')}` : ''}`;
-  // the marketplace's name in its column-name row: one band, not two
-  return `<div class="pr-bx is-wm">${prWcHead(`${PR_MK.wm()}${strats.length ? `<span title="${esc(tip)}">${strats.map(esc).join(', ')}</span>` : ''}`, 'Buy Box', 'Min', 'Max', 'Our price')}${prWmLines(r0)}</div>`;
+  const note = `<b>${r0.wm.length}</b> listing${r0.wm.length > 1 ? 's' : ''}${losing ? ` · <b>${losing}</b> losing` : ''}`;
+  return prLbBox(PR_MK.wm(), note, `<table class="pr-ltab">${prLbCols(['Listing', 'Our price', 'Buy Box', 'Min', 'Max', 'Commission', 'Profit'])}${prWmLines(r0)}</table>`, ' is-wm');
 }
 // Linnworks holds no price for the listing: the last sale stands in (main.js)
 function prChBox(r0, kind, solo) {
@@ -19931,17 +19932,17 @@ function prChBox(r0, kind, solo) {
   const sug = solo ? null : prSugFor(r0, kind);
   const sugOn = sug != null && !(v > 0 && Math.abs(sug - v) < 0.5);
   const avg = sugOn ? prWmAvg(r0) : null;
-  const line = `<div class="pr-wl">
-    <div class="pr-wwho"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>
-    ${prWc(prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : ''), kind === 'temu' && li.pending ? 'sent, Temu reviews daily' : '')}
-    <div class="pr-sgc">${sugOn ? `<span class="pr-sgv" title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}`)}">${prMoney(sug)}</span><button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="Use this price">Use</button>` : ''}</div>
-    ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
-    <div></div>
-    <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(p, v)}</div>
-  </div>`;
-  const name = PR_MK[kind]();
-  const sugHead = sugOn ? `<span class="pr-sg-hd" title="The price that makes Walmart's average Profit">Suggested</span>` : '';
-  return `<div class="pr-bx">${prWcHead(name, sugHead, kind === 'ebay' ? 'Ads' : '', '', kind === 'temu' ? 'Base price' : 'Our price')}${line}</div>`;
+  const pend = kind === 'temu' && li.pending ? '<div class="pr-ltags"><span class="pr-faint">sent, Temu reviews daily</span></div>' : '';
+  const row = `<tr>
+    <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>${pend}</td>
+    <td>${prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>
+    <td>${sugOn ? `<span class="pr-lsug"><span title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}`)}">${prMoney(sug)}</span><button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="Use this price">Use</button></span>` : ''}</td>
+    <td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>
+    <td></td>
+    <td>${prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</td>
+    <td>${prLbPft(p, v)}</td>
+  </tr>`;
+  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab">${prLbCols(['Listing', kind === 'temu' ? 'Base price' : 'Our price', sugOn ? '<span title="The price that makes Walmart\'s average Profit">Suggested</span>' : '', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`);
 }
 // a marketplace the item isn't listed on: only the price to list it at, which
 // makes Walmart's average Profit at that marketplace's default commission and
@@ -19955,15 +19956,16 @@ function prChNoBox(r0, kind) {
   const r = prOn({ ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
   const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
   const ad = kind === 'ebay' ? prEbAd(r) : 0;
-  const line = `<div class="pr-wl pr-nolist">
-    <div class="pr-wwho"><span>Not listed</span></div>
-    <div></div>
-    <div class="pr-sgc"><span class="pr-sgv pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></div>
-    ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
-    <div></div>
-    <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(prProfit(r, sug, pct, ad), sug)}</div>
-  </div>`;
-  return `<div class="pr-bx is-nolist">${prWcHead(PR_MK[kind](), '<span class="pr-sg-hd" title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', '<i></i>')}${line}</div>`;
+  const row = `<tr class="pr-nolist">
+    <td class="pr-lsku"><span>Not listed</span></td>
+    <td></td>
+    <td><span class="pr-lsug"><span class="pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></span></td>
+    <td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>
+    <td></td>
+    <td>${prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</td>
+    <td>${prLbPft(prProfit(r, sug, pct, ad), sug)}</td>
+  </tr>`;
+  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab">${prLbCols(['Listing', '', '<span title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`, ' is-nolist');
 }
 // the To fix list: what to change, each with one button that only fills the
 // box in (every change still waits for Review → Send). It always opens
@@ -20002,14 +20004,9 @@ function prFixes(r0, kinds) {
 const prPopKinds = (kind) => (kind === 'all' ? ['wm', 'ebay', 'temu'] : [kind]);
 function prFixBox(fx) {
   if (!fx.length) return '';
-  const mm = prSt().minMargin || 0;
-  const c = {};
-  for (const f of fx) c[f.tag] = (c[f.tag] || 0) + 1;
-  const peek = [c.lose && `${c.lose} losing on price`, c.max && `${c.max} max above the break price`, c.ebay && `eBay under ${mm}%`, c.temu && `Temu under ${mm}%`].filter(Boolean).join(' · ');
-  return `<div class="pr-tf${pr.fixOpen ? '' : ' is-folded'}">
-    <div class="pr-tf-h" data-prfxtog title="${pr.fixOpen ? 'Fold' : 'Open'} the list">To fix <span class="pr-tf-n">${fx.length}</span><span class="pr-tf-peek">${peek}</span>${fx.length > 1 ? `<button type="button" class="pr-match pr-tf-all" data-prfxall>Do all ${fx.length}</button>` : ''}</div>
-    <div class="pr-tf-b"><div class="pr-tf-bi">${fx.map((f, i) => `<div class="pr-tf-r${f.red ? '' : ' is-amber'}"><span class="pr-tf-d"></span><span class="pr-tf-t">${f.who} ${f.text}<small>${f.note}</small></span><span class="pr-tf-ef">${f.eff}</span><button type="button" class="pr-tf-go" data-prfx="${i}">${f.btn}</button></div>`).join('')}</div></div>
-  </div>`;
+  // its own box in the left column, open (owner 2026-12-16 picked look B as is)
+  return prLbBox('To fix', `<b>${fx.length}</b>${fx.length > 1 ? `<button type="button" class="pr-lfixall" data-prfxall>Do all</button>` : ''}`,
+    `<div class="pr-lbb pr-lfix">${fx.map((f, i) => `<div class="pr-lfr${f.red ? '' : ' is-amber'}"><span class="pr-lft">${f.who} ${f.text}<small>${f.note}</small></span><button type="button" class="pr-lfgo" data-prfx="${i}">${f.btn}</button></div>`).join('')}</div>`);
 }
 // a fix fills the box in; Review → Send still sends it
 function prFixApply(f) {
@@ -20090,23 +20087,25 @@ api.on('wmsite:state', (st) => {
 // this container for now")
 function prBxFrame(r, sub, boxes, kind, item = '') {
   const kinds = prPopKinds(kind);
-  return `<div class="pr-pp pr-wm pr-bxd">
-    <div class="pr-pp-hd">${r.image ? `<img class="pr-img pr-img-lg" src="${esc(r.image)}" alt="" />` : ''}<div><div class="pr-pp-sku">${esc(r.sku)}</div><div class="pr-faint">${sub}${r.wm.length ? `${sub ? ' · ' : ''}<button type="button" class="pr-match" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}</div></div>
+  return `<div class="pr-pp pr-bxd pr-lb">
+    <div class="pr-lb-hd">${r.image ? `<img class="pr-img" src="${esc(r.image)}" alt="" />` : '<span class="pr-lb-pic"></span>'}<div class="pr-lb-sku">${esc(r.sku)}</div>${sub ? `<span class="pr-faint">${sub}</span>` : ''}
+      <span class="pr-lb-sp"></span>${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
-    <div class="pr-bxs"><div class="pr-pmain">${prFixBox(prFixes(r, kinds))}${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}<div class="pr-ptab">${item}${boxes}</div></div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div></div>`;
+    <div class="pr-lb-body"><div class="pr-lb-l">${item}${prFixBox(prFixes(r, kinds))}</div>
+      <div class="pr-lb-r">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div></div>`;
 }
 // Walmart alone (the grid's Walmart cell)
 function prWmPop(r0) {
   // only Check Buy Box under the SKU (owner 2026-12-15: "I just want the
   // check buy box thing, not everything else")
-  return prBxFrame(r0, '', prWmBox(r0), 'wm', prItemBox(r0, prOn(r0, 'wm')));
+  return prBxFrame(r0, '', prWmBox(r0), 'wm', prItemBox(r0));
 }
 // eBay or Temu alone (the grid's eBay / Temu cell), in the same boxes
 function prChBoxPop(r0, kind) {
   const li = r0[kind];
   const sub = `${prChName(kind)}${li.more ? ` · +${li.more} more listing${li.more > 1 ? 's' : ''}` : ''}`;
   const note = kind === 'temu' && li.pending ? '<div class="pr-faint pr-hnote">Sent; Temu reviews price changes about once a day.</div>' : '';
-  return prBxFrame({ ...r0, wm: [] }, sub, prChBox(r0, kind, true) + note, kind, prItemBox(r0, prOn(r0, kind)));
+  return prBxFrame({ ...r0, wm: [] }, sub, prChBox(r0, kind, true) + note, kind, prItemBox(r0));
 }
 // every marketplace in one pop-up, opened from the SKU (owner 2026-12-12:
 // "when I press on the SKU itself, I can see all the prices across all the
@@ -20116,7 +20115,7 @@ function prAllPop(r0) {
   if (r0.wm.length) boxes.push(prWmBox(r0));
   for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else if (r0.wm.length) boxes.push(prChNoBox(r0, kind));
   if (!boxes.length) boxes.push('<div class="pr-faint">Not listed anywhere yet.</div>');
-  return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0, prOn(r0, 'wm')));
+  return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0));
 }
 
 /* ----- Review → Send ----- */
@@ -20495,30 +20494,11 @@ $('prSettingsBtn').addEventListener('click', prSettingsOpen);
 $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRender(); });
 $('prPopDlg').addEventListener('click', async (e) => {
   if (e.target === $('prPopDlg')) { prPopClose(); return; }
-  // the To fix line folds and opens on a click anywhere but its button
-  // folds and opens in place, sliding (owner 2026-12-15: "Can you add an
-  // animation here"); no re-render, so the slide can run
-  if (!e.target.closest('button, a, input') && e.target.closest('[data-prfxtog]')) {
-    pr.fixOpen = !pr.fixOpen;
-    const box = e.target.closest('.pr-tf');
-    if (!box) { prPopRender(); return; }
-    box.classList.toggle('is-folded', !pr.fixOpen);
-    box.querySelector('[data-prfxtog]').title = `${pr.fixOpen ? 'Fold' : 'Open'} the list`;
-    return;
-  }
-  // the shipping drop-down shuts on a click anywhere outside it
-  if (pr.shipOpen && !e.target.closest('.pr-shipdd')) { pr.shipOpen = null; prPopRender(); }
   const t = e.target.closest('button, a');
   // the strategy menu closes on any click but its own
   if (pr.stratMenu && !(t && (t.dataset.prstradd || t.dataset.prstrpick))) { pr.stratMenu = null; prPopRender(); if (!t) return; }
   if (!t) return;
   if ('prpopclose' in t.dataset) prPopClose();
-  else if (t.dataset.prshipdd) {
-    pr.shipOpen = pr.shipOpen === t.dataset.prshipdd ? null : t.dataset.prshipdd;
-    prPopRender();
-    const first = pr.shipOpen && $('prPopBody').querySelector('.pr-shpop input');
-    if (first) first.focus({ preventScroll: true });
-  }
   else if (t.dataset.prshipsame) {
     // the first marketplace's shipping for all, each marketplace's own cleared
     const K = t.dataset.prshipsame;
