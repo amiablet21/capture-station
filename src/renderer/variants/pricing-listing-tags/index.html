@@ -99,7 +99,7 @@ const details = (l) => V === 'A2' ? [
   ['Incentives', l.inc ? `<b>${l.inc}</b><small>Walmart pays the discount, you get your full price</small>` : '<span style="color:var(--faint)">None</span>'],
 ];
 const dd = (l) => `<div class="dd${V === 'A2' ? ' sm' : ''}">${details(l).map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="vv">${v}</span></div>`).join('')}${V === 'A2' ? '' : '<div class="ft"><span>Open on Walmart</span><span>Open on Seller Center</span></div>'}</div>`;
-const OPEN = 0;
+const OPEN = +(q.get('open') || 0);
 const rest = (l) => `<td>${l.our}</td><td class="${l.win ? '' : 'bad'}">${l.bb}</td><td><span class="v"><i>$</i>${l.min}</span></td><td><span class="v"><i>$</i>${l.max}</span></td><td><span class="v">${l.com} <i>%</i></span></td><td class="pos">${l.pf}</td>`;
 let rows;
 if (V === 'A' || V === 'A2') rows = L.map((l, i) => `<tr class="ln"><td class="cell"><span class="sk">${l.sku}</span>${PPL}<div class="under" style="position:relative"><span class="tg ${l.win ? 'ok' : 'bd'}">${status(l)}${V === 'A' ? ` <span class="n">+${l.inc ? 3 : 2}</span>` : ''} <span class="car">▾</span></span>${i === OPEN ? dd(l) : ''}</div></td>${rest(l)}</tr>`).join('');
