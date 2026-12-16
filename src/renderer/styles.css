@@ -8640,4 +8640,3 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* a marketplace the item isn't listed on: the Suggested price alone (owner 2026-12-16) */
 /* only the suggested price is greyed out: nothing can be sent until it is listed (owner 2026-12-16: "i just meant, the 133.17 and the 111.86 everything else can be normal") */
 #prPopDlg:has(.pr-bxd) .pr-sgv.pr-sgonly { color: var(--faint); font-weight: 500; }
-#prPopDlg:has(.pr-bxd) .pr-bx.is-nolist .pr-wheads .pr-wrt { visibility: hidden; }

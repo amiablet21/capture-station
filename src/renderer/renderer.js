@@ -19740,7 +19740,7 @@ function prSugFor(r0, kind, unlisted) {
   const avg = prWmAvg(r0);
   if (avg == null || (!r0[kind] && !unlisted)) return null;
   // not listed there yet: that marketplace's default commission and ads
-  const r = prOn(r0[kind] ? r0 : { ...r0, [kind]: {} }, kind);
+  const r = prOn(r0[kind] ? r0 : { ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
   if (r.cost == null) return null;
   const k = 1 - ((kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0)) / 100;
   return k > 0 ? Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100 : null;
@@ -19803,7 +19803,9 @@ function prWmLines(r0) {
 // has one box per marketplace the SKU sells on (typed key SKU|WM, SKU|EBAY,
 // SKU|TEMU) and Same for all (typed key SKU, the per-marketplace ones cleared)
 const PR_SHIP_KINDS = ['wm', 'ebay', 'temu'];
-const prShipKinds = (r) => PR_SHIP_KINDS.filter(k => (k === 'wm' ? (r.wm || []).length : r[k]));
+// eBay and Temu count even where not listed, while the pop-up shows their
+// suggested price (a Walmart listing is there to suggest from)
+const prShipKinds = (r) => PR_SHIP_KINDS.filter(k => (k === 'wm' ? (r.wm || []).length : r[k] || (r.wm || []).length));
 function prShipDd(r) {
   const k = String(r.sku).toUpperCase();
   const kinds = prShipKinds(r);
@@ -19885,13 +19887,19 @@ function prChBox(r0, kind, solo) {
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
+  const k = String(r0.sku).toUpperCase();
+  const r = prOn({ ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
+  const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
+  const ad = kind === 'ebay' ? prEbAd(r) : 0;
   const line = `<div class="pr-wl pr-nolist">
     <div class="pr-wwho"><span>Not listed</span></div>
     <div></div>
     <div class="pr-sgc"><span class="pr-sgv pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></div>
-    <div></div><div></div><div class="pr-wrt"></div>
+    ${kind === 'ebay' ? prWc(prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%')) : '<div></div>'}
+    <div></div>
+    <div class="pr-wrt">${prWc(prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%'))}${prPftCell(prProfit(r, sug, pct, ad), sug)}</div>
   </div>`;
-  return `<div class="pr-bx is-nolist">${prWcHead(PR_MK[kind](), '<span class="pr-sg-hd" title="The price that makes Walmart\'s average Profit">Suggested</span>', '', '', '<i></i>')}${line}</div>`;
+  return `<div class="pr-bx is-nolist">${prWcHead(PR_MK[kind](), '<span class="pr-sg-hd" title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', '<i></i>')}${line}</div>`;
 }
 // the To fix list: what to change, each with one button that only fills the
 // box in (every change still waits for Review → Send). It always opens
@@ -20482,9 +20490,10 @@ async function prOverride(kind, key, value, quiet) {
     const k = String(r.sku).toUpperCase();
     if (kind === 'wm') for (const l of r.wm) if (String(l.sku).toUpperCase() === key) l.typed = value;
     if (k !== key) continue;
-    if (kind === 'ebayFee' && r.ebay) r.ebay.fee = value;
-    if (kind === 'ebayAd' && r.ebay) r.ebay.ad = value;
-    if (kind === 'temu' && r.temu) r.temu.fee = value;
+    const nl = r.noList || (r.noList = {});
+    if (kind === 'ebayFee') { if (r.ebay) r.ebay.fee = value; else (nl.ebay || (nl.ebay = {})).fee = value; }
+    if (kind === 'ebayAd') { if (r.ebay) r.ebay.ad = value; else (nl.ebay || (nl.ebay = {})).ad = value; }
+    if (kind === 'temu') { if (r.temu) r.temu.fee = value; else (nl.temu || (nl.temu = {})).fee = value; }
   }
   prPopRender();
   prRender();
@@ -20504,6 +20513,9 @@ async function prOvSync() {
     else if (get('ship', k) == null && r.shipSrc === 'typed') fresh = true;
     if (r.ebay) { r.ebay.fee = get('ebayFee', k); r.ebay.ad = get('ebayAd', k); }
     if (r.temu) r.temu.fee = get('temu', k);
+    r.noList = {};
+    if (!r.ebay) r.noList.ebay = { fee: get('ebayFee', k), ad: get('ebayAd', k) };
+    if (!r.temu) r.noList.temu = { fee: get('temu', k) };
   }
   return fresh;
 }

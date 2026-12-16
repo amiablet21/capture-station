@@ -5931,6 +5931,15 @@ exit 1
         if (kind === 'temu') r.temu.fee = ov.temu[k] ?? null;
       }
     }
+    // not listed on eBay or Temu: what was typed there still counts for the
+    // pop-up's suggested price (owner 2026-12-16: "still allow me to play
+    // around with the commissions and shipping price ... and the ads for ebay")
+    for (const r of rows.values()) {
+      const k = String(r.sku).toUpperCase();
+      r.noList = {};
+      if (!r.ebay) r.noList.ebay = { fee: ov.ebayFee[k] ?? null, ad: ov.ebayAd[k] ?? null };
+      if (!r.temu) r.noList.temu = { fee: ov.temu[k] ?? null };
+    }
     // eBay / Temu feeds rarely carry a price: take Linnworks' own channel
     // price for the item (exact source + subsource, else the source's
     // default row, else the item's retail price). Read one item at a time
