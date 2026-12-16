@@ -425,6 +425,7 @@ function render() {
   $('stockActWholesale').hidden = !(pages.stock && pages.wholesale); // Actions menu item, per-station opt-in (owner 2026-09-30)
 
   $('orderCount').textContent = state.todayCount ?? state.rows.length;
+  snSoon(); // the side menu's Open orders count
   const openToday = (state.todayCount || 0) - (state.todayProcessed || 0);
   $('dayCountBox').title = `${state.todayProcessed || 0} processed · ${openToday} still open`;
   // capture stat, not a stock stat — but keep its SPACE so the header never
@@ -18850,7 +18851,8 @@ const SN_GROUPS = [
     { label: 'Sent to WFS', src: '.ov-menuhead [data-ovtab="wfs"]', on: () => ovTab === 'wfs' },
   ] },
   { tab: 'tabCapture', label: 'Orders', icon: 'orders', pages: ['capture'], subs: [
-    { label: 'Open orders', go: () => { if (capHist.on) setCapHist(false); }, on: () => !capHist.on },
+    // the count of open orders beside it (owner 2026-12-16: "I want open orders to show here ... like the count")
+    { label: 'Open orders', go: () => { if (capHist.on) setCapHist(false); }, on: () => !capHist.on, count: () => (state && !state.captureOnly && state.rows ? state.rows.length : null) },
     { label: 'History', go: () => { if (!capHist.on) setCapHist(true); }, on: () => capHist.on },
   ] },
   // Stock is one line (owner 2026-12-11: "these are unnecessary"); Mappings,
@@ -18961,8 +18963,12 @@ function snSync() {
       // counts and dots ride on the page's own sub-tab
       const n = src && src.querySelector('.rc-subtab-count');
       const sn = s.el.querySelector('.sn-n');
-      sn.hidden = !n || n.hidden || !n.textContent.trim();
-      if (n) sn.textContent = n.textContent.trim();
+      const own = s.count ? s.count() : null;
+      if (s.count) { sn.hidden = !own; sn.textContent = own ? String(own) : ''; }
+      else {
+        sn.hidden = !n || n.hidden || !n.textContent.trim();
+        if (n) sn.textContent = n.textContent.trim();
+      }
       if (s.dot) s.el.querySelector('.sn-dot').hidden = $(s.dot).hidden;
     }
   }
