@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Pricing pop-up: listing tags, looks A, B, C</title>
+<!-- Mockup only (owner 2026-12-16 on the Walmart box's tags "Losing on price",
+     "CB", "IMRAN BUY BOX 2": "Maybe like a dropdown showing everything ... all
+     the descriptions for this specific product"). ?v=A one status chip that
+     drops down / B a caret that opens a details row / C one quiet line that
+     drops down; &t=dark for dark mode. Example numbers from the owner's
+     screenshot. -->
+<style>
+@font-face { font-family: "Geist"; src: url("../../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --canvas: #F7F6F3; --surface: #FFFFFF; --band: #F9F9F8; --text: #2F3437; --muted: #787774; --faint: #A5A29C;
+  --line: #E9E8E4; --line-2: #D9D6CF; --accent: #1E3A66; --accent-soft: #E4EAF4; --scrim: rgba(47,52,55,.28);
+  --ok-bg: #EDF3EC; --ok: #346538; --bad-bg: #FDEBEC; --bad: #9F2F2D; --warn-bg: #FBF3DB; --warn: #956400;
+  --wm-blue: #0071dc; --wm-yellow: #ffc220; --shadow: 0 10px 30px rgba(0,0,0,.14);
+}
+[data-theme="dark"] {
+  --canvas: #181817; --surface: #212120; --band: #282827; --text: #E7E5E0; --muted: #A3A19B; --faint: #75736E;
+  --line: #33332F; --line-2: #45443F; --accent: #8DB1F0; --accent-soft: #25324A; --scrim: rgba(0,0,0,.55);
+  --ok-bg: #1E2F21; --ok: #8FCB95; --bad-bg: #3B2021; --bad: #F0928F; --warn-bg: #3A3018; --warn: #E2B659;
+  --wm-blue: #5aa9ff; --shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 "Geist", system-ui, sans-serif; color: var(--text); background: var(--canvas); padding: 24px; font-variant-numeric: tabular-nums; }
+h1 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 16px; max-width: 900px; }
+.box { width: 1000px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
+.bh { display: flex; align-items: center; gap: 9px; padding: 9px 18px; background: var(--band); border-bottom: 1px solid var(--line); border-radius: 11px 11px 0 0; min-height: 40px; }
+.bh .r { margin-left: auto; color: var(--muted); font-size: 12.5px; } .bh .r b { color: var(--text); }
+.mk { display: inline-flex; align-items: center; gap: 6px; } .mk svg { width: 17px; height: 17px; color: var(--wm-yellow); } .mk b { color: var(--wm-blue); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+col.sku { width: 31%; }
+th { text-align: right; font-weight: 400; font-size: 12px; color: var(--muted); padding: 10px 12px 2px; }
+td { padding: 11px 12px; text-align: right; vertical-align: middle; font-size: 14.5px; }
+th:first-child, td:first-child { text-align: left; padding-left: 18px; } th:last-child, td:last-child { padding-right: 18px; }
+tr.ln + tr.ln td, tr.det + tr.ln td { border-top: 1px solid var(--line); }
+.sk { font: 600 13px "Geist Mono", monospace; }
+.ppl { color: var(--muted); width: 15px; height: 15px; vertical-align: -3px; margin-left: 6px; }
+.v { display: inline-flex; gap: 4px; border-bottom: 1px solid var(--line-2); padding: 0 0 4px; min-width: 110px; justify-content: flex-end; }
+.v i { font-style: normal; color: var(--faint); }
+.bad { color: var(--bad); } .pos { color: var(--ok); font-weight: 600; }
+.cell { position: relative; }
+.tg { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font: 500 11.5px "Geist", sans-serif; white-space: nowrap; }
+.tg.ok { background: var(--ok-bg); color: var(--ok); } .tg.bd { background: var(--bad-bg); color: var(--bad); }
+.tg .car { font-size: 9px; opacity: .8; }
+.tg .n { background: rgba(0,0,0,.07); border-radius: 999px; padding: 0 5px; font-size: 10.5px; }
+.under { margin-top: 5px; }
+/* the drop-down card */
+.dd { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; width: 380px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); padding: 6px 0; text-align: left; }
+.dd .row { display: grid; grid-template-columns: 104px 1fr; gap: 10px; padding: 7px 14px; font-size: 12.5px; }
+.dd .row + .row { border-top: 1px solid var(--line); }
+.dd .k { color: var(--muted); }
+.dd .vv b { font-weight: 600; } .dd .vv small { display: block; color: var(--muted); font-size: 12px; }
+.dd .ft { padding: 7px 14px 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--accent); display: flex; gap: 14px; }
+/* B: caret and details row */
+.caret { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 5px; color: var(--muted); margin-right: 6px; font-size: 10px; vertical-align: 1px; }
+.caret.open { background: var(--accent-soft); color: var(--accent); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 8px; vertical-align: 1px; }
+.dot.ok { background: var(--ok); } .dot.bd { background: var(--bad); }
+tr.det td { padding: 0 18px 12px 42px; text-align: left; font-size: 12.5px; }
+.detg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--band); border: 1px solid var(--line); border-radius: 9px; }
+.detg > div { padding: 9px 14px; } .detg > div + div { border-left: 1px solid var(--line); }
+.detg .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
+.detg small { display: block; color: var(--muted); font-size: 12px; }
+/* C: one quiet line */
+.ql { margin-top: 4px; font-size: 12.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; border-radius: 5px; padding: 1px 4px 1px 0; }
+.ql .s.bd { color: var(--bad); } .ql .s.ok { color: var(--ok); }
+.ql .car { font-size: 9px; }
+.ql.open { background: var(--accent-soft); padding-left: 4px; margin-left: -4px; }
+.pad { height: 230px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search), V = (q.get('v') || 'A').toUpperCase();
+if (q.get('t') === 'dark') document.documentElement.dataset.theme = 'dark';
+const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor">' + [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/>`).join('') + '</svg>';
+const PPL = '<svg class="ppl" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="5" r="2.4"/><path d="M1.5 13c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4z"/><circle cx="11.3" cy="5.6" r="1.9" opacity=".6"/><path d="M11 9.2c2 .1 3.6 1.4 3.6 3.8h-3" opacity=".6"/></svg>';
+const L = [
+  { sku: 'SM-X133-64GB-GREY', win: false, our: '$134.98', bb: '$132.00', min: '134.98', max: '134.99', com: 2, pf: '$9.36' },
+  { sku: 'X133-64GB-GRAY-1', win: true, our: '$131.28', bb: '$131.28', min: '134.98', max: '134.99', com: 2, pf: '$8.65', inc: 'Walmart funded · to Dec 31' },
+];
+const status = (l) => l.win ? 'Winning' : 'Losing on price';
+const details = (l) => [
+  ['Buy Box', l.win ? `<b class="pos">Winning</b> at ${l.bb}<small>You hold the Buy Box</small>` : `<b class="bad">Losing on price</b><small>Buy Box ${l.bb} by Spice Mobile, you are $2.98 above</small>`],
+  ['Commission', `<b>CB ${l.com}%</b> (normal 8%)<small>While the price is at or under $${l.max}</small>`],
+  ['Strategy', `<b>IMRAN BUY BOX 2</b><small>Min $${l.min} · max $${l.max}</small>`],
+  ['Incentives', l.inc ? `<b>${l.inc}</b><small>Walmart pays the discount, you get your full price</small>` : '<span style="color:var(--faint)">None</span>'],
+];
+const dd = (l) => `<div class="dd">${details(l).map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="vv">${v}</span></div>`).join('')}<div class="ft"><span>Open on Walmart</span><span>Open on Seller Center</span></div></div>`;
+const OPEN = 0;
+const rest = (l) => `<td>${l.our}</td><td class="${l.win ? '' : 'bad'}">${l.bb}</td><td><span class="v"><i>$</i>${l.min}</span></td><td><span class="v"><i>$</i>${l.max}</span></td><td><span class="v">${l.com} <i>%</i></span></td><td class="pos">${l.pf}</td>`;
+let rows;
+if (V === 'A') rows = L.map((l, i) => `<tr class="ln"><td class="cell"><span class="sk">${l.sku}</span>${PPL}<div class="under" style="position:relative"><span class="tg ${l.win ? 'ok' : 'bd'}">${status(l)} <span class="n">+${l.inc ? 3 : 2}</span> <span class="car">▾</span></span>${i === OPEN ? dd(l) : ''}</div></td>${rest(l)}</tr>`).join('');
+if (V === 'B') rows = L.map((l, i) => `<tr class="ln"><td><span class="caret${i === OPEN ? ' open' : ''}">${i === OPEN ? '▼' : '▶'}</span><span class="sk">${l.sku}</span><span class="dot ${l.win ? 'ok' : 'bd'}" title="${status(l)}"></span>${PPL}</td>${rest(l)}</tr>${i === OPEN ? `<tr class="det"><td colspan="7"><div class="detg">${details(l).map(([k, v]) => `<div><div class="k">${k}</div>${v}</div>`).join('')}</div></td></tr>` : ''}`).join('');
+if (V === 'C') rows = L.map((l, i) => `<tr class="ln"><td class="cell"><span class="sk">${l.sku}</span>${PPL}<div style="position:relative"><span class="ql${i === OPEN ? ' open' : ''}"><span class="s ${l.win ? 'ok' : 'bd'}">${status(l)}</span>·<span>CB ${l.com}%</span>·<span>IMRAN BUY BOX 2</span>${l.inc ? '·<span>Walmart funded</span>' : ''}<span class="car">▾</span></span>${i === OPEN ? dd(l) : ''}</div></td>${rest(l)}</tr>`).join('');
+const T = { A: ['A. One status chip that drops down', 'Under the SKU only Winning or Losing shows, with a small count of the other details. Click it for a card with everything about that listing: Buy Box, commission break, strategy and its min and max, incentives, and the Walmart links.'],
+  B: ['B. A caret that opens a details row', 'No tags at all. A coloured dot after the SKU says winning (green) or losing (red). The arrow opens a band under the listing with the same four details side by side, like the sellers box does now.'],
+  C: ['C. One quiet line that drops down', 'The tags stay as one line of plain grey words, no pills, with only Winning or Losing in colour. Click the line for the same card as A.'] }[V];
+document.getElementById('root').innerHTML = `<h1>${T[0]}</h1><p class="lede">${T[1]}</p>
+<div class="box"><div class="bh"><span class="mk">${SPARK}<b>Walmart</b></span><span class="r"><b>2</b> listings · <b>1</b> losing</span></div>
+<table><colgroup><col class="sku"/><col/><col/><col/><col/><col/><col/></colgroup><tr><th>Listing</th><th>Our price</th><th>Buy Box</th><th>Min</th><th>Max</th><th>Commission</th><th>Profit</th></tr>${rows}</table></div><div class="pad"></div>`;
+</script>
+</body>
+</html>
