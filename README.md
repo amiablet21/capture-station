@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.229 highlights
+
+- **A new Pricing loading screen** (owner: "use this gif while the prices are loading", then "make the image smaller and put it in a circle", picked P of `variants/pricing-loading-2.html`): while the tab first reads, your GIFs play one after another in a small circle (a straight cut, no carousel), inside a ring of four arcs. Each arc fills as Linnworks, eBay, Temu and Walmart are read and turns green when done, with that source's logo on the ring. Under it, "Connecting to Walmart" with a light shine. Works in dark mode too.
+
 ## v1.32.228 highlights
 
 - **Pricing pop-up in Walmart Listing Browser's boxes** (owner: "take inspiration from my walmart listing browser repo for these boxes. I like the way they are shaped", picked look B of `variants/pricing-lb-boxes`, "push as is"): two columns. On the left, an **Item** box (Cost, Shipping for Walmart, eBay and Temu each typed in place with Same for all, Warehouse and WFS) and a **To fix** box, open, each fix with its button. On the right, Walmart, eBay and Temu stacked, each a box with a grey title band (logo, "3 listings · 1 losing") and its column names once, the price columns lined up across all three. A Walmart listing shows its SKU and sellers icon, then a line of tags: Winning / Losing, CB, incentives and its strategy; a losing Buy Box is red; Profit is one green number (margin on hover). Values sit on a line that turns blue while typing. Below 1100px wide it is one column. Nothing sent or worked out changes.

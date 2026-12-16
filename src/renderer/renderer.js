@@ -19160,32 +19160,53 @@ function prIncTags(l) {
   }
   return h;
 }
-// First read of the tab (owner 2026-12-14 picked B of variants/pricing-loading.html):
-// Linnworks, eBay, Temu and Walmart in a row, each spinning while main reads
-// it and turning into a green tick when that read ends ('pricing:progress').
+// First read of the tab (owner 2026-12-16 picked P of variants/pricing-loading-2.html,
+// "Round three looks good 1st one"): the owner's GIFs in a small circle, each
+// played once and cut straight to the next (no slide: "i dont want the
+// carousel animation"), inside a ring of four arcs, one per source. An arc
+// grows while main reads that source and turns green when the read ends
+// ('pricing:progress'); the source's logo sits on its arc and lights up.
+// A new GIF is one more file name in PR_CLIPS (WebM: the 9 MB GIF is 130 KB).
 const PR_STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
+const PR_CLIPS = ['pricing-loading-1.webm', 'pricing-loading-2.webm'];
+const PR_LW_MK = '<span class="pr-mk pr-mk-lw" title="Linnworks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-label="Linnworks"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>';
 function prLoadShow() {
   prEmpty('');
   $('prRows').classList.remove('pr-rowsin');
   $('prRows').innerHTML = '';
   const el = $('prLoad');
-  el.innerHTML = `<div class="pr-lchain">${PR_STEPS.map(([k, n], i) => `${i ? `<span class="pr-llink" data-prlink="${PR_STEPS[i - 1][0]}"><i></i></span>` : ''}<span class="pr-lstep" data-prstep="${k}"><span class="pr-ldot"><b>${i + 1}</b></span><span class="pr-lname">${n}</span></span>`).join('')}</div><div class="pr-lmsg">Reading Walmart, eBay and Temu…</div>`;
+  const S = 190, r = 84, c = S / 2, rad = d => d * Math.PI / 180;
+  const pt = (d) => [c + r * Math.cos(rad(d)), c + r * Math.sin(rad(d))];
+  const arc = (i) => { const a = pt(-84 + i * 90), b = pt(-6 + i * 90); return `M${a[0]},${a[1]} A${r},${r} 0 0 1 ${b[0]},${b[1]}`; };
+  const mk = (k) => k === 'lw' ? PR_LW_MK : PR_MK[k]();
+  el.innerHTML = `<div class="pr-lring" style="width:${S}px;height:${S}px"><svg viewBox="0 0 ${S} ${S}" aria-hidden="true">${PR_STEPS.map((_, i) => `<path class="pr-larc-bg" d="${arc(i)}"/>`).join('')}${PR_STEPS.map(([k], i) => `<path class="pr-larc" data-prarc="${k}" pathLength="21" d="${arc(i)}"/>`).join('')}</svg>`
+    + `<div class="pr-lface">${PR_CLIPS.map(f => `<video src="${f}" muted playsinline preload="auto"></video>`).join('')}</div>`
+    + PR_STEPS.map(([k], i) => { const [x, y] = pt(-45 + i * 90); return `<span class="pr-lsrc" data-prstep="${k}" style="left:${x}px;top:${y}px">${mk(k)}</span>`; }).join('')
+    + `</div><div class="pr-lmsg">Connecting</div>`;
   el.hidden = false;
+  const vs = [...el.querySelectorAll('.pr-lface video')];
+  const play = (n) => { vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); if (j !== n) v.pause(); }); vs[n].currentTime = 0; vs[n].play().catch(() => {}); };
+  vs.forEach((v, j) => v.addEventListener('ended', () => play((j + 1) % vs.length)));
+  play(0);
 }
 function prLoadHide() {
   $('prLoad').hidden = true;
+  for (const v of $('prLoad').querySelectorAll('video')) v.pause();
   $('prLoad').innerHTML = '';
 }
 api.on('pricing:progress', (p) => {
   const el = $('prLoad');
   const s = p && el.querySelector(`[data-prstep="${p.step}"]`);
   if (!s) return;
-  s.classList.toggle('is-on', p.state === 'on');
-  s.classList.toggle('is-done', p.state === 'done');
-  const ln = el.querySelector(`[data-prlink="${p.step}"]`);
-  if (ln) ln.classList.toggle('is-done', p.state === 'done');
+  for (const x of [s, el.querySelector(`[data-prarc="${p.step}"]`)]) {
+    x.classList.toggle('is-on', p.state === 'on');
+    x.classList.toggle('is-done', p.state === 'done');
+  }
   const on = PR_STEPS.filter(([k]) => el.querySelector(`[data-prstep="${k}"].is-on`)).pop();
-  el.querySelector('.pr-lmsg').textContent = on ? on[2] : PR_STEPS.every(([k]) => el.querySelector(`[data-prstep="${k}"].is-done`)) ? 'Putting it together…' : '';
+  const all = PR_STEPS.every(([k]) => el.querySelector(`[data-prstep="${k}"].is-done`));
+  const m = el.querySelector('.pr-lmsg');
+  m.innerHTML = on ? `Connecting to <b>${on[1]}</b>` : all ? 'Connected' : 'Connecting';
+  m.title = on ? on[2] : '';
 });
 // Check Buy Box: Walmart only, laid over the rows already shown; then the
 // losing filter (owner 2026-12-12)
