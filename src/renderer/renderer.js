@@ -19920,9 +19920,10 @@ function prWmLines(r0) {
     // the SKU, then one Winning / Losing chip that drops down every detail of
     // the listing (owner 2026-12-16 picked A2 of variants/pricing-listing-tags:
     // "i dont like how many words there are"); a strategy being added keeps
-    // its undo link beside it
+    // its undo link beside it, and a listing off the repricer keeps its
+    // Promotion tag in sight, since the promotion locks its price (PR 149)
     const cbOn = !!cb, cbPct = lock != null ? lock : pct;
-    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '' })}${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : ''}`;
+    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '' })}${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}`;
     return `<tr class="${pr.sellOpen.has(lk) ? 'is-open' : ''}${bad ? ' is-bad' : ''}">
       <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prSellIcon(l, st)}</div>${tags ? `<div class="pr-ltags">${tags}</div>` : ''}</td>
       <td>${prWmPriceCell(l, lk, onStrat)}</td>
