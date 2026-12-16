@@ -2352,6 +2352,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
       ]);
       check('walmart incentives: 90-day sales add PRODUCT charges per SKU, skip cancelled lines and shipping',
         JSON.stringify(sales) === JSON.stringify({ 'X230-A': { gmv: 674.4, units: 3 } }), sales);
+      const L = (sku, st, itc, why) => ({ item: { sku }, intentToCancel: itc, orderLineStatuses: { orderLineStatus: [{ status: st, cancellationReason: why || null }] } });
+      const cxl = w.cancelRequestsOf([
+        { purchaseOrderId: '1001', orderLines: { orderLine: [L('X135-A', 'Acknowledged', 'TRUE', 'CUSTOMER_REQUESTED_SELLER_TO_CANCEL'), L('X135-B', 'Acknowledged', null)] } },
+        { purchaseOrderId: '1002', orderLines: { orderLine: [L('X135-A', 'Cancelled', 'TRUE')] } },
+        { purchaseOrderId: '1003', orderLines: { orderLine: L('X135-C', 'Created', 'FALSE') } },
+      ]);
+      check('walmart cancel requests: a line marked intentToCancel tags its PO; cancelled lines and FALSE are left out',
+        JSON.stringify(cxl) === JSON.stringify({ 1001: { reason: 'customer requested seller to cancel', skus: ['X135-A'] } }), cxl);
       const ef = w.buildIncentiveFeed([{ sku: 'S1', incentiveId: 'i1' }], true);
       const wf = w.buildWalmartFundedFeed(['S1'], false);
       check('walmart incentives: skuId read, epoch-ms dates as days, enroll Y with the incentive id, Walmart-funded Opt-out',

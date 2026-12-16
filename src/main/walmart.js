@@ -324,6 +324,25 @@ class WalmartClient {
     return out;
   }
 
+  // unshipped seller-fulfilled orders whose customer asked to cancel
+  // (owner 2026-12-16): Walmart marks such a line intentToCancel in the
+  // Orders API; only Created and Acknowledged orders can still be stopped
+  async cancelRequests(days = 14) {
+    const since = new Date(Date.now() - days * 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const orders = [];
+    for (const status of ['Created', 'Acknowledged']) {
+      let next = `?limit=200&createdStartDate=${encodeURIComponent(since)}&shipNodeType=SellerFulfilled&status=${status}`;
+      for (let i = 0; i < 50 && next; i++) {
+        const j = await this.call('GET', `/v3/orders${next}`);
+        const list = (j && j.list) || {};
+        orders.push(...arr(list.elements && list.elements.order));
+        const cur = list.meta && list.meta.nextCursor;
+        next = cur && String(cur).startsWith('?') && cur !== next ? String(cur) : '';
+      }
+    }
+    return cancelRequestsOf(orders);
+  }
+
   // WFS stock, one row per Walmart listing ({ sku, shipNodes: [{ onHandQty,
   // availToSellQty }] }) - the app's WFS counts come from here, not from
   // Linnworks' WFS location (owner 2026-11-05, see wfscount.js)
@@ -900,6 +919,27 @@ function addOrderSales(out, orders) {
       const row = out[sku] || (out[sku] = { gmv: 0, units: 0 });
       row.gmv = Math.round((row.gmv + amt) * 100) / 100;
       row.units += Number(l.orderLineQuantity && l.orderLineQuantity.amount) || 1;
+    }
+  }
+  return out;
+}
+
+// orders -> { PO: { reason, skus } } for each order with a line the customer
+// asked to cancel that is not cancelled or shipped yet
+function cancelRequestsOf(orders) {
+  const out = {};
+  for (const o of arr(orders)) {
+    const po = String((o && o.purchaseOrderId) || '').trim();
+    if (!po) continue;
+    for (const l of arr(o.orderLines && o.orderLines.orderLine)) {
+      if (!/^true$/i.test(String(l && l.intentToCancel))) continue;
+      const sts = arr(l.orderLineStatuses && l.orderLineStatuses.orderLineStatus);
+      if (sts.length && sts.every(x => /cancel|ship|deliver/i.test(String(x.status || '')))) continue;
+      const hit = out[po] || (out[po] = { reason: '', skus: [] });
+      const why = sts.map(x => x && x.cancellationReason).find(Boolean);
+      if (why && !hit.reason) hit.reason = clip(String(why).replace(/_/g, ' ').toLowerCase(), 80);
+      const sku = String((l.item && l.item.sku) || '');
+      if (sku && !hit.skus.includes(sku)) hit.skus.push(sku);
     }
   }
   return out;
@@ -1832,5 +1872,5 @@ module.exports = {
   parseOrder, parseEstimates, parseAddOns, dayOf, buildEstimateRequest, buildLabelRequest, parseLabel, errorText,
   idParam, toGtin14, normalizeSearch, buildMatchFeed, parseFeedStatus, isFinal, MATCH_CONDITIONS,
   parseItemStatus, parseProductPage, parseOffers, parseVariants, parseVariantSet,
-  parseInsight, insightRows, parsePromos, promoRunning, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales,
+  parseInsight, insightRows, parsePromos, promoRunning, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales, cancelRequestsOf,
 };

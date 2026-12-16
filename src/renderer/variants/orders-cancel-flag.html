@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Customer wants to cancel: three looks</title>
+<!-- Owner 2026-12-16: flag Orders lines whose customer asked to cancel.
+     Walmart first (intentToCancel on the order line of GET /v3/orders),
+     eBay next. The app's own styles, so each look is what the real list
+     would show. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--canvas); color: var(--text); font-family: var(--font); padding: 28px 32px 36px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 22px; }
+  .opt { max-width: 1000px; margin-bottom: 30px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .opt-h b { font-size: 14px; }
+  .opt-h span { font-size: 12px; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .rows-table td { white-space: nowrap; }
+  .rows-table td.cell-order { overflow: visible; max-width: none; text-overflow: clip; width: 46%; }
+  .item-entry { margin-right: 14px; font-family: var(--mono); font-size: 12px; }
+  .po { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+  .trkm { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .ch { font-size: 11px; color: var(--muted); margin-left: 8px; }
+  /* the flag */
+  .cxl-pill { font-family: var(--font); display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--neg-bg); color: var(--neg-text); font-size: 11.5px; font-weight: 500; vertical-align: 1px; }
+  .cxl-pill svg { width: 11px; height: 11px; }
+  tr.is-cxl td:not(.cell-gutter) { background: var(--neg-bg); }
+  .rows-table td.cell-gutter.st-cxl { background: var(--neg-bg); box-shadow: inset 3px 0 0 var(--neg-text); }
+  .rows-table td.cell-gutter.st-cxl .gn { color: var(--neg-text); }
+  .cxl-why { font-family: var(--font); font-size: 11.5px; color: var(--neg-text); margin-top: 3px; }
+  .cxl-band { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--neg-bg); color: var(--neg-text); font-size: 12.5px; border-bottom: 1px solid var(--border); }
+  .cxl-band b { font-weight: 600; }
+  .cxl-band a { margin-left: auto; color: var(--neg-text); text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>Customer wants to cancel: three looks</h1>
+  <p class="lede">The same four open orders in each. Walmart PO 1089… is one where the customer asked to cancel. The flag goes away on its own once Walmart cancels it or you ship it.</p>
+
+  <div class="opt">
+    <div class="opt-h"><b>A · A red tag after the order number</b><span>nothing else changes; hover the tag for the reason and when they asked</span></div>
+    <div class="card"><table class="rows-table"><thead><tr><th class="th-gutter">#</th><th>Order #</th><th class="th-items">Items</th><th>Tracking</th><th class="th-actions"></th></tr></thead><tbody>
+      <tr><td class="cell-gutter st-captured"><span class="gn">1</span></td><td class="cell-order"><span class="po">108923345612789</span><span class="ch">Walmart</span></td><td class="cell-items"><span class="item-entry">X230-256GB-GRAY</span></td><td class="cell-tracking"><span class="trkm">1Z8A97E40312345678</span></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">2</span></td><td class="cell-order"><span class="po">108924467781234</span><span class="ch">Walmart</span><span class="cxl-pill" title="Customer asked to cancel · Dec 16, 2:41 PM · reason: Ordered by mistake">Customer wants to cancel</span></td><td class="cell-items"><span class="item-entry">X135-64GB-GRAY</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">3</span></td><td class="cell-order"><span class="po">11-15573-57070</span><span class="ch">eBay</span></td><td class="cell-items"><span class="item-entry">T290-32GB-BLACK</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">4</span></td><td class="cell-order"><span class="po">PO-211-0293384</span><span class="ch">Temu</span></td><td class="cell-items"><span class="item-entry">OPEN-BOX-X135-64GB-BLUE</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+    </tbody></table></div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-h"><b>B · The whole line turns red</b><span>harder to miss while packing; the reason sits under the order number</span></div>
+    <div class="card"><table class="rows-table"><thead><tr><th class="th-gutter">#</th><th>Order #</th><th class="th-items">Items</th><th>Tracking</th><th class="th-actions"></th></tr></thead><tbody>
+      <tr><td class="cell-gutter st-captured"><span class="gn">1</span></td><td class="cell-order"><span class="po">108923345612789</span><span class="ch">Walmart</span></td><td class="cell-items"><span class="item-entry">X230-256GB-GRAY</span></td><td class="cell-tracking"><span class="trkm">1Z8A97E40312345678</span></td><td class="cell-actions"></td></tr>
+      <tr class="is-cxl"><td class="cell-gutter st-cxl"><span class="gn">2</span></td><td class="cell-order"><span class="po">108924467781234</span><span class="ch">Walmart</span><div class="cxl-why">Customer wants to cancel · asked 2:41 PM · Ordered by mistake</div></td><td class="cell-items"><span class="item-entry">X135-64GB-GRAY</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">3</span></td><td class="cell-order"><span class="po">11-15573-57070</span><span class="ch">eBay</span></td><td class="cell-items"><span class="item-entry">T290-32GB-BLACK</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">4</span></td><td class="cell-order"><span class="po">PO-211-0293384</span><span class="ch">Temu</span></td><td class="cell-items"><span class="item-entry">OPEN-BOX-X135-64GB-BLUE</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+    </tbody></table></div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-h"><b>C · A line over the list, plus the tag</b><span>tells you before you start packing; "Show" filters the list to those orders</span></div>
+    <div class="card"><div class="cxl-band"><b>1 customer wants to cancel</b> · Walmart 108924467781234<a>Show</a></div><table class="rows-table"><thead><tr><th class="th-gutter">#</th><th>Order #</th><th class="th-items">Items</th><th>Tracking</th><th class="th-actions"></th></tr></thead><tbody>
+      <tr><td class="cell-gutter st-captured"><span class="gn">1</span></td><td class="cell-order"><span class="po">108923345612789</span><span class="ch">Walmart</span></td><td class="cell-items"><span class="item-entry">X230-256GB-GRAY</span></td><td class="cell-tracking"><span class="trkm">1Z8A97E40312345678</span></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">2</span></td><td class="cell-order"><span class="po">108924467781234</span><span class="ch">Walmart</span><span class="cxl-pill" title="Customer asked to cancel · Dec 16, 2:41 PM · reason: Ordered by mistake">Customer wants to cancel</span></td><td class="cell-items"><span class="item-entry">X135-64GB-GRAY</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">3</span></td><td class="cell-order"><span class="po">11-15573-57070</span><span class="ch">eBay</span></td><td class="cell-items"><span class="item-entry">T290-32GB-BLACK</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+      <tr><td class="cell-gutter st-pending"><span class="gn">4</span></td><td class="cell-order"><span class="po">PO-211-0293384</span><span class="ch">Temu</span></td><td class="cell-items"><span class="item-entry">OPEN-BOX-X135-64GB-BLUE</span></td><td class="cell-tracking"></td><td class="cell-actions"></td></tr>
+    </tbody></table></div>
+  </div>
+</body>
+</html>

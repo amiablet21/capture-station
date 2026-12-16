@@ -155,6 +155,7 @@ function buildState() {
     csv: lastCsv,
     version: app.getVersion(), // the footer's version chip (owner 2026-10-09)
     orderMeta,
+    wmCancelReq,
     orderUrlTemplates: cfg.orderUrlTemplates || {},
     returnUrlTemplates: cfg.returnUrlTemplates || {},
     shipCutoff: cfg.shipCutoff || '16:00',
@@ -1880,10 +1881,34 @@ async function reRouteAfterSubstitution(orderNumber) {
   }
 }
 
+// Walmart orders whose customer asked to cancel (owner 2026-12-16; Linnworks
+// never passes these on). Read from Walmart every 15 minutes; the Orders list
+// tags the line (A of variants/orders-cancel-flag.html). Read only: nothing is
+// cancelled from here. `seen` is when this computer first saw the request.
+let wmCancelReq = {}; // PO -> { reason, skus, seen }
+let wmCancelBusy = false;
+async function runWmCancelCheck() {
+  const cfg = config.load();
+  const w = cfg.walmart || {};
+  if (cfg.captureOnly || IS_DEMO || !(w.clientId && w.clientSecret) || wmCancelBusy) return;
+  wmCancelBusy = true;
+  try {
+    const got = await new walmart.WalmartClient(w).cancelRequests();
+    const next = {};
+    for (const [po, r] of Object.entries(got)) next[po] = { ...r, seen: (wmCancelReq[po] && wmCancelReq[po].seen) || new Date().toISOString() };
+    const changed = JSON.stringify(Object.keys(next).sort()) !== JSON.stringify(Object.keys(wmCancelReq).sort());
+    wmCancelReq = next;
+    if (changed) pushState();
+  } catch { /* offline or a Walmart hiccup: the last answer stands, next pass retries */ }
+  finally { wmCancelBusy = false; }
+}
+
 function startOrderImporter() {
   const tick = () => { runOrderImport(); };
   setTimeout(tick, 5000);
   setInterval(tick, 5 * 60 * 1000);
+  setTimeout(runWmCancelCheck, 20000);
+  setInterval(runWmCancelCheck, 15 * 60 * 1000);
 }
 
 /* ---------- stock routing scheduler ---------- */
@@ -3312,6 +3337,7 @@ exit 1
     return { ok: true };
   });
   ipcMain.handle('orders:refresh', async () => {
+    runWmCancelCheck(); // the cancel tags come along, without holding up the list
     // Refresh = "make everything right, now": run a routing pass first so
     // stock changes made OUTSIDE the app (Linnworks edits, marketplace
     // sales) take effect immediately instead of waiting the 5-minute tick

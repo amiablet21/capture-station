@@ -8673,6 +8673,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-wprc.pr-wc .pr-pfv { width: 84px !important; }
 #prPopDlg:has(.pr-bxd) .pr-wprc .pr-was { color: var(--faint); font-size: 12px; }
 
+/* Walmart customer asked to cancel (owner 2026-12-16, look A of variants/orders-cancel-flag.html) */
+.cxl-pill { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--neg-bg); color: var(--neg-text); font-family: var(--font); font-size: 11.5px; font-weight: 500; white-space: nowrap; vertical-align: 1px; cursor: default; }
 /* The pop-up in Walmart Listing Browser's boxes (owner 2026-12-16 picked look
    B of variants/pricing-lb-boxes "as is"): Item and To fix on the left,
    Walmart, eBay and Temu stacked on the right. Each box has a grey upper-case
