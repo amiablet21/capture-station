@@ -1572,6 +1572,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       check('pricing: shipping per marketplace: its own typed value > the one for all > the estimate, and clearing brings the estimate back',
         res && res.one === '9,14.5,true,11' && res.all === '10,14.5,10,typed' && res.none === '9,12,labels,11', res);
+      res = await exec(`(() => {
+        const r = { sku: 'E2E-SUG', cost: 100, ship: 10, kind: 'phone', wmDefault: 8, shipBy: {}, ebay: { sku: 'E2E-SUG-E', price: 0 }, temu: null,
+          wm: [{ sku: 'E2E-SUG-W', price: 200, buyBox: 200, typed: null, brk: null }] };
+        return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu') };
+      })()`);
+      check('pricing: a marketplace with no listing listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets none',
+        res && res.listed > 100 && res.unlisted == null, res);
       res = await exec(`(async () => {
         const a = await api.pricingListSave({ name: 'E2E share', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
         const b = await api.pricingListSave({ id: a.id, name: 'E2E share 2', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });

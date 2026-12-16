@@ -19210,6 +19210,7 @@ const prBelowWm = (r) => {
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
 };
 function prRender() {
+  prSgTipHide();
   if (!pr.data) return;
   const rows = pr.data.rows;
   prFxRender();
@@ -20368,6 +20369,7 @@ $('pricingPage').addEventListener('click', (e) => {
   else if ('prfxdelsaved' in t.dataset && pr.draft) { const id = pr.draft.id; pr.saved = pr.saved.filter(f => f.id !== id); prSavedStore(); if (pr.savedOn === id) { pr.savedOn = null; pr.rules = []; } pr.draft = null; prRender(); }
   else if (t.dataset.prfxlist) { if (pr.draft) pr.draft.name = $('prFxName').value; prListOpen(t.dataset.prfxlist); }
   else if ('prfxnew' in t.dataset) { if (pr.draft) pr.draft.name = $('prFxName').value; prListOpen(null); }
+  else if (t.dataset.prsug) { pr.edits.ch[t.dataset.prsug] = Number(t.dataset.v); prRender(); }
   else if (t.dataset.propen) prOpen(t.dataset.propen, t.dataset.prkind);
   else if ('prclear' in t.dataset) { pr.edits = { wm: {}, wmx: {}, ch: {} }; prRender(); }
   else if ('prreview' in t.dataset) prReview();
@@ -20491,6 +20493,40 @@ async function prOvSync() {
   return fresh;
 }
 function prNum(el) { const v = String(el.value || '').replace(/[$,%\s]/g, ''); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? prR2(n) : NaN; }
+// eBay / Temu in the table: the price that makes Walmart's average Profit
+// shows under a listed price only while it is clicked (owner 2026-12-16: "i
+// want to see the suggested price when clicking on it, I dont want to see it
+// if there is no listing"). Use fills the edit; Review -> Send still sends.
+function prSgTipHide() { const t = document.getElementById('prSgTip'); if (t) t.remove(); }
+function prSgTipShow(el) {
+  prSgTipHide();
+  const [sku, kind] = String(el.dataset.prch).split('|');
+  const r = prRow(sku);
+  const s0 = r && prSugFor(r, kind);
+  if (!(s0 > 0)) return;
+  const v = Number(prNum(el)) || 0;
+  const tip = document.createElement('div');
+  tip.id = 'prSgTip'; tip.className = 'pr-sgtip';
+  tip.title = "Makes Walmart's average Profit";
+  tip.innerHTML = `<span>Suggested <b>${prMoney(s0)}</b></span>${v > 0 && Math.abs(s0 - v) < 0.005 ? '' : `<button type="button" data-prsugtip="${esc(el.dataset.prch)}" data-v="${s0.toFixed(2)}">Use</button>`}`;
+  document.body.appendChild(tip);
+  const b = (el.closest('.pr-inbox') || el).getBoundingClientRect();
+  tip.style.left = `${Math.round(b.left)}px`;
+  tip.style.top = `${Math.round(b.bottom + 4)}px`;
+}
+document.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (el && el.dataset && el.dataset.prch && el.closest('#pricingPage .pr-sheet')) prSgTipShow(el);
+});
+document.addEventListener('focusout', (e) => { if (e.target && e.target.dataset && e.target.dataset.prch) prSgTipHide(); });
+document.addEventListener('scroll', () => prSgTipHide(), true);
+document.addEventListener('mousedown', (e) => {
+  const b = e.target.closest && e.target.closest('[data-prsugtip]');
+  if (!b) return;
+  e.preventDefault();
+  pr.edits.ch[b.dataset.prsugtip] = Number(b.dataset.v);
+  prPopRender(); prRender();
+});
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (!el.closest || !el.closest('#pricingPage, #prPopDlg, #prSetDlg')) return;
