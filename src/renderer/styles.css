@@ -8823,3 +8823,17 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg .pr-ldno, #prPopDlg .pr-ldmut { color: var(--faint); }
 /* Push changes in the pop-up's head: this item's changes, through Review → Send */
 #prPopDlg:has(.pr-lb) .pr-lb-push { height: 28px; padding: 0 12px; font-size: 12.5px; margin-right: 6px; }
+/* the clock beside a marketplace's shipping and its last 7 orders
+   (owner 2026-12-16; prShipClock in renderer.js) */
+#prPopDlg:has(.pr-lb) .pr-lbx:has(.pr-lclkp) { overflow: visible; }
+#prPopDlg .pr-lshipv { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+#prPopDlg .pr-lshipv > .pr-pfv { flex: 1; min-width: 0; }
+#prPopDlg .pr-lclk { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+#prPopDlg .pr-lclk svg { width: 14px; height: 14px; }
+#prPopDlg .pr-lclk:hover, #prPopDlg .pr-lclk.is-open { background: var(--accent-soft); color: var(--accent); }
+#prPopDlg .pr-lclkp { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 210px; padding: 4px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: 0 10px 28px var(--sh-a-000000-120); font-size: 12.5px; animation: prStrmIn .14s var(--ease); }
+#prPopDlg .pr-lclkh { padding: 6px 12px 4px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+#prPopDlg .pr-lclkr { display: flex; justify-content: space-between; padding: 3px 12px; }
+#prPopDlg .pr-lclkr span:first-child { color: var(--muted); }
+#prPopDlg .pr-lclkf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 12px 5px; margin-top: 4px; border-top: 1px solid var(--border); }
+#prPopDlg .pr-lclku { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

@@ -19003,7 +19003,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} }, promo: {}, stratMenu: null, tagOpen: null, sending: false };
+const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} }, promo: {}, stratMenu: null, tagOpen: null, shipClk: null, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -19656,7 +19656,7 @@ function prTrend(r, kind, width, h = 124) {
 // good"): the pop-up fades in and lifts a few pixels, and fades out on close
 function prOpen(sku, kind) {
   const dlg = $('prPopDlg');
-  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.live = null; pr.stratMenu = null; pr.tagOpen = null;
+  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.live = null; pr.stratMenu = null; pr.tagOpen = null; pr.shipClk = null;
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
@@ -19987,6 +19987,25 @@ function prShipApply(r, ship) {
   if (all != null) { r.ship = all; r.shipSrc = 'typed'; }
   else if (r.shipBy && r.shipBy.wm) { r.ship = r.shipBy.wm.ship; r.shipSrc = r.shipBy.wm.src; r.shipN = r.shipBy.wm.n; }
 }
+// the clock beside a marketplace's shipping (owner 2026-12-16: "put like a
+// clock and it would pop up to show the last 7 order average"): only where
+// the Ship tab bought labels for this item there; it lists those orders and
+// their average, which the box uses unless a shipping cost is typed ("Have it
+// average automatically unless changed manually"), then offers it back
+const PR_CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
+function prShipClock(r, k, kd) {
+  const b = r.shipBy && r.shipBy[kd];
+  const e = b && (b.est || b);
+  const last = (e && e.last) || [];
+  if (!last.length) return '';
+  const key = `${k}|${kd.toUpperCase()}`;
+  const open = pr.shipClk === key;
+  const typed = b.src === 'typed';
+  const day = (d) => (d ? prDay(d) : '');
+  const pop = open ? `<div class="pr-lclkp"><div class="pr-lclkh">Last ${last.length} order${last.length > 1 ? 's' : ''}</div>${last.map(x => `<div class="pr-lclkr"><span>${esc(day(x.day))}</span><span>${prMoney(x.cost)}</span></div>`).join('')}
+    <div class="pr-lclkf"><span>Average <b>${prMoney(e.ship)}</b></span>${typed ? `<button type="button" class="pr-lclku" data-prshipavg="${esc(key)}"${b.own ? '' : ` data-all="${esc(k)}"`}>Use average</button>` : '<span class="pr-faint">in use</span>'}</div></div>` : '';
+  return `<button type="button" class="pr-lclk${open ? ' is-open' : ''}${typed ? ' is-typed' : ''}" data-prshipclk="${esc(key)}" title="${esc(`Average of the last ${last.length} order${last.length > 1 ? 's' : ''}: ${prMoney(e.ship)}`)}">${PR_CLOCK}</button>${pop}`;
+}
 function prItemBox(r) {
   if (r.notLinked) return prLbBox('Item', '', '<div class="pr-lbb pr-faint">Not linked to a Linnworks SKU, so no cost or stock. Link it under Stock › Actions › Mappings.</div>');
   const k = String(r.sku).toUpperCase();
@@ -19994,7 +20013,7 @@ function prItemBox(r) {
   // shipping per marketplace, each typed in place (look A's drop-down, opened)
   const ship = (kinds.length ? kinds : ['wm']).map(kd => {
     const o = prOn(r, kd);
-    return `<span title="${esc(prShipNote(o))}">${kd === 'wm' ? 'Walmart' : prChName(kd)}</span>${prPfv(`data-prov="ship" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, Number(o.ship || 0).toFixed(2), '$', '')}`;
+    return `<span title="${esc(prShipNote(o))}">${kd === 'wm' ? 'Walmart' : prChName(kd)}</span><div class="pr-lshipv">${prPfv(`data-prov="ship" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, Number(o.ship || 0).toFixed(2), '$', '')}${prShipClock(r, k, kd)}</div>`;
   }).join('');
   return prLbBox('Item', '', `<div class="pr-lbb pr-litem">
     <label class="pr-lf"><span>Cost</span>${prPfv(`data-prcost="${esc(r.sku)}"`, r.cost == null ? '' : Number(r.cost).toFixed(2), '$', '')}</label>
@@ -20602,6 +20621,15 @@ $('prPopDlg').addEventListener('click', async (e) => {
   // the strategy menu closes on any click but its own
   if (pr.stratMenu && !(t && (t.dataset.prstradd || t.dataset.prstrpick))) { pr.stratMenu = null; prPopRender(); if (!t) return; }
   // a listing's details drop down from its chip and close on any other click
+  if (t && t.dataset.prshipclk) { e.preventDefault(); pr.shipClk = pr.shipClk === t.dataset.prshipclk ? null : t.dataset.prshipclk; prPopRender(); return; }
+  if (t && t.dataset.prshipavg) {
+    // back to the average: the typed shipping for this marketplace (or the one
+    // typed for all, when that is what holds) is cleared
+    e.preventDefault(); pr.shipClk = null;
+    await prOverride('ship', t.dataset.all || t.dataset.prshipavg, null);
+    return;
+  }
+  if (pr.shipClk && !e.target.closest('.pr-lclkp')) { pr.shipClk = null; prPopRender(); if (!t) return; }
   if (t && t.dataset.prtagopen) { e.preventDefault(); pr.tagOpen = pr.tagOpen === t.dataset.prtagopen ? null : t.dataset.prtagopen; prPopRender(); return; }
   if (pr.tagOpen && !e.target.closest('.pr-ldd')) { pr.tagOpen = null; prPopRender(); if (!t) return; }
   if (!t) return;
