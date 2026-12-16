@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cancel a Walmart order from Orders</title>
+<!-- Owner 2026-12-16: "how can we cancel an order on the software"; mockup of a
+     Cancel order step on the red Customer wants to cancel tag (look A of
+     orders-cancel-flag.html). Popup is the trash warning's look B. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--canvas); color: var(--text); font-family: var(--font); padding: 28px 32px 36px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 26px; max-width: 1080px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .opt-h b { font-size: 14px; }
+  .opt-h span { font-size: 12px; color: var(--muted); }
+  .stage { background: var(--bg-a-2f3437-280); border-radius: 12px; padding: 26px 20px; display: flex; align-items: center; justify-content: center; min-height: 250px; }
+  .stage.is-page { background: var(--surface); border: 1px solid var(--border); padding: 0; align-items: stretch; }
+  .dlg { position: static; display: block; margin: 0; animation: none; }
+  .mock-msg { font-size: 12.5px; line-height: 1.5; margin: 10px 0 14px; }
+
+  /* B: the PO# in the title, nothing else to read */
+  .dlg.is-slim { width: 400px; }
+  .dlg.is-slim .dlg-title { margin-bottom: 6px; line-height: 1.4; }
+  .dlg.is-slim .dlg-title .mono { font-size: 14px; }
+  .dlg.is-slim .dlg-note { margin: 0; }
+
+  /* C: what happens and what does not, as two marked lines */
+  .ticks { margin: 12px 0 2px; display: grid; gap: 7px; font-size: 12.5px; }
+  .ticks div { display: flex; align-items: center; gap: 9px; }
+  .ticks i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; font-weight: 700; }
+  .ticks .yes i { background: var(--pos-bg); color: var(--pos-text); }
+  .ticks .no i { background: var(--neg-bg); color: var(--neg-text); }
+
+  /* D: no popup, the line itself asks */
+  .sheet { width: 100%; border-collapse: collapse; font-size: 12.5px; align-self: center; }
+  .sheet td { padding: 11px 14px; border-top: 1px solid var(--border-soft); white-space: nowrap; }
+  .sheet tr:first-child td { border-top: none; }
+  .sheet .n { width: 34px; color: var(--muted); font-family: var(--mono); font-size: 11.5px; text-align: center; border-right: 1px solid var(--border-soft); }
+  .sheet .po { font-family: var(--mono); font-weight: 600; }
+  .sheet .trk { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .sheet tr.is-armed td { background: var(--neg-bg); }
+  .sheet .ask { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .sheet .ask span { color: var(--neg-text); font-weight: 500; margin-right: 4px; }
+  .sheet .btn { padding: 4px 11px; font-size: 12.5px; }
+  .sheet .btn-ghost { background: var(--surface); }
+
+  .sheet .ch { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-left: 6px; }
+  .cxl-pill { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--neg-bg); color: var(--neg-text); font-family: var(--font); font-size: 11.5px; font-weight: 500; cursor: pointer; }
+  .cxl-pill.is-hover { box-shadow: 0 0 0 1.5px var(--neg-text) inset; }
+  .tip { position: absolute; background: var(--text); color: var(--surface); font-size: 11.5px; padding: 5px 9px; border-radius: 6px; white-space: nowrap; margin-top: 30px; margin-left: 190px; }
+  .stage.is-page { position: relative; }
+  .mtoast { align-self: flex-end; margin: 12px; padding: 9px 14px; border-radius: 8px; background: var(--pos-bg); color: var(--pos-text); font-size: 12.5px; }
+  .mtoast.is-bad { background: var(--neg-bg); color: var(--neg-text); }
+  .stage.is-col { flex-direction: column; }
+  .grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); max-width: 1240px; }
+  .stage { overflow: hidden; }
+  .sheet { table-layout: fixed; }
+  .sheet td.n { width: 34px; }
+  .sheet td.trk { width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .sheet td.po { overflow: hidden; }
+</style>
+<body>
+  <h1>Cancel a Walmart order from Orders</h1>
+  <p class="lede">Only on lines with the red tag. Walmart first; Linnworks only once Walmart has said yes.</p>
+  <div class="grid">
+    <div>
+      <div class="opt-h"><b>1 · Click the tag</b><span>the tag is the button; nothing new on the line</span></div>
+      <div class="stage is-page"><table class="sheet">
+          <tr><td class="n">1</td><td class="po">108923345612789<span class="ch">Walmart</span></td><td class="trk">X230-256GB-GRAY</td></tr>
+          <tr><td class="n">2</td><td class="po">108924467781234<span class="ch">Walmart</span><span class="cxl-pill is-hover">Customer wants to cancel</span></td><td class="trk">X135-64GB-GRAY</td></tr>
+          <tr><td class="n">3</td><td class="po">11-15573-57070<span class="ch">eBay</span></td><td class="trk">T290-32GB-BLACK</td></tr>
+        </table><div class="tip">Click to cancel this order on Walmart</div></div>
+    </div>
+    <div>
+      <div class="opt-h"><b>2 · One question</b><span>same look as the trash warning</span></div>
+      <div class="stage">
+        <div class="dlg is-slim"><div class="dlg-body">
+          <h2 class="dlg-title">Cancel order <span class="mono">108924467781234</span>?</h2>
+          <p class="dlg-note">Cancels it on Walmart, then in Linnworks. The customer is refunded by Walmart. Can't be undone.</p>
+          <div class="dlg-actions">
+            <button class="btn btn-ghost" type="button">Keep</button>
+            <button class="btn btn-danger" type="button">Cancel order</button>
+          </div>
+        </div></div>
+      </div>
+    </div>
+    <div>
+      <div class="opt-h"><b>3 · Done</b><span>the line leaves the list; stock stays as it was</span></div>
+      <div class="stage is-page is-col"><table class="sheet">
+          <tr><td class="n">1</td><td class="po">108923345612789<span class="ch">Walmart</span></td><td class="trk">X230-256GB-GRAY</td></tr>
+          
+          <tr><td class="n">3</td><td class="po">11-15573-57070<span class="ch">eBay</span></td><td class="trk">T290-32GB-BLACK</td></tr>
+        </table><div class="mtoast">Cancelled 108924467781234 on Walmart and in Linnworks</div></div>
+    </div>
+    <div>
+      <div class="opt-h"><b>If Walmart says no</b><span>nothing is cancelled anywhere; the line stays</span></div>
+      <div class="stage is-page is-col"><table class="sheet">
+          <tr><td class="n">1</td><td class="po">108923345612789<span class="ch">Walmart</span></td><td class="trk">X230-256GB-GRAY</td></tr>
+          <tr><td class="n">2</td><td class="po">108924467781234<span class="ch">Walmart</span><span class="cxl-pill">Customer wants to cancel</span></td><td class="trk">X135-64GB-GRAY</td></tr>
+          <tr><td class="n">3</td><td class="po">11-15573-57070<span class="ch">eBay</span></td><td class="trk">T290-32GB-BLACK</td></tr>
+        </table><div class="mtoast is-bad">Walmart didn't cancel it: the order already shipped. Nothing was changed.</div></div>
+    </div>
+  </div>
+</body>
+</html>
