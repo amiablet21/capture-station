@@ -8007,7 +8007,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-bxd) .pr-wpft { align-items: baseline !important; }
 #prPopDlg:has(.pr-bxd) .pr-pfv { border: none !important; padding: 0 !important; margin: 0; border-radius: 0; background: none; outline: 2px solid transparent; outline-offset: 4px; }
 #prPopDlg:has(.pr-bxd) .pr-pfv input { text-align: right; font-size: 13.5px !important; }
-#prPopDlg:has(.pr-bxd) .pr-pfv:focus-within { outline-color: var(--pos-text); }
+#prPopDlg:has(.pr-bxd) .pr-pfv:focus-within { outline: none; } /* owner 2026-12-16: "I dont like this box highlight, remove it": the underline alone shows the field being typed in */
 #prPopDlg:has(.pr-bxd) .pr-pfv.is-warn input { color: var(--badge-yellow-text); }
 #prPopDlg:has(.pr-bxd) .pr-wc small { font-size: 11px; text-align: right; }
 #prPopDlg:has(.pr-bxd) .pr-wpft { flex-direction: row !important; gap: 8px !important; }
