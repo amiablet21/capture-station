@@ -1,0 +1,10 @@
+html[data-menu="left"] body:has(> #sideNav) { padding-left: 0 !important; }
+html[data-menu="left"] .sidenav { display: none !important; }
+#prSearchBox { flex: 0 1 190px !important; min-width: 0 !important; width: 190px !important; }
+#pricingPage .pr-sheet { table-layout: fixed; }
+#pricingPage .pr-sheet col.c-img { width: 44px !important; }
+#pricingPage .pr-sheet col.c-sku { width: 24% !important; }
+#pricingPage .pr-sheet col.c-n { width: 11% !important; }
+#pricingPage .pr-sheet col.c-wm { width: 28% !important; }
+#pricingPage .pr-sheet col.c-ch { width: 18.5% !important; }
+.hl-burger { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 15px; cursor: pointer; vertical-align: middle; }
