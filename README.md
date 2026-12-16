@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.233 highlights
+
+- **Pricing when Walmart is down** (owner, seeing "Walmart answered 520" and every Walmart cell "not listed": "What is going on"): a 520 is Walmart's own servers failing. Pricing now keeps the last good Walmart read when Walmart errors (any 5xx or no answer, not only its request limit), and says so in plain words with the time of that read. With no earlier read, every Walmart listing linked in Linnworks still shows, at its Linnworks price, without a Buy Box, instead of "not listed".
+
 ## v1.32.232 highlights
 
 - **Open orders count in the side menu**: with the menu on the left side, Orders › Open orders shows how many orders are open, in the same small pill as Recovery's counts. It updates with the list and hides when nothing is open.

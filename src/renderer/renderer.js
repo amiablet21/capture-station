@@ -14908,7 +14908,7 @@ function wlRenderPricing() {
       ? `Walmart's price data doesn't say which strategy each item is on, so the app asked Walmart for its item report, which does (asked at ${when(rep.pendingSince)}). Walmart takes 15–45 minutes to make it; this page fills in by itself when it arrives. Until then each strategy shows Walmart's own count.`
       : rep.error ? `${esc(rep.error)} Each strategy shows Walmart's own count until then.`
       : "Walmart's price data doesn't say which strategy each item is on. Each strategy shows Walmart's own count."}</div>`) : `<div class="wl-note">Walmart's Pricing Insights sent back no Buy Box or repricer details for your items, so this shows your catalog prices only. Each strategy's item count is Walmart's own. You can still edit strategy rules. Press Refresh to ask again.</div>`;
-  const limit = P.stale ? `<div class="wl-note">${esc(P.staleWhy)} Showing what Walmart sent ${wlAgo(P.at)}.</div>`
+  const limit = P.stale ? `<div class="wl-note">${esc(P.staleWhy === 'down' ? "Walmart isn't answering right now." : P.staleWhy === 'limit' ? "Walmart's limit on requests was reached." : P.staleWhy)} Showing what Walmart sent ${wlAgo(P.at)}.</div>`
     : P.partial ? `<div class="wl-note">Walmart's limit on requests was reached part-way, so only ${wlN(all.length, 'item')} came back. Press Refresh in a minute for the rest.</div>` : '';
   body.innerHTML = `${limit}${note}<div class="wl-rpsum">${known ? `<b>${losing.length}</b><span class="of">of ${wlN(all.length, 'item')} losing the Buy Box</span>` : `<span class="of">${wlN(all.length, 'item')} on Walmart</span>`}
       <span class="wl-muted">Walmart data from ${wlAgo(P.at)}${P.fromReport ? ` · strategies from Walmart's item report, ${wlAgo(P.fromReport)}` : ''}</span>
@@ -19297,7 +19297,11 @@ function prRender() {
     : `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
   const w = pr.data.walmart || {};
   const notes = [];
-  if (!w.ok) notes.push(`Walmart: ${esc(w.error || 'not read')}`);
+  // Walmart itself failing (owner 2026-12-16, a 520: "What is going on"):
+  // say so in plain words
+  const wmDown = (txt) => /answered 5\d\d|fetch failed|timeout|aborted/i.test(String(txt || ''));
+  if (!w.ok) notes.push(wmDown(w.error) ? `Walmart's servers aren't answering right now (${esc(w.error.replace(/^Walmart answered /, 'error '))}), so there's no Buy Box. Your Walmart listings show their Linnworks price. Try Check Buy Box in a few minutes.` : `Walmart: ${esc(w.error || 'not read')}`);
+  else if (w.stale && w.staleWhy === 'down') notes.push(`Walmart's servers aren't answering right now${w.staleStatus ? ` (error ${w.staleStatus})` : ''}, so its numbers are from the last good read${w.at ? ', ' + prClock(w.at) : ''}. Try Check Buy Box in a few minutes.`);
   else if (w.stale) notes.push('Walmart answered with its request limit, so its numbers are from the last good read.');
   else if (w.partial) notes.push(w.filled ? `Walmart stopped part-way (its request limit). ${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} the last full read${w.filledAt ? ', ' + prClock(w.filledAt) : ''}. Check Buy Box again in a minute.` : 'Walmart stopped part-way (its request limit). Some listings are missing. Check Buy Box again in a minute.');
   // a small note on the filter line, not a banner (owner 2026-12-14: "It so large")

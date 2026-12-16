@@ -5589,14 +5589,17 @@ exit 1
       const cacheFile = path.join(app.getPath('userData'), 'walmart-pricing-cache.json');
       let cached = null;
       try { cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* none yet */ }
-      // Walmart's request limit: the last good answer, marked as old
+      // Walmart's request limit, or Walmart itself failing (a 5xx such as the
+      // 520 of 2026-12-16, or no answer at all): the last good answer, marked
+      // as old, rather than every listing gone
+      const down = (e) => !!e && (e.rateLimited || !e.status || e.status >= 500);
       const fromCache = (e) => {
-        if (!e.rateLimited || !cached || !Array.isArray(cached.items)) throw e;
-        return { ...cached, items: cached.items.map(x => ({ ...x })), stale: true, staleWhy: e.message };
+        if (!down(e) || !cached || !Array.isArray(cached.items)) throw e;
+        return { ...cached, items: cached.items.map(x => ({ ...x })), stale: true, staleWhy: e.rateLimited ? 'limit' : 'down', staleStatus: e.status || 0 };
       };
       let first, strategies;
       try {
-        [first, strategies] = await Promise.all([c.pricingInsights(), c.strategies().catch(e => { if (e.rateLimited && cached) return cached.strategies || []; throw e; })]);
+        [first, strategies] = await Promise.all([c.pricingInsights(), c.strategies().catch(e => { if (down(e) && cached) return cached.strategies || []; throw e; })]);
       } catch (e) {
         const old = fromCache(e);
         return { ok: true, ...old, repricer: wmRepPublic(wmRepRead()), ...wmPricingCosts(old.items) };
@@ -5925,12 +5928,15 @@ exit 1
       });
     }
     // a Walmart listing linked in Linnworks that Pricing Insights didn't
-    // return: asked for by SKU, else shown with what the repricer map knows
-    if (wm.ok) {
-      const missing = pricing.wmMissing(wmCat, new Set(wm.items.map(x => String(x.sku).toUpperCase())), byId);
+    // return: asked for by SKU, else shown with what the repricer map knows.
+    // With Walmart not answering at all, every linked listing is shown that
+    // way (no Buy Box), never "not listed" (owner 2026-12-16, a 520: "What is
+    // going on")
+    {
+      const missing = pricing.wmMissing(wmCat, new Set((wm.ok ? wm.items : []).map(x => String(x.sku).toUpperCase())), byId);
       if (missing.size) {
         let got = [];
-        try { got = await wmClient().insightsBySku([...missing.values()].map(m => String(m.li.sku).trim()).slice(0, 500)); } catch { /* shown from the map below */ }
+        if (wm.ok) { try { got = await wmClient().insightsBySku([...missing.values()].map(m => String(m.li.sku).trim()).slice(0, 500)); } catch { /* shown from the map below */ } }
         const byK = new Map(got.map(x => [String(x.sku).toUpperCase(), x]));
         for (const [k, { li, inv }] of missing) {
           const it = byK.get(k);
@@ -6019,7 +6025,7 @@ exit 1
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies };
     return {
       ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
-      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
+      walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, staleWhy: wm.staleWhy || '', staleStatus: wm.staleStatus || 0, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
   }
