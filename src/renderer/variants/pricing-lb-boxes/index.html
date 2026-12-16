@@ -118,6 +118,26 @@ body { margin: 0; font: 13px/1.4 "Geist", system-ui, sans-serif; color: var(--te
 .C .cardfoot { display: flex; gap: 6px; align-items: center; padding: 8px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; min-height: 37px; }
 .C .fixline { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 11px; }
 .C .fixline .t { flex: 1; }
+
+/* B calm (owner 2026-12-16 on B: "super crowded"): one line per listing,
+   status only as the Buy Box colour, strategy named once in the header,
+   lines under values only on hover or while typing, sellers icon on hover */
+.calm .bh { min-height: 36px; }
+.calm .v { border-bottom-color: transparent; }
+.calm tr:hover .v:not(.ro) { border-bottom-color: var(--line-2); }
+.calm .v.edit { border-bottom: 1.5px solid var(--accent); }
+.calm td { padding-top: 11px; padding-bottom: 11px; }
+.calm td .tags { display: inline-flex; margin: 0 0 0 8px; vertical-align: 1px; }
+.calm .ppl { visibility: hidden; margin-left: 4px; }
+.calm tr:hover .ppl { visibility: visible; }
+.calm th { padding-top: 12px; font-size: 11.5px; color: var(--faint); }
+.calm .tg { height: 18px; font-size: 10.5px; }
+.calm .fix { padding: 9px 0; }
+.calm .itf { gap: 14px; }
+.calm .ship { gap: 2px 10px; }
+.calm .ship .v, .calm .itf .v:not(.ro) { border-bottom-color: var(--line); }
+.calm td.w-sku { white-space: nowrap; }
+.calm .bbx .pos { font-weight: 400; color: var(--text); }
 </style>
 </head>
 <body>
@@ -185,6 +205,7 @@ function lookA() {
 }
 
 function lookB() {
+  if (q.get('calm')) return lookBcalm();
   const v = (x, c = '') => `<div class="v ${c}">${x}</div>`;
   const wmRows = WM.map(l => `<tr>
     <td class="w-sku"><span class="lsku">${l.sku}</span> ${PPL}<div class="tags">${l.bb ? st(l).replace(/ to [^<]+/, '') : ''}${l.tags.join('')}${l.strat ? `<span class="strat">${l.strat}</span>` : ''}</div></td>
@@ -209,6 +230,39 @@ function lookB() {
       <div class="box"><div class="bh">${MK.eb}</div><table>${head(['Listing', 'Our price', 'Suggested', 'Ads', '', 'Commission', 'Profit'])}
         <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(EB.our))}</td><td>${v(`$${m(ebSug)}<span class="use">Use</span>`, 'sug ro')}</td><td>${v(`${EB.ads}<span class="u" style="margin-left:2px">%</span>`)}</td><td></td><td>${v(`${EB.com}<span class="u" style="margin-left:2px">%</span>`)}</td><td>${v(pf(ebProfit(EB.our)), 'ro')}</td></tr></table></div>
       <div class="box"><div class="bh">${MK.tm}</div><table>${head(['Listing', 'Base price', 'Suggested', '', '', '', 'Profit'])}
+        <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(TM.our))}</td><td>${v(`$${m(tmSug)}<span class="use">Use</span>`, 'sug ro')}</td><td></td><td></td><td></td><td>${v(pf(tmProfit(TM.our)), 'ro')}</td></tr></table></div>
+    </div>
+  </div></div>`;
+}
+
+function lookBcalm() {
+  const v = (x, c = '') => `<div class="v ${c}">${x}</div>`;
+  const pct = n => `${n}<span class="u" style="margin-left:2px">%</span>`;
+  const wmRows = WM.map(l => `<tr>
+    <td class="w-sku"><span class="lsku">${l.sku}</span>${l.tags.length ? `<span class="tags">${l.tags.join('').replace(' · to Dec 31', '')}</span>` : ''}${PPL}</td>
+    <td>${v($(l.our), l.strat ? 'ro' : '')}</td>
+    <td><div class="bbx">${l.bb ? `<span class="${l.win ? '' : 'neg'}">$${m(l.bb)}</span>` : '<span class="strat">—</span>'}</div></td>
+    ${l.strat ? `<td>${v($(l.min), l === lost ? 'edit' : '')}</td><td>${v($(l.max))}</td>` : `<td colspan="2" style="text-align:right"><span class="add">+ Add to strategy</span></td>`}
+    <td>${v(pct(l.com))}</td><td>${v(pf(wmProfit(l)), 'ro')}</td></tr>`).join('');
+  const CG = '<colgroup><col style="width:34%"><col span="6"></colgroup>';
+  const head = cols => CG + `<tr class="hd">${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+  const fixes = [[`GLOBAL losing by $${m(lost.min - lost.bb)}`, `Set min $${m(lost.bb)}`], ['eBay under Walmart', `Use $${m(ebSug)}`]]
+    .map(([t, b]) => `<div class="fix"><div class="t">${t}</div><span class="btn pri">${b}</span></div>`).join('');
+  return `<div class="dlg B calm">${TOPBAR}<div class="body">
+    <div class="col">
+      <div class="box"><div class="bh">Item</div><div class="bb"><div class="fl itf">
+        ${fld('Cost', $(COST))}
+        <div class="f"><label>Shipping</label><div class="ship">
+          <span>Walmart</span><div class="v"><i>$</i>${m(SHIP.wm)}</div><span>eBay</span><div class="v"><i>$</i>${m(SHIP.eb)}</div><span>Temu</span><div class="v"><i>$</i>${m(SHIP.tm)}</div></div></div>
+        <div class="fl" style="grid-template-columns:1fr 1fr">${fld('Warehouse', '14', 'ro')}${fld('WFS', '21', 'ro')}</div></div></div></div>
+      <div class="box"><div class="bh">To fix<span class="r"><b>2</b></span></div><div class="bb" style="padding-top:2px;padding-bottom:2px">${fixes}</div></div>
+    </div>
+    <div class="col">
+      <div class="box"><div class="bh">${MK.wm}<span class="r">IMRAN BUY BOX 2 · <b>1</b> losing</span></div>
+        <table>${head(['', 'Our price', 'Buy Box', 'Min', 'Max', 'Commission', 'Profit'])}${wmRows}</table></div>
+      <div class="box"><div class="bh">${MK.eb}</div><table>${head(['', 'Our price', 'Suggested', 'Ads', '', 'Commission', 'Profit'])}
+        <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(EB.our))}</td><td>${v(`$${m(ebSug)}<span class="use">Use</span>`, 'sug ro')}</td><td>${v(pct(EB.ads))}</td><td></td><td>${v(pct(EB.com))}</td><td>${v(pf(ebProfit(EB.our)), 'ro')}</td></tr></table></div>
+      <div class="box"><div class="bh">${MK.tm}</div><table>${head(['', 'Base price', 'Suggested', '', '', '', 'Profit'])}
         <tr><td class="w-sku"><span class="lsku">X230-128GB-GRAY</span></td><td>${v($(TM.our))}</td><td>${v(`$${m(tmSug)}<span class="use">Use</span>`, 'sug ro')}</td><td></td><td></td><td></td><td>${v(pf(tmProfit(TM.our)), 'ro')}</td></tr></table></div>
     </div>
   </div></div>`;
