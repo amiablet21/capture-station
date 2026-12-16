@@ -682,9 +682,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
         at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
           && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
         { a: at(749), b: at(790) });
-      const lab = [...Array(12)].map((_, i) => ({ cost: i < 10 ? 10 : 50, channel: 'walmart' })).concat([{ cost: 7, channel: 'ebay' }]);
-      check('pricing: shipping is the average of the last 10 labels on that channel, else the default',
-        P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
+      const lab = [...Array(12)].map((_, i) => ({ cost: i < 7 ? 10 : 50, channel: 'walmart', day: '2026-12-1' + (i % 10) })).concat([{ cost: 7, channel: 'ebay' }]);
+      check('pricing: shipping is the average of the last 7 labels on that channel, else the default',
+        P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).last.length === 7 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
           && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'temu', st }).ship === st.shipTablet && P.shipFor('A16-128GB-BLACK', { typed: 4, labels: lab, st }).ship === 4);
       const inv610 = { stockItemId: 's610', sku: 'X610-128GB-BLACK' };
       const miss = P.wmMissing([{ sku: 'S9+ FE BLACK 128GB', linked: true, linkedItemId: 's610' }, { sku: 'X610-128GB-BLACK-INTL-VER ', linked: true, linkedItemId: 's610' },

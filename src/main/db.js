@@ -1280,14 +1280,14 @@ function costUpsert(rec) {
 // the last 10 per channel
 function labelCostsBySku(sinceDay) {
   const out = {};
-  const rows = open().prepare(`SELECT l.cost AS cost, r.items AS items, r.channel AS channel FROM ship_labels l JOIN rows r ON r.id = l.row_id
+  const rows = open().prepare(`SELECT l.cost AS cost, l.day AS day, r.items AS items, r.channel AS channel FROM ship_labels l JOIN rows r ON r.id = l.row_id
     WHERE l.row_id > 0 AND l.cost > 0 AND l.voided_at = '' AND l.test = 0 AND l.kind = 'ship' AND l.day >= ? ORDER BY l.created_at DESC`).all(String(sinceDay || ''));
   for (const x of rows) {
     let items = [];
     try { items = JSON.parse(x.items || '[]'); } catch { /* bad row */ }
     const skus = [...new Set(items.map(i => String(i && i.sku || '').toUpperCase()).filter(Boolean))];
     if (skus.length !== 1) continue;
-    (out[skus[0]] = out[skus[0]] || []).push({ cost: Number(x.cost), channel: String(x.channel || '').toLowerCase() });
+    (out[skus[0]] = out[skus[0]] || []).push({ cost: Number(x.cost), channel: String(x.channel || '').toLowerCase(), day: String(x.day || '') });
   }
   return out;
 }
