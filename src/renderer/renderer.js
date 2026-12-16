@@ -20395,14 +20395,14 @@ $('prPopDlg').addEventListener('cancel', (e) => { e.preventDefault(); prPopClose
 async function prListCb(key, value) {
   const L = prCbList();
   if (!L) return;
-  const res = await api.pricingListCb(L.id, key, value);
+  const res = await api.pricingListCb(L.id, key, value).catch(e => ({ ok: false, error: `Not saved: ${e.message}` }));
   if (!res || !res.ok) { toast((res && res.error) || 'Not saved.'); return; }
   pr.lists = res.lists || pr.lists;
   prPopRender();
   prRender();
 }
 async function prOverride(kind, key, value) {
-  const res = await api.pricingOverride(kind, key, value);
+  const res = await api.pricingOverride(kind, key, value).catch(e => ({ ok: false, error: `Not saved: ${e.message}` }));
   if (!res || !res.ok) { toast((res && res.error) || 'Not saved.'); return; }
   // the change shows at once; the next read agrees with it
   for (const r of pr.data.rows) {
