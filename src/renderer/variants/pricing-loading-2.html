@@ -15,7 +15,8 @@
      ?v=H orbit: a comet circles the logo being read, pips count off
      ?v=I radar: sonar rings ping out of the logo, done ones drop in as chips
      ?v=J typed: "connecting to linnworks" types and retypes, a log ticks off
-     With the owner GIF (../pricing-loading.webm): ?v=K card, ?v=L circle with orbit, ?v=M film with caption -->
+     With the owner GIF (../pricing-loading-1.webm): ?v=K card, ?v=L circle with orbit, ?v=M film with caption
+     ?v=N the GIFs one after another in the K card (CLIPS) -->
 <html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
 @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
 @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
@@ -234,6 +235,15 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 .gm .tv .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:14px;font-weight:550;display:flex;align-items:center;justify-content:space-between}
 .gm .tv .cap .pips i{background:rgba(255,255,255,.35)}.gm .tv .cap .pips i.on{background:#fff}.gm .tv .cap .pips i.done{background:var(--flapgreen)}
 .gm .tv .bar{position:absolute;left:0;top:0;height:3px;background:var(--wm-yellow);width:0;transition:width .6s ease}
+
+/* N: carousel of the owner GIFs (2026-12-16: "Make a carousel of gifs that load one after another") */
+.gn .reel{width:300px;height:264px;border-radius:14px;overflow:hidden;position:relative;background:#111;box-shadow:0 10px 30px rgba(13,24,55,.16)}
+.gn .reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(100%);transition:transform .6s cubic-bezier(.6,0,.2,1),opacity .6s,filter .6s}
+.gn .reel video.is-on{transform:none}
+.gn .reel video.is-off{transform:translateX(-35%) scale(.92);opacity:0;filter:blur(3px)}
+.gn .reel .rd{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:2}
+.gn .reel .rd i{width:18px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden;position:relative}
+.gn .reel .rd i b{position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0)}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -257,7 +267,7 @@ const DWS = `<svg viewBox="0 0 256 256"><defs><linearGradient id="tile" x1="0" y
 const STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
 // the order main.js sends 'pricing:progress' in, with believable gaps
 const TL = [[300, 'lw', 'on'], [500, 'ebay', 'on'], [1900, 'ebay', 'done'], [2000, 'temu', 'on'], [3200, 'temu', 'done'], [3900, 'lw', 'done'], [4000, 'wm', 'on'], [6800, 'wm', 'done']];
-const END = 7600, HOLD = 2600;
+const END = (new URLSearchParams(location.search).get('long') ? 11000 : 7600), HOLD = 2600;
 
 const ROWS = [['X135-64GB-GRAY', 14, '$84.00', 'win'], ['X230-256GB-GRAY', 21, '$129.00', 'lose'], ['OPEN-BOX-X135-64GB-BLUE', 3, '$76.50', 'win'], ['X610-128GB-BLACK', 9, '$112.00', 'win'], ['T50-32GB-SILVER', 6, '$58.99', 'lose'], ['X230-128GB-BLUE', 17, '$118.00', 'win'], ['USED-X135-64GB-GRAY', 2, '$61.00', 'win']];
 function table() {
@@ -462,7 +472,7 @@ LOOKS.J = {
 
 
 /* the owner GIF, played as a small looping video (the 9 MB GIF is 130 KB as WebM) */
-const GIF = '<video src="../pricing-loading.webm" autoplay loop muted playsinline></video>';
+const GIF = '<video src="../pricing-loading-1.webm" autoplay loop muted playsinline></video>';
 /* K: the GIF in a rounded card, "Connecting to Walmart" shining under it, pips. */
 LOOKS.K = {
   name: 'K · GIF card', cool: true,
@@ -489,6 +499,30 @@ LOOKS.M = {
   finish(el) { el.querySelector('.ct').textContent = 'Connected'; },
 };
 
+
+/* N: the GIFs in turn. Each plays once, then the next slides in; story-style
+   bars in the corner show which one is up. A new GIF is one more name here. */
+const CLIPS = ['../pricing-loading-1.webm', '../pricing-loading-2.webm'];
+LOOKS.N = {
+  name: 'N · GIF carousel', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="gf gk gn"><div class="reel"><span class="rd">${CLIPS.map(() => '<i><b></b></i>').join('')}</span>${CLIPS.map(c => `<video src="${c}" muted playsinline preload="auto"></video>`).join('')}</div><div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    const vs = [...el.querySelectorAll('.reel video')], bars = [...el.querySelectorAll('.rd b')];
+    let i = 0, raf;
+    const tickBar = () => { const v = vs[i]; if (!document.body.contains(v)) return; bars[i].style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; raf = requestAnimationFrame(tickBar); };
+    const show = (n) => {
+      vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); v.classList.toggle('is-off', j !== n && v.classList.contains('is-on')); });
+      bars.forEach((b, j) => { if (j !== n) b.style.transform = `scaleX(${j < n ? 1 : 0})`; });
+      const v = vs[n]; v.currentTime = 0; v.play();
+      setTimeout(() => vs.forEach((w, j) => { if (j !== n) { w.classList.remove('is-off'); w.pause(); } }), 650);
+    };
+    vs.forEach((v, j) => v.addEventListener('ended', () => { i = (j + 1) % vs.length; show(i); }));
+    show(0); tickBar();
+  },
+  set(el, k, s, state) { const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+
 // player: plays TL into the chosen look, then the rows, then again
 const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
 document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
@@ -503,7 +537,7 @@ function play() {
   };
   msg();
   for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
-  setTimeout(() => look.finish && look.finish(body), TL[TL.length - 1][0] + 150);
+  setTimeout(() => look.finish && look.finish(body), END - 600);
   setTimeout(() => {
     const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple, .cool, .gf').classList.add('out'), 450);
     setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
