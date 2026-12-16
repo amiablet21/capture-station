@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 body { margin:0; padding:24px; background:var(--canvas); font:13px/1.4 "Geist",system-ui,sans-serif; color:var(--text); font-variant-numeric: tabular-nums; display:flex; gap:24px; align-items:flex-start; }
 .col { width: 320px; } h2 { font-size:13px; font-weight:600; margin:0 0 8px; } h2 small { display:block; color:var(--muted); font-weight:400; margin-top:2px; }
-.box { background:var(--surface); border:1px solid var(--line); border-radius:11px; overflow:hidden; }
+.box { background:var(--surface); border:1px solid var(--line); border-radius:11px; } .bh { border-radius:11px 11px 0 0; }
 .bh { padding:10px 18px; background:var(--band); border-bottom:1px solid var(--line); font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
 .bb { padding:14px 18px 16px; display:flex; flex-direction:column; gap:14px; }
 .lab { color:var(--muted); font-size:12px; display:flex; justify-content:space-between; margin-bottom:4px; } .lab a { color:var(--accent); text-decoration:none; }
@@ -23,6 +23,15 @@ body { margin:0; padding:24px; background:var(--canvas); font:13px/1.4 "Geist",s
 .hist b { color:var(--muted); font-weight:500; } .hist a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; margin-left:auto; }
 .sp { height: 7px; grid-column: 2; }
 .stock { display:grid; grid-template-columns:1fr 1fr; } .stock .lab { display:block; } .stock b { font-size:15px; font-weight:400; display:block; margin-top:4px; color:var(--text); }
+.v { position: relative; }
+.clk { margin-left:auto; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; color:var(--faint); }
+.clk svg { width:14px; height:14px; } .clk.on { background:#E4EAF4; color:var(--accent); }
+.pop { position:absolute; right:0; top:calc(100% + 6px); z-index:5; width:200px; background:var(--surface); border:1px solid var(--line-2); border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,.14); font-size:12.5px; padding:4px 0; }
+.ph { padding:6px 12px 4px; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.pl { display:flex; justify-content:space-between; padding:3px 12px; } .pl span:first-child { color:var(--muted); }
+.pf { display:flex; justify-content:space-between; align-items:baseline; padding:7px 12px 5px; margin-top:4px; border-top:1px solid var(--line); }
+.pf a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
+.col { width: 320px; } body { min-height: 520px; }
 </style></head><body>
 <div class="col"><h2>Now<small>Same box as today</small></h2>
 <div class="box"><div class="bh">Item</div><div class="bb">
@@ -33,12 +42,14 @@ body { margin:0; padding:24px; background:var(--canvas); font:13px/1.4 "Geist",s
 <span>Temu</span><div class="v"><i>$</i>8.00</div></div></div>
 <div class="stock"><div class="lab">Warehouse<b>581</b></div><div class="lab">WFS<b>94</b></div></div></div></div></div>
 
-<div class="col"><h2>With the last 7 days<small>Only where labels were bought</small></h2>
+<div class="col"><h2>Clock, last 7 orders<small>Only where labels were bought; click for the average</small></h2>
 <div class="box"><div class="bh">Item</div><div class="bb">
 <div><div class="lab">Cost</div><div class="v"><i>$</i>112.00</div></div>
 <div><div class="lab">Shipping <a>Same for all</a></div><div class="ship">
-<span>Walmart</span><div class="v"><i>$</i>8.00</div><div class="hist">7-day avg <b>$7.42</b> · 6 labels<a>Use</a></div>
-<span>eBay</span><div class="v"><i>$</i>8.00</div><div class="hist">7-day avg <b>$9.15</b> · 2 labels<a>Use</a></div>
-<span>Temu</span><div class="v"><i>$</i>8.00</div><div class="sp"></div></div></div>
+<span>Walmart</span><div class="v"><i>$</i>8.00<span class="clk on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg></span><div class="pop"><div class="ph">Last 7 orders</div>
+<div class="pl"><span>Dec 16</span><span>$7.10</span></div><div class="pl"><span>Dec 15</span><span>$7.10</span></div><div class="pl"><span>Dec 15</span><span>$8.25</span></div><div class="pl"><span>Dec 14</span><span>$7.10</span></div><div class="pl"><span>Dec 12</span><span>$7.45</span></div><div class="pl"><span>Dec 11</span><span>$7.10</span></div><div class="pl"><span>Dec 10</span><span>$7.84</span></div>
+<div class="pf"><span>Average <b>$7.42</b></span><a>Use</a></div></div></div><div class="sp"></div>
+<span>eBay</span><div class="v"><i>$</i>8.00<span class="clk"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg></span></div><div class="sp"></div>
+<span>Temu</span><div class="v"><i>$</i>8.00</div></div></div>
 <div class="stock"><div class="lab">Warehouse<b>581</b></div><div class="lab">WFS<b>94</b></div></div></div></div></div>
 </body></html>
