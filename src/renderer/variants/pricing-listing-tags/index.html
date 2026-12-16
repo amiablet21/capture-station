@@ -72,7 +72,7 @@ tr.det td { padding: 0 18px 12px 42px; text-align: left; font-size: 12.5px; }
 .ql .car { font-size: 9px; }
 .ql.open { background: var(--accent-soft); padding-left: 4px; margin-left: -4px; }
 .pad { height: 230px; }
-.dd.sm { width: 280px; padding: 4px 0; } .dd.sm .row { grid-template-columns: 70px 1fr; padding: 6px 12px; } .dd.sm .vv { white-space: nowrap; }
+.dd.sm { width: 280px; padding: 4px 0; } .dd.sm .row { grid-template-columns: 70px 1fr; padding: 6px 12px; } .dd.sm .vv { white-space: nowrap; } .dd .sep { color: var(--line-2); margin: 0 3px; } .dd .no { color: var(--faint); }
 </style>
 </head>
 <body>
@@ -89,9 +89,9 @@ const L = [
 const status = (l) => l.win ? 'Winning' : 'Losing';
 const details = (l) => V === 'A2' ? [
   ['Buy Box', l.win ? `<b class="pos">${l.bb}</b> yours` : `<b class="bad">${l.bb}</b> Spice Mobile, <span class="bad">+$2.98</span>`],
-  ['CB', `<b>${l.com}%</b> up to $${l.max}`],
+  ['CB', `<b class="pos">Yes</b> <span class="sep">|</span> ${l.com}% CB`],
   ['Strategy', `<b>IMRAN BUY BOX 2</b>`],
-  ...(l.inc ? [['Incentive', `<b>Walmart funded</b> to Dec 31`]] : []),
+  ['Incentive', l.inc ? `<b class="pos">Yes</b> <span class="sep">|</span> Walmart funded to Dec 31` : '<span class="no">No</span>'],
 ] : [
   ['Buy Box', l.win ? `<b class="pos">Winning</b> at ${l.bb}<small>You hold the Buy Box</small>` : `<b class="bad">Losing on price</b><small>Buy Box ${l.bb} by Spice Mobile, you are $2.98 above</small>`],
   ['Commission', `<b>CB ${l.com}%</b> (normal 8%)<small>While the price is at or under $${l.max}</small>`],
