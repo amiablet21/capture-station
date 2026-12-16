@@ -8589,7 +8589,59 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-lmiss { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
 .pr-lmiss[hidden] { display: none; }
 .pr-lmh { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--neg-text); margin-bottom: 4px; }
-.pr-lmb { max-height: 110px; overflow: auto; white-space: pre; font-size: 12px; color: var(--text); line-height: 1.55; }
+/* the whole list, in three columns, no scrolling (owner 2026-12-16: "I want to see the whole lsit") */
+.pr-lmb { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 18px; font-size: 12px; color: var(--text); line-height: 1.7; }
+.pr-lmb > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Shipping per marketplace (owner 2026-12-15, look A of
+   variants/pricing-ship-split): the range in the Item box, its drop-down */
+#prPopDlg .pr-pitem .pr-bxitem > .pr-shipdd { position: relative; flex-direction: row !important; align-items: baseline; gap: 6px !important; }
+#prPopDlg .pr-shbtn { display: inline-flex; align-items: baseline; gap: 5px; font: inherit; font-size: 15px; font-weight: 600; color: var(--pr-ink, var(--text)); background: none; border: none; border-bottom: 1px solid transparent; padding: 0 1px; cursor: pointer; font-variant-numeric: tabular-nums; transition: border-color .12s; }
+#prPopDlg .pr-shbtn:hover, #prPopDlg .pr-shipdd.is-open .pr-shbtn { border-bottom-color: var(--faint); }
+#prPopDlg .pr-shbtn i { font-style: normal; font-size: 9px; color: var(--muted); }
+#prPopDlg .pr-shpop { position: absolute; top: calc(100% + 10px); left: -12px; z-index: 30; min-width: 230px; display: flex !important; flex-direction: column; gap: 0 !important; padding: 6px 0 !important; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px var(--sh-a-2f3437-160); animation: prShIn .14s ease-out; }
+@keyframes prShIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+#prPopDlg .pr-shrow { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 6px 14px; }
+#prPopDlg .pr-shrow .pr-mk { transform: scale(.86); transform-origin: left center; }
+#prPopDlg .pr-pitem .pr-shrow .pr-pfv { width: auto !important; margin: 0 !important; }
+#prPopDlg .pr-pitem .pr-shrow .pr-pfv input { width: 6ch !important; text-align: right; }
+#prPopDlg .pr-shfoot { border-top: 1px solid var(--border); margin-top: 4px; padding: 7px 14px 2px; }
+#prPopDlg .pr-shfoot button { font: inherit; font-size: 12.5px; color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+#prPopDlg .pr-shfoot button:hover { color: var(--text); }
+#prPopDlg .pr-pitem:has(.pr-shipdd.is-open) { overflow: visible !important; }
+/* Pricing at half-screen width (owner 2026-12-16, beside walmart.com in a
+   browser: "A,B is good"; variants/pricing-half-screen GB + GA): a narrow
+   page fits the table (B: listing counts go, the SKU opens every marketplace
+   and the Walmart cell still opens its listings), and once even that is too
+   narrow the table scrolls sideways with the picture and SKU pinned (A).
+   Full width is untouched. */
+#pricingPage { container: prpage / inline-size; }
+@container prpage (max-width: 1000px) {
+  #pricingPage .pr-search { width: 132px; }
+  #pricingPage .wl-head { gap: 8px; }
+  #pricingPage .pr-sheet { min-width: 700px; }
+  #pricingPage .pr-sheet col.c-img { width: 38px; }
+  #pricingPage .pr-sheet col.c-sku { width: 31.5%; }
+  #pricingPage .pr-sheet col.c-n { width: 10.5%; }
+  #pricingPage .pr-sheet col.c-wm { width: 21.5%; }
+  #pricingPage .pr-sheet col.c-ch { width: 18.25%; }
+  #pricingPage .pr-sheet .pr-chline { gap: 4px; }
+  #pricingPage .pr-sheet .pr-chline .pr-inbox { width: 64px; }
+  #pricingPage .pr-sheet .pr-lnk, #pricingPage .pr-sheet .pr-chev, #pricingPage .pr-sheet .pr-lnkbtn { display: none; }
+  #pricingPage .pr-sheet td, #pricingPage .pr-sheet th { padding-left: 8px; padding-right: 8px; }
+  #pricingPage .pr-sheet .pr-skubtn { white-space: nowrap; }
+  #pricingPage .pr-sheet tr > :nth-child(1), #pricingPage .pr-sheet tr > :nth-child(2) { position: sticky; z-index: 2; background: var(--surface); }
+  #pricingPage .pr-sheet thead tr > :nth-child(1), #pricingPage .pr-sheet thead tr > :nth-child(2) { z-index: 4; background: var(--surface-2); }
+  #pricingPage .pr-sheet tr > :nth-child(1) { left: 0; }
+  #pricingPage .pr-sheet tr > :nth-child(2) { left: 38px; box-shadow: 1px 0 0 var(--border); }
+  #pricingPage[data-prpics="off"] .pr-sheet col.c-img { width: 10px; }
+  #pricingPage[data-prpics="off"] .pr-sheet tr > :nth-child(2) { left: 10px; }
+}
+@container prpage (max-width: 740px) {
+  #pricingPage .wl-head { flex-wrap: wrap; row-gap: 8px; }
+}
+/* a marketplace the item isn't listed on: the Suggested price alone (owner 2026-12-16) */
+/* only the suggested price is greyed out: nothing can be sent until it is listed (owner 2026-12-16: "i just meant, the 133.17 and the 111.86 everything else can be normal") */
+#prPopDlg:has(.pr-bxd) .pr-sgv.pr-sgonly { color: var(--faint); font-weight: 500; }
 
 /* Walmart listings off the repricer (owner 2026-12-16): Add to strategy ▾
    with a menu of the repricer's strategies, Our price typed in place, and a

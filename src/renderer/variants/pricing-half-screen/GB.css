@@ -1,0 +1,10 @@
+#prSearchBox { flex: 0 1 150px !important; min-width: 0 !important; width: 150px !important; }
+#pricingPage .pr-sheet { table-layout: fixed; }
+#pricingPage .pr-sheet col.c-img { width: 38px !important; }
+#pricingPage .pr-sheet col.c-sku { width: 31% !important; }
+#pricingPage .pr-sheet col.c-n { width: 12% !important; }
+#pricingPage .pr-sheet col.c-wm { width: 27% !important; }
+#pricingPage .pr-sheet col.c-ch { width: 15% !important; }
+#pricingPage .pr-sheet .pr-skubtn { font-size: 12.5px; white-space: nowrap; }
+#pricingPage .pr-sheet .pr-lnk, #pricingPage .pr-sheet .pr-chev, #pricingPage .pr-sheet .pr-lnkbtn { display: none !important; }
+#pricingPage .pr-sheet td, #pricingPage .pr-sheet th { padding-left: 8px !important; padding-right: 8px !important; }
