@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.244 highlights
 
 - Pricing pop-up: a Walmart listing's drop-down (Winning / Losing) and the shipping clock's last-orders list float over the pop-up instead of being cut off at its edge, and open upward when the window has no room below.
+- Pricing pop-up: **Push N changes** moved from the header to the pop-up's bottom right, kept in view while the pop-up scrolls.
 
 ## v1.32.243 highlights
 
