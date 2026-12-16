@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.240 highlights
 
-- **A fourth GIF in the Pricing loading ring** (owner: "put this as well"): it plays after the other three, cut straight to the next, twice in a row since it is short.
+- **A fourth and fifth GIF in the Pricing loading ring** (owner: "put this as well", "this as well"): they play after the other three, each cut straight to the next; the fourth twice in a row since it is short, the fifth cropped square around the face.
 
 ## v1.32.239 highlights
 
