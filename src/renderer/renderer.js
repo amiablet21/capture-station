@@ -19736,10 +19736,11 @@ function prWmAvg(r0) {
 }
 // the eBay / Temu price that makes Walmart's average Profit ("suggestions for
 // eBay and Temu that will match the same profit (avg) of Walmart")
-function prSugFor(r0, kind) {
+function prSugFor(r0, kind, unlisted) {
   const avg = prWmAvg(r0);
-  if (avg == null || !r0[kind]) return null;
-  const r = prOn(r0, kind);
+  if (avg == null || (!r0[kind] && !unlisted)) return null;
+  // not listed there yet: that marketplace's default commission and ads
+  const r = prOn(r0[kind] ? r0 : { ...r0, [kind]: {} }, kind);
   if (r.cost == null) return null;
   const k = 1 - ((kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0)) / 100;
   return k > 0 ? Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100 : null;
@@ -19875,6 +19876,22 @@ function prChBox(r0, kind, solo) {
   const name = PR_MK[kind]();
   const sugHead = sugOn ? `<span class="pr-sg-hd" title="The price that makes Walmart's average Profit">Suggested</span>` : '';
   return `<div class="pr-bx">${prWcHead(name, sugHead, kind === 'ebay' ? 'Ads' : '', '', kind === 'temu' ? 'Base price' : 'Our price')}${line}</div>`;
+}
+// a marketplace the item isn't listed on: only the price to list it at, which
+// makes Walmart's average Profit at that marketplace's default commission and
+// ads (owner 2026-12-16: "How can there be an our price if the listing doesnt
+// exist yet? I just want to be able to see the suggested price"). Nothing to
+// send: there is no listing to price.
+function prChNoBox(r0, kind) {
+  const sug = prSugFor(r0, kind, true);
+  if (!(sug > 0)) return '';
+  const line = `<div class="pr-wl pr-nolist">
+    <div class="pr-wwho"><span class="pr-faint">Not listed</span></div>
+    <div></div>
+    <div class="pr-sgc"><span class="pr-sgv pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></div>
+    <div></div><div></div><div class="pr-wrt"></div>
+  </div>`;
+  return `<div class="pr-bx is-nolist">${prWcHead(PR_MK[kind](), '<span class="pr-sg-hd" title="The price that makes Walmart\'s average Profit">Suggested</span>', '', '', '<i></i>')}${line}</div>`;
 }
 // the To fix list: what to change, each with one button that only fills the
 // box in (every change still waits for Review → Send). It always opens
@@ -20025,7 +20042,7 @@ function prChBoxPop(r0, kind) {
 function prAllPop(r0) {
   const boxes = [];
   if (r0.wm.length) boxes.push(prWmBox(r0));
-  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind));
+  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else if (r0.wm.length) boxes.push(prChNoBox(r0, kind));
   if (!boxes.length) boxes.push('<div class="pr-faint">Not listed anywhere yet.</div>');
   return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0, prOn(r0, 'wm')));
 }

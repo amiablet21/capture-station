@@ -1575,10 +1575,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
       res = await exec(`(() => {
         const r = { sku: 'E2E-SUG', cost: 100, ship: 10, kind: 'phone', wmDefault: 8, shipBy: {}, ebay: { sku: 'E2E-SUG-E', price: 0 }, temu: null,
           wm: [{ sku: 'E2E-SUG-W', price: 200, buyBox: 200, typed: null, brk: null }] };
-        return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu') };
+        return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu'), asked: prSugFor(r, 'temu', true), box: prChNoBox(r, 'temu').includes('Not listed') };
       })()`);
-      check('pricing: a marketplace with no listing listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets none',
-        res && res.listed > 100 && res.unlisted == null, res);
+      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
+        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box, res);
       res = await exec(`(async () => {
         const a = await api.pricingListSave({ name: 'E2E share', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
         const b = await api.pricingListSave({ id: a.id, name: 'E2E share 2', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });

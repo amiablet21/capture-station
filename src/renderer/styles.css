@@ -8637,3 +8637,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 @container prpage (max-width: 740px) {
   #pricingPage .wl-head { flex-wrap: wrap; row-gap: 8px; }
 }
+/* a marketplace the item isn't listed on: the Suggested price alone (owner 2026-12-16) */
+/* greyed out: nothing can be sent until it is listed (owner 2026-12-16: "I want it to look greyed out because we cannot use it just yet") */
+#prPopDlg:has(.pr-bxd) .pr-bx.is-nolist { opacity: .55; }
+#prPopDlg:has(.pr-bxd) .pr-bx.is-nolist .pr-whm { filter: grayscale(1); }
+#prPopDlg:has(.pr-bxd) .pr-sgv.pr-sgonly { color: var(--muted); font-weight: 500; }
+#prPopDlg:has(.pr-bxd) .pr-bx.is-nolist .pr-wheads .pr-wrt { visibility: hidden; }
