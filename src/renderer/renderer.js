@@ -19886,7 +19886,7 @@ function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
   const line = `<div class="pr-wl pr-nolist">
-    <div class="pr-wwho"><span class="pr-faint">Not listed</span></div>
+    <div class="pr-wwho"><span>Not listed</span></div>
     <div></div>
     <div class="pr-sgc"><span class="pr-sgv pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></div>
     <div></div><div></div><div class="pr-wrt"></div>
