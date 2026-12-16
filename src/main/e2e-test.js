@@ -4907,6 +4907,87 @@ module.exports = async function run({ app, win, db, clipboard }) {
       }
     }
 
+    // Pricing: a Walmart listing off the repricer (owner 2026-12-16): Add to
+    // strategy fills min / max and sends with the strategy; Our price is typed
+    // in place, and locked while a promotion runs
+    {
+      const W = require('./walmart.js');
+      const now = Date.parse('2026-12-16T12:00:00Z');
+      const pp = W.parsePromos({ sku: 'X', promotions: [
+        { pricing: [{ currentPriceType: 'REDUCED', currentPrice: { currency: 'USD', amount: 109.99 }, comparisonPrice: { amount: 129.99 }, effectiveDate: '2026-12-01T00:00:00Z', expirationDate: '2026-12-31T23:59:00Z' }] },
+        { pricing: [{ currentPriceType: 'CLEARANCE', currentPrice: { amount: 99 }, effectiveDate: '2026-11-01T00:00:00Z', expirationDate: '2026-11-30T00:00:00Z' }] },
+        { promotionPrice: 95, promotionPriceStartDateTime: '2027-01-05T00:00:00Z', promotionPriceEndDateTime: '2027-01-10T00:00:00Z', promotionType: 'REDUCED' },
+      ] }, now);
+      check('walmart promos: a running and a coming promotion are read, an ended one left out',
+        pp.length === 2 && pp[0].on && pp[0].price === 109.99 && pp[0].was === 129.99 && !pp[1].on && pp[1].price === 95, pp);
+      check('walmart promos: promoStatus counts only when it names a promotion',
+        W.promoRunning('ACTIVE') && W.promoRunning('Reduced price') && !W.promoRunning(null) && !W.promoRunning('NONE') && !W.promoRunning('Not eligible'), null);
+      check('walmart promos: Pricing Insights keeps promoStatus', W.parseInsight({ sku: 'A', promoStatus: 'ACTIVE' }).promo === 'ACTIVE', null);
+
+      const res = await exec(`(async () => {
+        const keepData = pr.data, keepEd = pr.edits, keepPromo = pr.promo, keepSend = api.pricingSend, keepPromos = api.pricingPromos;
+        window.__prKeep = { keepData, keepEd, keepPromo, keepSend, keepPromos };
+        try {
+          pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} };
+          // api is frozen: the promotions read is laid in as prPromoLoad would
+          pr.promo = { 'SAMT290': [{ price: 109.99, was: 129.99, type: 'REDUCED', start: '2026-12-01', end: '2026-12-31', on: true }] };
+          pr.data = { rows: [{ sku: 'T290-32GB-GRAY', image: '', cost: 68, ship: 11, shipBy: { wm: { ship: 11, src: 'typed', n: 0 } }, wh: 1776, wfs: 0, kind: 'tablet', wmDefault: 6,
+            wm: [
+              { sku: 'T290-32GB-BLACK', price: 119.99, buyBox: 119.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' },
+              { sku: 'SAMT290', price: 129.99, buyBox: 109.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' },
+              { sku: 'T290-32GB-BLACK-1', price: 118, buyBox: 118, strategy: 'IMRAN BUY BOX 2', min: 110, max: 125, typed: null, brk: null, promo: '' },
+            ], ebay: null, temu: null }],
+            settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [{ name: 'IMRAN BUY BOX 2', count: 131, enabled: true }, { name: 'IMRAN BUY BOX', count: 12, enabled: true }] };
+          prOpen('T290-32GB-GRAY', 'all');
+          await new Promise(r => setTimeout(r, 300));
+          const dlg = document.getElementById('prPopDlg');
+          const out = { addBtns: dlg.querySelectorAll('[data-prstradd]').length, priceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK"]'),
+            locked: !!dlg.querySelector('.pr-wlock') && !dlg.querySelector('[data-prwprice="SAMT290"]'), promoTag: (dlg.querySelector('.pr-itag.is-promo') || {}).textContent || '',
+            onStratPriceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK-1"]') };
+          dlg.querySelector('[data-prstradd="SAMT290"]').click();
+          await new Promise(r => setTimeout(r, 100));
+          out.menu = [...dlg.querySelectorAll('[data-prstrpick]')].map(b => b.dataset.name);
+          window.__prShot1 = true;
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing pop-up: off the repricer, Add to strategy and a typed price; a promotion locks the price and shows its tag',
+        res && res.addBtns === 2 && res.priceIn && res.locked && /Promotion/.test(res.promoTag) && !res.onStratPriceIn && res.menu && res.menu.join('|') === 'IMRAN BUY BOX 2|IMRAN BUY BOX', res);
+      if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-strmenu.png'), (await win.webContents.capturePage()).toPNG());
+      const res2 = await exec(`(async () => {
+        try {
+          const dlg = document.getElementById('prPopDlg');
+          dlg.querySelector('[data-prstrpick="SAMT290"][data-name="IMRAN BUY BOX 2"]').click();
+          const inp = dlg.querySelector('[data-prwprice="T290-32GB-BLACK"]');
+          inp.value = '117.99'; inp.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 150));
+          const out = { wms: { ...pr.edits.wms }, wm: { ...pr.edits.wm }, wmx: { ...pr.edits.wmx }, wmp: { ...pr.edits.wmp }, n: prNEdits(),
+            tag: !!document.querySelector('#prPopDlg .pr-itag.is-newst'), minIn: !!document.querySelector('#prPopDlg [data-prmin="SAMT290"]') };
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing pop-up: picking a strategy fills min (margin floor, at most the price) and max (the price now); a typed price is a change',
+        res2 && res2.wms.SAMT290 === 'IMRAN BUY BOX 2' && res2.wmx.SAMT290 === 129.99 && res2.wm.SAMT290 > 0 && res2.wm.SAMT290 <= 129.99 && res2.wmp['T290-32GB-BLACK'] === 117.99 && res2.n === 3 && res2.tag && res2.minIn, res2);
+      if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-stradded.png'), (await win.webContents.capturePage()).toPNG());
+      const res3 = await exec(`(async () => {
+        try {
+          prReview();
+          const rows = document.getElementById('prReviewRows').textContent;
+          const sent = prSendPayload();
+          document.getElementById('prReviewDlg').close();
+          prPopClose();
+          const k = window.__prKeep;
+          pr.data = k.keepData; pr.edits = k.keepEd; pr.promo = k.keepPromo;
+          return { rows, sent };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      const sw = (res3 && res3.sent && res3.sent.walmart) || [];
+      const add = sw.find(w => w.sku === 'SAMT290'), typed = sw.find(w => w.sku === 'T290-32GB-BLACK');
+      check('pricing send: the add goes with its strategy, min and max, the typed price alone',
+        res3 && /add to IMRAN BUY BOX 2/.test(res3.rows) && /no strategy/.test(res3.rows) && add && add.strategy === 'IMRAN BUY BOX 2' && add.min > 0 && add.max === 129.99
+          && typed && typed.price === 117.99 && typed.min === undefined, res3);
+    }
+
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);
   } catch (e) {
     console.log(`E2E_CRASH ${e.stack}`);

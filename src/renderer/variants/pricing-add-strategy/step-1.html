@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- Add a Walmart listing to a repricer strategy from the Pricing pop-up
+     (owner 2026-12-16: "i want to be able to assign a product inside of a
+     repricer strategy"). Step 1 of 3. Sent with the same repricerFeeds
+     feed as min/max moves. -->
+<html><head><meta charset="utf-8"><title>Add to strategy 1</title><style>
+@font-face { font-family: 'Geist'; src: url('../../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --bg:#c9c9c7; --surface:#fff; --s2:#f7f7f5; --s3:#f1f1ef; --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --green:#2f6b3a; --gbg:#e6f2e8; --red:#a8322d; --rbg:#fbe6e4; --amber:#8a5a00; --abg:#fbf0dc; --wm:#0071dc; --wmy:#ffc220; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); font: 13px/1.4 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 28px; }
+.dlg { width: 1400px; margin: 0 auto; background: var(--surface); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.22); overflow: hidden; }
+.hd { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--s2); }
+.hd .img { width: 30px; height: 30px; border-radius: 7px; background: #3a3d42; }
+.hd h2 { font: 600 17px 'Geist Mono', monospace; }
+.hd .sum { color: var(--muted); font-size: 13px; }
+.hd .sum b { color: var(--red); font-weight: 600; }
+.hd .sum a { color: var(--accent); text-decoration: none; }
+.hd .x { margin-left: auto; color: var(--muted); font-size: 18px; }
+.body { padding: 14px 22px 22px; }
+.fix { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+.fix .t { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fix .n { color: var(--red); font-weight: 600; }
+.fix .do { margin-left: auto; color: var(--accent); font-weight: 600; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; table-layout: fixed; }
+col.c-sku { width: auto; } col.c-n { width: 132px; } col.c-cm { width: 140px; } col.c-p { width: 170px; }
+td, th { padding: 0 14px; height: 44px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr > :first-child { border-left: none; }
+tbody:first-of-type tr:first-child > * { border-top: none; }
+th { height: 40px; background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: right; }
+th.mk { text-align: left; text-transform: none; letter-spacing: 0; font-size: 13px; }
+tbody + tbody tr.band > * { border-top: 1px solid var(--line2); }
+.mk .nm { font-weight: 700; font-size: 15px; vertical-align: middle; }
+.mk .sub { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12.5px; }
+.mk .spark { color: var(--wmy); margin-right: 6px; vertical-align: middle; display: inline-block; } .mk .spark svg { width: 20px; height: 20px; display: block; } .mk .ebs { height: 24px; width: auto; vertical-align: middle; } .mk .tmi { width: 26px; height: 26px; border-radius: 6px; vertical-align: middle; }
+.mk .wmn { color: var(--wm); }
+.mk .eb b:nth-child(1) { color: #e53238; } .mk .eb b:nth-child(2) { color: #0064d2; } .mk .eb b:nth-child(3) { color: #f5af02; } .mk .eb b:nth-child(4) { color: #86b817; }
+.mk .eb { font: 700 17px Geist, sans-serif; letter-spacing: -.04em; }
+.mk .tm { display: inline-block; background: #fb7701; color: #fff; font-size: 9px; font-weight: 800; border-radius: 5px; padding: 6px 4px; vertical-align: middle; }
+td { text-align: right; }
+td.sku { text-align: left; }
+.skuw { display: flex; align-items: center; gap: 8px; }
+.skuw .s { font: 500 13px 'Geist Mono', monospace; }
+.skuw .ref { color: var(--faint); font-size: 12px; }
+.tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; }
+.tag.wf { background: var(--gbg); color: var(--green); } .tag.rrf { background: var(--asoft); color: var(--accent); }
+.st { margin-left: auto; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.st.win { background: var(--gbg); color: var(--green); } .st.lose { background: var(--rbg); color: var(--red); }
+.in { color: var(--accent); }
+.in.amb { color: var(--amber); }
+.ppl { color: var(--faint); margin-left: 8px; font-size: 12px; }
+.ppl.bad { color: var(--red); }
+.cm { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.cm .cb { margin-right: auto; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--asoft); color: var(--accent); }
+.cm .pc { color: var(--faint); }
+.cm .v { color: var(--accent); }
+.warn { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; background: var(--abg); color: var(--amber); font-size: 10px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; }
+.pf { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.pf b { font-weight: 650; }
+.pf .pill { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--gbg); color: var(--green); }
+.pf.low b { color: var(--amber); } .pf.low .pill { background: var(--abg); color: var(--amber); }
+.sug { color: var(--muted); }
+.sug a { color: var(--accent); font-size: 12px; font-weight: 600; margin-left: 8px; text-decoration: none; }
+.dash { color: var(--faint); }
+.item { display: flex; align-items: center; gap: 28px; padding: 10px 16px; border: 1px solid var(--line2); border-radius: 10px; margin-bottom: 12px; }
+.item .l { color: var(--muted); font-size: 12px; margin-right: 8px; }
+.item .v { font-weight: 600; color: var(--accent); font-size: 15px; }
+.item .h { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+.item .w { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.item .sep { width: 1px; height: 22px; background: var(--line); }
+.tag .tx { font-weight: 500; opacity: .75; }
+.ppl.on { background: var(--rbg); border-radius: 6px; padding: 2px 4px; }
+tr.sell > td { height: auto; padding: 12px 14px 14px; text-align: left; background: var(--s2); }
+.sd { position: relative; width: 860px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surface); padding: 0 0 4px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.sd .caret { position: absolute; top: -6px; left: 0; width: 10px; height: 10px; background: var(--s2); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
+.sdt { position: absolute; top: 8px; right: 14px; color: var(--faint); font-size: 11.5px; }
+.sdr { display: grid; grid-template-columns: 22px 1fr 96px 230px; column-gap: 12px; align-items: center; gap: 10px; padding: 7px 14px; font-size: 13px; }
+.sdr .k { width: 20px; height: 20px; border-radius: 50%; background: var(--s3); color: var(--muted); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.sdr .n { display: flex; align-items: center; gap: 6px; }
+.sdr b { text-align: right; font-weight: 600; }
+.sdr .h { color: var(--muted); font-size: 12px; }
+.sdr .h.bad { color: var(--red); }
+.sdr.sdh { position: relative; padding-top: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-radius: 10px 10px 0 0; background: var(--s2); }
+.sdr.sdh span:nth-child(3) { text-align: right; }
+.sdr.sdh .t { position: absolute; right: 14px; top: 9px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); font-size: 11.5px; }
+.sdr:not(.sdh) + .sdr:not(.sdh) { border-top: 1px solid var(--line); }
+.sdr.you { border-radius: 0; }
+.sdr.bb .k { background: var(--gbg); color: var(--green); }
+.sdr.you { background: var(--asoft); }
+.sdr.you .k { background: var(--accent); color: #fff; }
+.tg { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--s3); color: var(--muted); }
+.tg.g { background: var(--gbg); color: var(--green); } .tg.b { background: var(--asoft); color: var(--accent); }
+</style><style>
+.dlg{width:1400px} table{overflow:visible} tbody:last-of-type tr:last-child td:first-child{border-bottom-left-radius:10px}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;position:relative}
+.add .plus{font-size:15px;line-height:1}
+.add .cv{color:var(--faint);font-size:10px}
+.nost{color:var(--faint);font-size:12.5px;margin-right:12px;font-weight:400}
+.menu{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:250px;background:var(--surface);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:5px;z-index:5;text-align:left;font-weight:400;color:var(--text)}
+.menu .mh{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
+.menu .mi{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;font-size:13px}
+.menu .mi.on{background:var(--asoft)}
+.menu .mi span{color:var(--faint);font-size:12px}
+td.chg{background:var(--abg);color:var(--accent)}
+.newst{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--asoft);color:var(--accent);margin-left:6px}
+.ft{display:flex;align-items:center;gap:12px;padding:12px 22px;border-top:1px solid var(--line);background:var(--s2)}
+.ft .msg{color:var(--muted);font-size:12.5px}
+.ft .btn{margin-left:auto;background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:600;font-size:13px}
+.ft .undo{color:var(--muted);font-size:12.5px}
+.note{color:var(--muted);font-size:12px;padding:10px 2px 0}
+</style></head><body>
+<div class="dlg">
+  <div class="hd"><div class="img"></div><h2>S26-ULTRA-512GB-WHITE</h2><span class="sum"><a href="#">Check Buy Box</a></span><span class="x">×</span></div>
+  <div class="body">
+    <div class="item"><span class="h">ITEM</span><span><span class="l">Cost</span><span class="v">$985.00</span></span><span class="sep"></span><span><span class="l">Shipping</span><span class="v">$8.50</span></span><span class="sep"></span><span><span class="l">Stock</span><b>3</b></span></div>
+    <table>
+      <colgroup><col class="c-sku"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-cm"><col class="c-p"></colgroup>
+      <tbody>
+        <tr class="band"><th class="mk"><span class="spark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(60 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(120 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(180 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(240 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><path transform="rotate(300 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/></svg></span><span class="nm wmn">Walmart</span><span class="sub">IMRAN BUY BOX 2</span></th><th>Our price</th><th>Buy Box</th><th>Min</th><th>Max</th><th>Commission</th><th>Profit</th></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">S26-ULTRA-512GB-WHITE-1</span><span class="st win">Winning</span></div></td><td>$1,189.99</td><td>$1,190.00<span class="ppl"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" style="vertical-align:-2px"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13c.4-2.3 2.1-3.6 4.2-3.6s3.8 1.3 4.2 3.6"/><circle cx="11.2" cy="6" r="1.9"/><path d="M11 9.5c1.8 0 3 1.1 3.3 3"/></svg></span></td><td class="in">1145.00</td><td class="in">1189.99</td><td><div class="cm"><span class="v">8</span><span class="pc">%</span></div></td><td><div class="pf"><b>$101.29</b><span class="pill">8.5%</span></div></td></tr>
+        <tr><td class="sku"><div class="skuw"><span class="s">S26-ULTRA-512GB-WHITE-INT</span><span class="st lose" style="background:var(--abg);color:var(--amber)">Losing, under your margin</span></div></td><td>$1,199.00</td><td>$1,104.80<span class="ppl bad"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" style="vertical-align:-2px"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13c.4-2.3 2.1-3.6 4.2-3.6s3.8 1.3 4.2 3.6"/><circle cx="11.2" cy="6" r="1.9"/><path d="M11 9.5c1.8 0 3 1.1 3.3 3"/></svg></span></td><td colspan="2"><div class="add"><span class="nost">Not on a strategy</span><span class="plus">+</span>Add to strategy <span class="cv">▾</span></div></td><td><div class="cm"><span class="v">8</span><span class="pc">%</span></div></td><td><div class="pf low"><b>$18.38</b><span class="pill">1.7%</span></div></td></tr>
+      </tbody>
+    </table>
+    
+  </div>
+  
+</div></body></html>

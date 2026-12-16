@@ -8590,3 +8590,24 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-lmiss[hidden] { display: none; }
 .pr-lmh { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--neg-text); margin-bottom: 4px; }
 .pr-lmb { max-height: 110px; overflow: auto; white-space: pre; font-size: 12px; color: var(--text); line-height: 1.55; }
+
+/* Walmart listings off the repricer (owner 2026-12-16): Add to strategy ▾
+   with a menu of the repricer's strategies, Our price typed in place, and a
+   promotion's tag + locked price */
+#prPopDlg:has(.pr-bxd) .pr-stradd { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+#prPopDlg:has(.pr-bxd) .pr-strb { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent); cursor: pointer; }
+#prPopDlg:has(.pr-bxd) .pr-strb span { color: var(--faint); font-size: 10px; margin-left: 2px; }
+#prPopDlg:has(.pr-bxd) .pr-strb:hover { text-decoration: underline; }
+#prPopDlg:has(.pr-bxd) .pr-strm { position: fixed; z-index: 20; min-width: 240px; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: 0 10px 28px rgba(0, 0, 0, .14); text-align: left; animation: prStrmIn .14s var(--ease); }
+@keyframes prStrmIn { from { opacity: 0; transform: translateY(-4px); } }
+#prPopDlg:has(.pr-bxd) .pr-strm-h { padding: 6px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#prPopDlg:has(.pr-bxd) .pr-strm-i { display: flex; width: 100%; justify-content: space-between; gap: 16px; padding: 7px 10px; border: 0; border-radius: var(--r-ctl); background: none; font: inherit; font-size: 13px; color: var(--text); text-align: left; cursor: pointer; }
+#prPopDlg:has(.pr-bxd) .pr-strm-i span { color: var(--faint); font-size: 12px; white-space: nowrap; }
+#prPopDlg:has(.pr-bxd) .pr-strm-i:hover { background: var(--accent-soft); }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-newst { background: var(--accent-soft); color: var(--accent); text-decoration: none; cursor: pointer; }
+#prPopDlg:has(.pr-bxd) .pr-itag.is-promo { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
+#prPopDlg:has(.pr-bxd) .pr-wlock { color: var(--muted); gap: 4px; align-items: center; cursor: help; }
+#prPopDlg:has(.pr-bxd) .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
+#prPopDlg:has(.pr-bxd) .pr-wprc.pr-wc { flex-direction: row !important; align-items: center !important; justify-content: flex-end; gap: 6px; }
+#prPopDlg:has(.pr-bxd) .pr-wprc.pr-wc .pr-pfv { width: 84px !important; }
+#prPopDlg:has(.pr-bxd) .pr-wprc .pr-was { color: var(--faint); font-size: 12px; }

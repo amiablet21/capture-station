@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.225 highlights
+
+- **Walmart listings off the repricer** (owner: "i want to be able to assign a product inside of a repricer strategy", "I want to be able to change the Walmart price when there is no repricer strategy"): in the Pricing pop-up, a Walmart listing on no strategy shows **+ Add to strategy ▾** in Min / Max, a menu of the repricer's strategies. Picking one fills Min (the lowest price that keeps your margin) and Max (the price now), both editable, and the listing goes on the strategy with them in the same repricer feed at Review → Send. Its Our price can be typed in place and goes straight to Walmart. A Walmart promotion on the listing (Walmart's promo prices, or Pricing Insights' promo status) shows as a **Promotion · $x to date** tag and locks the price; Send checks again and refuses it. History lists both kinds of change. Dry run respected.
+
 ## v1.32.223 highlights
 
 - **A first eBay or Temu price reaches Linnworks** (owner: "getting this error, what does it mean"): Send failed with a 404 the first time a SKU got an eBay or Temu price, because the app called a Linnworks address that does not exist (`Inventory/AddInventoryItemPrices`). A new price row now goes to `Inventory/CreateInventoryItemPrices` under its own row id. Changing a price Linnworks already holds was not affected. Linnworks passes a price on only while **Price change** is ticked on that channel in Linnworks (Settings › Channel Integration); it is on for eBay and Temu and off for Walmart since 2026-12-15.

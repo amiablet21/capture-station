@@ -278,7 +278,7 @@ class WalmartClient {
     }
     if (accept !== 'application/json' && res.ok) return { status: res.status, buffer: Buffer.from(await res.arrayBuffer()) };
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new WalmartError(errorText(body, res.status));
+    if (!res.ok) { const err = new WalmartError(errorText(body, res.status)); err.status = res.status; throw err; }
     return body;
   }
 
@@ -551,6 +551,17 @@ class WalmartClient {
     });
   }
 
+  // the listing's promotional prices (Reduced / Clearance), running or to
+  // come; Walmart won't take a new price while one runs (owner 2026-12-16)
+  async promotions(sku) {
+    try {
+      return parsePromos(await this.call('GET', `/v3/promo/sku/${encodeURIComponent(String(sku))}`));
+    } catch (e) {
+      if (e.status === 404) return [];
+      throw e;
+    }
+  }
+
   /* ----- Incentives (owner 2026-10-23) ----- */
 
   // type REDUCED_REFERRAL | WALMART_FUNDED, status ELIGIBLE | ENROLLED
@@ -789,9 +800,43 @@ function parseInsight(r) {
     max: money2(first(r.repricerMaxPrice, r.maximumSellerAllowedPrice, r.repricerMaximumPrice, r.maxPrice, r.repricer && r.repricer.maxPrice)),
     suggested: money2(r.suggestedPrice),
     fulfillment: clip(r.fulfillment, 40),
+    // Walmart's own word on a promotion running on the listing (null when none)
+    promo: clip(r.promoStatus, 60),
     stock: r.inventoryCount === null || r.inventoryCount === undefined ? null : Number(r.inventoryCount) || 0,
   };
 }
+
+// GET /v3/promo/sku answers -> [{ price, was, type, start, end, on }] for the
+// promotions not yet ended. Walmart has named the fields more than one way
+// (promotionPrice / currentPrice, effectiveDate / promotionPriceStartDateTime),
+// so every object in the answer that carries a promotional price and a date
+// is taken. on = running now.
+function parsePromos(j, now = Date.now()) {
+  const out = [];
+  const amt = (x) => money2(x && typeof x === 'object' ? first(x.amount, x.value) : x);
+  const seen = new Set();
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 8) return;
+    if (Array.isArray(o)) { for (const x of o) walk(x, depth + 1); return; }
+    const type = String(first(o.promotionType, o.currentPriceType, o.priceType) || '').toUpperCase();
+    const price = amt(first(o.promotionPrice, o.promoPrice, type && type !== 'BASE' ? o.currentPrice : null));
+    const start = String(first(o.promotionPriceStartDateTime, o.effectiveDate, o.startDate, o.startDateTime) || '');
+    const end = String(first(o.promotionPriceEndDateTime, o.expirationDate, o.endDate, o.endDateTime) || '');
+    if (price > 0 && (start || end)) {
+      const s = Date.parse(start), e = Date.parse(end);
+      const key = `${price}|${start}|${end}`;
+      if (!(e < now) && !seen.has(key) && !/^(DELETED|INACTIVE|EXPIRED)$/i.test(String(o.status || o.promotionStatus || ''))) {
+        seen.add(key);
+        out.push({ price, was: amt(first(o.comparisonPrice, o.msrp, o.basePrice)) || null, type: clip(type || 'REDUCED', 30), start, end, on: !(s > now) });
+      }
+    }
+    for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1);
+  };
+  walk(j, 0);
+  return out.sort((a, b) => (b.on - a.on) || String(a.start).localeCompare(String(b.start)));
+}
+// Pricing Insights' promoStatus says a promotion runs when it names one
+const promoRunning = (s) => !!s && !/^(none|null|no|false|inactive|expired|ended|not[ _-]?(eligible|applicable|active))$/i.test(String(s).trim());
 
 // a strategy collection -> { id, name, enabled, count, type, unit, value }
 function parseStrategy(s) {
@@ -1787,5 +1832,5 @@ module.exports = {
   parseOrder, parseEstimates, parseAddOns, dayOf, buildEstimateRequest, buildLabelRequest, parseLabel, errorText,
   idParam, toGtin14, normalizeSearch, buildMatchFeed, parseFeedStatus, isFinal, MATCH_CONDITIONS,
   parseItemStatus, parseProductPage, parseOffers, parseVariants, parseVariantSet,
-  parseInsight, insightRows, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales,
+  parseInsight, insightRows, parsePromos, promoRunning, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales,
 };

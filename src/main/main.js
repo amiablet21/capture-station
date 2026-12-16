@@ -5726,6 +5726,7 @@ exit 1
   // Pricing settings: this computer's, with the shared ones over them
   const prSettings = (cfg) => ({ ...((cfg || config.load()).pricing || {}), ...prsState().settings });
   const prBreaks = () => prsState().breaks || { breaks: [], file: '', at: '' };
+  const prPromoCache = new Map(); // Walmart SKU -> { at, list } (pricing:promos)
   let prLast = null; // the last list built: Send reads strategy, max and Linnworks ids from it, never from the page
   let prSalesBusy = false;
   const prDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -5844,7 +5845,7 @@ exit 1
     const priceLog = {};
     for (const e of prLogAll()) {
       const at = Date.parse(e.at || '') || 0;
-      if (at < histFrom || e.dry) continue;
+      if (at < histFrom || e.dry || e.field === 'strategy') continue;
       const k = String(e.sku || '').toUpperCase();
       (priceLog[k] = priceLog[k] || []).push({ at, where: e.where, listing: e.listing || '', field: e.field || 'price', was: e.was, now: e.now });
     }
@@ -5885,6 +5886,7 @@ exit 1
       r.wm.push({
         sku: it.sku, itemId: it.itemId || '', price: it.price, buyBox: it.bbPrice, winRate: it.winRate,
         strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null,
+        promo: it.promo || '',
         typed: ov.wm[String(it.sku).toUpperCase()] ?? null,
         brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
       });
@@ -5905,7 +5907,7 @@ exit 1
           r.wm.push({
             sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
-            typed: ov.wm[k] ?? null, noInsights: !it,
+            typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
           });
         }
@@ -5970,9 +5972,11 @@ exit 1
       }
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
-    prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])) };
+    // the repricer's strategies, for Add to strategy in the pop-up (owner 2026-12-16)
+    const strategies = (wm.ok ? wm.strategies || [] : []).filter(x => x && x.name).map(x => ({ name: x.name, count: x.count || 0, enabled: x.enabled !== false }));
+    prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies };
     return {
-      ok: true, at: new Date().toISOString(), rows: list, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
+      ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
     };
@@ -6006,7 +6010,7 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const items = wm.items.map(it => {
       const m = rep[String(it.sku).toUpperCase()] || {};
-      return { sku: it.sku, price: it.price, buyBox: it.bbPrice, winRate: it.winRate, strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null };
+      return { sku: it.sku, price: it.price, buyBox: it.bbPrice, winRate: it.winRate, strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null, promo: it.promo || '' };
     });
     if (prLast) {
       const by = new Map(items.map(x => [String(x.sku).toUpperCase(), x]));
@@ -6446,17 +6450,35 @@ exit 1
     const now = new Date().toISOString();
     const listing = new Map();
     for (const r of prLast.rows.values()) for (const l of r.wm) listing.set(String(l.sku).toUpperCase(), { r, l });
-    // Walmart: one repricer feed for every min / max
-    const moves = [];
+    // Walmart: one repricer feed for every min / max, and for every listing
+    // put on a strategy (owner 2026-12-16: "assign a product inside of a
+    // repricer strategy"); a price typed on a listing that is on none goes
+    // straight to Walmart, unless a promotion runs on it
+    const moves = [], prices = [];
+    const known = new Map((prLast.strategies || []).map(x => [x.name.toLowerCase(), x.name]));
     for (const w of walmart) {
       const hit = listing.get(String(w.sku || '').toUpperCase());
       if (!hit) { out.failed.push({ sku: w.sku, error: 'Not in the list any more. Refresh.' }); continue; }
-      if (!hit.l.strategy || !(hit.l.max > 0)) { out.failed.push({ sku: w.sku, error: 'Not on a repricer strategy.' }); continue; }
+      const on = !!hit.l.strategy && hit.l.max > 0;
+      if (w.price != null) {
+        const price = Math.round(Number(w.price) * 100) / 100;
+        if (on) { out.failed.push({ sku: w.sku, error: `On ${hit.l.strategy}: the repricer sets its price. Change the min or max instead.` }); continue; }
+        if (!(price > 0)) { out.failed.push({ sku: w.sku, error: 'Type a price above 0.' }); continue; }
+        prices.push({ sku: hit.l.sku, price, was: hit.l.price, lw: hit.r.sku, promo: hit.l.promo || '' });
+        continue;
+      }
+      let strategy = hit.l.strategy, add = false;
+      if (!on) {
+        strategy = known.get(String(w.strategy || '').toLowerCase());
+        if (!strategy) { out.failed.push({ sku: w.sku, error: w.strategy ? `No strategy named ${w.strategy} on Walmart. Refresh.` : 'Not on a repricer strategy.' }); continue; }
+        if (w.min == null || w.max == null) { out.failed.push({ sku: w.sku, error: 'Give it a min and a max to go on the strategy.' }); continue; }
+        add = true;
+      }
       const hasMin = w.min != null, hasMax = w.max != null;
       const min = hasMin ? Math.round(Number(w.min) * 100) / 100 : hit.l.min;
       const max = hasMax ? Math.round(Number(w.max) * 100) / 100 : hit.l.max;
       if (!(min > 0) || !(max > 0) || min > max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${max}).` }); continue; }
-      moves.push({ sku: hit.l.sku, strategy: hit.l.strategy, min, max, was: hit.l.min, wasMax: hit.l.max, setMin: hasMin, setMax: hasMax, lw: hit.r.sku });
+      moves.push({ sku: hit.l.sku, strategy, min, max, was: add ? null : hit.l.min, wasMax: add ? null : hit.l.max, setMin: hasMin, setMax: hasMax, add, lw: hit.r.sku });
     }
     if (moves.length) {
       if (cfg.dryRun) {
@@ -6473,8 +6495,34 @@ exit 1
       }
       for (const m of moves) {
         const base = { at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun };
+        if (m.add) {
+          logRows.push({ ...base, field: 'strategy', was: '', now: m.strategy });
+          if (!cfg.dryRun) for (const r of prLast.rows.values()) for (const l of r.wm) if (l.sku === m.sku) Object.assign(l, { strategy: m.strategy, min: m.min, max: m.max });
+        }
         if (m.setMin) logRows.push({ ...base, field: 'min', was: m.was, now: m.min });
         if (m.setMax) logRows.push({ ...base, field: 'max', was: m.wasMax, now: m.max });
+      }
+    }
+    // Walmart prices off the repricer, one by one; a promotion running on
+    // the listing stops it (Walmart keeps the promotional price until it ends)
+    if (prices.length) {
+      const c = wmClient();
+      out.walmartPrices = [];
+      for (const x of prices) {
+        let promos = [];
+        try { promos = await c.promotions(x.sku); } catch (e) { out.failed.push({ sku: x.sku, error: `Couldn't check its promotions: ${e.message}` }); continue; }
+        prPromoCache.set(String(x.sku).toUpperCase(), { at: Date.now(), list: promos, status: x.promo });
+        const run = promos.find(p => p.on);
+        if (run || wmT.promoRunning(x.promo)) {
+          out.failed.push({ sku: x.sku, error: run ? `On a Walmart promotion at $${run.price.toFixed(2)}${run.end ? ` to ${String(run.end).slice(0, 10)}` : ''}. Change it in Seller Center › Promotions.` : 'On a Walmart promotion. Change it in Seller Center › Promotions.' });
+          continue;
+        }
+        if (!cfg.dryRun) {
+          try { await c.setPrice(x.sku, x.price); } catch (e) { out.failed.push({ sku: x.sku, error: e.message }); continue; }
+          for (const r of prLast.rows.values()) for (const l of r.wm) if (l.sku === x.sku) l.price = x.price;
+        }
+        out.walmartPrices.push(x.sku);
+        logRows.push({ at: now, by, where: 'walmart', sku: x.lw, listing: x.sku, field: 'price', was: x.was, now: x.price, dry: !!cfg.dryRun });
       }
     }
     // eBay / Temu: the Linnworks channel price, one by one
@@ -6533,6 +6581,30 @@ exit 1
   // Walmart-funded discount, opted in. Read after the table shows, kept 30 min.
   // Account-manager commission breaks are not in this answer (status file only).
   let prIncCache = null;
+  // promotions on the Walmart listings off the repricer, asked for when a
+  // pop-up opens (owner 2026-12-16: "If there are any promotions/deals, then
+  // it will not allow me to change it ... it will show me"); one at a time,
+  // each kept 30 minutes
+  ipcMain.handle('pricing:promos', async (_e, { skus } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!wmKeys()) return { ok: true, map: {} };
+    const map = {};
+    let error = '';
+    const c = wmClient();
+    for (const sku of [...new Set((Array.isArray(skus) ? skus : []).map(String))].slice(0, 20)) {
+      const k = sku.toUpperCase();
+      const hit = prPromoCache.get(k);
+      if (hit && Date.now() - hit.at < 30 * 60000) { map[k] = hit.list; continue; }
+      try {
+        const list = await c.promotions(sku);
+        prPromoCache.set(k, { at: Date.now(), list });
+        map[k] = list;
+      } catch (e) { error = e.message; }
+    }
+    return { ok: true, map, error };
+  });
   ipcMain.handle('pricing:incentives', async (_e, { fresh } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
