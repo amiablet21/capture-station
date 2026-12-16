@@ -6,7 +6,11 @@
      ?v=A Hub: the marketplaces feed the DWS tile, dots run down the lines
      ?v=B Receipt: a till roll prints one line per source and tears off
      ?v=C Board: a split-flap departures board, WAITING / READING / READY
-     ?v=D Scanner: a barcode in four parts, a laser reads each part -->
+     ?v=D Scanner: a barcode in four parts, a laser reads each part
+     Simpler round (owner: "Make it simpler, like connecting..."):
+     ?v=E one line "Connecting to Linnworks…" with a small spinner
+     ?v=F "Connecting…" under the four logos, grey until read
+     ?v=G "Connecting…" and a hairline that fills -->
 <html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
 @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
 @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
@@ -140,6 +144,24 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 .full{position:absolute;top:-14px;bottom:-14px;width:3px;background:var(--green);box-shadow:0 0 10px 2px rgba(52,101,56,.5);left:0;opacity:0}
 .scan.final .full{animation:fullsweep .55s ease-in forwards}
 @keyframes fullsweep{0%{opacity:1;left:0}90%{opacity:1}100%{opacity:0;left:100%}}
+
+/* ---------- simpler round (owner 2026-12-16: "Make it simpler, like connecting...") ---------- */
+.simple{padding:120px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:fade .3s ease}
+.simple.out{animation:out .45s ease forwards}
+.cn{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text);font-weight:500;height:24px}
+.cn .who{display:inline-block;animation:swap .35s ease}
+@keyframes swap{from{opacity:0;transform:translateY(5px)}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ell::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+.sub{font-size:12px;color:var(--faint);height:16px}
+.logos{display:flex;gap:26px;align-items:center}
+.logos .mk{opacity:.25;filter:grayscale(1);transition:opacity .4s,filter .4s}
+.logos .mk.on{opacity:1;filter:none;animation:breathe 1.2s ease-in-out infinite}
+.logos .mk.done{opacity:1;filter:none}
+@keyframes breathe{50%{opacity:.45}}
+.hair{width:220px;height:2px;border-radius:2px;background:var(--border);position:relative;overflow:hidden}
+.hair span{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .6s ease}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -269,6 +291,41 @@ LOOKS.D = {
   finish(el) { el.querySelector('.scan').classList.add('final'); },
 };
 
+
+/* E: one line. A small spinner and "Connecting to Linnworks…", the name
+   changing as each source starts, nothing else. */
+const CN = { lw: 'Linnworks', ebay: 'eBay', temu: 'Temu', wm: 'Walmart' };
+LOOKS.E = {
+  name: 'E · Connecting', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="cn"><span class="spin"></span><span>Connecting<span class="who"></span><span class="ell"></span></span></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const on = STEPS.filter(([x]) => state[x] === 'on').pop(), w = el.querySelector('.who');
+    const t = on ? `\u00a0to ${CN[on[0]]}` : '';
+    if (w.textContent !== t) { const n = w.cloneNode(); n.textContent = t; w.replaceWith(n); }
+  },
+  finish(el) { const c = el.querySelector('.cn'); c.innerHTML = '<span class="spin"></span><span>Almost there<span class="ell"></span></span>'; },
+};
+/* F: "Connecting…" over the four logos in grey; the one being read breathes
+   in colour, a finished one stays in colour. */
+LOOKS.F = {
+  name: 'F · Logos', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="logos">${STEPS.map(([k]) => MK[k]().replace('class="mk ', `data-m="${k}" class="mk `)).join('')}</div><div class="cn" style="font-size:13.5px;color:var(--muted);font-weight:400"><span>Connecting<span class="ell"></span></span></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s) { const m = el.querySelector(`[data-m="${k}"]`); m.classList.toggle('on', s === 'on'); m.classList.toggle('done', s === 'done'); },
+  finish(el) {},
+};
+/* G: the word and a hairline that fills a quarter per source. */
+LOOKS.G = {
+  name: 'G · Line', simple: true,
+  build(el) { el.innerHTML = `<div class="simple"><div class="cn" style="font-size:14px"><span>Connecting<span class="ell"></span></span></div><div class="hair"><span></span></div><div class="sub"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const n = STEPS.filter(([x]) => state[x] === 'done').length;
+    el.querySelector('.hair span').style.transform = `scaleX(${.06 + n * .235})`;
+    const on = STEPS.filter(([x]) => state[x] === 'on').pop();
+    el.querySelector('.sub').textContent = on ? on[1] : '';
+  },
+  finish(el) { el.querySelector('.sub').textContent = ''; },
+};
+
 // player: plays TL into the chosen look, then the rows, then again
 const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
 document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
@@ -282,10 +339,10 @@ function play() {
     body.querySelector('.msg').textContent = on ? on[2] : STEPS.every(([k]) => state[k] === 'done') ? 'Putting it together…' : 'Reading Walmart, eBay and Temu…';
   };
   msg();
-  for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s); msg(); }, t);
+  for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
   setTimeout(() => look.finish && look.finish(body), TL[TL.length - 1][0] + 150);
   setTimeout(() => {
-    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage').classList.add('out'), 450);
+    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple').classList.add('out'), 450);
     setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
   }, END + 700);
 }
