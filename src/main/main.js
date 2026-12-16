@@ -6246,8 +6246,10 @@ exit 1
     const next = v === null ? null : Math.round(v * 100) / 100;
     const was = o[kind][k] ?? null;
     if (was === next) return { ok: true };
-    // a Walmart listing's line names its Linnworks SKU in History
-    const row = kind === 'wm' && prLast && (prLast.rows || []).find(r => (r.wm || []).some(l => String(l.sku).toUpperCase() === k));
+    // a Walmart listing's line names its Linnworks SKU in History. prLast.rows
+    // is a Map: calling .find on it threw, so from v1.32.221 to v1.32.223 no
+    // typed Walmart commission saved (no CB tag, Profit stayed at the default)
+    const row = kind === 'wm' && prLast && prLast.rows ? [...prLast.rows.values()].find(r => (r.wm || []).some(l => String(l.sku).toUpperCase() === k)) : null;
     prsPut([{ t: 'ov', kind, key: k, value: next, was, ...(row ? { sku: row.sku } : {}) }]);
     return { ok: true };
   });
