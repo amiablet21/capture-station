@@ -10,7 +10,12 @@
      Simpler round (owner: "Make it simpler, like connecting..."):
      ?v=E one line "Connecting to Linnworks…" with a small spinner
      ?v=F "Connecting…" under the four logos, grey until read
-     ?v=G "Connecting…" and a hairline that fills -->
+     ?v=G "Connecting…" and a hairline that fills
+     Cooler round (owner: "make it coole"):
+     ?v=H orbit: a comet circles the logo being read, pips count off
+     ?v=I radar: sonar rings ping out of the logo, done ones drop in as chips
+     ?v=J typed: "connecting to linnworks" types and retypes, a log ticks off
+     With the owner GIF (../pricing-loading.webm): ?v=K card, ?v=L circle with orbit, ?v=M film with caption -->
 <html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
 @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
 @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
@@ -20,8 +25,8 @@
   --font:'Geist','Segoe UI',sans-serif;--mono:'Geist Mono','Cascadia Mono',monospace}
 *{box-sizing:border-box;margin:0}
 body{background:var(--canvas);color:var(--text);font:13px/1.4 var(--font);padding:22px}
-.pick{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
-.pick a{padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-weight:500}
+.pick{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:16px}
+.pick a{white-space:nowrap;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-weight:500}
 .pick a.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .card{max-width:1060px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .hd{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
@@ -162,6 +167,73 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 @keyframes breathe{50%{opacity:.45}}
 .hair{width:220px;height:2px;border-radius:2px;background:var(--border);position:relative;overflow:hidden}
 .hair span{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .6s ease}
+
+/* ---------- cooler round (owner 2026-12-16: "make it coole") ---------- */
+.cool{padding:90px 20px 80px;display:flex;flex-direction:column;align-items:center;gap:22px;animation:fade .3s ease}
+.cool.out{animation:out .45s ease forwards}
+.shine{font-size:15px;font-weight:550;letter-spacing:-.005em;background:linear-gradient(100deg,var(--muted) 0%,var(--muted) 40%,var(--accent) 50%,var(--muted) 60%,var(--muted) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.8s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+.shine b{font-weight:650}
+.orb{width:120px;height:120px;position:relative;display:flex;align-items:center;justify-content:center}
+.orb .ringc{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,rgba(30,58,102,.15) 70%,var(--accent) 99%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.1s linear infinite}
+.orb .track{position:absolute;inset:0;border-radius:50%;border:4px solid var(--border)}
+.orb .face{width:84px;height:84px;border-radius:50%;background:var(--surface);box-shadow:0 6px 18px rgba(13,24,55,.10),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;position:relative}
+.orb .face>*{position:absolute;transition:opacity .35s,transform .45s cubic-bezier(.3,1.4,.5,1),filter .35s}
+.orb .face>.leave{opacity:0;transform:scale(.6);filter:blur(4px)}
+.orb .face>.enter{opacity:0;transform:scale(1.3);filter:blur(4px)}
+.orb .face .mk b{display:none}
+.orb .face .mk svg,.orb .face .mk img{width:34px!important;height:34px!important}
+.orb .face .mk-eb svg{width:52px!important;height:auto!important}
+.orb.done .ringc{background:var(--green);animation:none;transition:background .3s}
+.orb.done .face{animation:gulp .45s ease}
+.ok{width:22px;height:22px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center}
+.ok::after{content:'';width:5px;height:10px;margin-top:-2px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pips{display:flex;gap:8px}
+.pips i{width:6px;height:6px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s}
+.pips i.on{background:var(--accent);animation:breathe 1s ease-in-out infinite}
+.pips i.done{background:var(--green);transform:scale(1.15)}
+/* radar */
+.radar{width:170px;height:170px;position:relative;display:flex;align-items:center;justify-content:center}
+.radar .ping{position:absolute;width:70px;height:70px;border-radius:50%;border:1.5px solid var(--accent);opacity:0;animation:ping 2.1s cubic-bezier(.2,.6,.4,1) infinite}
+.radar .ping:nth-child(2){animation-delay:.7s}.radar .ping:nth-child(3){animation-delay:1.4s}
+@keyframes ping{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
+.radar.done .ping{border-color:var(--green)}
+.radar .face{width:70px;height:70px;border-radius:20px;background:var(--surface);box-shadow:0 8px 22px rgba(13,24,55,.13),inset 0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.radar .face>*{position:absolute;transition:opacity .3s,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.radar .face>.leave{opacity:0;transform:translateY(-14px) scale(.8)}
+.radar .face>.enter{opacity:0;transform:translateY(14px) scale(.8)}
+.radar .face .mk b{display:none}
+.radar .face .mk svg,.radar .face .mk img{width:30px!important;height:30px!important}
+.radar .face .mk-eb svg{width:46px!important;height:auto!important}
+.chips{display:flex;gap:8px;height:28px}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:20px;background:var(--greenbg);color:var(--green);font-size:12px;font-weight:600;animation:chipin .4s cubic-bezier(.3,1.5,.5,1)}
+.chip::before{content:'';width:4px;height:8px;margin:-2px 2px 0 2px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes chipin{from{opacity:0;transform:translateY(6px) scale(.8)}}
+/* typewriter */
+.term{font-family:var(--mono);font-size:20px;color:var(--text);letter-spacing:-.01em;height:30px;display:flex;align-items:center}
+.term .tx,.term .nm{white-space:pre}
+.term .pr{color:var(--accent);margin-right:12px}
+.term .cur{display:inline-block;width:10px;height:22px;background:var(--accent);margin-left:3px;animation:blink 1s steps(2) infinite}
+.term .nm{color:var(--accent);font-weight:600}
+.tlog{font-family:var(--mono);font-size:12px;color:var(--faint);display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:80px;width:300px}
+.tlog div{animation:chipin .3s ease;white-space:pre}.tlog b{color:var(--green);font-weight:600}
+
+/* ---------- the owner GIF (2026-12-16: "use this gif while the prices are loading") ---------- */
+.gf{padding:56px 20px 60px;display:flex;flex-direction:column;align-items:center;gap:18px;animation:fade .3s ease}
+.gf.out{animation:out .45s ease forwards}
+.gf video{display:block}
+.gk video{width:300px;border-radius:14px;box-shadow:0 10px 30px rgba(13,24,55,.16)}
+.gl .disc{width:190px;height:190px;position:relative;display:flex;align-items:center;justify-content:center}
+.gl .disc video{width:170px;height:170px;border-radius:50%;object-fit:cover;object-position:50% 30%}
+.gl .disc .ringc,.gl .disc .track{position:absolute;inset:0;border-radius:50%}
+.gl .disc .track{border:4px solid var(--border)}
+.gl .disc .ringc{background:conic-gradient(from 0deg,transparent 0 55%,rgba(30,58,102,.15) 70%,var(--accent) 99%,transparent 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin 1.1s linear infinite}
+.gl .disc.done .ringc{background:var(--green);animation:none}
+.gm .tv{position:relative;width:340px;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(13,24,55,.2)}
+.gm .tv video{width:100%}
+.gm .tv .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:14px;font-weight:550;display:flex;align-items:center;justify-content:space-between}
+.gm .tv .cap .pips i{background:rgba(255,255,255,.35)}.gm .tv .cap .pips i.on{background:#fff}.gm .tv .cap .pips i.done{background:var(--flapgreen)}
+.gm .tv .bar{position:absolute;left:0;top:0;height:3px;background:var(--wm-yellow);width:0;transition:width .6s ease}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -326,6 +398,97 @@ LOOKS.G = {
   finish(el) { el.querySelector('.sub').textContent = ''; },
 };
 
+
+/* cooler round: the source being read in the middle, swapped with a short
+   blur, a shine running across "Connecting to …" */
+const curOn = (state) => STEPS.filter(([x]) => state[x] === 'on').pop();
+function swapFace(face, k) {
+  if (face.dataset.k === k) return;
+  face.dataset.k = k;
+  for (const o of [...face.children]) { o.classList.add('leave'); setTimeout(() => o.remove(), 450); }
+  const t = document.createElement('div'); t.innerHTML = k === 'ok' ? '<span class="ok"></span>' : MK[k](); const n = t.firstElementChild;
+  n.classList.add('enter'); face.appendChild(n); requestAnimationFrame(() => requestAnimationFrame(() => n.classList.remove('enter')));
+}
+const shineTxt = (on) => on ? `Connecting to <b>${CN[on[0]]}</b>` : 'Connecting';
+/* H: orbit. A comet runs round the logo of the source being read, four pips
+   count them off, the ring turns green at the end. */
+LOOKS.H = {
+  name: 'H · Orbit', cool: true,
+  build(el) { el.innerHTML = `<div class="cool"><div class="orb"><span class="track"></span><span class="ringc"></span><div class="face"></div></div><div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); if (on) swapFace(el.querySelector('.face'), on[0]);
+    el.querySelector('.shine').innerHTML = shineTxt(on);
+  },
+  finish(el) { el.querySelector('.orb').classList.add('done'); swapFace(el.querySelector('.face'), 'ok'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* I: radar. Sonar rings ping out of the source being read; each one done
+   drops in below as a green chip. */
+LOOKS.I = {
+  name: 'I · Radar', cool: true,
+  build(el) { el.innerHTML = `<div class="cool" style="padding-top:60px;gap:14px"><div class="radar"><span class="ping"></span><span class="ping"></span><span class="ping"></span><div class="face"></div></div><div class="shine">Connecting</div><div class="chips"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const on = curOn(state); if (on) swapFace(el.querySelector('.face'), on[0]);
+    el.querySelector('.shine').innerHTML = shineTxt(on);
+    if (s === 'done') el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`);
+  },
+  finish(el) { el.querySelector('.radar').classList.add('done'); swapFace(el.querySelector('.face'), 'ok'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* J: typewriter. "connecting to linnworks" types itself, the name backspaces
+   and retypes for the next source, a log line ticks each one off. */
+LOOKS.J = {
+  name: 'J · Typed', cool: true,
+  build(el) { this.t0 = Date.now(); this.shown = ''; this.want = ''; el.innerHTML = `<div class="cool" style="padding-top:110px;gap:18px"><div class="term"><span class="pr">›</span><span class="tx"></span><span class="nm"></span><span class="cur"></span></div><div class="tlog"></div><div class="msg" style="display:none"></div></div>`; this.type(el, 'connecting', ''); },
+  type(el, base, name) {
+    const tx = el.querySelector('.tx'), nm = el.querySelector('.nm');
+    clearInterval(this.iv);
+    this.iv = setInterval(() => {
+      if (!document.body.contains(tx)) return clearInterval(this.iv);
+      const cur = tx.textContent, curN = nm.textContent;
+      if (!base.startsWith(cur)) tx.textContent = cur.slice(0, -1);
+      else if (cur !== base && !curN) tx.textContent = base.slice(0, cur.length + 1);
+      else if (curN && !name.startsWith(curN)) nm.textContent = curN.slice(0, -1);
+      else if (curN !== name) nm.textContent = name.slice(0, curN.length + 1);
+      else clearInterval(this.iv);
+    }, 38);
+  },
+  set(el, k, s, state) {
+    const on = curOn(state);
+    this.type(el, on ? 'connecting to ' : 'connecting', on ? CN[on[0]].toLowerCase() : '');
+    if (s === 'done') el.querySelector('.tlog').insertAdjacentHTML('beforeend', `<div><b>✓</b> ${CN[k].toLowerCase().padEnd(10)} ${((Date.now() - this.t0) / 1000).toFixed(1)}s</div>`);
+  },
+  finish(el) { this.type(el, 'ready', ''); },
+};
+
+
+/* the owner GIF, played as a small looping video (the 9 MB GIF is 130 KB as WebM) */
+const GIF = '<video src="../pricing-loading.webm" autoplay loop muted playsinline></video>';
+/* K: the GIF in a rounded card, "Connecting to Walmart" shining under it, pips. */
+LOOKS.K = {
+  name: 'K · GIF card', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gk">${GIF}<div class="shine">Connecting</div><div class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) { const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* L: the GIF cut to a circle, a comet running round it, green at the end. */
+LOOKS.L = {
+  name: 'L · GIF orbit', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gl"><div class="disc"><span class="track"></span><span class="ringc"></span>${GIF}</div><div class="shine">Connecting</div><div class="chips"></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) { el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); if (s === 'done') el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`); },
+  finish(el) { el.querySelector('.disc').classList.add('done'); el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* M: the GIF wide like a film, a caption over its foot and a thin bar on top. */
+LOOKS.M = {
+  name: 'M · GIF film', cool: true,
+  build(el) { el.innerHTML = `<div class="gf gm"><div class="tv">${GIF}<span class="bar"></span><div class="cap"><span class="ct">Connecting…</span><span class="pips">${STEPS.map(([k]) => `<i data-p="${k}"></i>`).join('')}</span></div></div><div class="msg" style="display:none"></div></div>`; },
+  set(el, k, s, state) {
+    const p = el.querySelector(`[data-p="${k}"]`); p.classList.toggle('on', s === 'on'); p.classList.toggle('done', s === 'done');
+    const on = curOn(state); el.querySelector('.ct').textContent = on ? `Connecting to ${CN[on[0]]}…` : 'Connecting…';
+    el.querySelector('.bar').style.width = (6 + STEPS.filter(([x]) => state[x] === 'done').length * 23.5) + '%';
+  },
+  finish(el) { el.querySelector('.ct').textContent = 'Connected'; },
+};
+
 // player: plays TL into the chosen look, then the rows, then again
 const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
 document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
@@ -342,7 +505,7 @@ function play() {
   for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
   setTimeout(() => look.finish && look.finish(body), TL[TL.length - 1][0] + 150);
   setTimeout(() => {
-    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple').classList.add('out'), 450);
+    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple, .cool, .gf').classList.add('out'), 450);
     setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
   }, END + 700);
 }
