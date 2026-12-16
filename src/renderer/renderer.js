@@ -19193,7 +19193,7 @@ function prIncTags(l) {
 // No style="" here: the page's CSP drops inline styles, so the ring's size and
 // the logos' places are in styles.css (.pr-lring, .pr-lsrc[data-prstep]).
 const PR_STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
-const PR_CLIPS = ['pricing-loading-1.webm', 'pricing-loading-2.webm', 'pricing-loading-3.webm', 'pricing-loading-4.webm', 'pricing-loading-5.webm'];
+const PR_CLIPS = ['pricing-loading-1.webm', 'pricing-loading-2.webm', 'pricing-loading-3.webm', 'pricing-loading-4.webm', 'pricing-loading-5.webm', 'pricing-loading-6.webm'];
 const PR_LW_MK = '<span class="pr-mk pr-mk-lw" title="Linnworks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-label="Linnworks"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>';
 function prLoadShow() {
   prEmpty('');
