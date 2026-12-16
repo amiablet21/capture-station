@@ -341,6 +341,16 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 @keyframes bubin{from{transform:scale(.6);opacity:0}}
 .bub small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:3px}
 .bdg{display:flex;gap:8px;height:28px}
+/* X-Z plain: one round GIF and a line of text */
+.pl0 .sq{width:120px;height:120px;border-radius:50%}
+.pl0 .txt{font-size:14px;color:var(--muted)}
+.pl0 .txt b{color:var(--text);font-weight:600}
+.pl0 .hair{width:160px;height:3px;border-radius:2px;background:var(--border);overflow:hidden;margin-top:-6px}
+.pl0 .hair i{display:block;height:100%;width:4%;background:var(--accent);transition:width .6s ease}
+.pl0 .spinw{position:relative;width:136px;height:136px;display:grid;place-items:center}
+.pl0 .spinw::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:spin 1s linear infinite}
+.pl0 .spinw.done::before{border-color:var(--green);animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -759,6 +769,33 @@ LOOKS.W = {
     if (s === 'done') { el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`); if (on) this.say(el, `Checking ${CN[on[0]]}…`, on[2].replace('…', '')); }
   },
   finish(el) { this.say(el, 'Done. Here you go.', 'All four connected'); },
+};
+
+/* X-Z: plain. The round GIF and one line of text, nothing round it. */
+const plainTxt = (state) => { const on = curOn(state); return on ? `Connecting to <b>${CN[on[0]]}</b>…` : 'Connecting…'; };
+LOOKS.X = {
+  name: 'X · Just the GIF', cool: true,
+  build(el, extra = '', wrap = false) {
+    const g = `<div class="sq">${sqVids()}</div>`;
+    el.innerHTML = `<div class="sw pl0" style="padding-top:150px">${wrap ? `<div class="spinw">${g}</div>` : g}<div class="txt">Connecting…</div>${extra}<div class="msg" style="display:none"></div></div>`;
+    sqCycle(el.querySelector('.sq'));
+  },
+  set(el, k, s, state) { el.querySelector('.txt').innerHTML = plainTxt(state); },
+  finish(el) { el.querySelector('.txt').textContent = 'Connected'; },
+};
+/* Y: the same, with a thin line under the words that fills a quarter per source */
+LOOKS.Y = {
+  name: 'Y · GIF + line', cool: true,
+  build(el) { LOOKS.X.build(el, '<div class="hair"><i></i></div>'); },
+  set(el, k, s, state) { LOOKS.X.set(el, k, s, state); el.querySelector('.hair i').style.width = (4 + STEPS.filter(([x]) => state[x] === 'done').length * 24) + '%'; },
+  finish(el) { LOOKS.X.finish(el); el.querySelector('.hair i').style.width = '100%'; },
+};
+/* Z: the same, with a thin spinner going round the GIF, green when done */
+LOOKS.Z = {
+  name: 'Z · GIF + spinner', cool: true,
+  build(el) { LOOKS.X.build(el, '', true); },
+  set(el, k, s, state) { LOOKS.X.set(el, k, s, state); },
+  finish(el) { LOOKS.X.finish(el); el.querySelector('.spinw').classList.add('done'); },
 };
 
 // player: plays TL into the chosen look, then the rows, then again
