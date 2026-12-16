@@ -371,7 +371,7 @@
       <div class="pr-ldrop" id="prListDrop">
         <span class="pr-lico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg></span>
         <b>Drop an Excel or CSV file here</b>
-        <small>Walmart's commission-break status file works as is</small>
+        <small>Walmart's commission-break file works as is, or fill in <button type="button" class="pr-nlalt pr-cbtpl" id="prListTpl">the template</button></small>
         <button type="button" class="btn btn-ghost pr-lchoose" id="prListFile">Choose file</button>
       </div>
       <div class="pr-lfile" id="prListFileCard" hidden>
@@ -386,6 +386,9 @@
       <label class="pr-listf">SKUs, one per line (Linnworks or Walmart)<textarea id="prListSkus" spellcheck="false"></textarea></label>
       <div class="pr-listrow"><span class="pr-faint" id="prListN"></span><span class="pr-headsp"></span><button type="button" class="pr-nlalt" id="prListUpBtn">Upload a file instead</button></div>
     </div>
+    <!-- the commission breaks a file carries, kept on Save (owner 2026-12-16
+         picked B2 of project files repricer/cb-import/) -->
+    <div class="pr-cbx" id="prListCb" hidden><div class="pr-cbxs"><table><thead><tr><th>Walmart SKU</th><th>Condition</th><th class="is-n">Commission</th><th class="is-n">Break price</th><th class="is-n">Ends</th></tr></thead><tbody id="prListCbRows"></tbody></table></div></div>
     <!-- owner 2026-12-15: "when i ... paste some channel SKUS from an approved
          incentive list, just tell me which ones arent mapped" -->
     <div class="pr-lmiss" id="prListMiss" hidden><div class="pr-lmh"><span id="prListMissN"></span><button type="button" class="pr-nlalt" id="prListMissCopy">Copy</button></div><div class="pr-lmb pr-mono" id="prListMissL"></div></div>
