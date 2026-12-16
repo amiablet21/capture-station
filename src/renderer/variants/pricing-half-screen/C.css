@@ -1,0 +1,5 @@
+/* C: one line, fitted: short tags and status, SKU never wraps */
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-bx.is-wm .pr-wl { grid-template-columns: minmax(0, 1fr) 88px 96px 86px 86px 250px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-bx:not(.is-wm) .pr-wl { grid-template-columns: minmax(0, 1fr) 88px 96px 86px 86px 250px !important; }
+#prPopDlg .pr-wwho { white-space: nowrap !important; flex-wrap: nowrap !important; overflow: hidden; }
+#prPopDlg .pr-wwho .pr-mono { overflow: hidden; text-overflow: ellipsis; }

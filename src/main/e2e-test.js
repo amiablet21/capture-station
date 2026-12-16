@@ -1554,6 +1554,31 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const h = ps.history(ev);
       check('pricing share: History has every step but the seeds, newest first, under the name the list had',
         h.length === 6 && h[0].label === 'List' && h[0].now === 'deleted' && h.some(x => x.sku === 'X2' && x.now === 'removed' && x.name === 'Incentive') && h.some(x => x.was === 'Incentive' && x.now === 'December Incentive') && !h.some(x => x.station === 'B' && x.kind === 'commission'), h);
+      // shipping per marketplace (owner 2026-12-15): key SKU|EBAY, its own History line
+      const hs = ps.history([{ u: 's1', at: '2026-12-15T12:00:00Z', station: 'A', t: 'ov', kind: 'ship', key: 'x230-256gb-gray|ebay', value: 14.5, was: null }]);
+      const fs = ps.fold([{ u: 's1', at: '2026-12-15T12:00:00Z', station: 'A', t: 'ov', kind: 'ship', key: 'x230-256gb-gray|ebay', value: 14.5 }]);
+      check('pricing share: shipping typed for one marketplace is kept under SKU|EBAY and History names the marketplace',
+        fs.ov.ship['X230-256GB-GRAY|EBAY'] === 14.5 && hs.length === 1 && hs[0].name === 'eBay' && hs[0].sku === 'X230-256GB-GRAY' && hs[0].now === '$14.50', { fs: fs.ov.ship, hs });
+      res = await exec(`(() => {
+        const est = (ship, src) => ({ ship, src, n: 3, est: { ship, src, n: 3 } });
+        const r = { sku: 'E2E-SHIP', ship: 9, shipBy: { wm: est(9, 'labels'), ebay: est(12, 'labels'), temu: est(11, 'default') } };
+        prShipApply(r, { 'E2E-SHIP|EBAY': 14.5 });
+        const one = [r.shipBy.wm.ship, r.shipBy.ebay.ship, r.shipBy.ebay.own, r.shipBy.temu.ship].join(',');
+        prShipApply(r, { 'E2E-SHIP': 10, 'E2E-SHIP|EBAY': 14.5 });
+        const all = [r.shipBy.wm.ship, r.shipBy.ebay.ship, r.shipBy.temu.ship, r.shipBy.temu.src].join(',');
+        prShipApply(r, {});
+        const none = [r.shipBy.wm.ship, r.shipBy.ebay.ship, r.shipBy.ebay.src, r.shipBy.temu.ship].join(',');
+        return { one, all, none };
+      })()`);
+      check('pricing: shipping per marketplace: its own typed value > the one for all > the estimate, and clearing brings the estimate back',
+        res && res.one === '9,14.5,true,11' && res.all === '10,14.5,10,typed' && res.none === '9,12,labels,11', res);
+      res = await exec(`(() => {
+        const r = { sku: 'E2E-SUG', cost: 100, ship: 10, kind: 'phone', wmDefault: 8, shipBy: {}, ebay: { sku: 'E2E-SUG-E', price: 0 }, temu: null,
+          wm: [{ sku: 'E2E-SUG-W', price: 200, buyBox: 200, typed: null, brk: null }] };
+        return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu'), asked: prSugFor(r, 'temu', true), box: prChNoBox(r, 'temu').includes('Not listed') };
+      })()`);
+      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
+        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box, res);
       res = await exec(`(async () => {
         const a = await api.pricingListSave({ name: 'E2E share', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
         const b = await api.pricingListSave({ id: a.id, name: 'E2E share 2', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });

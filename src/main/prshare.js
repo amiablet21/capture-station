@@ -106,6 +106,7 @@ function fold(events) {
 }
 
 // History lines, newest first. A list's name is the one it had then.
+const SHIP_MK = { WM: 'Walmart', EBAY: 'eBay', TEMU: 'Temu' };
 const OV_LABEL = { wm: 'Commission', ebayFee: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission', ship: 'Shipping' };
 const SET_LABEL = {
   wmPhone: 'Walmart commission, phones', wmTablet: 'Walmart commission, tablets', wmOther: 'Walmart commission, everything else',
@@ -148,7 +149,10 @@ function history(events) {
       case 'fdel': out.push({ ...base, kind: 'lists', label: 'Filter', name: lname, now: 'deleted' }); break;
       case 'ov': {
         const wmLine = e.kind === 'wm';
-        out.push({ ...base, kind: e.kind === 'ship' ? 'settings' : 'commission', label: OV_LABEL[e.kind] || e.kind, sku: wmLine ? (e.sku || '') : up(e.key), listing: wmLine ? up(e.key) : '', was: money(e.kind, e.was), now: e.value == null ? 'cleared' : money(e.kind, e.value) });
+        // shipping for one marketplace: key SKU|EBAY
+        const [sk, mk] = String(e.key || '').split('|');
+        const ch = e.kind === 'ship' && mk ? SHIP_MK[up(mk)] || up(mk) : '';
+        out.push({ ...base, kind: e.kind === 'ship' ? 'settings' : 'commission', label: OV_LABEL[e.kind] || e.kind, ...(ch ? { name: ch } : {}), sku: wmLine ? (e.sku || '') : up(ch ? sk : e.key), listing: wmLine ? up(e.key) : '', was: money(e.kind, e.was), now: e.value == null ? 'cleared' : money(e.kind, e.value) });
         break;
       }
       case 'set': out.push({ ...base, kind: 'settings', label: 'Settings', name: SET_LABEL[e.key] || e.key, was: setVal(e.key, e.was), now: setVal(e.key, e.value) || 'cleared' }); break;

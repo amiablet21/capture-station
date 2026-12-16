@@ -5859,10 +5859,17 @@ exit 1
       const wfs = lv.filter(l => /wfs/i.test(l.locationName || '')).reduce((a, l) => a + (Number(l.stockLevel) || 0), 0);
       const c = costs[k];
       const sh = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], st });
+      // per marketplace (owner 2026-12-15, look A of
+      // variants/pricing-ship-split): typed for that marketplace (key
+      // SKU|WM, SKU|EBAY, SKU|TEMU) > typed for all (key SKU) > labels >
+      // default; `est` is the estimate without anything typed, so the page
+      // can lay a typed value on or take it off without a fresh read
       const shipBy = {};
       for (const [kind, ch] of [['wm', 'walmart'], ['ebay', 'ebay'], ['temu', 'temu']]) {
-        const x = pricing.shipFor(k, { typed: ov.ship[k] ?? null, labels: labelCosts[k], channel: ch, st });
-        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0 };
+        const own = ov.ship[`${k}|${kind.toUpperCase()}`] ?? null;
+        const x = pricing.shipFor(k, { typed: own ?? ov.ship[k] ?? null, labels: labelCosts[k], channel: ch, st });
+        const e = pricing.shipFor(k, { typed: null, labels: labelCosts[k], channel: ch, st });
+        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0, own: own != null, est: { ship: e.ship, src: e.src, n: e.n || 0 } };
       }
       r = {
         sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
@@ -5925,6 +5932,15 @@ exit 1
         if (kind === 'ebay') { r.ebay.fee = ov.ebayFee[k] ?? null; r.ebay.ad = ov.ebayAd[k] ?? null; }
         if (kind === 'temu') r.temu.fee = ov.temu[k] ?? null;
       }
+    }
+    // not listed on eBay or Temu: what was typed there still counts for the
+    // pop-up's suggested price (owner 2026-12-16: "still allow me to play
+    // around with the commissions and shipping price ... and the ads for ebay")
+    for (const r of rows.values()) {
+      const k = String(r.sku).toUpperCase();
+      r.noList = {};
+      if (!r.ebay) r.noList.ebay = { fee: ov.ebayFee[k] ?? null, ad: ov.ebayAd[k] ?? null };
+      if (!r.temu) r.noList.temu = { fee: ov.temu[k] ?? null };
     }
     // eBay / Temu feeds rarely carry a price: take Linnworks' own channel
     // price for the item (exact source + subsource, else the source's
@@ -6246,8 +6262,10 @@ exit 1
     const next = v === null ? null : Math.round(v * 100) / 100;
     const was = o[kind][k] ?? null;
     if (was === next) return { ok: true };
-    // a Walmart listing's line names its Linnworks SKU in History
-    const row = kind === 'wm' && prLast && (prLast.rows || []).find(r => (r.wm || []).some(l => String(l.sku).toUpperCase() === k));
+    // a Walmart listing's line names its Linnworks SKU in History. prLast.rows
+    // is a Map: calling .find on it threw, so from v1.32.221 to v1.32.223 no
+    // typed Walmart commission saved (no CB tag, Profit stayed at the default)
+    const row = kind === 'wm' && prLast && prLast.rows ? [...prLast.rows.values()].find(r => (r.wm || []).some(l => String(l.sku).toUpperCase() === k)) : null;
     prsPut([{ t: 'ov', kind, key: k, value: next, was, ...(row ? { sku: row.sku } : {}) }]);
     return { ok: true };
   });

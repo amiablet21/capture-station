@@ -1,0 +1,13 @@
+/* A: keep the full layout, scroll sideways, SKU column pinned */
+#prPopDlg .pr-bxs { overflow-x: auto !important; }
+#prPopDlg .pr-pmain { min-width: 1360px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-bx.is-wm .pr-wl, #prPopDlg:has(.pr-bxd) .pr-bxd .pr-bx:not(.is-wm) .pr-wl { grid-template-columns: minmax(400px, 1fr) 124px 124px 124px 124px 300px !important; }
+#prPopDlg:has(.pr-bxd) .pr-bxd .pr-ptab > .pr-bx, #prPopDlg:has(.pr-bxd) .pr-bxd .pr-ptab > .pr-pitem { overflow: clip !important; }
+#prPopDlg .pr-wwho { white-space: nowrap !important; flex-wrap: nowrap !important; }
+#prPopDlg .pr-bxs::-webkit-scrollbar { height: 10px; }
+#prPopDlg .pr-bxs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+#pricingPage .pr-sheet { min-width: 1060px; }
+#pricingPage .pr-sheet td:nth-child(-n+2), #pricingPage .pr-sheet th:nth-child(-n+2) { position: sticky; z-index: 2; background: var(--surface); }
+#pricingPage .pr-sheet td:nth-child(1), #pricingPage .pr-sheet th:nth-child(1) { left: 0; }
+#pricingPage .pr-sheet td:nth-child(2), #pricingPage .pr-sheet th:nth-child(2) { left: 50px; box-shadow: 1px 0 0 var(--border); }
+#pricingPage .pr-scroll { overflow-x: auto !important; }

@@ -1,0 +1,12 @@
+#prSearchBox { flex: 0 1 170px !important; min-width: 0 !important; width: 170px !important; }
+#pricingPage #prSecPrices .pr-scroll { overflow-x: auto !important; }
+#pricingPage .pr-sheet { min-width: 1110px !important; table-layout: fixed; }
+#pricingPage .pr-sheet col.c-img { width: 48px !important; }
+#pricingPage .pr-sheet col.c-sku { width: 250px !important; }
+#pricingPage .pr-sheet col.c-n { width: 110px !important; }
+#pricingPage .pr-sheet col.c-wm { width: 300px !important; }
+#pricingPage .pr-sheet col.c-ch { width: 200px !important; }
+#pricingPage .pr-sheet tr > :nth-child(1), #pricingPage .pr-sheet tr > :nth-child(2) { position: sticky; z-index: 2; background: var(--surface); }
+#pricingPage .pr-sheet thead tr > :nth-child(1), #pricingPage .pr-sheet thead tr > :nth-child(2) { z-index: 4; background: var(--surface-2); }
+#pricingPage .pr-sheet tr > :nth-child(1) { left: 0; }
+#pricingPage .pr-sheet tr > :nth-child(2) { left: 48px; box-shadow: 1px 0 0 var(--border); }
