@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.237 highlights
+
+- **Pricing history is only Pricing now** (owner: "it looks bad and simple. I just want it to be pricing, i dont need every single history for the app on there"). It lists the prices you sent (Walmart min, max, price and strategy; eBay and Temu), and the commissions, eBay ads, shipping and costs typed on the Pricing tab, from every computer. List, filter, settings and view changes (zoom, rows, text size) are gone, and so are costs typed elsewhere in the app. It is one table, look C of `variants/pricing-history` without the totals: time, marketplace logo, SKU with the listing under it, what changed, was (struck through), now, a red or green pill with the difference, and who on which computer. Chips filter Walmart, eBay or Temu; a days filter (Today, Yesterday, Last 7, 30 or 90 days, All time) replaces day rows; and there is a SKU search.
+- **No green box round a field you type in** in the Pricing pop-ups (owner: "I dont like this box highlight, remove it"): the line under it is enough.
+- Costs typed in Pricing before v1.32.237 carry no mark, so they don't show in History.
+- Tried: the page in a browser preview, light and dark, with example rows. Not yet tried: the real app with real history.
+
 ## v1.32.236 highlights
 
 - **Shipping from the last 7 orders** in the Pricing pop-up: each marketplace's shipping fills in by itself with the average label cost of the item's last 7 orders there (was 10), unless a cost is typed. A small clock beside the box lists those 7 orders and their average, and offers Use average when a typed cost is holding. Items with no labels on a marketplace show no clock.

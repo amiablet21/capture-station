@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Pricing history: looks A, B, C</title>
+<!-- Mockup only (owner 2026-12-16: "change the history design, it looks bad
+     and simple. I just want it to be pricing, i dont need every single history
+     for the app on there. Pricing contains any changes done on the pricing
+     tab"). Only changes made on the Pricing tab: prices sent (Walmart min /
+     max / price / strategy, eBay, Temu), commissions, shipping and costs typed
+     there. Lists, filters, settings, view and costs typed elsewhere are gone.
+     ?v=A by day / B one card per Send / C one table; &t=dark. Example numbers. -->
+<style>
+@font-face { font-family: "Geist"; src: url("../../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --canvas: #F7F6F3; --surface: #FFFFFF; --band: #F9F9F8; --text: #2F3437; --muted: #787774; --faint: #A5A29C;
+  --line: #E9E8E4; --line-2: #D9D6CF; --accent: #1E3A66; --accent-soft: #E4EAF4;
+  --ok-bg: #EDF3EC; --ok: #346538; --bad-bg: #FDEBEC; --bad: #9F2F2D; --warn-bg: #FBF3DB; --warn: #956400;
+  --blue-bg: #E1F3FE; --blue: #1F6C9F; --wm-blue: #0071dc; --wm-yellow: #ffc220;
+  --eb-r: #e53238; --eb-b: #0064d2; --eb-y: #f5af02; --eb-g: #86b817;
+}
+[data-theme="dark"] {
+  --canvas: #181817; --surface: #212120; --band: #282827; --text: #E7E5E0; --muted: #A3A19B; --faint: #75736E;
+  --line: #33332F; --line-2: #45443F; --accent: #8DB1F0; --accent-soft: #25324A;
+  --ok-bg: #1E2F21; --ok: #8FCB95; --bad-bg: #3B2021; --bad: #F0928F; --warn-bg: #3A3018; --warn: #E2B659;
+  --blue-bg: #1B3140; --blue: #7CC0EE; --wm-blue: #5aa9ff; --eb-r: #ef5a5f; --eb-b: #4a90ff; --eb-g: #93c62a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 "Geist", system-ui, sans-serif; color: var(--text); background: var(--canvas); font-variant-numeric: tabular-nums; }
+.page { width: 1180px; margin: 0 auto; min-height: 100vh; background: var(--canvas); }
+.top { display: flex; align-items: center; gap: 14px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.top h1 { font-size: 16px; font-weight: 600; margin: 0; }
+.back { color: var(--accent); font-size: 12.5px; }
+.chips { display: flex; gap: 6px; margin-left: 10px; }
+.chip { height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-2); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); background: var(--surface); }
+.chip.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+.chip .n { color: var(--faint); font-size: 11.5px; }
+.chip.on .n { color: var(--line-2); }
+.sp { flex: 1; }
+.search { width: 230px; height: 28px; border: 1px solid var(--line-2); border-radius: 7px; padding: 0 10px; display: flex; align-items: center; color: var(--faint); font-size: 12.5px; background: var(--surface); }
+.sel { height: 28px; border: 1px solid var(--line-2); border-radius: 7px; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--surface); }
+.sel i { font-style: normal; color: var(--faint); }
+.body { padding: 18px 22px 40px; }
+.mono { font-family: "Geist Mono", monospace; }
+.faint { color: var(--faint); } .muted { color: var(--muted); }
+.mk { display: inline-flex; align-items: center; gap: 5px; }
+.mk svg { width: 15px; height: 15px; }
+.mk.wm svg { color: var(--wm-yellow); } .mk.wm b { color: var(--wm-blue); font-size: 12.5px; font-weight: 700; }
+.mk.eb svg { width: 38px; height: 20px; }
+.mk.tm img { width: 18px; height: 18px; border-radius: 4px; }
+.tg { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.tg.cb { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tg.dry { background: var(--warn-bg); color: var(--warn); }
+.tg.grey { background: var(--band); color: var(--muted); border: 1px solid var(--line); }
+.up { color: var(--ok); } .dn { color: var(--bad); }
+.dlt { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.dlt.up { background: var(--ok-bg); } .dlt.dn { background: var(--bad-bg); } .dlt.eq { background: var(--band); color: var(--muted); }
+.was { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.arr { color: var(--faint); margin: 0 6px; }
+.now { font-weight: 600; }
+.who { display: inline-flex; align-items: center; gap: 7px; }
+.av { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600; color: #fff; }
+.av.i { background: #1E3A66; } .av.o { background: #7a5c2e; }
+
+/* A: by day */
+.day { margin-bottom: 22px; }
+.dh { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px 2px; }
+.dh b { font-size: 13px; }
+.dh span { color: var(--faint); font-size: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+.a-row { display: grid; grid-template-columns: 74px 26px 128px 1fr 270px 150px; align-items: center; gap: 12px; padding: 10px 16px; min-height: 48px; }
+.a-row + .a-row { border-top: 1px solid var(--line); }
+.a-row .t { color: var(--muted); font-size: 12.5px; }
+.ic { width: 26px; height: 26px; border-radius: 7px; background: var(--band); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.ic svg { width: 15px; height: 15px; } .ic .mk.eb svg { width: 22px; } .ic img { width: 18px; height: 18px; border-radius: 4px; }
+.ic.k { font-size: 12px; font-weight: 600; color: var(--muted); }
+.what b { font-weight: 600; }
+.what .s { font-family: "Geist Mono", monospace; font-size: 12.5px; }
+.what .d { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.chg { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13.5px; }
+.a-row .by { text-align: right; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.a-row .by b { color: var(--text); font-weight: 500; display: block; }
+
+/* B: one card per send */
+.send { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; margin-bottom: 14px; }
+.sh { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--band); border-bottom: 1px solid var(--line); }
+.sh .tt { font-weight: 600; }
+.sh .m { color: var(--muted); font-size: 12.5px; }
+.sh .r { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.cap { font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; }
+.send th, .tbl th { text-align: left; font-size: 10.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); padding: 7px 16px; border-bottom: 1px solid var(--line); }
+.send td, .tbl td { padding: 9px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.send tr:last-child td { border-bottom: none; }
+.num { text-align: right; }
+.bday { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 10px 2px; }
+.bday b { font-size: 13px; } .bday span { color: var(--faint); font-size: 12px; }
+
+/* C: one table */
+.tbl { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+.tbl th { background: var(--band); position: sticky; top: 0; }
+.tbl td, .tbl th { padding-left: 12px !important; padding-right: 12px !important; }
+.tbl td:nth-child(4) { white-space: normal; }
+.tbl tr.sep td { background: var(--canvas); color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 16px; }
+.tbl tr:hover td { background: var(--band); }
+.tbl tr.sep:hover td { background: var(--canvas); }
+.sum { display: flex; gap: 10px; margin-bottom: 14px; }
+.st { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px 14px; }
+.st .l { font-size: 11.5px; color: var(--muted); }
+.st .v { font-size: 19px; font-weight: 600; margin-top: 2px; }
+.st .v small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="page" id="page"></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('t') === 'dark') document.documentElement.dataset.theme = 'dark';
+const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor">' + [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/>`).join('') + '</svg>';
+const EBP = 'M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.020l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.070-2.040-2.330-4.380c.130.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z';
+const MK = {
+  wm: `<span class="mk wm">${SPARK}<b>Walmart</b></span>`,
+  eb: `<span class="mk eb"><svg viewBox="0 4.6 24 13"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="24"><stop offset=".252" stop-color="var(--eb-r)"/><stop offset=".252" stop-color="var(--eb-b)"/><stop offset=".5" stop-color="var(--eb-b)"/><stop offset=".5" stop-color="var(--eb-y)"/><stop offset=".742" stop-color="var(--eb-y)"/><stop offset=".742" stop-color="var(--eb-g)"/></linearGradient></defs><path fill="url(#g)" d="${EBP}"/></svg></span>`,
+  tm: '<span class="mk tm"><img src="../../temu-logo.png" alt="Temu"><b style="color:#fb7701;font-size:12.5px">Temu</b></span>',
+};
+const V = q.get('v') || 'A';
+const $m = (n) => '$' + n.toFixed(2);
+// one entry per change; a Send's lines share its time
+const L = [
+  { day: 'Today', date: 'Wed Dec 16', t: '3:42 PM', send: 1, who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'wm', sku: 'X135-64GB-GRAY', listing: 'X135-64GB-GRAY-WM', what: 'Min', note: 'IMRAN BUY BOX 2', was: 189, now: 179 },
+  { day: 'Today', date: 'Wed Dec 16', t: '3:42 PM', send: 1, who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'wm', sku: 'X135-64GB-GRAY', listing: 'X135-64GB-GRAY-WM', what: 'Max', note: 'IMRAN BUY BOX 2', was: 229, now: 219 },
+  { day: 'Today', date: 'Wed Dec 16', t: '3:42 PM', send: 1, who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'eb', sku: 'X135-64GB-GRAY', listing: 'X135-64GB-GRAY', what: 'Price', note: 'through Linnworks', was: 214.99, now: 209.99 },
+  { day: 'Today', date: 'Wed Dec 16', t: '3:42 PM', send: 1, who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'tm', sku: 'X135-64GB-GRAY', listing: 'X135-64GB-GRAY', what: 'Price', note: 'through Linnworks', was: 199.99, now: 194.99 },
+  { day: 'Today', date: 'Wed Dec 16', t: '2:10 PM', who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'wm', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY-WM', what: 'Commission', kind: 'pct', was: 8, now: 6, cb: true },
+  { day: 'Today', date: 'Wed Dec 16', t: '1:55 PM', who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'eb', sku: 'X230-256GB-GRAY', listing: '', what: 'Shipping', was: 9.5, now: 11 },
+  { day: 'Today', date: 'Wed Dec 16', t: '11:20 AM', send: 2, who: 'Omer', pc: 'OMER-MACBOOK', mk: 'wm', sku: 'OPEN-BOX-T10-128GB-BLUE', listing: 'OB-T10-128-BLUE', what: 'Price', note: 'no strategy', was: 149.99, now: 139.99 },
+  { day: 'Today', date: 'Wed Dec 16', t: '11:20 AM', send: 2, who: 'Omer', pc: 'OMER-MACBOOK', mk: 'wm', sku: 'A25-128GB-BLACK', listing: 'A25-128GB-BLACK', what: 'Added to strategy', note: 'IMRAN BUY BOX 2', kind: 'strat', min: 159, max: 189 },
+  { day: 'Today', date: 'Wed Dec 16', t: '10:05 AM', who: 'Imran', pc: 'IMRAN-HOMEDESKTOP', mk: 'cost', sku: 'X135-64GB-GRAY', listing: '', what: 'Cost', was: 142, now: 138.5 },
+  { day: 'Yesterday', date: 'Tue Dec 15', t: '6:31 PM', send: 3, who: 'Imran', pc: 'IMRAN-MACBOOK-PRO', mk: 'wm', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY-WM', what: 'Max', note: 'CB 6%', was: 309, now: 299 },
+  { day: 'Yesterday', date: 'Tue Dec 15', t: '6:31 PM', send: 3, who: 'Imran', pc: 'IMRAN-MACBOOK-PRO', mk: 'wm', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY-WM2', what: 'Min', note: 'IMRAN BUY BOX 2', was: 255, now: 262 },
+  { day: 'Yesterday', date: 'Tue Dec 15', t: '6:31 PM', send: 3, who: 'Imran', pc: 'IMRAN-MACBOOK-PRO', mk: 'tm', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY', what: 'Price', note: 'through Linnworks', was: 279.99, now: 284.99 },
+  { day: 'Yesterday', date: 'Tue Dec 15', t: '4:02 PM', who: 'Imran', pc: 'IMRAN-MACBOOK-PRO', mk: 'tm', sku: 'USED-X135-64GB-GRAY', listing: '', what: 'Commission', kind: 'pct', was: 7, now: 5 },
+  { day: 'Yesterday', date: 'Tue Dec 15', t: '9:48 AM', send: 4, dry: true, who: 'Imran', pc: 'IMRAN-WORK-PC', mk: 'eb', sku: 'T10-128GB-BLUE', listing: 'T10-128GB-BLUE', what: 'Price', note: 'through Linnworks', was: 169.99, now: 164.99 },
+];
+const MKN = { wm: 'Walmart', eb: 'eBay', tm: 'Temu', cost: 'Cost' };
+const val = (e, k) => e.kind === 'pct' ? `${e[k]}%` : $m(e[k]);
+const delta = (e) => {
+  if (e.kind === 'strat') return `<span class="dlt eq">new</span>`;
+  const d = e.now - e.was; const up = d > 0;
+  return `<span class="dlt ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${e.kind === 'pct' ? Math.abs(d) + ' pts' : $m(Math.abs(d))}</span>`;
+};
+const change = (e) => e.kind === 'strat'
+  ? `<span class="faint">none</span><span class="arr">→</span><span class="now">${$m(e.min)} – ${$m(e.max)}</span>`
+  : `<span class="was">${val(e, 'was')}</span><span class="arr">→</span><span class="now">${val(e, 'now')}</span>`;
+const bare = (m) => MK[m].replace(/<b[^>]*>(Walmart|Temu)<\/b>/, '');
+const icon = (e) => e.mk === 'cost' ? '<span class="ic k">$</span>' : `<span class="ic">${bare(e.mk)}</span>`;
+const av = (w) => `<span class="av ${w[0].toLowerCase()}">${w[0]}</span>`;
+const chips = `<div class="chips"><span class="chip on">All <span class="n">14</span></span><span class="chip">${bare('wm')} Walmart <span class="n">8</span></span><span class="chip">${bare('eb')} <span class="n">3</span></span><span class="chip">${bare('tm')} Temu <span class="n">3</span></span></div>`;
+const topBar = (extra = '') => `<div class="top"><span class="back">‹ Prices</span><h1>Pricing history</h1>${chips}<span class="sp"></span>${extra}<div class="sel">Last 30 days <i>▾</i></div><div class="search">Search SKU…</div></div>`;
+const byDay = (xs) => { const m = new Map(); for (const e of xs) { if (!m.has(e.day)) m.set(e.day, []); m.get(e.day).push(e); } return m; };
+
+function A() {
+  let h = topBar();
+  h += '<div class="body">';
+  for (const [day, xs] of byDay(L)) {
+    h += `<div class="day"><div class="dh"><b>${day}</b><span>${xs[0].date} · ${xs.length} changes</span></div><div class="card">`;
+    for (const e of xs) h += `<div class="a-row"><span class="t">${e.t}</span>${icon(e)}<span class="what"><b>${e.what}</b>${e.cb ? ' <span class="tg cb">CB</span>' : ''}${e.dry ? ' <span class="tg dry">dry run</span>' : ''}<div class="d">${e.note || (e.mk === 'cost' ? 'typed in Pricing' : MKN[e.mk])}</div></span>
+      <span class="what"><span class="s">${e.sku}</span>${e.listing && e.listing !== e.sku ? `<div class="d mono">${e.listing}</div>` : ''}</span>
+      <span class="chg">${change(e)} ${delta(e)}</span><span class="by"><b>${e.who}</b>${e.pc}</span></div>`;
+    h += '</div></div>';
+  }
+  return h + '</div>';
+}
+
+function B() {
+  let h = topBar();
+  h += '<div class="body">';
+  for (const [day, xs] of byDay(L)) {
+    h += `<div class="bday"><b>${day}</b><span>${xs[0].date}</span></div>`;
+    const groups = []; for (const e of xs) { const k = e.send ? 's' + e.send : 'x' + groups.length; const g = groups.find(g => g.k === k); g ? g.xs.push(e) : groups.push({ k, xs: [e] }); }
+    for (const g of groups) {
+      const e0 = g.xs[0];
+      const title = e0.send ? `Sent ${g.xs.length} change${g.xs.length > 1 ? 's' : ''}` : e0.what === 'Cost' ? 'Cost typed' : `${e0.what} typed`;
+      const mks = [...new Set(g.xs.map(x => x.mk))].filter(m => m !== 'cost').map(bare).join(' ');
+      h += `<div class="send"><div class="sh">${av(e0.who)}<span class="tt">${title}</span>${e0.dry ? '<span class="tg dry">dry run: nothing went out</span>' : ''}<span class="m">${mks}</span><span class="r">${e0.who} · ${e0.pc} · <b>${e0.t}</b></span></div>
+        <table><thead><tr><th>Marketplace</th><th>SKU</th><th>Listing</th><th>What</th><th class="num">Was</th><th class="num">Now</th><th class="num">Change</th></tr></thead><tbody>`;
+      for (const e of g.xs) h += `<tr><td>${e.mk === 'cost' ? '<span class="muted">All</span>' : MK[e.mk]}</td><td class="mono">${e.sku}</td><td class="mono muted">${e.listing || ''}</td><td>${e.what}${e.note ? ` <span class="faint">· ${e.note}</span>` : ''}${e.cb ? ' <span class="tg cb">CB</span>' : ''}</td>
+        <td class="num">${e.kind === 'strat' ? '<span class="faint">none</span>' : `<span class="was">${val(e, 'was')}</span>`}</td><td class="num now">${e.kind === 'strat' ? `${$m(e.min)} – ${$m(e.max)}` : val(e, 'now')}</td><td class="num">${delta(e)}</td></tr>`;
+      h += '</tbody></table></div>';
+    }
+  }
+  return h + '</div>';
+}
+
+function C() {
+  let h = topBar();
+  h += `<div class="body"><div class="sum">
+    <div class="st"><div class="l">Changes, last 30 days</div><div class="v">14</div></div>
+    <div class="st"><div class="l">Prices lowered</div><div class="v dn">7 <small>avg −$7.86</small></div></div>
+    <div class="st"><div class="l">Prices raised</div><div class="v up">3 <small>avg +$6.33</small></div></div>
+    <div class="st"><div class="l">Commissions & shipping</div><div class="v">3</div></div></div>
+    <div class="tbl"><table><thead><tr><th>Time</th><th>Marketplace</th><th>SKU</th><th>Change</th><th class="num">Was</th><th class="num">Now</th><th class="num"></th><th>By</th></tr></thead><tbody>`;
+  for (const [day, xs] of byDay(L)) {
+    h += `<tr class="sep"><td colspan="8">${day} · ${xs[0].date}</td></tr>`;
+    for (const e of xs) h += `<tr><td class="muted">${e.t}</td><td>${e.mk === 'cost' ? '<span class="muted">Cost</span>' : MK[e.mk]}</td><td><span class="mono">${e.sku}</span>${e.listing && e.listing !== e.sku ? `<div class="faint mono" style="font-size:11.5px">${e.listing}</div>` : ''}</td>
+      <td>${e.what}${e.note ? ` <span class="faint">· ${e.note}</span>` : ''}${e.cb ? ' <span class="tg cb">CB</span>' : ''}${e.dry ? ' <span class="tg dry">dry run</span>' : ''}</td>
+      <td class="num">${e.kind === 'strat' ? '<span class="faint">none</span>' : `<span class="was">${val(e, 'was')}</span>`}</td><td class="num now">${e.kind === 'strat' ? `${$m(e.min)} – ${$m(e.max)}` : val(e, 'now')}</td><td class="num">${delta(e)}</td>
+      <td><span class="who">${av(e.who)}<span style="line-height:1.2">${e.who}<div class="faint" style="font-size:11px">${e.pc}</div></span></span></td></tr>`;
+  }
+  return h + '</tbody></table></div></div>';
+}
+document.getElementById('page').innerHTML = { A, B, C }[V]();
+</script>
+</body>
+</html>

@@ -1527,8 +1527,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       res = await exec(`api.pricingLog().then(r => r.entries.filter(e => e.sku === 'E2E-LOG').map(e => [e.where, e.station || '']))`);
       check('pricing history: each change names its computer, newest first, and the same change is listed once',
         Array.isArray(res) && res.length === 2 && res[0][0] === 'ebay' && res[1][0] === 'walmart' && res.every(x => x[1]), res);
-      res = await exec(`(async () => { await prLoadLog(); return [...document.querySelectorAll('.pr-log thead th')].map(t => t.textContent).join(',') + '|' + ($('prLogRows').textContent.includes('E2E-LOG-W')); })()`);
-      check('pricing history: the History table has a Computer column', typeof res === 'string' && res.includes('Computer,By') && res.endsWith('|true'), res);
+      res = await exec(`(async () => { $('prHistDays').value = 'all'; await prLoadLog(); return [...document.querySelectorAll('.pr-hlog thead th')].map(t => t.textContent).join(',') + '|' + ($('prLogRows').textContent.includes('E2E-LOG-W')); })()`);
+      check('pricing history: one table, Time to By, the listing under the SKU (owner 2026-12-16, look C)', typeof res === 'string' && res.startsWith('Time,Marketplace,SKU,Change,Was,Now,,By|') && res.endsWith('|true'), res);
       if (had == null) fs.rmSync(lf, { force: true }); else fs.writeFileSync(lf, had);
     }
     // Pricing shared between computers (owner 2026-12-15: "make sure
@@ -1587,12 +1587,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await api.pricingViewSet('rows', 'roomy');
         const v = await api.pricingView();
         const log = await api.pricingLog();
-        const mine = log.entries.filter(e => e.name === 'E2E share 2' || e.name === 'E2E share' || (e.label === 'View' && e.now === 'Roomy'));
+        const mine = log.entries.filter(e => e.name || e.label || !e.field);
         await api.pricingListDelete(a.id);
-        return { name: l && l.name, skus: l && l.skus.join(','), lock: l && l.lockCb, view: v.view.rows, kinds: mine.map(e => e.now) };
+        return { name: l && l.name, skus: l && l.skus.join(','), lock: l && l.lockCb, view: v.view.rows, other: mine.length };
       })()`);
-      check('pricing share: a list made, renamed and a SKU ticked off keeps its lock, and each step is in History',
-        res && res.name === 'E2E share 2' && res.skus === 'E2E-A,E2E-C' && res.lock === true && res.view === 'roomy' && ['made', 'E2E share 2', 'removed', 'Roomy'].every(x => res.kinds.includes(x)), res);
+      check('pricing share: a list made, renamed and a SKU ticked off keeps its lock; History lists only Pricing changes, no list or view steps (owner 2026-12-16)',
+        res && res.name === 'E2E share 2' && res.skus === 'E2E-A,E2E-C' && res.lock === true && res.view === 'roomy' && res.other === 0, res);
     }
     // the channel map (src/main/channelmap.js): what Recovery's Profit and the
     // Walmart tab's break-even use to find the Linnworks SKU behind a listing.

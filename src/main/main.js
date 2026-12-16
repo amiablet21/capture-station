@@ -461,9 +461,10 @@ function syncCosts() {
   } catch { /* folder unreachable: the local costs stand alone */ }
   costSyncBusy = false;
 }
-function costPut(sku, cost, by) {
+// src 'pricing' marks a cost typed on the Pricing tab: Pricing history lists only those
+function costPut(sku, cost, by, src) {
   const row = db.costUpsert({ sku, cost, updated_at: wsNow(), station: retsync.enabled() ? retsync.stationName() : stockLogComputer(), by: by || '' });
-  if (row) retsync.appendAux('costs', row);
+  if (row) retsync.appendAux('costs', src ? { ...row, src } : row);
   return row;
 }
 // the Stock sheet and the exports read `cost` off each inventory item;
@@ -6305,7 +6306,7 @@ exit 1
   ipcMain.handle('pricing:cost', (_e, { sku, cost } = {}) => {
     const v = Number(cost);
     if (!sku || !Number.isFinite(v) || v < 0) return { ok: false, error: 'Type a cost of 0 or more.' };
-    costPut(String(sku), v, String(config.load().returnsReceivedBy || '').trim());
+    costPut(String(sku), v, String(config.load().returnsReceivedBy || '').trim(), 'pricing');
     return { ok: true };
   });
   ipcMain.handle('pricing:settings', (_e, values = {}) => {
@@ -6603,11 +6604,18 @@ exit 1
     out.dryRun = !!cfg.dryRun;
     return out;
   });
-  // History: price changes, every shared Pricing step (lists, filters,
-  // commissions, settings, view) and every cost change, from every computer
+  // History: only what was changed on the Pricing tab (owner 2026-12-16:
+  // "I just want it to be pricing, i dont need every single history for the
+  // app on there"): prices sent, commissions / ads / shipping typed, and costs
+  // typed in Pricing (src 'pricing'), from every computer, as numbers
   ipcMain.handle('pricing:log', () => {
-    const prices = prLogAll().map(e => ({ ...e, kind: 'prices' }));
-    const steps = prshare.history(prsAll());
+    const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    const prices = prLogAll().map(e => ({
+      at: e.at, station: e.station || '', by: e.by || '', where: e.where || '', field: e.field || 'price', unit: '$',
+      sku: String(e.sku || '').toUpperCase(), listing: String(e.listing || '').toUpperCase(), strategy: e.strategy || '', dry: !!e.dry,
+      ...(e.field === 'strategy' ? { was: null, now: e.now || e.strategy || '' } : { was: num(e.was), now: num(e.now) }),
+    }));
+    const steps = prshare.priceSteps(prsAll());
     const costs = [];
     try {
       const rows = retsync.enabled() ? retsync.readAux('costs') : [];
@@ -6618,12 +6626,12 @@ exit 1
         if (!k || !(Number(r.cost) >= 0)) continue;
         const was = last.get(k);
         last.set(k, Number(r.cost));
-        if (was === Number(r.cost)) continue;
-        costs.push({ at: r.updated_at, kind: 'costs', label: 'Cost', sku: k, was: was == null ? '' : `$${was.toFixed(2)}`, now: `$${Number(r.cost).toFixed(2)}`, station: r.station || '', by: r.by || '' });
+        if (was === Number(r.cost) || r.src !== 'pricing') continue;
+        costs.push({ at: r.updated_at, field: 'cost', unit: '$', where: '', sku: k, listing: '', was: was == null ? null : was, now: Number(r.cost), station: r.station || '', by: r.by || '' });
       }
     } catch { /* folder away */ }
     const all = [...prices, ...steps, ...costs].sort((a, b) => (Date.parse(b.at || '') || 0) - (Date.parse(a.at || '') || 0));
-    return { ok: true, entries: all.slice(0, 600) };
+    return { ok: true, entries: all.slice(0, 3000) };
   });
   // Walmart's own incentives the listings are in now (owner 2026-12-15 picked
   // B of the incentive tags: short WF / RRF tags after the SKU): a reduced
