@@ -327,6 +327,7 @@ const API = {
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),
   pricingLog: () => ipcRenderer.invoke('pricing:log'),
   pricingIncentives: (fresh) => ipcRenderer.invoke('pricing:incentives', { fresh: !!fresh }),
+  pricingPromos: (skus) => ipcRenderer.invoke('pricing:promos', { skus: skus || [] }),
   pricingSellers: (sku, itemId) => ipcRenderer.invoke('pricing:sellers', { sku, itemId }),
   pricingLive: (sku, itemId) => ipcRenderer.invoke('pricing:live', { sku, itemId }),
   onPricingRefreshed: (cb) => ipcRenderer.on('pricing:refreshed', () => cb()),
