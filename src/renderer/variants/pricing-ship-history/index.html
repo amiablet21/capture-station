@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" />
+<title>Pricing pop-up: shipping from the last 7 days of labels</title>
+<!-- Mockup only (owner 2026-12-16: "if there is a history of shipping prices ...
+     average of last 7 days ... If there is no history, there is no need").
+     The Item box's shipping, each marketplace with a grey line under it when
+     the Ship tab bought labels for this SKU on that marketplace in the last 7
+     days. Example numbers. -->
+<style>
+@font-face { font-family: "Geist"; src: url("../../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root { --canvas:#F7F6F3; --surface:#fff; --band:#F9F9F8; --text:#2F3437; --muted:#787774; --faint:#A5A29C; --line:#E9E8E4; --line-2:#D9D6CF; --accent:#1E3A66; }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px; background:var(--canvas); font:13px/1.4 "Geist",system-ui,sans-serif; color:var(--text); font-variant-numeric: tabular-nums; display:flex; gap:24px; align-items:flex-start; }
+.col { width: 320px; } h2 { font-size:13px; font-weight:600; margin:0 0 8px; } h2 small { display:block; color:var(--muted); font-weight:400; margin-top:2px; }
+.box { background:var(--surface); border:1px solid var(--line); border-radius:11px; overflow:hidden; }
+.bh { padding:10px 18px; background:var(--band); border-bottom:1px solid var(--line); font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
+.bb { padding:14px 18px 16px; display:flex; flex-direction:column; gap:14px; }
+.lab { color:var(--muted); font-size:12px; display:flex; justify-content:space-between; margin-bottom:4px; } .lab a { color:var(--accent); text-decoration:none; }
+.v { display:flex; gap:4px; border-bottom:1px solid var(--line-2); padding:2px 0 5px; font-size:14.5px; } .v i { font-style:normal; color:var(--faint); }
+.ship { display:grid; grid-template-columns: 62px 1fr; column-gap:10px; row-gap:2px; align-items:baseline; }
+.ship > span { color:var(--muted); font-size:12px; }
+.hist { grid-column: 2; display:flex; gap:8px; align-items:baseline; color:var(--faint); font-size:11.5px; margin:-1px 0 7px; }
+.hist b { color:var(--muted); font-weight:500; } .hist a { color:var(--accent); text-decoration:underline; text-underline-offset:2px; margin-left:auto; }
+.sp { height: 7px; grid-column: 2; }
+.stock { display:grid; grid-template-columns:1fr 1fr; } .stock .lab { display:block; } .stock b { font-size:15px; font-weight:400; display:block; margin-top:4px; color:var(--text); }
+</style></head><body>
+<div class="col"><h2>Now<small>Same box as today</small></h2>
+<div class="box"><div class="bh">Item</div><div class="bb">
+<div><div class="lab">Cost</div><div class="v"><i>$</i>112.00</div></div>
+<div><div class="lab">Shipping <a>Same for all</a></div><div class="ship">
+<span>Walmart</span><div class="v"><i>$</i>8.00</div><div class="sp"></div>
+<span>eBay</span><div class="v"><i>$</i>8.00</div><div class="sp"></div>
+<span>Temu</span><div class="v"><i>$</i>8.00</div></div></div>
+<div class="stock"><div class="lab">Warehouse<b>581</b></div><div class="lab">WFS<b>94</b></div></div></div></div></div>
+
+<div class="col"><h2>With the last 7 days<small>Only where labels were bought</small></h2>
+<div class="box"><div class="bh">Item</div><div class="bb">
+<div><div class="lab">Cost</div><div class="v"><i>$</i>112.00</div></div>
+<div><div class="lab">Shipping <a>Same for all</a></div><div class="ship">
+<span>Walmart</span><div class="v"><i>$</i>8.00</div><div class="hist">7-day avg <b>$7.42</b> · 6 labels<a>Use</a></div>
+<span>eBay</span><div class="v"><i>$</i>8.00</div><div class="hist">7-day avg <b>$9.15</b> · 2 labels<a>Use</a></div>
+<span>Temu</span><div class="v"><i>$</i>8.00</div><div class="sp"></div></div></div>
+<div class="stock"><div class="lab">Warehouse<b>581</b></div><div class="lab">WFS<b>94</b></div></div></div></div></div>
+</body></html>
