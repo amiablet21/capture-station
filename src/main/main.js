@@ -5898,7 +5898,7 @@ exit 1
         const own = ov.ship[`${k}|${kind.toUpperCase()}`] ?? null;
         const x = pricing.shipFor(k, { typed: own ?? ov.ship[k] ?? null, labels: labelCosts[k], channel: ch, st });
         const e = pricing.shipFor(k, { typed: null, labels: labelCosts[k], channel: ch, st });
-        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0, own: own != null, est: { ship: e.ship, src: e.src, n: e.n || 0 } };
+        shipBy[kind] = { ship: x.ship, src: x.src, n: x.n || 0, own: own != null, est: { ship: e.ship, src: e.src, n: e.n || 0, last: e.last || [] } };
       }
       r = {
         sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
