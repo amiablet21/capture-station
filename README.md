@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.245 highlights
+
+- **Buy Box for your own condition**: Walmart has one Buy Box per item page, so a cheaper open box offer can take it from new ones, and Pricing Insights can't tell them apart. The sellers box (the people icon on a Walmart listing) now reads each offer's condition: when the Buy Box is held by another condition, the cheapest offer in your listing's condition is tagged **Lowest New** (or Open Box / Pre-Owned), your line says how far over it you are, and one line under the list says so ("The Buy Box is an Open Box offer. Lowest New: $735.00"). Your listing's condition comes from its SKU (OPEN-BOX-, USED-, SCRAP-).
+
 ## v1.32.243 highlights
 
 - **What the promotion is**: in the Pricing pop-up, a Walmart listing's drop-down now shows its promotion's price, the price before it and when it ends (for example "$199.99 was $219.99 · Ends Dec 31"). It reads Walmart's promotions for the listings Pricing Insights marks as on a promotion, repricer or not.

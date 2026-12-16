@@ -1579,6 +1579,22 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
         res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box, res);
+      res = await exec(`(() => {
+        const r = { sku: 'E2E-COND', wm: [{ sku: 'E2E-COND-W' }] };
+        pr.pop = { sku: 'E2E-COND' };
+        pr.sell['E2E-COND-W'] = { res: { at: new Date().toISOString(), offers: [
+          { seller: 'Other OB', price: 689, ship: 0, condition: 'Open Box', buyBox: true },
+          { seller: 'Other New', price: 735, ship: 0, condition: 'New' },
+          { seller: 'HotDeals', price: 749, ship: 0, condition: '', you: true }] } };
+        const html = prSellDrop({ sku: 'E2E-COND-W' });
+        pr.sell['E2E-COND-W'].res.offers[0].condition = 'New';
+        const same = prSellDrop({ sku: 'E2E-COND-W' });
+        delete pr.sell['E2E-COND-W']; pr.pop = null;
+        return { lowest: html.includes('Lowest New'), over: html.includes('+$14.00 over the lowest New'), note: html.includes('The Buy Box is an Open Box offer'),
+          plain: !same.includes('Lowest New') && same.includes('over the Buy Box'), ob: prSellCond('OPEN-BOX-X230', 'OB-X230').g, used: prCondGroup('Restored: Good'), nw: prCondGroup('') };
+      })()`);
+      check('pricing sellers: an open box Buy Box marks the cheapest offer in our own condition (Lowest New) and measures ours against it; a same-condition Buy Box is left as it was',
+        res && res.lowest && res.over && res.note && res.plain && res.ob === 'open' && res.used === 'used' && res.nw === 'new', res);
       res = await exec(`(async () => {
         const a = await api.pricingListSave({ name: 'E2E share', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });
         const b = await api.pricingListSave({ id: a.id, name: 'E2E share 2', skus: ['E2E-A', 'E2E-B', 'E2E-C'], lockCb: true });

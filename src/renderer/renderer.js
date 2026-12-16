@@ -19738,25 +19738,52 @@ function prSellDrop(l) {
     const offers = s.res.offers;
     const tot = (o) => o.price + (o.ship || 0);
     const bb = offers.find(o => o.buyBox);
+    // Walmart's one Buy Box takes every condition on the item page, so an
+    // open box offer can hold it over new ones (owner 2026-12-16: "if the
+    // open box is cheaper it becomes the buy box"). Pricing Insights can't
+    // tell them apart; this read can, so the cheapest offer in this
+    // listing's own condition is marked and ours is measured against it.
+    const mine = prSellCond(pr.pop && pr.pop.sku, l.sku);
+    const same = offers.filter(o => prCondGroup(o.condition) === mine.g);
+    const best = bb && prCondGroup(bb.condition) !== mine.g && same.length ? same[0] : null;
+    const ref = best || bb;
     body = offers.map((o, i) => {
       let note = '';
-      if (o.you && bb && !o.buyBox && tot(o) > tot(bb) + 0.005) note = `<span class="pr-bad">+${prMoney(tot(o) - tot(bb))} over the Buy Box</span>`;
+      if (o.you && ref && o !== ref && !o.buyBox && prCondGroup(o.condition) === mine.g && tot(o) > tot(ref) + 0.005) note = `<span class="pr-bad">+${prMoney(tot(o) - tot(ref))} over the ${best ? `lowest ${esc(mine.name)}` : 'Buy Box'}</span>`;
       else if (o.ship > 0) note = `${prMoney(o.price)} + ${prMoney(o.ship)} shipping`;
       else if (o.ship === 0) note = 'Free shipping';
       else if (o.shipNote) note = esc(o.shipNote);
       const cond = o.condition && !/^new$/i.test(o.condition) ? `<span class="pr-tg">${esc(o.condition)}</span>` : '';
       return `<div class="pr-sdr${o.buyBox ? ' is-bb' : ''}${o.you ? ' is-you' : ''}">
         <span class="pr-sdk">${i + 1}</span>
-        <span class="pr-sdn"><span>${esc(o.seller)}</span>${o.buyBox ? '<span class="pr-tg is-g">Buy Box</span>' : ''}${o.you ? '<span class="pr-tg is-b">You</span>' : ''}${cond}${o.wfs ? '<span class="pr-tg" title="Fulfilled by Walmart">WFS</span>' : ''}</span>
+        <span class="pr-sdn"><span>${esc(o.seller)}</span>${o.buyBox ? '<span class="pr-tg is-g">Buy Box</span>' : ''}${o.you ? '<span class="pr-tg is-b">You</span>' : ''}${o === best ? `<span class="pr-tg is-g pr-tg-line">Lowest ${esc(mine.name)}</span>` : ''}${cond}${o.wfs ? '<span class="pr-tg" title="Fulfilled by Walmart">WFS</span>' : ''}</span>
         <b>${prMoney(tot(o))}</b>
         <span class="pr-sdh">${note}</span></div>`;
-    }).join('');
+    }).join('') + (best ? `<div class="pr-sdr pr-sdnote"><span></span><span>The Buy Box is ${/^[aeiou]/i.test(bb.condition) ? 'an' : 'a'} ${esc(bb.condition || 'other condition')} offer. Lowest ${esc(mine.name)}: <b>${prMoney(tot(best))}</b></span></div>` : '');
   }
   // only when it was read (owner 2026-12-14: "Just put the read at time, the rest doesn't matter")
   // column names over the sellers (owner 2026-12-15: "it can be in the
   // middle and more organized", "slightly wider, not exactly centered")
   const head = s.res && s.res.offers.length ? `<div class="pr-sdr pr-sdhd"><span></span><span>Seller</span><b>Price</b><span>Shipping<em>read ${prClock(s.res.at)}</em></span></div>` : '';
   return `<div class="pr-sdw"><div class="pr-sdd" data-prsdd="${esc(lk)}"><span class="pr-sdc"></span>${head}${body}</div></div>`;
+}
+// an offer's condition as one of four groups: new, open box, used (pre-owned,
+// restored, refurbished) or other ("Other condition": read from Walmart's
+// More conditions panel without a name)
+const prCondGroup = (c) => {
+  const t = String(c || '').trim();
+  if (!t || /^new$/i.test(t)) return 'new';
+  if (/open.?box/i.test(t)) return 'open';
+  if (/pre-?owned|used|restored|refurb|remanufactured/i.test(t)) return 'used';
+  return 'other';
+};
+// this listing's condition, from its Linnworks SKU's prefix (OPEN-BOX-,
+// USED-, SCRAP-), else the listing SKU's own words
+function prSellCond(rowSku, listingSku) {
+  const t = `${rowSku || ''} ${listingSku || ''}`.toUpperCase();
+  if (/^OPEN-?BOX-/.test(String(rowSku || '').toUpperCase()) || /OPEN-?BOX/.test(t)) return { g: 'open', name: 'Open Box' };
+  if (/^(USED|SCRAP)-/.test(String(rowSku || '').toUpperCase()) || /\b(USED|REFURB|RESTORED|PRE-?OWNED)\b/.test(t)) return { g: 'used', name: 'Pre-Owned' };
+  return { g: 'new', name: 'New' };
 }
 // the sellers box while it reads: one line that moves on with the read, and
 // a thin bar under it (owner 2026-12-14 picked C of
