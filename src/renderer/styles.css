@@ -8885,3 +8885,15 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-ldrop .pr-cbtpl { font-size: inherit; padding: 0; }
 .pr-listdlg.is-cb .pr-lor, .pr-listdlg.is-cb .pr-lalt { display: none; }
 .pr-listdlg.is-cb .pr-lmb { max-height: 112px; overflow: auto; }
+
+/* Pricing pop-up: lines between the columns of the Walmart, eBay and Temu
+   tables, and a grey band behind the column names (owner 2026-12-16 picked
+   B of project files repricer/column-lines/). */
+#prPopDlg:has(.pr-lb) .pr-ltab th + th, #prPopDlg:has(.pr-lb) .pr-ltab td + td { box-shadow: inset 1px 0 0 var(--border); }
+#prPopDlg:has(.pr-lb) .pr-ltab th { padding-top: 8px; padding-bottom: 6px; background: var(--surface-2); }
+#prPopDlg:has(.pr-lb) .pr-ltab tr.pr-lhd th { border-bottom: 1px solid var(--border); }
+#prPopDlg:has(.pr-lb) .pr-ltab tr.pr-lsell td { box-shadow: none !important; }
+/* eBay and Temu: Suggested belongs to Our price (no line between them), and
+   the columns those marketplaces don't have draw no lines (owner: "u made
+   suggsted a box on its onw") */
+#prPopDlg:has(.pr-lb) .pr-ltch :is(th, td):nth-child(3), #prPopDlg:has(.pr-lb) .pr-ltch :is(th, td):empty { box-shadow: none; }

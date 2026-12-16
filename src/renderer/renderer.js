@@ -20110,7 +20110,7 @@ function prChBox(r0, kind, solo) {
     <td>${prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</td>
     <td>${prLbPft(p, v)}</td>
   </tr>`;
-  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab">${prLbCols(['Listing', kind === 'temu' ? 'Base price' : 'Our price', sugOn ? '<span title="The price that makes Walmart\'s average Profit">Suggested</span>' : '', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`);
+  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab pr-ltch">${prLbCols(['Listing', kind === 'temu' ? 'Base price' : 'Our price', sugOn ? '<span title="The price that makes Walmart\'s average Profit">Suggested</span>' : '', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`);
 }
 // a marketplace the item isn't listed on: only the price to list it at, which
 // makes Walmart's average Profit at that marketplace's default commission and
@@ -20133,7 +20133,7 @@ function prChNoBox(r0, kind) {
     <td>${prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</td>
     <td>${prLbPft(prProfit(r, sug, pct, ad), sug)}</td>
   </tr>`;
-  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab">${prLbCols(['Listing', '', '<span title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`, ' is-nolist');
+  return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab pr-ltch">${prLbCols(['Listing', '', '<span title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`, ' is-nolist');
 }
 // the To fix list: what to change, each with one button that only fills the
 // box in (every change still waits for Review → Send). It always opens
