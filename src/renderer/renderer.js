@@ -19076,6 +19076,8 @@ function prPromo(l) {
   const s = String(l.promo || '').trim();
   return s && !/^(none|null|no|false|inactive|expired|ended|not[ _-]?(eligible|applicable|active))$/i.test(s) ? { price: null, status: s } : null;
 }
+// Pricing Insights' promotion status in plain words, while the details load
+const prPromoWord = (st) => { const w = String(st || '').replace(/_/g, ' ').toLowerCase(); return !w || w === 'active' ? 'Running' : w[0].toUpperCase() + w.slice(1); };
 function prPromoTag(l) {
   const p = prPromo(l);
   if (!p) return '';
@@ -19086,7 +19088,11 @@ function prPromoTag(l) {
 // the listings off the repricer in the open pop-up: their promotions, once per opening
 async function prPromoLoad(r) {
   if (!api.pricingPromos || !r) return;
-  const skus = r.wm.filter(l => !(l.strategy && l.max > 0)).map(l => l.sku);
+  // off the repricer: its price may be locked; on it: only where Pricing
+  // Insights says a promotion runs, so the listing's drop-down can name the
+  // promotion's price and end (owner 2026-12-16: "Does the API tell me what
+  // the promotion is or no")
+  const skus = r.wm.filter(l => !(l.strategy && l.max > 0) || prPromo(l)).map(l => l.sku);
   if (!skus.length) return;
   const res = await api.pricingPromos(skus).catch(() => null);
   if (!res || !res.map) return;
@@ -19880,7 +19886,7 @@ function prTagChip(r, l, lk, st, o) {
     if (i && i.rrf) inc.push(`Fee ${i.rrf.rate != null ? `${i.rrf.rate}%` : 'reduced'}${i.rrf.target != null ? ` under ${prMoney(i.rrf.target).replace(/\.00$/, '')}` : ''}${i.rrf.end ? ` · Ends ${prDay(i.rrf.end)}` : ''}`);
     lines.push(['Incentive', ...(inc.length ? yes(inc.map(esc).join('<br>')) : no)]);
     const p = prPromo(l);
-    if (p) lines.push(['Promotion', ...yes(`${p.price ? prMoney(p.price) : ''}${p.end ? `${p.price ? ' · ' : ''}Ends ${prDay(p.end)}` : ''}`)]);
+    if (p) lines.push(['Promotion', ...yes(p.price ? `${prMoney(p.price)}${p.was ? ` <span class="pr-ldmut">was ${prMoney(p.was)}</span>` : ''}${p.end ? ` · Ends ${prDay(p.end)}` : ''}` : `<span class="pr-ldmut">${esc(prPromoWord(p.status))}</span>`)]);
     const at = prBbAt(l);
     lines.push(['Last checked', ...(at ? [esc(new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })), esc(prClock(at))] : no)]);
   }
