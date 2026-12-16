@@ -644,7 +644,7 @@ function render() {
         ${meta && meta.parked ? `<button class="badge badge-parked badge-parked-btn" data-unpark="${esc(row.order_number)}" title="Parked or locked in Linnworks — the stock router cannot move it. Click to unpark.">PARKED ✕</button>` : ''}
         ${meta && meta.split ? `<span class="badge badge-split" title="Linnworks split this order across locations — this row is part ${meta.split.part} of ${meta.split.of} and ships separately (its own tracking, its own process)">${meta.split.part}/${meta.split.of}</span>` : ''}
         ${(() => { const due = rowDue(row); return due ? `<span class="due-chip ${due.urgent ? 'is-red' : 'is-amber'}" title="Despatch by ${esc(String((meta || {}).despatchBy).slice(0, 10))} · cutoff ${esc(fmtCutoff(state.shipCutoff))}">${due.label}</span>` : ''; })()}
-        <span class="order-num ${hasLink ? 'order-link' : 'copyable" data-copy="' + esc(row.order_number)}" data-po="${esc(row.order_number)}" data-ch="${esc(row.channel)}" title="${hasLink ? 'Click: open on marketplace and select · Right-click: copy' : 'Click to copy'}">${esc(row.order_number)}</span>${
+        <span class="order-num ${hasLink ? 'order-link' : 'copyable" data-copy="' + esc(row.order_number)}" data-po="${esc(row.order_number)}" data-ch="${esc(row.channel)}" title="${hasLink ? 'Click: open on marketplace and select · Right-click: copy' : 'Click to copy'}">${esc(row.order_number)}</span>${cxlTag(row)}${
         meta && meta.customer ? `<button type="button" class="item-info cust-info" data-act="customer" title="Customer and ship-to address — click to open">i</button>` : ''}${
         row.status === 'failed' && row.fail_reason ? `<span class="fail-note" title="${esc(row.fail_reason)}">${esc(row.fail_reason)}</span>` : ''}${row.notes ? ` <button type="button" class="cap-note" data-act="note" title="${esc(row.notes)}&#10;Click to edit">${esc(row.notes)}</button>` : ''}${row.sub_sku
         ? ` <button type="button" class="sub-pill" data-act="substitute" title="${esc(row.sub_note || `Shipped ${row.sub_sku} instead of ${row.sub_for || 'the listed item'}`)}&#10;Click to edit or remove">SUB ${row.sub_for ? `${esc(row.sub_for)} ` : ''}→ ${esc(row.sub_sku)}${row.sub_qty > 1 ? ` ×${row.sub_qty}` : ''}</button>` : ''}</td>
@@ -671,6 +671,18 @@ function render() {
   } else if (inp && !anyDialogOpen() && activePage === 'capture') {
     inp.focus(); // a row just became active: ready for the scanner immediately
   }
+}
+
+// a Walmart customer asked to cancel this order (owner 2026-12-16, look A of
+// variants/orders-cancel-flag.html): a red tag after the order number, the
+// reason on hover; it leaves once Walmart cancels the order or it ships
+function cxlTag(row) {
+  const r = row.status !== 'synced' && state && state.wmCancelReq && state.wmCancelReq[String(row.order_number).trim()];
+  if (!r) return '';
+  const seen = r.seen ? new Date(r.seen).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const tip = ['Customer asked Walmart to cancel this order', seen ? `seen ${seen}` : '', r.reason ? `reason: ${r.reason}` : '',
+    r.skus && r.skus.length ? `lines: ${r.skus.join(', ')}` : '', 'Cancel it on Seller Center before you ship'].filter(Boolean).join(' · ');
+  return ` <span class="cxl-pill" title="${esc(tip)}">Customer wants to cancel</span>`;
 }
 
 async function refresh() {
