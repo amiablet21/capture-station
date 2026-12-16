@@ -7689,22 +7689,31 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* the tab's first read (owner picked B of variants/pricing-loading.html): the marketplaces tick off */
 .pr-load { padding: 64px 20px 80px; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: prFadeIn .3s ease; }
 .pr-load[hidden] { display: none; }
-.pr-lchain { display: flex; align-items: flex-start; }
-.pr-lstep { width: 110px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.pr-ldot { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12px; box-sizing: border-box; transition: border-color .25s, background .25s; }
-.pr-ldot b { font-weight: 700; }
-.pr-lname { font-size: 12.5px; color: var(--muted); }
-.pr-lstep.is-on .pr-ldot { border-color: var(--accent); border-top-color: transparent; animation: ovSpin .8s linear infinite; }
-.pr-lstep.is-on .pr-ldot b, .pr-lstep.is-done .pr-ldot b { display: none; }
-.pr-lstep.is-on .pr-lname { color: var(--text); font-weight: 600; }
-.pr-lstep.is-done .pr-ldot { border-color: var(--badge-green-text); background: var(--badge-green-bg); animation: prTick .3s ease; }
-.pr-lstep.is-done .pr-ldot::after { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--badge-green-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.pr-lstep.is-done .pr-lname { color: var(--badge-green-text); }
-@keyframes prTick { 0% { transform: scale(.7); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
-.pr-llink { width: 46px; height: 2px; margin-top: 18px; background: var(--border); position: relative; overflow: hidden; }
-.pr-llink i { position: absolute; inset: 0; background: var(--badge-green-text); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
-.pr-llink.is-done i { transform: scaleX(1); }
-.pr-lmsg { min-height: 18px; color: var(--muted); font-size: 13px; }
+/* the first read's ring (owner 2026-12-16 picked P of variants/pricing-loading-2.html) */
+.pr-lring { position: relative; display: flex; align-items: center; justify-content: center; }
+.pr-lring > svg { position: absolute; inset: 0; overflow: visible; }
+.pr-larc-bg { fill: none; stroke: var(--border); stroke-width: 5; stroke-linecap: round; }
+.pr-larc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke .3s; }
+.pr-larc.is-on { animation: prArcGrow 2.4s ease-out forwards; }
+.pr-larc.is-done { stroke: var(--badge-green-text); stroke-dasharray: 21 100; animation: none; }
+@keyframes prArcGrow { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 15 100; } }
+.pr-lface { width: 132px; height: 132px; border-radius: 50%; overflow: hidden; position: relative; background: var(--pr-lface-bg); box-shadow: 0 8px 22px var(--pr-lshadow); }
+.pr-lface video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; opacity: 0; }
+.pr-lface video.is-on { opacity: 1; }
+.pr-lsrc { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px var(--pr-lshadow), inset 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.85); filter: grayscale(1); opacity: .5; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .35s, filter .35s, box-shadow .35s; }
+.pr-lsrc.is-on, .pr-lsrc.is-done { filter: none; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.pr-lsrc.is-done { box-shadow: 0 0 0 2px var(--badge-green-text), 0 2px 8px var(--pr-lshadow); }
+.pr-lsrc .pr-mk { display: flex; }
+.pr-lsrc .pr-mk b { display: none; }
+.pr-lsrc .pr-mk-lw svg { width: 18px; height: 18px; color: var(--accent); }
+.pr-lsrc .pr-mk-wm svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
+.pr-lsrc .pr-mk-tm img { width: 18px; height: 18px; border-radius: 4px; display: block; }
+.pr-lsrc .pr-mk-eb svg { width: 26px; height: auto; display: block; }
+.pr-lsrc .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); } .pr-lsrc .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); } .pr-lsrc .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); } .pr-lsrc .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-lmsg { min-height: 20px; font-size: 14px; font-weight: 550; background: linear-gradient(100deg, var(--muted) 0%, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%, var(--muted) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: prShine 1.8s linear infinite; }
+.pr-lmsg b { font-weight: 650; }
+@keyframes prShine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .pr-larc.is-on, .pr-lmsg { animation: none; } .pr-larc.is-on { stroke-dasharray: 15 100; } .pr-lmsg { color: var(--muted); } }
 .pr-rowsin tr { animation: prRowIn .35s ease both; }
 .pr-rowsin tr:nth-child(2) { animation-delay: .03s; } .pr-rowsin tr:nth-child(3) { animation-delay: .06s; } .pr-rowsin tr:nth-child(4) { animation-delay: .09s; } .pr-rowsin tr:nth-child(5) { animation-delay: .12s; } .pr-rowsin tr:nth-child(n+6) { animation-delay: .15s; }
 @keyframes prRowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

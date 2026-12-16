@@ -2,11 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.229 highlights
+## v1.32.230 highlights
 
 - **Walmart cancel requests show in Orders** (owner: "does linnworks show which items customers want to cancel"; it doesn't, for any channel). Every 15 minutes, and when you press Refresh, the app reads Walmart's unshipped orders. Where a customer has asked to cancel, the line gets a red **Customer wants to cancel** tag after its order number. Hover the tag for the reason and the time it was first seen. The tag goes away once Walmart cancels the order or it ships. Nothing is cancelled from the app: cancel it on Seller Center. The owner picked look A of `variants/orders-cancel-flag.html`, without the line over the list.
 - eBay comes next, once there is an eBay sign-in. Temu needs Temu's partner API approval first.
 - Tried: e2e suite with one new check. Not yet tried: a live cancel request (this session can't reach Walmart).
+
+## v1.32.229 highlights
+
+- **A new Pricing loading screen** (owner: "use this gif while the prices are loading", then "make the image smaller and put it in a circle", picked P of `variants/pricing-loading-2.html`): while the tab first reads, your GIFs play one after another in a small circle (a straight cut, no carousel), inside a ring of four arcs. Each arc fills as Linnworks, eBay, Temu and Walmart are read and turns green when done, with that source's logo on the ring. Under it, "Connecting to Walmart" with a light shine. Works in dark mode too.
 
 ## v1.32.228 highlights
 
