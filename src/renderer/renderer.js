@@ -19003,7 +19003,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} }, promo: {}, stratMenu: null, sending: false };
+const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} }, promo: {}, stratMenu: null, tagOpen: null, sending: false };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -19244,7 +19244,8 @@ async function prBbCheck(only) {
     const res = await api.pricingWmCheck(skus);
     if (!res || !res.ok) { toast((res && res.error) || 'Could not read Walmart.'); return; }
     const by = new Map(res.items.map(x => [String(x.sku).toUpperCase(), x]));
-    for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x); }
+    const at = res.at || new Date().toISOString();
+    for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x, { bbAt: at }); }
     const n = pr.data.rows.reduce((a, r) => a + prLosing(r), 0);
     const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
     const cut = res.partial ? ' · Walmart stopped part-way, try again in a minute' : '';
@@ -19650,7 +19651,7 @@ function prTrend(r, kind, width, h = 124) {
 // good"): the pop-up fades in and lifts a few pixels, and fades out on close
 function prOpen(sku, kind) {
   const dlg = $('prPopDlg');
-  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.live = null; pr.stratMenu = null;
+  pr.pop = { sku, kind }; pr.sellOpen = new Set(); pr.live = null; pr.stratMenu = null; pr.tagOpen = null;
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
@@ -19845,6 +19846,40 @@ const PR_MK = {
   ebay: () => { const id = `prMkEb${++prMkSeq}`; return `<span class="pr-mk pr-mk-eb" title="eBay"><svg viewBox="0 4.6 24 13" role="img" aria-label="eBay"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="24" y1="0" y2="0"><stop offset=".252" class="s1"/><stop offset=".252" class="s2"/><stop offset=".5" class="s2"/><stop offset=".5" class="s3"/><stop offset=".742" class="s3"/><stop offset=".742" class="s4"/></linearGradient></defs><path fill="url(#${id})" d="${PR_EBAY_PATH}"/></svg></span>`; },
   temu: () => '<span class="pr-mk pr-mk-tm" title="Temu"><img src="temu-logo.png" alt="Temu" /></span>',
 };
+// our store's name as walmart.com shows it (Pricing settings, first name)
+const prStoreName = () => String((pr.data && pr.data.settings && pr.data.settings.storeName) || 'HotDeals').split(',')[0].trim() || 'HotDeals';
+// when this listing's Buy Box was last read: Check Buy Box stamps the listings
+// it read, else the tab's own Walmart read
+const prBbAt = (l) => l.bbAt || (pr.data && pr.data.walmart && pr.data.walmart.at) || '';
+const prWhen = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })}, ${prClock(iso)}`; };
+const PR_CHIP = { win: ['Winning', 'is-win'], lose: ['Losing', 'is-lose'], floor: ['Losing', 'is-floor'], none: ['No Buy Box', 'is-none'] };
+function prTagChip(r, l, lk, st, o) {
+  const [word, cls] = PR_CHIP[st] || PR_CHIP.none;
+  const open = pr.tagOpen === lk;
+  const yes = (txt) => `<b class="pr-ldy">Yes</b><span class="pr-ldsep">|</span>${txt}`;
+  const no = '<span class="pr-ldno">No</span>';
+  const lines = [];
+  if (open) {
+    // Buy Box: its price, who holds it, how far over it we are
+    const s = pr.sell[lk], by = s && s.res && s.res.buyBoxSeller;
+    const over = l.buyBox > 0 && l.price > 0 ? prR2(l.price - l.buyBox) : 0;
+    lines.push(['Buy Box', !(l.buyBox > 0) ? no
+      : st === 'win' ? `<b class="pr-ldy">${prMoney(l.buyBox)}</b> ${esc(prStoreName())}`
+      : `<b class="pr-ldn">${prMoney(l.buyBox)}</b>${by ? ` ${esc(by)}` : ''}${over > 0 ? `${by ? ',' : ''} <span class="pr-ldn">+${prMoney(over)}</span>` : ''}${st === 'floor' ? ' <span class="pr-ldmut">under your margin</span>' : ''}`]);
+    lines.push(['CB', o.cbOn ? yes(`${o.cbPct}% CB${o.cbList ? ` <span class="pr-ldmut">· ${esc(o.cbList)} only</span>` : ''}`) : no]);
+    lines.push(['Strategy', l.strategy && l.max > 0 ? `<b>${esc(l.strategy)}</b>` : no]);
+    const i = pr.inc && pr.inc[String(l.sku).toUpperCase()];
+    const inc = [];
+    if (i && i.wf) inc.push(`Walmart funded${i.wf.end ? ` · Ends ${prDay(i.wf.end)}` : ''}`);
+    if (i && i.rrf) inc.push(`Fee ${i.rrf.rate != null ? `${i.rrf.rate}%` : 'reduced'}${i.rrf.target != null ? ` under ${prMoney(i.rrf.target).replace(/\.00$/, '')}` : ''}${i.rrf.end ? ` · Ends ${prDay(i.rrf.end)}` : ''}`);
+    lines.push(['Incentive', inc.length ? yes(inc.map(esc).join('<br>')) : no]);
+    const p = prPromo(l);
+    if (p) lines.push(['Promotion', yes(`${p.price ? prMoney(p.price) : 'On'}${p.end ? ` · Ends ${prDay(p.end)}` : ''}`)]);
+    const at = prBbAt(l);
+    lines.push(['Last checked', at ? esc(prWhen(at)) : no]);
+  }
+  return `<span class="pr-lchipw"><button type="button" class="pr-lchip ${cls}${open ? ' is-open' : ''}" data-prtagopen="${esc(lk)}">${word}<span class="pr-lcar">▾</span></button>${open ? `<div class="pr-ldd">${lines.map(([k, v]) => `<div class="pr-ldr"><span>${k}</span><span>${v}</span></div>`).join('')}</div>` : ''}</span>`;
+}
 function prWmLines(r0) {
   const r = prOn(r0, 'wm');
   const inp = prPfv;
@@ -19876,7 +19911,12 @@ function prWmLines(r0) {
       : `<td colspan="2">${prStratCell(lk)}</td>`;
     const bad = /^(lose|floor)$/.test(st);
     // the SKU, then a line of tags: Winning / Losing, CB, incentives, the strategy
-    const tags = `${st === 'none' ? '' : PR_ST[st]}${cb}${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}${prIncTags(l)}${onStrat ? `<span class="pr-lstrat">${esc(l.strategy)}</span>` : ''}`;
+    // the SKU, then one Winning / Losing chip that drops down every detail of
+    // the listing (owner 2026-12-16 picked A2 of variants/pricing-listing-tags:
+    // "i dont like how many words there are"); a strategy being added keeps
+    // its undo link beside it
+    const cbOn = !!cb, cbPct = lock != null ? lock : pct;
+    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '' })}${lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : ''}`;
     return `<tr class="${pr.sellOpen.has(lk) ? 'is-open' : ''}${bad ? ' is-bad' : ''}">
       <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prSellIcon(l, st)}</div>${tags ? `<div class="pr-ltags">${tags}</div>` : ''}</td>
       <td>${prWmPriceCell(l, lk, onStrat)}</td>
@@ -20542,6 +20582,9 @@ $('prPopDlg').addEventListener('click', async (e) => {
   const t = e.target.closest('button, a');
   // the strategy menu closes on any click but its own
   if (pr.stratMenu && !(t && (t.dataset.prstradd || t.dataset.prstrpick))) { pr.stratMenu = null; prPopRender(); if (!t) return; }
+  // a listing's details drop down from its chip and close on any other click
+  if (t && t.dataset.prtagopen) { e.preventDefault(); pr.tagOpen = pr.tagOpen === t.dataset.prtagopen ? null : t.dataset.prtagopen; prPopRender(); return; }
+  if (pr.tagOpen && !e.target.closest('.pr-ldd')) { pr.tagOpen = null; prPopRender(); if (!t) return; }
   if (!t) return;
   if ('prpopclose' in t.dataset) prPopClose();
   else if (t.dataset.prshipsame) {
