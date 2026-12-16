@@ -20157,7 +20157,10 @@ async function prListsLoad() {
   try { const res = await api.pricingLists(); if (res && res.ok) pr.lists = res.lists || []; } catch { /* keep */ }
   if (pr.data) prRender();
 }
-const prListParse = (txt) => [...new Set(String(txt || '').split(/[\s,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
+// one SKU per line (commas, semicolons and tabs also part them); never a
+// space: a Walmart SKU can hold one ("A9+ 64GB WITH CASE" came out as four,
+// owner 2026-12-16)
+const prListParse = (txt) => [...new Set(String(txt || '').split(/[\r\n,;\t]+/).map(x => x.trim().replace(/\s+/g, ' ').toUpperCase()).filter(Boolean))];
 function prListCount() {
   const skus = prListParse($('prListSkus').value);
   const all = new Set();
@@ -20173,11 +20176,15 @@ function prListCount() {
   $('prListMiss').hidden = !show;
   if (show) {
     $('prListMissN').textContent = `Not mapped in Linnworks (${miss.length})`;
-    $('prListMissL').textContent = miss.join('\n');
+    // sorted, one per line, laid out in columns (owner 2026-12-16: "I want to
+    // see the whole lsit", "i want it more organized")
+    const sorted = miss.slice().sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    $('prListMissL').innerHTML = sorted.map(x => `<span title="${esc(x)}">${esc(x)}</span>`).join('');
+    $('prListMissL').dataset.copy = sorted.join('\n');
   }
 }
 $('prListMissCopy').addEventListener('click', () => {
-  navigator.clipboard.writeText($('prListMissL').textContent || '').then(() => toast('Copied')).catch(() => toast('Could not copy.'));
+  navigator.clipboard.writeText($('prListMissL').dataset.copy || '').then(() => toast('Copied')).catch(() => toast('Could not copy.'));
 });
 // a file first, pasting as the other way (B of variants/pricing-newlist.html)
 function prListMode(m) {
