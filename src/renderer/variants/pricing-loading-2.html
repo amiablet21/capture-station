@@ -21,7 +21,11 @@
      Small and round, plain cut ("make the image smaller and put it in a circle", "get more creative"):
      ?v=P four arcs round it fill per source, logos on the ring
      ?v=Q "CONNECTING TO WALMART" runs round the rim
-     ?v=R the four logos orbit it, ticked when read -->
+     ?v=R the four logos orbit it, ticked when read
+     Five more with the GIFs ("more loading screens using the gifs ... for the pricing page"):
+     ?v=S polaroid with logo stickers, ?v=T old TV with static at each cut and channel buttons,
+     ?v=U one GIF per marketplace that wakes up when read, ?v=V cinema with subtitles and a timeline,
+     ?v=W the GIF talks in a comic speech bubble -->
 <html><head><meta charset="utf-8"><title>Pricing loading, round 2</title><style>
 @font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
 @font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
@@ -287,6 +291,56 @@ tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay
 .orbit .badge .t::after{content:'';position:absolute;left:5px;top:2.5px;width:3px;height:6px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .orbit .badge.done .t{transform:scale(1)}
 .orbit-ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed var(--border2)}
+
+/* S-W: five more Pricing loading screens with the owner GIFs (2026-12-16: "more loading screens using the gifs ... for the pricing page") */
+.sw{padding:56px 20px 50px;display:flex;flex-direction:column;align-items:center;gap:18px;animation:fade .3s ease}
+.sw.out{animation:out .45s ease forwards}
+.sq{position:relative;overflow:hidden;background:#111}
+.sq video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:0}
+.sq video.is-on{opacity:1}
+/* S polaroid */
+.pola{background:#fff;padding:12px 12px 46px;box-shadow:0 12px 30px rgba(13,24,55,.18),0 0 0 1px var(--border);transform:rotate(-3deg);position:relative;animation:polain .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes polain{from{transform:rotate(-12deg) translateY(20px) scale(.9);opacity:0}}
+.pola .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:500 17px 'Bradley Hand','Segoe Print','Comic Sans MS',cursive;color:#33363b}
+.stk{position:absolute;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.35;transform:scale(.7) rotate(-15deg);transition:all .4s cubic-bezier(.3,1.6,.5,1)}
+.stk .mk b{display:none}.stk .mk svg,.stk .mk img{width:20px!important;height:20px!important}.stk .mk-eb svg{width:28px!important;height:auto!important}
+.stk.on{filter:none;opacity:1;transform:scale(1) rotate(0)}.stk.done{filter:none;opacity:1;transform:scale(1) rotate(8deg);box-shadow:0 0 0 2px var(--green),0 2px 6px rgba(0,0,0,.2)}
+.tape{position:absolute;top:-10px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(255,236,170,.75);transform:rotate(2deg)}
+/* T TV */
+.tv2{width:330px;background:linear-gradient(#5b4a3a,#3e3127);border-radius:22px;padding:18px 70px 18px 18px;position:relative;box-shadow:0 14px 30px rgba(13,24,55,.25)}
+.tv2 .scr{width:240px;height:180px;border-radius:26px/20px;box-shadow:inset 0 0 30px rgba(0,0,0,.7)}
+.tv2 .scr::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);pointer-events:none}
+.tv2 .noise{position:absolute;inset:0;background:repeating-radial-gradient(circle at 30% 40%,#fff 0 1px,#000 1px 2px);opacity:0;mix-blend-mode:screen;z-index:2}
+.tv2 .noise.on{animation:static .25s steps(3)}
+@keyframes static{0%{opacity:.9;background-position:0 0}50%{opacity:.8;background-position:7px 3px}100%{opacity:0}}
+.tv2 .dials{position:absolute;right:14px;top:22px;display:flex;flex-direction:column;gap:8px}
+.tv2 .ch{width:42px;height:28px;border-radius:6px;background:#2a221b;color:#8a7a68;font:600 9px var(--mono);display:flex;align-items:center;justify-content:center;letter-spacing:.04em}
+.tv2 .ch.on{color:#ffd27a;box-shadow:0 0 8px rgba(255,210,122,.5)}.tv2 .ch.done{color:#8fe39a}
+.tv2 .legs{position:absolute;bottom:-14px;left:60px;right:90px;display:flex;justify-content:space-between}.tv2 .legs i{width:8px;height:16px;background:#2a221b;border-radius:0 0 3px 3px}
+/* U one GIF per marketplace */
+.four{display:flex;gap:26px}
+.four .cell4{display:flex;flex-direction:column;align-items:center;gap:10px}
+.four .sq{width:104px;height:104px;border-radius:50%;filter:grayscale(1) brightness(.8);opacity:.45;transition:all .5s;box-shadow:0 0 0 3px var(--border)}
+.four .cell4.on .sq{filter:none;opacity:1;box-shadow:0 0 0 3px var(--accent);animation:ring 1.4s ease-out infinite}
+.four .cell4.done .sq{filter:none;opacity:1;box-shadow:0 0 0 3px var(--green)}
+.four .lab{display:flex;align-items:center;gap:6px;height:22px}.four .lab .mk b{font-size:12.5px}.four .lab .mk svg{width:14px!important;height:14px!important}.four .lab .mk img{width:16px!important;height:16px!important}.four .lab .mk-eb svg{height:16px!important;width:auto!important}
+/* V cinema */
+.cine{width:560px;height:240px;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.cine::before,.cine::after{content:'';position:absolute;left:0;right:0;height:26px;background:#000;z-index:2}.cine::before{top:0}.cine::after{bottom:0}
+.cine .sub{position:absolute;left:0;right:0;bottom:36px;text-align:center;z-index:3;font:600 17px var(--font);color:#ffe873;text-shadow:0 0 3px #000,0 1px 2px #000}
+.tl{width:560px;height:4px;background:var(--border);border-radius:2px;position:relative;margin-top:-6px}
+.tl i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:2px;transition:width .6s ease}
+.tl b{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--accent);margin-left:-6px;transition:left .6s ease}
+.tlk{width:560px;display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-8px}.tlk span.done{color:var(--green);font-weight:600}.tlk span.on{color:var(--accent);font-weight:600}
+/* W speech bubble */
+.talk{display:flex;align-items:flex-start;gap:6px}
+.talk .sq{width:150px;height:150px;border-radius:50%;box-shadow:0 8px 22px rgba(13,24,55,.18),0 0 0 4px var(--surface),0 0 0 5px var(--border)}
+.bub{margin-top:6px;background:var(--surface);border:2px solid var(--text);border-radius:18px;padding:12px 16px;font:600 15px var(--font);position:relative;min-width:210px;animation:bubin .35s cubic-bezier(.3,1.6,.5,1)}
+.bub::before{content:'';position:absolute;left:-14px;top:30px;border:8px solid transparent;border-right:12px solid var(--text)}
+.bub::after{content:'';position:absolute;left:-9px;top:32px;border:6px solid transparent;border-right:9px solid var(--surface)}
+@keyframes bubin{from{transform:scale(.6);opacity:0}}
+.bub small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:3px}
+.bdg{display:flex;gap:8px;height:28px}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
 <nav class="pick" id="pick"></nav>
@@ -545,7 +599,7 @@ LOOKS.M = {
 
 /* N: the GIFs in turn. Each plays once, then the next slides in; story-style
    bars in the corner show which one is up. A new GIF is one more name here. */
-const CLIPS = ['../pricing-loading-1.webm', '../pricing-loading-3.webm'];
+const CLIPS = ['../pricing-loading-1.webm', '../pricing-loading-3.webm', '../pricing-loading-4.webm', '../pricing-loading-5.webm', '../pricing-loading-6.webm'];
 LOOKS.N = {
   name: 'N · GIF carousel', cool: true,
   build(el) {
@@ -630,6 +684,83 @@ LOOKS.R = {
   finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
 };
 
+
+/* S-W share one clip player: every GIF once, a straight cut to the next */
+function sqVids() { return CLIPS.map(c => `<video src="${c}" muted playsinline preload="auto"></video>`).join(''); }
+function sqCycle(box, onCut) {
+  const vs = [...box.querySelectorAll('video')];
+  const show = (n) => { vs.forEach((v, j) => { v.classList.toggle('is-on', j === n); if (j !== n) v.pause(); }); vs[n].currentTime = 0; vs[n].play(); if (onCut) onCut(n); };
+  vs.forEach((v, j) => v.addEventListener('ended', () => show((j + 1) % vs.length)));
+  show(0);
+}
+const POS = { lw: 'left:-16px;top:-14px', ebay: 'right:-16px;top:-14px', temu: 'right:-16px;bottom:30px', wm: 'left:-16px;bottom:30px' };
+/* S: Polaroid. The GIF in a taped-on instant photo, the caption handwritten,
+   the four logos as stickers that stick down as each source is read. */
+LOOKS.S = {
+  name: 'S · Polaroid', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="sw" style="padding-top:60px"><div class="pola"><span class="tape"></span><div class="sq" style="width:230px;height:200px">${sqVids()}</div><div class="cap">Connecting…</div>${STEPS.map(([k]) => `<span class="stk" data-s="${k}" style="${POS[k]}">${MK[k]()}</span>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    sqCycle(el.querySelector('.sq'));
+  },
+  set(el, k, s, state) { const b = el.querySelector(`[data-s="${k}"]`); b.classList.toggle('on', s === 'on'); b.classList.toggle('done', s === 'done'); const on = curOn(state); el.querySelector('.cap').textContent = on ? `Connecting to ${CN[on[0]]}…` : 'Connecting…'; },
+  finish(el) { el.querySelector('.cap').textContent = 'All set!'; },
+};
+/* T: Old TV. The GIFs play on a CRT with scan lines and a burst of static at
+   each cut; the four sources are channel buttons that glow amber then green. */
+LOOKS.T = {
+  name: 'T · Old TV', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="sw" style="padding-top:50px"><div class="tv2"><div class="sq scr">${sqVids()}<span class="noise"></span></div><div class="dials">${STEPS.map(([k]) => `<span class="ch" data-c="${k}">${CN[k].slice(0, 4).toUpperCase()}</span>`).join('')}</div><div class="legs"><i></i><i></i></div></div><div class="shine" style="margin-top:10px">Connecting</div><div class="msg" style="display:none"></div></div>`;
+    const n = el.querySelector('.noise');
+    sqCycle(el.querySelector('.scr'), () => { n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); });
+  },
+  set(el, k, s, state) { const c = el.querySelector(`[data-c="${k}"]`); c.classList.toggle('on', s === 'on'); c.classList.toggle('done', s === 'done'); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* U: One GIF per marketplace. Four round GIFs in a row, grey and still until
+   their source is read; the one being read plays in colour with a pulse,
+   finished ones keep playing with a green ring. */
+LOOKS.U = {
+  name: 'U · One each', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="sw" style="padding-top:90px"><div class="four">${STEPS.map(([k], i) => `<div class="cell4" data-u="${k}"><div class="sq"><video class="is-on" src="${CLIPS[i]}" muted loop playsinline preload="auto"></video></div><span class="lab">${MK[k]()}</span></div>`).join('')}</div><div class="shine">Connecting</div><div class="msg" style="display:none"></div></div>`;
+  },
+  set(el, k, s, state) { const c = el.querySelector(`[data-u="${k}"]`); c.classList.toggle('on', s === 'on'); c.classList.toggle('done', s === 'done'); const v = c.querySelector('video'); v.play(); el.querySelector('.shine').innerHTML = shineTxt(curOn(state)); },
+  finish(el) { el.querySelector('.shine').textContent = 'Connected'; },
+};
+/* V: Cinema. The GIF wide with black bars like a film, the step as a yellow
+   subtitle, and a timeline under it marked Linnworks · eBay · Temu · Walmart. */
+LOOKS.V = {
+  name: 'V · Cinema', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="sw" style="padding-top:44px"><div class="sq cine">${sqVids()}<div class="sub">Connecting…</div></div><div class="tl"><i style="width:2%"></i><b style="left:2%"></b></div><div class="tlk">${STEPS.map(([k]) => `<span data-v="${k}">${CN[k]}</span>`).join('')}</div><div class="msg" style="display:none"></div></div>`;
+    sqCycle(el.querySelector('.cine'));
+  },
+  set(el, k, s, state) {
+    const t = el.querySelector(`[data-v="${k}"]`); t.classList.toggle('on', s === 'on'); t.classList.toggle('done', s === 'done');
+    const on = curOn(state); el.querySelector('.sub').textContent = on ? on[2] : 'Putting it together…';
+    const n = STEPS.filter(([x]) => state[x] === 'done').length, w = (4 + n * 24) + '%';
+    el.querySelector('.tl i').style.width = w; el.querySelector('.tl b').style.left = w;
+  },
+  finish(el) { el.querySelector('.sub').textContent = 'Connected'; el.querySelector('.tl i').style.width = '100%'; el.querySelector('.tl b').style.left = '100%'; },
+};
+/* W: Speech bubble. The round GIF "says" what it is reading in a comic
+   bubble that pops each time the source changes; done ones drop in as chips. */
+LOOKS.W = {
+  name: 'W · Talking', cool: true,
+  build(el) {
+    el.innerHTML = `<div class="sw" style="padding-top:80px"><div class="talk"><div class="sq">${sqVids()}</div><div class="bub">Hold on…<small>Connecting</small></div></div><div class="bdg chips"></div><div class="msg" style="display:none"></div></div>`;
+    sqCycle(el.querySelector('.talk .sq'));
+  },
+  say(el, a, b) { const o = el.querySelector('.bub'), n = o.cloneNode(); n.innerHTML = `${a}<small>${b}</small>`; o.replaceWith(n); },
+  set(el, k, s, state) {
+    const on = curOn(state);
+    if (s === 'on' && on && on[0] === k) this.say(el, `Checking ${CN[k]}…`, on[2].replace('…', ''));
+    if (s === 'done') { el.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip">${CN[k]}</span>`); if (on) this.say(el, `Checking ${CN[on[0]]}…`, on[2].replace('…', '')); }
+  },
+  finish(el) { this.say(el, 'Done. Here you go.', 'All four connected'); },
+};
+
 // player: plays TL into the chosen look, then the rows, then again
 const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
 document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
@@ -646,7 +777,7 @@ function play() {
   for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
   setTimeout(() => look.finish && look.finish(body), END - 600);
   setTimeout(() => {
-    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple, .cool, .gf').classList.add('out'), 450);
+    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage, .simple, .cool, .gf, .sw').classList.add('out'), 450);
     setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
   }, END + 700);
 }
