@@ -20462,7 +20462,7 @@ function prListCount() {
   const found = skus.length - miss.length;
   const n = `${skus.length} SKU${skus.length === 1 ? '' : 's'}`;
   $('prListN').textContent = skus.length ? `${n}, ${found} mapped` : '';
-  $('prListFInfo').textContent = `${n} · ${found} mapped`;
+  $('prListFInfo').textContent = pr.listFile && pr.listFile.breaks ? prCbSummary(pr.listFile.breaks) : `${n} · ${found} mapped`;
   // the ones Linnworks has no mapping for, named (owner 2026-12-15); only
   // once the table has been read, or every SKU would look unmapped
   const show = !!(pr.data && pr.data.rows && pr.data.rows.length) && miss.length > 0;
@@ -20494,6 +20494,7 @@ function prListOpen(id) {
   const l = id && pr.lists.find(x => x.id === id);
   pr.listId = l ? l.id : null;
   pr.listFile = null;
+  prCbShow();
   $('prListTitle').textContent = l ? 'Change list' : 'New list';
   $('prListSub').textContent = l ? 'Change its name or its SKUs.' : 'Upload a spreadsheet or paste SKUs.';
   $('prListName').value = l ? l.name : '';
@@ -20514,10 +20515,38 @@ async function prListLoad(path) {
   const have = prListParse($('prListSkus').value).filter(x => !prev.has(x));
   $('prListSkus').value = [...new Set([...have, ...res.skus])].join('\n');
   if (!$('prListName').value.trim() || (pr.listFile && $('prListName').value === pr.listFile.base)) $('prListName').value = res.name;
-  pr.listFile = { name: res.file || res.name, base: res.name, ext: String(res.file || '').split('.').pop().toUpperCase() || 'FILE', skus: res.skus };
-  $('prListMsg').textContent = res.isBreaks ? `Walmart commission-break file: ${res.breaks} break${res.breaks === 1 ? '' : 's'} added to the break list too (Refresh to see them).` : '';
+  pr.listFile = { name: res.file || res.name, base: res.name, ext: String(res.file || '').split('.').pop().toUpperCase() || 'FILE', skus: res.skus, breaks: res.isBreaks ? res.breaks : null };
+  $('prListMsg').textContent = '';
+  prCbShow();
   prListMode('file');
 }
+// a commission-break file's breaks as a table in the list window, kept only
+// when the list is saved (owner 2026-12-16 picked B2 of repricer/cb-import/:
+// the counts in the file card, no band, no group lines; undated rows last)
+function prCbSummary(bs) {
+  const n = (f) => bs.filter(f).length;
+  const ph = n(b => b.regular === 8), tb = n(b => b.regular === 6);
+  const pair = (f) => { const b = bs.find(f); return b ? ` ${b.regular}% → ${b.rate}%` : ''; };
+  return [`${bs.length} commission break${bs.length === 1 ? '' : 's'}`, ph ? `${ph} phones${pair(b => b.regular === 8)}` : '', tb ? `${tb} tablets${pair(b => b.regular === 6)}` : ''].filter(Boolean).join(' · ');
+}
+function prCbShow() {
+  const bs = (pr.listFile && pr.listFile.breaks) || null;
+  $('prListCb').hidden = !bs;
+  $('prListDlg').classList.toggle('is-cb', !!bs);
+  $('prListSave').textContent = bs ? 'Save list and breaks' : 'Save list';
+  if (!bs) { $('prListCbRows').innerHTML = ''; return; }
+  const cond = (b) => (String(b.cond) === '9' || /^OPEN-?BOX/i.test(b.sku) ? 'Open box' : /^(USED|SCRAP)-/i.test(b.sku) ? 'Used' : 'New');
+  const day = (d) => { const t = Date.parse(`${d}T12:00:00`); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
+  const sorted = bs.slice().sort((a, b) => (a.end || a.start ? 0 : 1) - (b.end || b.start ? 0 : 1) || String(a.sku || a.itemId).localeCompare(String(b.sku || b.itemId), 'en', { numeric: true }));
+  $('prListCbRows').innerHTML = sorted.map(b => `<tr><td class="pr-mono">${esc(b.sku || b.itemId)}</td><td>${cond(b)}</td>
+    <td class="is-n">${b.regular != null && b.regular !== b.rate ? `<s>${b.regular}%</s> ` : ''}<b>${b.rate}%</b></td>
+    <td class="is-n">${b.before && b.cap && b.before !== b.cap ? `<s>${prMoney(b.before)}</s> ` : ''}${b.cap ? prMoney(b.cap) : ''}</td>
+    <td class="is-n">${b.end ? day(b.end) : '<span class="pr-faint">no date</span>'}</td></tr>`).join('');
+}
+$('prListTpl').addEventListener('click', async () => {
+  const res = await api.pricingCbTemplate();
+  if (res && !res.ok && !res.canceled) $('prListMsg').textContent = res.error || 'Could not save the template.';
+});
 $('prListSkus').addEventListener('input', prListCount);
 $('prListCancel').addEventListener('click', () => $('prListDlg').close());
 $('prListX').addEventListener('click', () => $('prListDlg').close());
@@ -20539,6 +20568,11 @@ $('prListUpBtn').addEventListener('click', () => prListMode('file'));
   });
 }
 $('prListSave').addEventListener('click', async () => {
+  const bs = !pr.listId && pr.listFile && pr.listFile.breaks;
+  if (bs && bs.length) {
+    const b = await api.pricingBreaksAdd(bs, pr.listFile.name);
+    if (!b || !b.ok) { $('prListMsg').textContent = (b && b.error) || 'Could not save the commission breaks.'; return; }
+  }
   const res = await api.pricingListSave({ id: pr.listId, name: $('prListName').value, skus: prListParse($('prListSkus').value), lockCb: $('prListLock').checked, file: !pr.listId && pr.listFile ? pr.listFile.name : undefined });
   if (!res || !res.ok) { $('prListMsg').textContent = (res && res.error) || 'Could not save.'; return; }
   pr.lists = res.lists || [];
@@ -20548,6 +20582,8 @@ $('prListSave').addEventListener('click', async () => {
   else if (!pr.listId && pr.listPick) { if (nw) { pr.rules = [{ op: 'in', k: 'list:' + nw.id }]; pr.savedOn = null; pr.chip = 'all'; } }
   pr.listPick = false;
   $('prListDlg').close();
+  // the breaks shape every Walmart line's commission: read the list again
+  if (bs && bs.length) await prLoad(false);
   prRender();
 });
 $('prListDel').addEventListener('click', async () => {

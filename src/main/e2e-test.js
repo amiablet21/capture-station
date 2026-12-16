@@ -682,6 +682,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
           && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
         { a: at(749), b: at(790) });
+      const tpl = P.parseBreaks([P.CB_TEMPLATE, ['E2E-T1', '4%', '8', '219.99', '199.99', '', ''], ['E2E-T2', '2', '6', '', '', '2026-01-01', '2026-02-01']]).breaks;
+      const wmUndated = P.parseBreaks([['Status', 'Walmart SKU', 'Regular Commission Rate', 'Incentive Start Date', 'Incentive End Date', 'Incentive Commission Rate'],
+        ['Approved and Active', 'E2E-U1', '8', '', '', '4'], ['Ended', 'E2E-U2', '8', '', '', '4']]).breaks;
+      check('pricing: the commission-break template reads like Walmart\'s file; undated rows run when active (or in the template), a past one does not',
+        tpl.length === 2 && tpl[0].rate === 4 && tpl[0].regular === 8 && tpl[0].cap === 199.99 && tpl[0].before === 219.99 && !!P.breakFor(tpl, { sku: 'E2E-T1' }, '2026-12-16') && !P.breakFor(tpl, { sku: 'E2E-T2' }, '2026-12-16')
+          && !!P.breakFor(wmUndated, { sku: 'E2E-U1' }, '2026-12-16') && !P.breakFor(wmUndated, { sku: 'E2E-U2' }, '2026-12-16'), { tpl, wmUndated });
       const lab = [...Array(12)].map((_, i) => ({ cost: i < 7 ? 10 : 50, channel: 'walmart', day: '2026-12-1' + (i % 10) })).concat([{ cost: 7, channel: 'ebay' }]);
       check('pricing: shipping is the average of the last 7 labels on that channel, else the default',
         P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).last.length === 7 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
