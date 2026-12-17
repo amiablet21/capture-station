@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.247 highlights
 
 - Pricing pop-up: thin lines divide the columns of the Walmart, eBay and Temu tables, and the column names sit on a grey band.
+- Pricing pop-up: right-click an eBay or Temu listing's SKU for **Open on eBay** / **Open on Temu** (its public page, by the item number Linnworks holds), and **Open on Seller Hub** for eBay, like Walmart's.
 
 ## v1.32.246 highlights
 

@@ -20102,7 +20102,7 @@ function prChBox(r0, kind, solo) {
   const avg = sugOn ? prWmAvg(r0) : null;
   const pend = kind === 'temu' && li.pending ? '<div class="pr-ltags"><span class="pr-faint">sent, Temu reviews daily</span></div>' : '';
   const row = `<tr>
-    <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>${pend}</td>
+    <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prchsku="${esc(li.listingSku || r0.sku)}" data-prchkind="${kind}" data-prchref="${esc(li.refId || '')}" title="Right-click to open it on ${prChName(kind)}">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>${pend}</td>
     <td>${prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>
     <td>${sugOn ? `<span class="pr-lsug"><span title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}`)}">${prMoney(sug)}</span><button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="Use this price">Use</button></span>` : ''}</td>
     <td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>
@@ -21189,6 +21189,31 @@ $('prWmCtx').addEventListener('click', async (e) => {
   const r = pr.pop && prRow(pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === dlg.dataset.sku);
   const res = await api.pricingWmOpen(l ? l.sku : dlg.dataset.sku, (l && l.itemId) || '', item.dataset.prwmopen).catch(err => ({ ok: false, error: err.message }));
+  if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
+});
+// the same for an eBay or Temu listing (owner 2026-12-16: "click on the ebay
+// list and get directed to the ofifical ebay link ... same as temu"): its
+// public page by the item number Linnworks carries, or eBay's Seller Hub
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target.closest && e.target.closest('#prPopDlg [data-prchsku]');
+  if (!t) return;
+  e.preventDefault();
+  const dlg = $('prChCtx');
+  const kind = t.dataset.prchkind;
+  dlg.dataset.sku = t.dataset.prchsku; dlg.dataset.kind = kind; dlg.dataset.ref = t.dataset.prchref || '';
+  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
+  dlg.showModal();
+  dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
+  dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
+});
+$('prChCtx').addEventListener('click', async (e) => {
+  const dlg = $('prChCtx');
+  const item = e.target.closest('[data-prchopen]');
+  dlg.close();
+  if (!item || !dlg.dataset.sku) return;
+  const site = item.dataset.prchopen === 'site';
+  if (site && !dlg.dataset.ref) { toast(`Linnworks has no ${prChName(dlg.dataset.kind)} item number for ${dlg.dataset.sku}.`, 5000); return; }
+  const res = await api.listingOpen(dlg.dataset.sku, dlg.dataset.kind, true, site ? dlg.dataset.ref : '').catch(err => ({ ok: false, error: err.message }));
   if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
 });
 $('snCtx').addEventListener('click', (e) => {
