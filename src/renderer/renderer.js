@@ -19294,6 +19294,10 @@ const prNoStock = (r) => !r.notLinked && !(Number(r.wh) > 0) && !(Number(r.wfs) 
 // an item with no stock is neither winning nor losing: the grid says No stock
 const prLosing = (r) => prNoStock(r) ? 0 : r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
 const prWinning = (r) => !prNoStock(r) && !prLosing(r) && r.wm.some(l => prWmStatus(r, l) === 'win');
+// a Walmart listing's Profit under the item's margin (owner 2026-12-16: Winning
+// and Losing each drop down to "Small Margin", in place of the table's red dot)
+const prSmall = (r) => { const ro = prOn(r, 'wm'), mm = prMm(r, 'wm'); return r.wm.some(l => { const i = prWmInfo(ro, l); return prUnder(i.p, i.at, mm); }); };
+const prChipOk = (r, k, sub) => (k === 'losing' ? !!prLosing(r) : prWinning(r)) && (sub !== 'small' || prSmall(r));
 const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
@@ -19310,9 +19314,22 @@ function prRender() {
     // owner 2026-12-12: "just make 3 filters: All, Winning, Losing" (Walmart Buy Box)
     ['all', prSetName(), inSet.length], ['winning', 'Winning', inSet.filter(prWinning).length], ['losing', 'Losing', inSet.filter(r => prLosing(r)).length],
   ];
-  $('prChips').innerHTML = chips.map(([k, l, n]) => k === 'all'
-    ? `<span class="pr-setwrap"><button type="button" class="pr-utab pr-setbtn${pr.chip === k ? ' is-on' : ''}" id="prSetBtn" data-prchip="all" aria-haspopup="menu">${esc(l)}<b>${n}</b><span class="pr-car" aria-hidden="true">▾</span></button>${prSetMenu()}</span>`
-    : `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
+  // Winning and Losing each drop down: all of them, or only the Small margin ones
+  const subMenu = (k, n) => {
+    const nSm = inSet.filter(r => prChipOk(r, k, 'small')).length, on = pr.chip === k ? (pr.chipSub || '') : null;
+    const it = (v, l, c) => `<button type="button" role="menuitem" class="${on === v ? 'is-on' : ''}" data-prchipsub="${k}|${v}"><span class="pr-tick">${on === v ? '✓' : ''}</span><span>${l}</span><small>${c}</small></button>`;
+    return `<div class="pr-menu pr-setmenu pr-chipmenu${pr.chipAnim === k ? ' is-in' : ''}" role="menu"${pr.chipMenu === k ? '' : ' hidden'}>${it('', `All ${k}`, n)}${it('small', 'Small margin', nSm)}</div>`;
+  };
+  const anim = pr.chipAnim; pr.chipAnim = null;
+  $('prChips').innerHTML = chips.map(([k, l, n]) => {
+    if (k === 'all') return `<span class="pr-setwrap"><button type="button" class="pr-utab pr-setbtn${pr.chip === k ? ' is-on' : ''}" id="prSetBtn" data-prchip="all" aria-haspopup="menu">${esc(l)}<b>${n}</b><span class="pr-car" aria-hidden="true">▾</span></button>${prSetMenu()}</span>`;
+    const sm = pr.chip === k && pr.chipSub === 'small';
+    const nn = sm ? inSet.filter(r => prChipOk(r, k, 'small')).length : n;
+    pr.chipAnim = anim;
+    const menu = subMenu(k, n);
+    pr.chipAnim = null;
+    return `<span class="pr-setwrap"><button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}" aria-haspopup="menu">${l}${sm ? ' <span class="pr-chsub">· Small margin</span>' : ''}<b>${nn}</b><span class="pr-car" aria-hidden="true">▾</span></button>${menu}</span>`;
+  }).join('');
   const w = pr.data.walmart || {};
   const notes = [];
   // Walmart itself failing (owner 2026-12-16, a 520: "What is going on"):
@@ -19437,6 +19454,7 @@ function prSetChoose(k) {
 function prMenusClose() {
   let ch = false;
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
+  if (pr.chipMenu) { pr.chipMenu = null; for (const m of document.querySelectorAll('.pr-chipmenu')) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
   const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
@@ -19505,7 +19523,7 @@ function prShown() {
   const q = pr.q.trim().toUpperCase();
   const fx = [prRulesTest(pr.rules)];
   const out = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
-    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r)))
+    && (pr.chip === 'all' || prChipOk(r, pr.chip, pr.chipSub))
     && fx.every(f => f(r)));
   // a saved list shows its items in the list's own order (owner 2026-12-15:
   // "when I am putting in the SKUs, I want it to be organized in that specific view")
@@ -21104,7 +21122,19 @@ $('pricingPage').addEventListener('click', (e) => {
     const open = !pr.setOpen; prMenusClose(); pr.setOpen = open; pr.setAnim = open;
     pr.chip = 'all'; pr.draft = null; prRender(); if (was !== 'all') prRowsIn();
   }
-  else if (t.dataset.prchip) { prMenusClose(); pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
+  else if (t.dataset.prchipsub) {
+    const [k, v] = t.dataset.prchipsub.split('|');
+    const was = `${pr.chip}|${pr.chipSub || ''}`;
+    prMenusClose(); pr.chip = k; pr.chipSub = v; prRender(); if (was !== t.dataset.prchipsub) prRowsIn();
+  }
+  else if (t.dataset.prchip) {
+    // Winning / Losing: picks the tab and opens its drop-down (a second click closes it)
+    const k = t.dataset.prchip, open = pr.chipMenu !== k, was = pr.chip;
+    prMenusClose();
+    if (was !== k) pr.chipSub = '';
+    pr.chip = k; pr.chipMenu = open ? k : null; pr.chipAnim = open ? k : null;
+    prRender(); if (was !== k) prRowsIn();
+  }
   else if ('prfxopen' in t.dataset) { prMenusClose(); if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
   else if ('prfradd' in t.dataset && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.push({ op: 'in', k: 'new' }); prFxPopRender(); }
   else if (t.dataset.prfrdel && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.splice(+t.dataset.prfrdel, 1); prFxPopRender(); }
