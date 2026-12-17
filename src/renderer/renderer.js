@@ -19114,8 +19114,6 @@ function prWmPct(r, l, p) {
   const lock = prCbLock(l);
   if (lock != null) return lock;
   if (l.typed != null) return l.typed;
-  // a running Walmart deal's fee replaces the commission break (owner 2026-12-17)
-  if (l.deal && l.deal.fee != null) return l.deal.fee;
   if (l.brk && (!l.brk.cap || p == null || p <= l.brk.cap + 0.005)) return l.brk.rate;
   return r.wmDefault;
 }
@@ -19181,7 +19179,7 @@ const prChPrice = (r, kind) => { const k = `${String(r.sku).toUpperCase()}|${kin
 const prWmMin = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wm ? pr.edits.wm[k] : l.min; };
 const prWmMax = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wmx ? pr.edits.wmx[k] : l.max; };
 // a listing's commission-break cap, while the break runs (max above it loses the break)
-const prBrkCap = (l) => (!(l.deal && l.deal.fee != null) && l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
+const prBrkCap = (l) => (l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
 const prNWm = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length + Object.keys(pr.edits.wmp).length + Object.keys(pr.edits.wmo).length + Object.keys(pr.edits.wms).filter(k => !(k in pr.edits.wm) && !(k in pr.edits.wmx)).length;
 const prNEdits = () => prNWm() + Object.keys(pr.edits.ch).length;
 // one item's changes (the pop-up's Push changes, owner 2026-12-16): its Walmart
@@ -19209,8 +19207,19 @@ function prPromoTag(l) {
   if (!p) return '';
   const end = p.end ? prDay(p.end) : '';
   const tip = `On a Walmart promotion${p.price ? `: ${prMoney(p.price)}${p.was ? ` (was ${prMoney(p.was)})` : ''}` : ''}${end ? ` to ${end}` : ''}. Walmart won't take a new price until it ends. Change it in Seller Center › Promotions.`;
-  return `<span class="pr-itag is-promo" title="${esc(tip)}">Promotion${p.price ? `<span class="pr-itx"> · ${prMoney(p.price)}${end ? ` to ${end}` : ''}</span>` : ''}</span>`;
+  // the word alone, price and end on hover (owner 2026-12-17: "just promotion
+  // is enough dont add price or date")
+  return `<span class="pr-itag is-promo" title="${esc(tip)}">Promotion</span>`;
 }
+// while a Walmart promotion runs, a listing's price, min, max and strategy
+// are locked (owner 2026-12-17: "Maybe we can have the strategy to be
+// unclickable or something like this? Greyed out or locked ... When the
+// promotion is over, it will be adjustable right?"): the repricer leaves a
+// promotion alone, so a min or max typed now would change nothing; they
+// unlock by themselves once prPromo has nothing running. The commission
+// stays typeable: a deal's commission is typed by hand
+const prPromoTip = (p) => `On a Walmart promotion${p.price ? ` at ${prMoney(p.price)}` : ''}${p.end ? ` to ${prDay(p.end)}` : ''}. The repricer leaves it alone until it ends; price, min, max and strategy unlock then.`;
+const prLockVal = (v, tip) => `<div class="pr-wprc pr-wlock" title="${esc(tip)}">${PR_LOCK}${v > 0 ? prMoney(v) : '<span class="pr-faint">—</span>'}</div>`;
 // the listings off the repricer in the open pop-up: their promotions, once per opening
 async function prPromoLoad(r) {
   if (!api.pricingPromos || !r) return;
@@ -19218,7 +19227,10 @@ async function prPromoLoad(r) {
   // Insights says a promotion runs, so the listing's drop-down can name the
   // promotion's price and end (owner 2026-12-16: "Does the API tell me what
   // the promotion is or no")
-  const skus = r.wm.filter(l => !(l.strategy && l.max > 0) || prPromo(l)).map(l => l.sku);
+  // every listing of the item: a promotion on a repricer listing was missed
+  // when Insights didn't flag it (owner 2026-12-17: "some items are in a
+  // PROMOTION, but I don't see here")
+  const skus = r.wm.map(l => l.sku);
   if (!skus.length) return;
   const res = await api.pricingPromos(skus).catch(() => null);
   if (!res || !res.map) return;
@@ -19569,8 +19581,8 @@ function prFxTest(k) {
   if (k === 'scrap') return (r) => /^SCRAP-/i.test(r.sku);
   if (k === 'new') return (r) => !prGraded.test(r.sku);
   if (k === 'brk') return (r) => r.wm.some(l => l.brk);
-  // a commission-break file or a deal from ⋯ › Incentives: its listings by
-  // SKU, else by Walmart item number (some deal lines have no SKU)
+  // a commission-break file from ⋯ › Incentive + CB: its listings by SKU,
+  // else by Walmart item number (some status-file lines have no SKU)
   if (k.startsWith('inc:')) {
     const v = prIncSet(k);
     if (!v) return () => false;
@@ -19774,10 +19786,11 @@ function prRowHtml(r) {
     // nothing in the warehouse or at WFS: say so in place of Winning / losing
     // (owner 2026-12-15: "if some items have no stock, just say it")
     const st = prNoStock(r) ? '<span class="pr-st" title="Nothing in our warehouse or at WFS">No stock</span>' : lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
-    // in a running deal from ⋯ › Incentives (owner 2026-12-17)
-    const dls = r.wm.filter(l => l.deal);
-    const deal = dls.length ? `<span class="pr-st deal" title="${esc([...new Set(dls.map(l => l.deal.name))].join(', '))}">Deal</span>` : '';
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}${deal}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    // a Walmart promotion on any listing (Pricing Insights' promo status, or
+    // the promotion read when its pop-up opened), owner 2026-12-17
+    const pms = r.wm.filter(l => prPromo(l));
+    const promo = pms.length ? `<span class="pr-st promo" title="${esc(`On a Walmart promotion: ${pms.map(l => l.sku).join(', ')}`)}">Promo</span>` : '';
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}${promo}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
@@ -20127,9 +20140,11 @@ function prWmInfo(r, l) {
   const lk = String(l.sku).toUpperCase();
   const st = prWmStatus(r, l);
   const onStrat = !!l.strategy && l.max > 0;
-  // no Buy Box at all: Profit at our own price (owner 2026-12-15: "type a cost" there was "dumb");
-  // a price typed off the repricer: Profit at that price
-  const at = lk in pr.edits.wmp ? pr.edits.wmp[lk] : st === 'win' || !(l.buyBox > 0) ? l.price : l.buyBox;
+  // Profit at our own price, winning or losing (owner 2026-12-17: "You
+  // should do it based on our price"; it was at the Buy Box while losing),
+  // at the Buy Box only where we have no price; a price typed off the
+  // repricer: Profit at that price
+  const at = lk in pr.edits.wmp ? pr.edits.wmp[lk] : l.price > 0 ? l.price : l.buyBox;
   const p = at > 0 ? prProfit(r, at, prWmPct(r, l, at), 0) : null;
   const mx = prWmMax(l), cap = prBrkCap(l);
   return { lk, st, onStrat, at, p, mx, cap, over: onStrat && cap != null && mx > cap + 0.005, ed: lk in pr.edits.wm, edx: lk in pr.edits.wmx };
@@ -20150,7 +20165,16 @@ function prSugFor(r0, kind, unlisted) {
   const r = prOn(r0[kind] ? r0 : { ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
   if (r.cost == null) return null;
   const k = 1 - ((kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0)) / 100;
-  return k > 0 ? Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100 : null;
+  if (!(k > 0)) return null;
+  // up to the next .99 (owner 2026-12-17: "rounded up like .99, not .03 or
+  // some random numbers"): never under the price that makes Walmart's Profit,
+  // nor under the one that keeps this marketplace's margin (owner 2026-12-17:
+  // "this doesnt make sense" when a Walmart loss made eBay and Temu suggest one)
+  const km = k - prMm(r0, kind) / 100;
+  const keep = km > 0 ? ((r.cost + (r.ship || 0)) / km) : 0;
+  const exact = Math.ceil(Math.max((avg + r.cost + (r.ship || 0)) / k, keep) * 100) / 100;
+  const up = Math.floor(exact) + 0.99;
+  return Math.round((up + 0.0001 >= exact ? up : up + 1) * 100) / 100;
 }
 const prChName = (kind) => (kind === 'ebay' ? 'eBay' : 'Temu');
 // the logos in the column-name rows (owner 2026-12-14: "for each marketplace,
@@ -20189,7 +20213,7 @@ function prTagChip(r, l, lk, st, o) {
     lines.push(['Buy Box', ...(!(l.buyBox > 0) ? no
       : st === 'win' ? [`<b class="pr-ldy">${prMoney(l.buyBox)}</b>`, esc(prStoreName())]
       : [`<b class="pr-ldn">${prMoney(l.buyBox)}</b>`, `${by ? `${esc(by)} ` : ''}${over > 0 ? `<span class="pr-ldn">+${prMoney(over)}</span>` : ''}${st === 'floor' ? ' <span class="pr-ldmut">under your margin</span>' : ''}`])]);
-    lines.push(['CB', ...(o.cbOn ? yes(`${o.cbPct}%${o.dealOn ? ' <span class="pr-ldmut">· deal fee used</span>' : o.cbList ? ` <span class="pr-ldmut">· ${esc(o.cbList)} only</span>` : ''}`) : no)]);
+    lines.push(['CB', ...(o.cbOn ? yes(`${o.cbPct}%${o.cbList ? ` <span class="pr-ldmut">· ${esc(o.cbList)} only</span>` : ''}`) : no)]);
     lines.push(['Strategy', ...(l.strategy && l.max > 0 ? yes(esc(l.strategy)) : no)]);
     const i = pr.inc && pr.inc[String(l.sku).toUpperCase()];
     const inc = [];
@@ -20197,11 +20221,7 @@ function prTagChip(r, l, lk, st, o) {
     if (i && i.rrf) inc.push(`Fee ${i.rrf.rate != null ? `${i.rrf.rate}%` : 'reduced'}${i.rrf.target != null ? ` under ${prMoney(i.rrf.target).replace(/\.00$/, '')}` : ''}${i.rrf.end ? ` · Ends ${prDay(i.rrf.end)}` : ''}`);
     lines.push(['Incentive', ...(inc.length ? yes(inc.map(esc).join('<br>')) : no)]);
     const p = prPromo(l);
-    // a deal from Incentives on one line (owner 2026-12-16: the longer look
-    // was "ugly"): its price, then its name, fee and end
-    const dl = l.deal;
-    if (dl) lines.push(['Promotion', dl.price != null ? `<b class="pr-ldy">${prMoney(dl.price)}</b>` : '<b class="pr-ldy">Yes</b>', `${esc(dl.name)}${dl.fee != null ? ` <span class="pr-ldmut">· ${dl.fee}% fee</span>` : ''}${dl.end ? ` <span class="pr-ldmut">· Ends ${prDay(dl.end)}</span>` : ''}`]);
-    else if (p) lines.push(['Promotion', ...yes(p.price ? `${prMoney(p.price)}${p.was ? ` <span class="pr-ldmut">was ${prMoney(p.was)}</span>` : ''}${p.end ? ` · Ends ${prDay(p.end)}` : ''}` : `<span class="pr-ldmut">${esc(prPromoWord(p.status))}</span>`)]);
+    if (p) lines.push(['Promotion', ...yes(p.price ? `${prMoney(p.price)}${p.was ? ` <span class="pr-ldmut">was ${prMoney(p.was)}</span>` : ''}${p.end ? ` · Ends ${prDay(p.end)}` : ''}` : `<span class="pr-ldmut">${esc(prPromoWord(p.status))}</span>`)]);
     const at = prBbAt(l);
     lines.push(['Last checked', ...(at ? [esc(new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })), esc(prClock(at))] : no)]);
   }
@@ -20226,12 +20246,14 @@ function prWmLines(r0) {
       ? `<span class="pr-cb is-lock" title="${esc(`Commission break ${lock}% kept in ${cbl.name} only`)}">${PR_LOCK}CB</span>`
       : (ty != null && ty < r.wmDefault) || (ty == null && fileBrk)
       ? `<span class="pr-cb" title="${esc(ty == null && l.brk ? `Commission break ${l.brk.rate}%${l.brk.end ? ' to ' + l.brk.end : ''}${l.brk.cap ? `, approved price ${prMoney(l.brk.cap)}` : ''}` : (l.max > 0 ? `Commission break: ${pct}% while the price is at or under the max (${prMoney(mx)})` : `Commission break: ${pct}%`))}">CB</span>` : '';
-    // a running deal's fee stands in for the break (owner 2026-12-17)
-    const dealOn = ty == null && !!l.deal && l.deal.fee != null;
-    const lost = ty == null && l.brk && !fileBrk && !dealOn ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
+    const lost = ty == null && l.brk && !fileBrk ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
     const reset = lock != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Kept in ${esc(cbl.name)}. Click to take it out of this list.">↺</a>`
       : l.typed != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Typed by you. Click to go back to the default commission.">↺</a>` : '';
-    const rep = onStrat ? [`<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>`,
+    const pro = prPromo(l), ptip = pro ? prPromoTip(pro) : '';
+    // on a promotion: Min and Max stay in sight, locked (owner 2026-12-17:
+    // "i still want to see the min and max"), a dash where it has none
+    const rep = pro ? [`<td>${prLockVal(prWmMin(l), ptip)}</td>`, `<td>${prLockVal(onStrat ? mx : prWmMax(l), ptip)}</td>`]
+      : onStrat ? [`<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>`,
       `<td>${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</td>`]
       : lk in pr.edits.wms
       // being put on a strategy: min and max typed in, sent with the add
@@ -20248,10 +20270,10 @@ function prWmLines(r0) {
     // the SKU, then one Winning / Losing chip that drops down every detail of
     // the listing (owner 2026-12-16 picked A2 of variants/pricing-listing-tags:
     // "i dont like how many words there are"); a strategy being added keeps
-    // its undo link beside it, and a listing off the repricer keeps its
-    // Promotion tag in sight, since the promotion locks its price (PR 149)
-    const cbOn = dealOn ? !!l.brk : !!cb, cbPct = lock != null ? lock : dealOn && l.brk ? l.brk.rate : pct;
-    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '', dealOn })}${lk in pr.edits.wmo ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Comes off ${esc(l.strategy)} when you send. Click to undo.">off the repricer</a>` : lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}`;
+    // its undo link beside it, and a listing on a promotion keeps its
+    // Promotion tag in sight, since the promotion locks its price, min and
+    // max (PR 149; owner 2026-12-17)
+    const tags = `${prTagChip(r, l, lk, st, { cbOn: !!cb, cbPct: lock != null ? lock : pct, cbList: lock != null ? cbl.name : '' })}${lk in pr.edits.wmo ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Comes off ${esc(l.strategy)} when you send. Click to undo.">off the repricer</a>` : lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : prPromoTag(l)}`;
     return `<tr class="${pr.sellOpen.has(lk) ? 'is-open' : ''}${bad ? ' is-bad' : ''}">
       <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prSellIcon(l, st)}</div>${tags ? `<div class="pr-ltags">${tags}</div>` : ''}</td>
       ${prCells('wm', [`<td>${prWmPriceCell(l, lk, onStrat)}</td>`, `<td class="pr-lbb${bad ? ' is-bad' : ''}">${l.buyBox > 0 ? prMoney(l.buyBox) : '<span class="pr-faint">none</span>'}</td>`], 0, 1)}
@@ -20298,7 +20320,11 @@ function prSoldCell(r0, kind, lsku) {
   return `<td class="pr-lsold">${v == null ? '<span class="pr-faint">–</span>' : `<span title="${esc(`${v} sold in the last ${prViewGet().days} days`)}">${v}</span>`}</td>`;
 }
 const prSoldHd = () => `Sold <span class="pr-faint">${prViewGet().days}d</span>`;
-const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${'<col />'.repeat(prSlotsOn())}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`), 0, 6, '<th></th>')}</tr>`;
+// each shown slot's <col> names its slot (pr-lc-s0 … s6), so Sold can sit
+// narrow and Suggested + Use get room (owner 2026-12-17: "bugged", Use ran
+// into the Ads column)
+const prLbColTags = () => { const h = prHid(); return PR_SLOTS.wm.map((_, i) => (prSlotOn(i, h) ? `<col class="pr-lc-s${i}" />` : '')).join(''); };
+const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${prLbColTags()}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`), 0, 6, '<th></th>')}</tr>`;
 // the pop-up head's Sold days and Columns menu
 function prColsHead() {
   const v = prViewGet(), h = prHid();
@@ -20343,6 +20369,8 @@ function prFoldToggle(which, to) {
 // off one (owner 2026-12-16: "I want to be able to change the Walmart price
 // when there is no repricer strategy"), locked while a promotion runs
 function prWmPriceCell(l, lk, onStrat) {
+  const pro = prPromo(l);
+  if (pro && (onStrat || lk in pr.edits.wms)) return prLockVal(l.price, prPromoTip(pro));
   if (onStrat || lk in pr.edits.wms) return `<div class="pr-wprc" title="${onStrat ? 'Your price on Walmart now. The repricer sets it between the min and max.' : 'Your price on Walmart now. The repricer sets it once the listing is on the strategy.'}">${l.price > 0 ? prMoney(l.price) : '<span class="pr-faint">—</span>'}</div>`;
   const p = prPromo(l);
   if (p) return `<div class="pr-wprc pr-wlock" title="${esc(`On a Walmart promotion${p.price ? ` at ${prMoney(p.price)}` : ''}${p.end ? ` to ${prDay(p.end)}` : ''}. Walmart won't take a new price until it ends. Change it in Seller Center › Promotions.`)}">${PR_LOCK}${l.price > 0 ? prMoney(l.price) : '—'}</div>`;
@@ -20520,26 +20548,34 @@ function prFixes(r0, kinds) {
     for (const l of r0.wm) {
       const i = prWmInfo(r, l);
       const who = `<span class="pr-mono">${esc(l.sku)}</span>`;
-      // matching the Buy Box would put Profit under this item's margin (owner
-      // 2026-12-17: the line went away when he raised Walmart's margin to
-      // 10%): say so, and never offer a min under the margin
+      // Profit is at our price (owner 2026-12-17: "You should do it based on
+      // our price"); matching the Buy Box is worked out on its own, and a
+      // Buy Box under this item's margin (status 'floor') is said so and
+      // never offered as a min (owner 2026-12-17: the line went away when he
+      // raised Walmart's margin to 10%)
       const under = !i.ed && prUnder(i.p, i.at, mmW);
-      if (i.st === 'lose' && i.onStrat && !i.ed && !under && l.buyBox <= i.mx + 0.005) {
-        out.push({ tag: 'lose', red: true, who, text: 'Loses on price', note: `Buy Box ${prMoney(l.buyBox)}, your min ${prMoney(prWmMin(l))}`, eff: i.p != null ? `Profit ${prMoney(i.p)}` : '', btn: `Set min to ${prMoney(l.buyBox)}`, set: ['wm', i.lk, l.buyBox] });
+      const bbP = l.buyBox > 0 ? prProfit(r, l.buyBox, prWmPct(r, l, l.buyBox), 0) : null;
+      // nothing to set while a promotion runs (its price, min and max are locked)
+      const pro = !!prPromo(l);
+      if (i.st === 'lose' && i.onStrat && !i.ed && !pro && l.buyBox <= i.mx + 0.005) {
+        out.push({ tag: 'lose', red: true, who, text: 'Loses on price', note: `Buy Box ${prMoney(l.buyBox)}, your min ${prMoney(prWmMin(l))}`, eff: bbP != null ? `Profit ${prMoney(bbP)} at the Buy Box` : '', btn: `Set min to ${prMoney(l.buyBox)}`, set: ['wm', i.lk, l.buyBox] });
       }
       // only where the imported break file's approved price differs from the max
-      if (i.over && i.cap >= (prWmMin(l) || 0)) {
+      if (i.over && !pro && i.cap >= (prWmMin(l) || 0)) {
         out.push({ tag: 'max', who, text: 'Max over break price', note: `${prMoney(i.mx)}, approved ${prMoney(i.cap)}`, eff: `keeps the ${l.brk.rate}% break`, btn: `Set max to ${prMoney(i.cap)}`, set: ['wmx', i.lk, i.cap] });
       }
-      // Profit under this item's Walmart margin while the repricer may go
-      // lower: the min that keeps the margin
-      if (under) {
-        const f = prFloor(r, prWmPct(r, l, i.at), 0, 'wm');
-        const text = i.st === 'lose' ? `Buy Box under ${mmW}% margin` : `Profit under ${mmW}% margin`;
-        const note = `${i.st === 'lose' ? 'Matching the Buy Box makes ' : ''}${pc(i.p, i.at)}. ${mmW}% needs ${prMoney(f)} or more`;
+      // the Buy Box under the margin, else our own Profit under it (the repricer
+      // may go lower): the min that keeps the margin
+      const bbLow = i.st === 'floor' && !i.ed && bbP != null;
+      if (bbLow || under) {
+        const at = bbLow ? l.buyBox : i.at;
+        const f = prFloor(r, prWmPct(r, l, at), 0, 'wm');
+        const text = bbLow ? `Buy Box under ${mmW}% margin` : `Profit under ${mmW}% margin`;
+        const note = `${bbLow ? 'Matching the Buy Box makes ' : ''}${pc(bbLow ? bbP : i.p, at)}. ${mmW}% needs ${prMoney(f)} or more`;
         let btn = '', set = null;
-        if (i.onStrat && f > (prWmMin(l) || 0) + 0.005 && !(i.mx > 0 && f > i.mx + 0.005)) { btn = `Set min to ${prMoney(f)}`; set = ['wm', i.lk, f]; }
-        else if (!i.onStrat && !(i.lk in pr.edits.wmp) && f > (l.price || 0) + 0.005 && !prPromo(l)) { btn = `Set price to ${prMoney(f)}`; set = ['wmp', i.lk, f]; }
+        if (pro) { /* locked until the promotion ends */ }
+        else if (i.onStrat && f > (prWmMin(l) || 0) + 0.005 && !(i.mx > 0 && f > i.mx + 0.005)) { btn = `Set min to ${prMoney(f)}`; set = ['wm', i.lk, f]; }
+        else if (!i.onStrat && !(i.lk in pr.edits.wmp) && f > (l.price || 0) + 0.005) { btn = `Set price to ${prMoney(f)}`; set = ['wmp', i.lk, f]; }
         out.push({ tag: 'margin', red: true, who, text, note, eff: '', btn, set });
       }
     }
@@ -20704,6 +20740,7 @@ function prAllPop(r0) {
 // (else the Buy Box), max = the price now; one already on a strategy moves
 // with its own min and max
 function prStratAssign(r, l, name) {
+  if (prPromo(l)) return;
   const lk = String(l.sku).toUpperCase();
   delete pr.edits.wmo[lk];
   if (l.strategy && l.max > 0) {
@@ -20778,8 +20815,8 @@ function prRepRender() {
   const items = !cur ? `<div class="pr-rempty pr-faint">${R.sel === 'new' ? 'Send it first, then add items to it.' : 'Pick a repricer.'}</div>`
     : lines.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Min</th><th class="num">Max</th><th class="num">Buy Box</th><th></th></tr></thead><tbody>${lines.map(x => `<tr class="${x.off ? 'is-off' : x.add ? 'is-add' : ''}">
         <td><span class="pr-mono">${esc(x.l.sku)}</span>${x.add ? `<span class="pr-rnew">${x.l.strategy ? `from ${esc(x.l.strategy)}` : 'new'}</span>` : x.off ? `<span class="pr-rnew">${x.away ? `→ ${esc(x.away)}` : 'coming off'}</span>` : ''}</td>
-        <td class="num">${x.off ? '' : inp(`data-rpmin="${esc(x.lk)}"`, prWmMin(x.l), x.lk in pr.edits.wm)}</td>
-        <td class="num">${x.off ? '' : inp(`data-rpmax="${esc(x.lk)}"`, prWmMax(x.l), x.lk in pr.edits.wmx)}</td>
+        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMin(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmin="${esc(x.lk)}"`, prWmMin(x.l), x.lk in pr.edits.wm)}</td>
+        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMax(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmax="${esc(x.lk)}"`, prWmMax(x.l), x.lk in pr.edits.wmx)}</td>
         <td class="num">${st(x)}</td>
         <td class="num">${x.off || x.add ? `<button type="button" class="pr-rx is-undo" data-rpundo="${esc(x.lk)}" title="Undo">↺</button>` : `<button type="button" class="pr-rx" data-rprm="${esc(x.lk)}" title="Take it off ${esc(cur.name)}. Its price stays where it is.">×</button>`}</td></tr>`).join('')}</tbody></table>`
     : `<div class="pr-rempty pr-faint">No listings on it in Pricing yet.${cur.count ? ` Walmart says ${cur.count} (listings not linked in Linnworks don't show here).` : ''}</div>`;
@@ -20965,19 +21002,15 @@ $('prMgDlg').addEventListener('input', (e) => {
   prMgCount();
 });
 
-// ⋯ › Incentives (owner 2026-12-17, project files repricer/incentives/; "+ Add ▾"
-// is look A of repricer/incentives-add/): the commission-break files and the
-// Walmart deals in one window, both shared with every computer. A deal is its
-// Download items file with a typed name and end date; its fee replaces the
-// commission break everywhere while it runs (owner: "if its approved for the
-// events and there is a reduced referral fee, it means it will override the
-// current approved CB price"), an approved line without a fee keeps its
-// break. After the end date it stays, marked Ended, and the lines go back to
-// the break or the normal commission.
-const prIvUse = (u) => (u ? `<span class="pr-ivuse"><b>${Number(u.pct)}%</b> <span class="pr-faint">${u.src === 'cb' ? 'CB' : esc(u.src)}</span></span>` : '');
+// ⋯ › Incentive + CB (owner 2026-12-17, project files repricer/incentives/):
+// the account managers' commission-break files, shared with every computer.
+// Walmart deal files were imported here too until the owner had them taken
+// out (2026-12-17: "The only thing worth importing is the account manager
+// approved commission break"): a listing on a promotion is locked in the
+// pop-up, and the deal's commission is typed there by hand.
 async function prIvOpen(sel) {
   if (!pr.data) { toast('The prices are still loading.'); return; }
-  pr.iv = { sel: sel || (pr.iv && pr.iv.sel) || '', data: null, d: null, menu: false, err: '', busy: false };
+  pr.iv = { sel: sel || (pr.iv && pr.iv.sel) || '', data: null, d: null, err: '', busy: false };
   prIvRender();
   $('prIncDlg').showModal();
   await prIvLoad();
@@ -20988,51 +21021,31 @@ async function prIvLoad() {
   const res = await api.pricingIncList();
   if (!res || !res.ok) { V.err = (res && res.error) || 'Could not read the incentives.'; prIvRender(); return; }
   V.data = res;
-  const has = (k) => (k.startsWith('deal:') ? res.deals.some(d => `deal:${d.id}` === k) : k.startsWith('cb:') ? res.cbs.some(c => `cb:${c.src}` === k) : /^new-/.test(k));
-  if (!V.sel || !has(V.sel)) V.sel = res.deals.length ? `deal:${res.deals[0].id}` : res.cbs.length ? `cb:${res.cbs[0].src}` : '';
+  const has = (k) => (k.startsWith('cb:') ? res.cbs.some(c => `cb:${c.src}` === k) : k === 'new-cb');
+  if (!V.sel || !has(V.sel)) V.sel = res.cbs.length ? `cb:${res.cbs[0].src}` : '';
   prIvPick(V.sel, true);
 }
 function prIvPick(k, keepErr) {
   const V = pr.iv;
-  V.sel = k; V.menu = false;
+  V.sel = k;
   if (!keepErr) V.err = '';
-  const d = k.startsWith('deal:') && V.data ? V.data.deals.find(x => `deal:${x.id}` === k) : null;
-  V.d = d ? { id: d.id, name: d.name, end: d.end, file: d.file, rows: d.rows, use: d.rows.map(x => x.use), withFee: d.withFee, fresh: false }
-    : k === 'new-deal' ? { id: '', name: '', end: '', file: '', rows: null, use: [], withFee: 0, fresh: false }
-    : k === 'new-cb' ? { file: '', breaks: null } : null;
+  V.d = k === 'new-cb' ? { file: '', breaks: null } : null;
   prIvRender();
 }
-const prIvDealChanged = () => { const V = pr.iv, d = V && V.d; if (!d || !V.sel.startsWith('deal:') && V.sel !== 'new-deal') return false; if (V.sel === 'new-deal') return !!(d.rows && d.rows.length); const o = V.data.deals.find(x => x.id === d.id); return !o || d.fresh || d.name.trim() !== o.name || (d.end || '') !== (o.end || ''); };
 function prIvRender() {
   const V = pr.iv;
   if (!V) return;
   const D = V.data;
-  const sec = (t) => `<tr class="pr-rsec"><td colspan="3">${t}</td></tr>`;
   const pill = (on) => (on ? '<span class="pr-rpill is-g">Running</span>' : '<span class="pr-rpill is-x">Ended</span>');
   const left = !D ? '<div class="pr-rempty pr-faint">Reading…</div>' : `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">Ends</th></tr></thead><tbody>
-    ${sec('Commission breaks')}${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}</td></tr>`).join('')}
+    ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}</td></tr>`).join('')}
     ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New commission breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
-    ${sec('Deals')}${D.deals.map(d => `<tr class="${V.sel === `deal:${d.id}` ? 'is-on' : ''}" data-ivpick="deal:${esc(d.id)}"><td><span class="pr-rnm">${esc(d.name)}</span><span class="pr-rsub">from Seller Center › Deals</span></td><td class="num">${d.count}${pill(d.running)}</td><td class="num${d.running ? '' : ' pr-faint'}">${esc(prDay(d.end)) || '—'}</td></tr>`).join('')}
-    ${V.sel === 'new-deal' ? `<tr class="is-on"><td><span class="pr-rnm">${esc((V.d && V.d.name.trim()) || 'New deal')}</span><span class="pr-rsub">from Seller Center › Deals</span></td><td class="num">${V.d && V.d.rows ? V.d.rows.length : ''}</td><td class="num">${esc(prDay(V.d && V.d.end))}</td></tr>` : D.deals.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
     </tbody></table>`;
   const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
-  const n = D ? D.cbs.length + D.deals.length : 0;
-  let right = '<div class="pr-rbox"><div class="pr-rbh">Incentive + CB</div><div class="pr-rempty pr-faint">Add a commission-break file or a deal with + Add.</div></div>';
+  const n = D ? D.cbs.length : 0;
+  let right = '<div class="pr-rbox"><div class="pr-rbh">Incentive + CB</div><div class="pr-rempty pr-faint">Add your account managers\' commission-break file with + Add.</div></div>';
   const d = V.d;
-  if (D && (V.sel.startsWith('deal:') || V.sel === 'new-deal') && d) {
-    const rows = d.rows || [];
-    const tbl = rows.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Deal price</th><th class="num">Was</th><th class="num">Commission</th></tr></thead><tbody>${rows.map((x, i) => `<tr><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span>${x.sku ? '' : ' <span class="pr-faint">item</span>'}</td><td class="num">${x.price != null ? prMoney(x.price) : ''}</td><td class="num pr-faint">${x.was != null ? prMoney(x.was) : ''}</td><td class="num">${prIvUse(d.use[i])}</td></tr>`).join('')}</tbody></table>` : drop('the deal\'s Download items file', 'Seller Center › Deals › Download items. Only approved items count.');
-    right = `<div class="pr-rbox"><div class="pr-rbh">Deal · ${esc(d.name.trim() || 'New deal')}</div>
-      <div class="pr-rform">
-        <label for="prIvName">Name</label><input id="prIvName" class="pr-rin" data-ivf="name" value="${esc(d.name)}" placeholder="e.g. December Event" maxlength="60">
-        <label for="prIvEnd">Ends</label><div class="pr-radj"><input id="prIvEnd" type="date" class="pr-rin pr-ivdate" data-ivf="end" value="${esc(d.end || '')}"><span class="pr-rhelp">While it runs, a deal fee replaces the CB.</span></div>
-        <label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${rows.length} approved, ${d.withFee} with a deal fee</span></span>` : '<span class="pr-faint">None yet</span>'}${rows.length ? '<button type="button" class="pr-rlink" data-ivchoose>Change</button>' : ''}</div>
-      </div>
-      <div class="pr-rbh">Items${rows.length ? ` · ${rows.length}` : ''}</div>
-      <div class="pr-rscroll">${tbl}</div>
-      ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
-      <div class="pr-rft">${d.id ? '<button type="button" class="pr-rdel" data-ivdel>Delete deal</button>' : ''}<span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivsave ${prIvDealChanged() && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
-  } else if (D && V.sel.startsWith('cb:')) {
+  if (D && V.sel.startsWith('cb:')) {
     const c = D.cbs.find(x => `cb:${x.src}` === V.sel);
     if (c) right = `<div class="pr-rbox"><div class="pr-rbh">Commission breaks · ${esc(c.name)}</div>
       <div class="pr-rform">
@@ -21052,8 +21065,7 @@ function prIvRender() {
       <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
   }
   $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Incentive + CB</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
-      <span class="pr-ivadd"><button type="button" class="btn btn-primary" data-ivmenu aria-haspopup="menu" aria-expanded="${V.menu}">+ Add ▾</button>
-        <div class="pr-ivmenu" role="menu" ${V.menu ? '' : 'hidden'}><button type="button" role="menuitem" data-ivnew="cb"><b>Commission breaks</b><small>File from your account managers</small></button><button type="button" role="menuitem" data-ivnew="deal"><b>Deal</b><small>Seller Center › Deals › Download items</small></button></div></span>
+      <button type="button" class="btn btn-primary" data-ivnew="cb" title="Walmart's status file from your account managers, or the template filled in">+ Add</button>
       <button type="button" class="pr-rclose" data-ivclose aria-label="Close">×</button></div>
     <div class="pr-rbody">
       <div class="pr-rbox"><div class="pr-rbh">Incentive + CB<span class="pr-headsp"></span>${D ? n : ''}</div><div class="pr-rscroll">${left}</div></div>
@@ -21063,15 +21075,11 @@ function prIvRender() {
 async function prIvFile(dropped) {
   const V = pr.iv;
   if (!V || !V.d) return;
-  const deal = V.sel === 'new-deal' || V.sel.startsWith('deal:');
-  const res = deal ? await api.pricingDealFile(dropped || '') : await api.pricingCbFile(dropped || '');
+  const res = await api.pricingCbFile(dropped || '');
   if (!res || res.canceled) return;
   if (!res.ok) { V.err = res.error || 'Could not read that file.'; prIvRender(); return; }
   V.err = '';
-  if (deal) {
-    Object.assign(V.d, { file: res.file, rows: res.rows, use: res.use, withFee: res.withFee, fresh: true });
-    if (!V.d.name.trim()) V.d.name = res.name;
-  } else Object.assign(V.d, { file: res.file, breaks: res.breaks });
+  Object.assign(V.d, { file: res.file, breaks: res.breaks });
   prIvRender();
 }
 async function prIvAfter(sel) {
@@ -21086,33 +21094,12 @@ $('prIncDlg').addEventListener('click', async (e) => {
   if (e.target === $('prIncDlg')) { $('prIncDlg').close(); return; }
   const b = e.target.closest('button, tr[data-ivpick]');
   const ds = b ? b.dataset : {};
-  if (V.menu && !('ivmenu' in ds) && !('ivnew' in ds)) { V.menu = false; prIvRender(); if (!b) return; }
   if (!b) return;
   if ('ivclose' in ds) { $('prIncDlg').close(); return; }
-  if ('ivmenu' in ds) { V.menu = !V.menu; prIvRender(); return; }
-  if (ds.ivnew) { prIvPick(ds.ivnew === 'deal' ? 'new-deal' : 'new-cb'); return; }
+  if (ds.ivnew) { prIvPick('new-cb'); return; }
   if (ds.ivpick) { prIvPick(ds.ivpick); return; }
   if ('ivchoose' in ds) { prIvFile(''); return; }
   if ('ivtpl' in ds) { api.pricingCbTemplate(); return; }
-  if ('ivsave' in ds) {
-    const d = V.d;
-    V.busy = true; prIvRender();
-    const res = await api.pricingDealSave({ id: d.id || undefined, name: d.name, end: d.end, ...(d.fresh || !d.id ? { file: d.file, rows: d.rows } : {}) });
-    V.busy = false;
-    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not save the deal.'; prIvRender(); return; }
-    toast(`${d.name.trim()} saved.`);
-    await prIvAfter(`deal:${res.id}`);
-    return;
-  }
-  if ('ivdel' in ds) {
-    const d = V.d;
-    if (!d || !d.id || !window.confirm(`Delete ${d.name}? Its items go back to their commission break or the normal commission.`)) return;
-    const res = await api.pricingDealDelete(d.id);
-    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not delete.'; prIvRender(); return; }
-    V.sel = '';
-    await prIvAfter('');
-    return;
-  }
   if ('ivcbdel' in ds) {
     const src = V.sel.slice(3);
     if (!window.confirm(`Delete the commission breaks from ${src}? Their listings go back to the normal commission.`)) return;
@@ -21131,14 +21118,6 @@ $('prIncDlg').addEventListener('click', async (e) => {
     toast(`${res.count} commission breaks saved.`);
     await prIvAfter(`cb:${d.file}`);
   }
-});
-$('prIncDlg').addEventListener('input', (e) => {
-  const V = pr.iv, t = e.target;
-  if (!V || !V.d || !t.dataset.ivf) return;
-  V.d[t.dataset.ivf] = t.value;
-  const s = $('prIncDlg').querySelector('[data-ivsave]');
-  if (s && !V.busy) s.disabled = !prIvDealChanged();
-  if (t.dataset.ivf === 'end') prIvRender();
 });
 $('prIncDlg').addEventListener('dragover', (e) => { const z = e.target.closest('[data-ivdrop]'); if (z) { e.preventDefault(); z.classList.add('is-over'); } });
 $('prIncDlg').addEventListener('dragleave', (e) => { const z = e.target.closest('[data-ivdrop]'); if (z) z.classList.remove('is-over'); });
@@ -21168,7 +21147,7 @@ function prRepAddHtml(cur) {
   return `<div class="pr-radd"><div class="pr-rbh">Add items to ${esc(cur.name)}</div><div class="pr-raddb">
       <span class="pr-rseg">${modes.map(([v, label]) => `<button type="button" class="${A.mode === v ? 'is-on' : ''}" data-rpaddmode="${v}">${label}</button>`).join('')}</span>
       ${body}
-      <span class="pr-rhelp">${found.miss.length ? `<span class="pr-bad">Not in Pricing: ${esc(found.miss.slice(0, 6).join(', '))}${found.miss.length > 6 ? ` and ${found.miss.length - 6} more` : ''}.</span> ` : ''}Each starts with min = the price that keeps your margin, max = its price now. A listing on another repricer moves with its own min and max.</span></div>
+      <span class="pr-rhelp">${found.miss.length ? `<span class="pr-bad">Not in Pricing: ${esc(found.miss.slice(0, 6).join(', '))}${found.miss.length > 6 ? ` and ${found.miss.length - 6} more` : ''}.</span> ` : ''}${found.promo.length ? `<span class="pr-bad">On a promotion, left off until it ends: ${esc(found.promo.slice(0, 6).join(', '))}${found.promo.length > 6 ? ` and ${found.promo.length - 6} more` : ''}.</span> ` : ''}Each starts with min = the price that keeps your margin, max = its price now. A listing on another repricer moves with its own min and max.</span></div>
     <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-rpaddno>Cancel</button><button type="button" class="btn btn-primary" data-rpaddyes ${found.list.length ? '' : 'disabled'}>Add ${found.list.length || ''}</button></div></div>`;
 }
 // what Add items would add: Walmart listings not on this strategy yet
@@ -21189,14 +21168,16 @@ function prRepAddFind(cur) {
     }
     miss = toks.filter(x => !hit.has(x));
   }
-  const n = cur.name.toLowerCase(), list = [];
+  const n = cur.name.toLowerCase(), list = [], promo = [];
   for (const r of pool) for (const l of r.wm) {
     const lk = String(l.sku).toUpperCase();
     const going = lk in pr.edits.wms ? String(pr.edits.wms[lk]).toLowerCase() : '';
     if ((String(l.strategy || '').toLowerCase() === n && !(lk in pr.edits.wmo) && !going) || going === n) continue;
+    // a listing on a promotion stays as it is until the promotion ends
+    if (prPromo(l)) { promo.push(l.sku); continue; }
     list.push({ r: rows.find(x => x.sku === r.sku) || r, l });
   }
-  return { list, miss };
+  return { list, miss, promo };
 }
 async function prRepSend() {
   const R = pr.rep;

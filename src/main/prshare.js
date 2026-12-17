@@ -30,6 +30,9 @@
        'dput'   id, name, end, file, rows, count        a Walmart deal (Incentives) made or
                                                         changed; without rows it keeps its own
        'ddel'   id                                      a deal deleted
+                (dput / ddel: written until v1.32.255, when deal files were
+                taken out at the owner's ask; old ones are still folded and
+                listed, and nothing reads state.deals now)
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 

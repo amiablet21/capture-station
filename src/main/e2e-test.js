@@ -688,26 +688,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: the commission-break template reads like Walmart\'s file; undated rows run when active (or in the template), a past one does not',
         tpl.length === 2 && tpl[0].rate === 4 && tpl[0].regular === 8 && tpl[0].cap === 199.99 && tpl[0].before === 219.99 && !!P.breakFor(tpl, { sku: 'E2E-T1' }, '2026-12-16') && !P.breakFor(tpl, { sku: 'E2E-T2' }, '2026-12-16')
           && !!P.breakFor(wmUndated, { sku: 'E2E-U1' }, '2026-12-16') && !P.breakFor(wmUndated, { sku: 'E2E-U2' }, '2026-12-16'), { tpl, wmUndated });
-      // ⋯ › Incentives (owner 2026-12-17): a deal's fee replaces the break while
-      // the deal runs; an approved line with no fee keeps its break; only
-      // Approved rows count; after the end date the break is back
-      const dl = P.parseDeals([['SKU', 'Item ID', 'Item Name', 'Promo Price', 'Comparison Price', 'Promo Referral Fee', 'Submission Status'],
-        ['X230-256GB-GRAY-W1', '123', 'x', '749', '779.99', '1', 'Approved'], ['E2E-NOFEE', '124', 'x', '99', '', '', 'Approved'], ['', '125', 'x', '50', '', '2', 'Approved'], ['E2E-DECL', '126', 'x', '1', '', '2', 'Declined']]);
-      const deals = [{ id: 'd1', name: 'December Event', end: '2026-12-31', rows: dl.rows }];
-      const dAt = (day, sku, itemId) => P.wmCommission({ listing: { sku, itemId, lwSku: 'X230-256GB-GRAY' }, price: 749, typed: null, breaks: brk, deals, st, day });
-      const ps2 = require('./prshare.js');
-      const fd = ps2.fold([{ t: 'dput', id: 'd1', name: 'Deal', end: '2026-12-31', rows: dl.rows, at: '2026-12-17T01:00:00Z', u: 'a' }, { t: 'dput', id: 'd1', name: 'December Event', end: '2026-12-20', at: '2026-12-17T02:00:00Z', u: 'b' }]).deals;
-      check('pricing: a running deal\'s fee replaces the commission break, a fee-less line keeps it, by Item ID too; it ends on its date; shared steps keep the rows',
-        dl.approved === 3 && dl.withFee === 2 && dl.skipped === 1 && dAt('2026-12-17', 'X230-256GB-GRAY-W1').pct === 1 && dAt('2026-12-17', 'X230-256GB-GRAY-W1').src === 'deal'
-          && dAt('2027-01-02', 'X230-256GB-GRAY-W1').src !== 'deal' && P.dealFor(deals, { sku: 'E2E-NOFEE' }, '2026-12-17').fee === null
-          && P.dealFor(deals, { sku: 'ZZZ', itemId: '125' }, '2026-12-17').fee === 2 && !P.dealFor(deals, { sku: 'E2E-DECL' }, '2026-12-17')
-          && P.wmCommission({ listing: { sku: 'X230-256GB-GRAY-W1' }, price: 749, typed: 5, breaks: brk, deals, st, day: '2026-12-17' }).pct === 5
-          && fd.length === 1 && fd[0].name === 'December Event' && fd[0].end === '2026-12-20' && fd[0].rows.length === 3
-          && ps2.fold([{ t: 'dput', id: 'd1', name: 'x', rows: [], at: '2026-12-17T01:00:00Z', u: 'a' }, { t: 'ddel', id: 'd1', at: '2026-12-17T02:00:00Z', u: 'b' }]).deals.length === 0,
-        { dl, fd });
-      const pageDeal = await exec(`[prWmPct({ wmDefault: 6 }, { sku: 'E2E', deal: { fee: 1 }, brk: { rate: 2, cap: 900 } }, 749), prWmPct({ wmDefault: 6 }, { sku: 'E2E', deal: { fee: null }, brk: { rate: 2, cap: 900 } }, 749), prWmPct({ wmDefault: 6 }, { sku: 'E2E', typed: 4, deal: { fee: 1 } }, 749)]`);
-      check('pricing: the page takes the deal fee over the break, keeps the break with no fee, and a typed commission over both',
-        JSON.stringify(pageDeal) === '[1,2,4]', pageDeal);
+      // deal files are no longer imported (owner 2026-12-17: "The only thing
+      // worth importing is the account manager approved commission break"):
+      // a listing's leftover deal never changes its commission
+      const pageDeal = await exec(`[prWmPct({ wmDefault: 6 }, { sku: 'E2E', deal: { fee: 1 }, brk: { rate: 2, cap: 900 } }, 749), prWmPct({ wmDefault: 6 }, { sku: 'E2E', typed: 4, deal: { fee: 1 } }, 749)]`);
+      check('pricing: no deal import; the break and a typed commission stand, an old deal fee is ignored',
+        !P.parseDeals && !P.dealFor && JSON.stringify(pageDeal) === '[2,4]', pageDeal);
       const lab = [...Array(12)].map((_, i) => ({ cost: i < 7 ? 10 : 50, channel: 'walmart', day: '2026-12-1' + (i % 10) })).concat([{ cost: 7, channel: 'ebay' }]);
       check('pricing: shipping is the average of the last 7 labels on that channel, else the default',
         P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).last.length === 7 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
@@ -1603,8 +1589,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
           wm: [{ sku: 'E2E-SUG-W', price: 200, buyBox: 200, typed: null, brk: null }] };
         return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu'), asked: prSugFor(r, 'temu', true), box: prChNoBox(r, 'temu').includes('Not listed') };
       })()`);
-      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
-        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box, res);
+      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit, rounded up to .99; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
+        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box && /\.99$/.test(res.listed.toFixed(2)) && /\.99$/.test(res.asked.toFixed(2)), res);
       res = await exec(`(() => {
         const r = { sku: 'E2E-COND', wm: [{ sku: 'E2E-COND-W' }] };
         pr.pop = { sku: 'E2E-COND' };
@@ -5040,7 +5026,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const dlg = document.getElementById('prPopDlg');
           const out = { addBtns: dlg.querySelectorAll('[data-prstradd]').length, priceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK"]'),
             locked: !!dlg.querySelector('.pr-wlock') && !dlg.querySelector('[data-prwprice="SAMT290"]'), promoTag: (dlg.querySelector('.pr-itag.is-promo') || {}).textContent || '',
-            onStratPriceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK-1"]') };
+            onStratPriceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK-1"]'),
+            promoLockedStrat: !dlg.querySelector('[data-prstradd="SAMT290"]') && /Promotion/.test(dlg.textContent) && !/Promotion[^<]*Dec 31/.test(dlg.innerHTML.replace(/title="[^"]*"/g, '')) };
+          // the promotion ends: the listing can go on a strategy again (owner 2026-12-17)
+          pr.promo = {}; prPopRender();
+          await new Promise(r => setTimeout(r, 100));
+          out.addAfter = dlg.querySelectorAll('[data-prstradd]').length;
           dlg.querySelector('[data-prstradd="SAMT290"]').click();
           await new Promise(r => setTimeout(r, 100));
           out.menu = [...dlg.querySelectorAll('[data-prstrpick]')].map(b => b.dataset.name);
@@ -5048,8 +5039,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
           return out;
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
-      check('pricing pop-up: off the repricer, Add to strategy and a typed price; a promotion locks the price and shows its tag',
-        res && res.addBtns === 2 && res.priceIn && res.locked && /Promotion/.test(res.promoTag) && !res.onStratPriceIn && res.menu && res.menu.join('|') === 'IMRAN BUY BOX 2|IMRAN BUY BOX', res);
+      check('pricing pop-up: off the repricer, Add to strategy and a typed price; a promotion locks the price and the strategy and shows its tag, both back once it ends',
+        res && res.addBtns === 1 && res.priceIn && res.locked && res.promoLockedStrat && res.addAfter === 2 && /Promotion/.test(res.promoTag) && !res.onStratPriceIn && res.menu && res.menu.join('|') === 'IMRAN BUY BOX 2|IMRAN BUY BOX', res);
       if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-strmenu.png'), (await win.webContents.capturePage()).toPNG());
       const res2 = await exec(`(async () => {
         try {
@@ -5143,52 +5134,68 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
       check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
         res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
-      // ⋯ › Incentives (owner 2026-12-17): a deal saved with its file, a typed
-      // end date changed without the rows, listed under Deals, picked as a set
-      // in All ▾, its line in the drop-down; then deleted again
+      // ⋯ › Incentive + CB takes only commission-break files (owner
+      // 2026-12-17); a Walmart listing on a promotion has its price, min, max
+      // and strategy locked until the promotion ends, its commission still typeable
       const res5 = await exec(`(async () => {
         try {
-          const keep = { d: pr.data, e: pr.edits, r: pr.rules, iv: pr.iv };
-          const rows = [{ sku: 'E2E-DEAL-W1', itemId: '901', price: 335.99, was: 359.99, fee: 2 }, { sku: '', itemId: '902', price: 99, was: null, fee: null }];
-          const s1 = await api.pricingDealSave({ name: 'E2E Event', end: '2026-12-31', file: 'data 8.xlsx', rows });
-          const s2 = await api.pricingDealSave({ id: s1.id, name: 'E2E Event', end: '2027-01-05' });
-          const L = await api.pricingIncList();
-          const d = L.deals.find(x => x.id === s1.id);
+          const keep = { d: pr.data, e: pr.edits, r: pr.rules, iv: pr.iv, promo: pr.promo, pop: pr.pop };
           pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} };
-          const deal = { id: s1.id, name: 'E2E Event', end: '2027-01-05', price: 335.99, was: 359.99, fee: 2 };
           pr.data = { rows: [
-              { sku: 'E2E-DEAL', cost: 200, qty: 3, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [{ sku: 'E2E-DEAL-W1', itemId: '901', price: 335.99, buyBox: 335.99, strategy: '', min: null, max: null, typed: null, brk: { rate: 4, cap: 400 }, promo: '', deal }], ebay: null, temu: null },
-              { sku: 'E2E-OTHER', cost: 50, qty: 3, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [{ sku: 'E2E-OTHER-W1', itemId: '777', price: 80, buyBox: 80, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null }],
-            settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [],
-            incentives: [{ key: 'deal:' + s1.id, kind: 'deal', name: 'E2E Event', skus: ['E2E-DEAL-W1'], itemIds: ['901', '902'], running: true }] };
+              { sku: 'E2E-PROMO', cost: 200, qty: 3, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [
+                { sku: 'E2E-PROMO-W1', itemId: '901', price: 335.99, buyBox: 335.99, strategy: 'IMRAN BUY BOX 2', min: 320, max: 399, typed: null, brk: null, promo: '' },
+                { sku: 'E2E-PROMO-W2', itemId: '902', price: 349.99, buyBox: 340, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null }],
+            settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [{ id: 's1', name: 'IMRAN BUY BOX 2', enabled: true, type: 'Buy Box Price', unit: '$', value: 0.01, count: 1 }],
+            incentives: [] };
           const menu = !!document.querySelector('#prMoreMenu #prIncBtn');
-          await prIvOpen('deal:' + s1.id);
+          await prIvOpen();
           const D = document.getElementById('prIncDlg');
-          const left = [...D.querySelectorAll('[data-ivpick]')].map(tr => tr.dataset.ivpick);
-          const right = D.querySelector('.pr-rbody > .pr-rbox:last-child').textContent;
-          D.querySelector('[data-ivmenu]').click();
-          const addMenu = [...D.querySelectorAll('[data-ivnew]')].map(b => b.dataset.ivnew).join('|');
+          const addBtns = [...D.querySelectorAll('[data-ivnew]')].map(b => b.dataset.ivnew).join('|');
+          const noDeals = !/Deal/.test(D.textContent);
+          D.querySelector('[data-ivnew]').click();
+          const newCb = /New commission breaks/.test(D.textContent) && !!D.querySelector('[data-ivdrop]');
           D.close();
-          const chipWas = pr.chip, qWas = pr.q; pr.chip = 'all'; pr.q = '';
-          pr.rules = [{ op: 'in', k: 'inc:deal:' + s1.id }];
-          const shown = prShown().map(r => r.sku);
-          pr.chip = chipWas; pr.q = qWas;
-          pr.rules = [];
-          const setMenu = prSetMenu();
-          pr.tagOpen = 'E2E-DEAL-W1';
-          const chip = prWmLines(pr.data.rows[0]);
-          pr.tagOpen = null;
-          const del = await api.pricingDealDelete(s1.id);
-          const L2 = await api.pricingIncList();
-          pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv;
-          return { ok: s1.ok && s2.ok, d: d && { end: d.end, count: d.count, withFee: d.withFee, use: d.rows.map(x => x.use.src) }, menu, left, right, addMenu, shown,
-            setMenu: /Incentive \\+ CB/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
+          const r0 = pr.data.rows[0];
+          pr.promo = {};
+          const before = prWmLines(r0);
+          pr.promo = { 'E2E-PROMO-W1': [{ on: true, price: 335.99, was: 359.99, end: '2026-12-31' }], 'E2E-PROMO-W2': [{ on: true, price: 349.99, end: '2026-12-31' }] };
+          const during = prWmLines(r0);
+          prStratAssign(r0, r0.wm[1], 'IMRAN BUY BOX 2');
+          const assigned = 'E2E-PROMO-W2' in pr.edits.wms;
+          const fx = prFixes(r0, ['wm']).filter(f => f.set);
+          pr.promo = {};
+          const after = prWmLines(r0);
+          pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv; pr.promo = keep.promo;
+          return { menu, addBtns, noDeals, newCb,
+            before: /data-prmin="E2E-PROMO-W1"/.test(before) && /data-prstradd="E2E-PROMO-W2"/.test(before),
+            during: !/data-prmin=/.test(during) && !/data-prmax=/.test(during) && !/data-prstradd=/.test(during) && !/data-prwprice=/.test(during) && (during.match(/pr-wlock/g) || []).length >= 4 && !/Dec 31/.test(during.replace(/title="[^"]*"/g, '')) && /Promotion/.test(during) && /data-prov="wm"/.test(during),
+            assigned, fixes: fx.length,
+            after: /data-prmin="E2E-PROMO-W1"/.test(after) && /data-prstradd="E2E-PROMO-W2"/.test(after) };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
-      check('pricing incentives: a deal is saved, its end date changed, listed with the commission each line uses, picked in All ▾, shown in the drop-down, deleted',
-        res5 && res5.ok && res5.d && res5.d.end === '2027-01-05' && res5.d.count === 2 && res5.d.withFee === 1 && res5.d.use[0] === 'deal' && res5.d.use[1] !== 'deal'
-          && res5.menu && res5.left.some(k => k.startsWith('deal:')) && /data 8\.xlsx/.test(res5.right) && /335\.99/.test(res5.right)
-          && res5.addMenu === 'cb|deal' && JSON.stringify(res5.shown) === '["E2E-DEAL"]' && res5.setMenu && res5.chip && res5.gone, res5);
+      check('pricing incentives: Incentive + CB adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
+        res5 && res5.menu && res5.addBtns === 'cb' && res5.noDeals && res5.newCb && res5.before && res5.during && res5.assigned === false && res5.fixes === 0 && res5.after, res5);
+      // Profit is at our own price, losing too (owner 2026-12-17: "You should do
+      // it based on our price"); a Buy Box under the margin is a To fix line;
+      // eBay / Temu Suggested never goes under their margin, even when Walmart
+      // loses money (owner: "this doesnt make sense")
+      const resP = await exec(`(() => {
+        const keep = pr.data;
+        try {
+          pr.data = { rows: [], settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [] };
+          const mk = (price) => ({ sku: 'PIXEL-E2E', cost: 735, ship: 8.5, shipBy: {}, marginBy: {}, wh: 20, wfs: 0, kind: 'phone', wmDefault: 8, noList: { ebay: {}, temu: {} },
+            wm: [{ sku: 'PIXEL-E2E-W', price, buyBox: 799.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null });
+          const r = mk(949.99), r2 = mk(760);
+          pr.data.rows = [r];
+          const i = prWmInfo(prOn(r, 'wm'), r.wm[0]);
+          const fx = prFixes(r, ['wm']).map(f => f.text + ' | ' + f.note);
+          const mg = (row, kind) => { const sg = prSugFor(row, kind, true); const ro = prOn({ ...row, [kind]: {} }, kind); const pf = prProfit(ro, sg, kind === 'ebay' ? prEbFee(ro) : prTmFee(ro), kind === 'ebay' ? prEbAd(ro) : 0); return { sg, m: pf / sg }; };
+          return { at: i.at, p: i.p, fx, e1: mg(r, 'ebay'), e2: mg(r2, 'ebay'), t2: mg(r2, 'temu'), w2: prWmInfo(prOn(r2, 'wm'), r2.wm[0]).p };
+        } catch (e) { return { err: String(e && e.stack || e) }; } finally { pr.data = keep; }
+      })()`);
+      check('pricing: Walmart Profit at our price while losing; Buy Box under the margin is a To fix line; Suggested keeps the margin when Walmart loses money',
+        resP && resP.at === 949.99 && Math.abs(resP.p - 130.49) < 0.02 && resP.fx.some(t => /^Buy Box under 5% margin \| Matching the Buy Box makes -0\.9% at \$799\.99/.test(t))
+          && resP.w2 < 0 && resP.e2.m >= 0.0499 && resP.t2.m >= 0.0499 && /\.99$/.test(String(resP.e2.sg)) && resP.e1.sg > resP.e2.sg, resP);
       // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
       // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
       // a margin typed on the item wins over every rule
@@ -5300,6 +5307,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await exec(`(() => { pr.colsOpen = false; prViewSet('hide', 'min,max,ads'); prViewSet('days', '7'); prPopRender(); })()`); await sleep(300);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cols-hidden.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { prViewSet('hide', ''); prViewSet('days', '30'); })()`);
+        await exec(`(() => { window.__promoKeep = pr.promo; pr.promo = { 'X133-64GB-SILVER-1': [{ on: true, price: 149.99, was: 169.99, end: '2026-12-31' }], 'X13364GBSILVER-INTL': [{ on: true, price: 139, was: 159.99, end: '2026-12-31' }] }; prPopRender(); })()`); await sleep(300);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-promo-lock.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { pr.promo = window.__promoKeep; })()`);
         await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
       }
       check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',

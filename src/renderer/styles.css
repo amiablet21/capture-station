@@ -9021,22 +9021,13 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 
 /* ----- Pricing › ⋯ › Incentives (owner 2026-12-17, project files
    repricer/incentives/ and look A of repricer/incentives-add/): commission-break
-   files and Walmart deals on the left, the picked one on the right; it borrows
+   files on the left, the picked one on the right; it borrows
    the Repricers window's pr-r* parts ----- */
 .pr-rt.is-list tr.pr-rsec td { padding: 12px 16px 4px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: none; border-top: 0; cursor: default; }
 .pr-rt.is-list tr.pr-rsec:hover td { background: none; }
 .pr-rpill.is-x { background: var(--surface-2); color: var(--muted); }
-.pr-ivadd { position: relative; }
-.pr-ivmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 270px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px var(--sh-a-000000-120); }
-.pr-ivmenu[hidden] { display: none; }
-.pr-ivmenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 7px; font: inherit; color: var(--text); cursor: pointer; }
-.pr-ivmenu button:hover { background: var(--surface-2); }
-.pr-ivmenu b { font-weight: 600; font-size: 13.5px; }
-.pr-ivmenu small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
 .pr-ivdrop { margin: 14px 16px; }
-.pr-rin.pr-ivdate { width: 150px; }
-.pr-ivuse b { font-weight: 600; }
-.pr-st.deal { background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
+.pr-st.promo { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); margin-left: 4px; }
 .pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
 
@@ -9133,3 +9124,18 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-colpop-i.is-on .pr-colck { background: var(--accent); border-color: var(--accent); }
 #prPopDlg:has(.pr-lb) .pr-ltab td.pr-lsold { font-weight: 600; font-variant-numeric: tabular-nums; }
 #prPopDlg:has(.pr-lb) .pr-lhd th .pr-faint { font-weight: 400; text-transform: none; }
+
+/* Suggested + Use need room; Sold is a short number (owner 2026-12-17: "bugged") */
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 26%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s1 { width: 14%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s5 { width: 8%; }
+#prPopDlg:has(.pr-lb) .pr-lsug { gap: 6px; white-space: nowrap; }
+
+/* ----- Pricing: a Walmart listing on a promotion (owner 2026-12-17: "Greyed
+   out or locked"): price, min and max show as grey values with a lock (a
+   dash where there is none), no box to type in and no Add to strategy,
+   until the promotion ends ----- */
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-wlock { align-items: center; gap: 4px; color: var(--muted); cursor: help; }
+#prPopDlg:has(.pr-lb) .pr-ltab .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
+#prRepDlg .pr-wlock { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 84px; color: var(--muted); cursor: help; font-variant-numeric: tabular-nums; }
+#prRepDlg .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
