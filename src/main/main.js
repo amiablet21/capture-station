@@ -5642,6 +5642,8 @@ exit 1
   ipcMain.handle('walmart:pricing', () => wmPricingRead());
   // Pricing Insights for every listing (with the repricer map and costs);
   // shared by Walmart › Pricing and the Pricing tab
+  // listings Pricing Insights leaves out: their own price, kept 30 minutes
+  const wmOwnPrice = new Map();
   async function wmPricingRead() {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
@@ -5836,13 +5838,19 @@ exit 1
     const to = prDay(new Date());
     const run = querySales(from, to).catch(e => ({ ok: false, error: e.message }));
     const res = wait ? await run : await Promise.race([run, new Promise(r => setTimeout(() => r(null), 2500))]);
+    let lines;
     if (!res) {
       if (!prSalesBusy) { prSalesBusy = true; run.finally(() => { prSalesBusy = false; wmSend('pricing:refreshed', {}); }); }
-      return null;
-    }
-    if (!res.ok) return null;
+      // topping up with the newest orders can take a while: meanwhile the
+      // table keeps the sales already read, and "Reading sales…" shows only
+      // when there are none (owner 2026-12-17: "why is it randomly reading sales?")
+      const f0 = Date.parse(from);
+      if (!(salesCache.at && salesCache.lines.length && salesCache.from <= f0 + 86400000)) return null;
+      lines = salesSlice(f0, salesCache.to);
+    } else if (!res.ok) return null;
+    else lines = res.lines || [];
     const by = {}; // SKU -> { wm: [lines], ebay: [...], temu: [...] }
-    for (const l of res.lines || []) {
+    for (const l of lines) {
       const src = String(l.source || '').toUpperCase();
       const ch = /WALMART/.test(src) ? 'wm' : /EBAY/.test(src) ? 'ebay' : /TEMU/.test(src) ? 'temu' : 'other';
       const k = String(l.sku || '').toUpperCase();
@@ -6012,13 +6020,25 @@ exit 1
         let got = [];
         if (wm.ok) { try { got = await wmClient().insightsBySku([...missing.values()].map(m => String(m.li.sku).trim()).slice(0, 500)); } catch { /* shown from the map below */ } }
         const byK = new Map(got.map(x => [String(x.sku).toUpperCase(), x]));
+        // still left out (owner 2026-12-17, S26-256GB-BLACK-INT live at
+        // $749.99 showed no price): the listing's own price from Walmart's
+        // item, a handful at a time; the pop-up reads walmart.com for its Buy Box
+        const own = {};
+        if (wm.ok) {
+          const left = [...missing.entries()].filter(([k, m]) => !byK.has(k) && !(m.li.price > 0)).slice(0, 40);
+          for (const [k, m] of left) {
+            const c = wmOwnPrice.get(k);
+            if (c && Date.now() - c.at < 30 * 60000) { if (c.price > 0) own[k] = c.price; continue; }
+            try { const st = await wmClient().itemStatus(String(m.li.sku).trim()); wmOwnPrice.set(k, { at: Date.now(), price: st.price }); if (st.price > 0) own[k] = st.price; } catch { /* stays empty */ }
+          }
+        }
         for (const [k, { li, inv }] of missing) {
           const it = byK.get(k);
           const r = rowFor(inv);
           const m = rep[k] || {};
           const b = pricing.breakFor(breaksFile.breaks, { sku: li.sku }, day);
           r.wm.push({
-            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
+            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || own[k] || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
             typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
@@ -6092,6 +6112,15 @@ exit 1
         const cut = Date.now() - 30 * 86400000;
         const n30 = (ls) => (ls || []).filter(l => (Date.parse(l.processedOn) || 0) >= cut).reduce((a, l) => a + (Number(l.qty) || 0), 0);
         r.sold30 = { wm: n30(sl && sl.wm), ebay: n30(sl && sl.ebay), temu: n30(sl && sl.temu), all: n30(sl && sl.wm) + n30(sl && sl.ebay) + n30(sl && sl.temu) + n30(sl && sl.other) };
+        // units sold per listing over 7 / 30 / 90 days (owner 2026-12-17: sales per
+        // channel SKU in the pop-up); a Walmart line names its listing by its
+        // ChannelSKU, a line without one is left out; eBay and Temu carry one
+        // listing each, so their channel's lines are that listing's
+        const nd = (ls, d) => { const c = Date.now() - d * 86400000; return (ls || []).filter(l => (Date.parse(l.processedOn) || 0) >= c).reduce((a, l) => a + (Number(l.qty) || 0), 0); };
+        const n3 = (ls) => [nd(ls, 7), nd(ls, 30), nd(ls, 90)];
+        const wmBy = {};
+        for (const l of (sl && sl.wm) || []) { const c = String(l.channelSku || '').toUpperCase(); if (c) (wmBy[c] = wmBy[c] || []).push(l); }
+        r.soldL = { wm: Object.fromEntries(Object.entries(wmBy).map(([c, ls]) => [c, n3(ls)])), ebay: n3(sl && sl.ebay), temu: n3(sl && sl.temu) };
       }
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
@@ -6497,10 +6526,14 @@ exit 1
     return { ok: true, filters: prsState().filters };
   });
   // View (rows, text, pictures, zoom), shared too (owner: "literally everything")
-  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'], nums: ['bold', 'plain'] };
+  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'], nums: ['bold', 'plain'], days: ['7', '30', '90'] };
+  // the pop-up's hidden columns, a comma list (owner 2026-12-17)
+  const PR_COL_KEYS = ['price', 'bb', 'min', 'max', 'sug', 'ads', 'com', 'sold', 'pft'];
   ipcMain.handle('pricing:view', () => ({ ok: true, view: prsState().view }));
   ipcMain.handle('pricing:viewSet', (_e, { key, value } = {}) => {
-    const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5 : (PR_VIEW_OK[key] || []).includes(value);
+    const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5
+      : key === 'hide' ? typeof value === 'string' && value.split(',').filter(Boolean).every(c => PR_COL_KEYS.includes(c))
+      : (PR_VIEW_OK[key] || []).includes(value);
     if (!ok) return { ok: false, error: 'Not a view choice.' };
     const v = key === 'zoom' ? Math.round(Number(value) * 10) / 10 : value;
     const cur = prsState().view;
@@ -6912,7 +6945,10 @@ exit 1
     const name = String(s.name || '').trim();
     if (!name) return { ok: false, error: 'Give the repricer a name.' };
     const list = (prLast && prLast.strategies) || [];
-    const old = s.id ? list.find(x => x.id === s.id) : null;
+    // a strategy Walmart's list sent with no id is known by its name: it can
+    // only be changed in place once Walmart names its id (never made again)
+    const old = s.id ? list.find(x => x.id === s.id) : (s.was ? list.find(x => x.name === s.was) : null);
+    if (old && !old.id) return { ok: false, error: `Walmart's repricer list didn't include ${old.name}'s id, so it can't be changed from here yet. Change it in Seller Center › Repricer for now. (Walmart sent: ${old.keys || 'no fields'})` };
     if (list.some(x => x !== old && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already a repricer named ${name}.` };
     if (old && old.name !== name && list.length) {
       // listings name their strategy: a rename would leave them pointing at

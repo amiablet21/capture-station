@@ -5284,13 +5284,22 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await exec(`(async () => {
           window.__npKeep = pr.data;
           const r = { sku: 'X133-64GB-SILVER', image: '', cost: 95, ship: 9, shipBy: {}, marginBy: {}, wh: 12, wfs: 4, kind: 'tablet', wmDefault: 6,
-            wm: [{ sku: 'X133-64GB-SILVER-1', price: 149.99, buyBox: 149.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }],
-            ebay: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 }, temu: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 } };
-          pr.data = { rows: [r], settings: { minMargin: 5, wmTablet: 6, ebay: 13, ebayAd: 3, temu: 0 }, strategies: [] };
+            wm: [{ sku: 'X133-64GB-SILVER-1', price: 149.99, buyBox: 149.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' },
+              { sku: 'X13364GBSILVER-INTL', price: 139, buyBox: 139, strategy: 'IMRAN BUY BOX 2', min: 129, max: 159, typed: null, brk: null, promo: '' }],
+            ebay: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 }, temu: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 },
+            soldL: { wm: { 'X133-64GB-SILVER-1': [2, 5, 13], 'X13364GBSILVER-INTL': [4, 14, 37] }, ebay: [1, 7, 19], temu: [0, 3, 8] } };
+          pr.data = { rows: [r], settings: { minMargin: 5, wmTablet: 6, ebay: 13, ebayAd: 3, temu: 0 }, strategies: [{ name: 'IMRAN BUY BOX 2', enabled: true, count: 40 }] };
           prOpen('X133-64GB-SILVER', 'all');
         })()`);
         await sleep(800);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { const i = document.querySelector('#prPopDlg .pr-pfv.is-empty input'); if (i) i.focus(); })()`); await sleep(200);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice-focus.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { pr.colsOpen = true; prPopRender(); })()`); await sleep(300);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cols.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { pr.colsOpen = false; prViewSet('hide', 'min,max,ads'); prViewSet('days', '7'); prPopRender(); })()`); await sleep(300);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cols-hidden.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { prViewSet('hide', ''); prViewSet('days', '30'); })()`);
         await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
       }
       check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
