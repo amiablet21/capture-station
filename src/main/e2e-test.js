@@ -688,6 +688,26 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: the commission-break template reads like Walmart\'s file; undated rows run when active (or in the template), a past one does not',
         tpl.length === 2 && tpl[0].rate === 4 && tpl[0].regular === 8 && tpl[0].cap === 199.99 && tpl[0].before === 219.99 && !!P.breakFor(tpl, { sku: 'E2E-T1' }, '2026-12-16') && !P.breakFor(tpl, { sku: 'E2E-T2' }, '2026-12-16')
           && !!P.breakFor(wmUndated, { sku: 'E2E-U1' }, '2026-12-16') && !P.breakFor(wmUndated, { sku: 'E2E-U2' }, '2026-12-16'), { tpl, wmUndated });
+      // ⋯ › Incentives (owner 2026-12-17): a deal's fee replaces the break while
+      // the deal runs; an approved line with no fee keeps its break; only
+      // Approved rows count; after the end date the break is back
+      const dl = P.parseDeals([['SKU', 'Item ID', 'Item Name', 'Promo Price', 'Comparison Price', 'Promo Referral Fee', 'Submission Status'],
+        ['X230-256GB-GRAY-W1', '123', 'x', '749', '779.99', '1', 'Approved'], ['E2E-NOFEE', '124', 'x', '99', '', '', 'Approved'], ['', '125', 'x', '50', '', '2', 'Approved'], ['E2E-DECL', '126', 'x', '1', '', '2', 'Declined']]);
+      const deals = [{ id: 'd1', name: 'December Event', end: '2026-12-31', rows: dl.rows }];
+      const dAt = (day, sku, itemId) => P.wmCommission({ listing: { sku, itemId, lwSku: 'X230-256GB-GRAY' }, price: 749, typed: null, breaks: brk, deals, st, day });
+      const ps2 = require('./prshare.js');
+      const fd = ps2.fold([{ t: 'dput', id: 'd1', name: 'Deal', end: '2026-12-31', rows: dl.rows, at: '2026-12-17T01:00:00Z', u: 'a' }, { t: 'dput', id: 'd1', name: 'December Event', end: '2026-12-20', at: '2026-12-17T02:00:00Z', u: 'b' }]).deals;
+      check('pricing: a running deal\'s fee replaces the commission break, a fee-less line keeps it, by Item ID too; it ends on its date; shared steps keep the rows',
+        dl.approved === 3 && dl.withFee === 2 && dl.skipped === 1 && dAt('2026-12-17', 'X230-256GB-GRAY-W1').pct === 1 && dAt('2026-12-17', 'X230-256GB-GRAY-W1').src === 'deal'
+          && dAt('2027-01-02', 'X230-256GB-GRAY-W1').src !== 'deal' && P.dealFor(deals, { sku: 'E2E-NOFEE' }, '2026-12-17').fee === null
+          && P.dealFor(deals, { sku: 'ZZZ', itemId: '125' }, '2026-12-17').fee === 2 && !P.dealFor(deals, { sku: 'E2E-DECL' }, '2026-12-17')
+          && P.wmCommission({ listing: { sku: 'X230-256GB-GRAY-W1' }, price: 749, typed: 5, breaks: brk, deals, st, day: '2026-12-17' }).pct === 5
+          && fd.length === 1 && fd[0].name === 'December Event' && fd[0].end === '2026-12-20' && fd[0].rows.length === 3
+          && ps2.fold([{ t: 'dput', id: 'd1', name: 'x', rows: [], at: '2026-12-17T01:00:00Z', u: 'a' }, { t: 'ddel', id: 'd1', at: '2026-12-17T02:00:00Z', u: 'b' }]).deals.length === 0,
+        { dl, fd });
+      const pageDeal = await exec(`[prWmPct({ wmDefault: 6 }, { sku: 'E2E', deal: { fee: 1 }, brk: { rate: 2, cap: 900 } }, 749), prWmPct({ wmDefault: 6 }, { sku: 'E2E', deal: { fee: null }, brk: { rate: 2, cap: 900 } }, 749), prWmPct({ wmDefault: 6 }, { sku: 'E2E', typed: 4, deal: { fee: 1 } }, 749)]`);
+      check('pricing: the page takes the deal fee over the break, keeps the break with no fee, and a typed commission over both',
+        JSON.stringify(pageDeal) === '[1,2,4]', pageDeal);
       const lab = [...Array(12)].map((_, i) => ({ cost: i < 7 ? 10 : 50, channel: 'walmart', day: '2026-12-1' + (i % 10) })).concat([{ cost: 7, channel: 'ebay' }]);
       check('pricing: shipping is the average of the last 7 labels on that channel, else the default',
         P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).ship === 10 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'walmart', st }).last.length === 7 && P.shipFor('X230-256GB-GRAY', { labels: lab, channel: 'ebay', st }).ship === 7
@@ -5096,6 +5116,52 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
       check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
         res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
+      // ⋯ › Incentives (owner 2026-12-17): a deal saved with its file, a typed
+      // end date changed without the rows, listed under Deals, picked as a set
+      // in All ▾, its line in the drop-down; then deleted again
+      const res5 = await exec(`(async () => {
+        try {
+          const keep = { d: pr.data, e: pr.edits, r: pr.rules, iv: pr.iv };
+          const rows = [{ sku: 'E2E-DEAL-W1', itemId: '901', price: 335.99, was: 359.99, fee: 2 }, { sku: '', itemId: '902', price: 99, was: null, fee: null }];
+          const s1 = await api.pricingDealSave({ name: 'E2E Event', end: '2026-12-31', file: 'data 8.xlsx', rows });
+          const s2 = await api.pricingDealSave({ id: s1.id, name: 'E2E Event', end: '2027-01-05' });
+          const L = await api.pricingIncList();
+          const d = L.deals.find(x => x.id === s1.id);
+          pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} };
+          const deal = { id: s1.id, name: 'E2E Event', end: '2027-01-05', price: 335.99, was: 359.99, fee: 2 };
+          pr.data = { rows: [
+              { sku: 'E2E-DEAL', cost: 200, qty: 3, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [{ sku: 'E2E-DEAL-W1', itemId: '901', price: 335.99, buyBox: 335.99, strategy: '', min: null, max: null, typed: null, brk: { rate: 4, cap: 400 }, promo: '', deal }], ebay: null, temu: null },
+              { sku: 'E2E-OTHER', cost: 50, qty: 3, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [{ sku: 'E2E-OTHER-W1', itemId: '777', price: 80, buyBox: 80, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null }],
+            settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [],
+            incentives: [{ key: 'deal:' + s1.id, kind: 'deal', name: 'E2E Event', skus: ['E2E-DEAL-W1'], itemIds: ['901', '902'], running: true }] };
+          const menu = !!document.querySelector('#prMoreMenu #prIncBtn');
+          await prIvOpen('deal:' + s1.id);
+          const D = document.getElementById('prIncDlg');
+          const left = [...D.querySelectorAll('[data-ivpick]')].map(tr => tr.dataset.ivpick);
+          const right = D.querySelector('.pr-rbody > .pr-rbox:last-child').textContent;
+          D.querySelector('[data-ivmenu]').click();
+          const addMenu = [...D.querySelectorAll('[data-ivnew]')].map(b => b.dataset.ivnew).join('|');
+          D.close();
+          const chipWas = pr.chip, qWas = pr.q; pr.chip = 'all'; pr.q = '';
+          pr.rules = [{ op: 'in', k: 'inc:deal:' + s1.id }];
+          const shown = prShown().map(r => r.sku);
+          pr.chip = chipWas; pr.q = qWas;
+          pr.rules = [];
+          const setMenu = prSetMenu();
+          pr.tagOpen = 'E2E-DEAL-W1';
+          const chip = prWmLines(pr.data.rows[0]);
+          pr.tagOpen = null;
+          const del = await api.pricingDealDelete(s1.id);
+          const L2 = await api.pricingIncList();
+          pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv;
+          return { ok: s1.ok && s2.ok, d: d && { end: d.end, count: d.count, withFee: d.withFee, use: d.rows.map(x => x.use.src) }, menu, left, right, addMenu, shown,
+            setMenu: /Incentives/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing incentives: a deal is saved, its end date changed, listed with the commission each line uses, picked in All ▾, shown in the drop-down, deleted',
+        res5 && res5.ok && res5.d && res5.d.end === '2027-01-05' && res5.d.count === 2 && res5.d.withFee === 1 && res5.d.use[0] === 'deal' && res5.d.use[1] !== 'deal'
+          && res5.menu && res5.left.some(k => k.startsWith('deal:')) && /data 8\.xlsx/.test(res5.right) && /335\.99/.test(res5.right)
+          && res5.addMenu === 'cb|deal' && JSON.stringify(res5.shown) === '["E2E-DEAL"]' && res5.setMenu && res5.chip && res5.gone, res5);
     }
 
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);

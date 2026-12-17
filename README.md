@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.251 highlights
+
+- **Pricing › ⋯ › Incentives** (owner 2026-12-17, project files `repricer/incentives/`): one window for every Walmart incentive. On the left, **Commission breaks** (one line per file from your account managers) and **Deals**, each with its item count, Running or Ended, and the end date. On the right, the one you picked. **+ Add ▾** (look A of `repricer/incentives-add/`) offers Commission breaks or a Deal; drop the file or press Choose file.
+- **Deals**: drop the deal's Seller Center › Deals › **Download items** file, give it a name and an end date, and Save. Only Approved lines count (matched by SKU, else Item ID). While the deal runs, a line **with** a Promo Referral Fee uses that fee in place of its commission break, including above the break price; a line **without** one keeps its break, else the normal commission (owner: "if its approved but with no FE, the regular CB approved list CB will be applied"). A typed commission still wins. The table shows each line's deal price, was price and the commission it uses (deal / CB / normal). After the end date the deal stays, marked Ended, and its lines go back to the break or the normal commission. Deals apply in every view and are shared with every computer.
+- Each commission-break file and deal is a view in **All ▾**, under **Incentives** above your lists (right-click one to open it in Incentives). A Walmart cell in the table with a listing in a deal shows a **Deal** tag; the listing's drop-down shows the deal on one line ("$335.99 · December Event · 2% fee · Ends Dec 31") and its CB line says "deal fee used".
+- Commission-break rows now remember the file they came from, so Incentives lists each file and can delete one file's breaks. Breaks imported before this show under the file name the app kept.
+- Fix: two shared Pricing steps saved in the same millisecond (a list made, then renamed at once) could fold in the wrong order and lose the rename. Each step on a computer is now at least a millisecond after the one before.
+- Tried: e2e suite with two new checks (the deal fee over the break, the no-fee line keeping it, Item ID matching, the end date, the shared steps) and the window clicked through with a saved deal. Not yet tried: Imran's own deal file inside the real app (read the same file here: 99 approved, 44 with a fee).
+
 ## v1.32.250 highlights
 
 - Pricing table: the red dot beside a price under your margin is gone (owner: "it weird to look at"). The pop-up still shows that Profit in red and the fix in To fix.

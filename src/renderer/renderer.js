@@ -19114,6 +19114,8 @@ function prWmPct(r, l, p) {
   const lock = prCbLock(l);
   if (lock != null) return lock;
   if (l.typed != null) return l.typed;
+  // a running Walmart deal's fee replaces the commission break (owner 2026-12-17)
+  if (l.deal && l.deal.fee != null) return l.deal.fee;
   if (l.brk && (!l.brk.cap || p == null || p <= l.brk.cap + 0.005)) return l.brk.rate;
   return r.wmDefault;
 }
@@ -19150,7 +19152,7 @@ const prChPrice = (r, kind) => { const k = `${String(r.sku).toUpperCase()}|${kin
 const prWmMin = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wm ? pr.edits.wm[k] : l.min; };
 const prWmMax = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wmx ? pr.edits.wmx[k] : l.max; };
 // a listing's commission-break cap, while the break runs (max above it loses the break)
-const prBrkCap = (l) => (l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
+const prBrkCap = (l) => (!(l.deal && l.deal.fee != null) && l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
 const prNWm = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length + Object.keys(pr.edits.wmp).length + Object.keys(pr.edits.wmo).length + Object.keys(pr.edits.wms).filter(k => !(k in pr.edits.wm) && !(k in pr.edits.wmx)).length;
 const prNEdits = () => prNWm() + Object.keys(pr.edits.ch).length;
 // one item's changes (the pop-up's Push changes, owner 2026-12-16): its Walmart
@@ -19226,7 +19228,7 @@ function prShareWatch() {
     let rebuild = res.heavy !== was.heavy;
     if (!rebuild && res.ov !== was.ov && pr.data) rebuild = await prOvSync();
     if (rebuild) {
-      if (!pr.loading && !pr.sending && !document.querySelector('#prPopDlg[open], #prSetDlg[open], #prListDlg[open]')) await prLoad(false);
+      if (!pr.loading && !pr.sending && !document.querySelector('#prPopDlg[open], #prSetDlg[open], #prListDlg[open], #prIncDlg[open]')) await prLoad(false);
       else pr.share = was; // try again on the next pass
     }
     if (pr.pop) prPopRender();
@@ -19457,6 +19459,15 @@ function prFxTest(k) {
   if (k === 'scrap') return (r) => /^SCRAP-/i.test(r.sku);
   if (k === 'new') return (r) => !prGraded.test(r.sku);
   if (k === 'brk') return (r) => r.wm.some(l => l.brk);
+  // a commission-break file or a deal from ⋯ › Incentives: its listings by
+  // SKU, else by Walmart item number (some deal lines have no SKU)
+  if (k.startsWith('inc:')) {
+    const v = prIncSet(k);
+    if (!v) return () => false;
+    const sk = v.sk || (v.sk = new Set((v.skus || []).map(x => String(x).toUpperCase())));
+    const ids = v.ids || (v.ids = new Set(v.itemIds || []));
+    return (r) => prSkusOf(r).some(x => sk.has(x)) || r.wm.some(l => l.itemId && ids.has(String(l.itemId)));
+  }
   if (k.startsWith('list:')) {
     const l = pr.lists.find(x => x.id === k.slice(5));
     if (!l) return () => true;
@@ -19473,7 +19484,8 @@ function prFxTest(k) {
 // the filter only with open box and new? add the rest of the conditions"):
 // New, Open box, Used, Scrap; the chips under the tabs stay the first three
 const PR_FX_BASE = [['new', 'New'], ['open', 'Open box'], ['used', 'Used'], ['scrap', 'Scrap'], ['brk', 'On a commission break']];
-const prFxName = (k) => { const b = PR_FX_BASE.find(x => x[0] === k); if (b) return b[1]; const l = k.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === k); return l ? l.name : ''; };
+const prIncSet = (k) => ((pr.data && pr.data.incentives) || []).find(x => `inc:${x.key}` === k) || null;
+const prFxName = (k) => { const b = PR_FX_BASE.find(x => x[0] === k); if (b) return b[1]; if (k.startsWith('inc:')) { const v = prIncSet(k); return v ? v.name : ''; } const l = k.startsWith('list:') && pr.lists.find(x => 'list:' + x.id === k); return l ? l.name : ''; };
 const prRulesOk = (rules) => (rules || []).filter(x => x && prFxName(x.k));
 function prRulesTest(rules) {
   const fs = prRulesOk(rules).map(x => { const f = prFxTest(x.k); return x.op === 'out' ? (r) => !f(r) : f; });
@@ -19516,6 +19528,7 @@ function prSetMenu() {
   const rows = pr.data.rows, on = prSetPick();
   const it = (k, l, n, attrs, title) => `<button type="button" role="menuitem" class="${on === k ? 'is-on' : ''}" ${attrs}${title ? ` title="${title}"` : ''}><span class="pr-tick">${on === k ? '✓' : ''}</span><span>${esc(l)}</span><small>${n}</small></button>`;
   const cnt = (rules) => rows.filter(prRulesTest(rules)).length;
+  const incs = ((pr.data && pr.data.incentives) || []).map(v => it(`inc:${v.key}`, v.name, cnt([{ op: 'in', k: `inc:${v.key}` }]), `data-prset="inc:${esc(v.key)}"`, `${v.running ? '' : 'Ended. '}Right-click to open it in Incentives`));
   const mine = [
     ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
     ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
@@ -19527,7 +19540,9 @@ function prSetMenu() {
   return `<div class="pr-menu pr-setmenu${anim ? ' is-in' : ''}" id="prSetMenu" role="menu"${pr.setOpen ? '' : ' hidden'}>`
     + it('all', 'All items', rows.length, 'data-prset="all"')
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
-    + (mine.length ? '<div class="pr-msep"></div>' + mine.join('') : '')
+    // Incentives above his own lists (owner 2026-12-17, repricer/incentives/3-all-menu.png)
+    + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Incentives</div>' + incs.join('') : '')
+    + (mine.length ? `<div class="pr-msep"></div>${incs.length ? '<div class="pr-msec">Your lists</div>' : ''}` + mine.join('') : '')
     + '<div class="pr-msep"></div>'
     + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>New list…</span><small></small></button>'
     + `<button type="button" role="menuitem" class="pr-mmore${on === 'custom' ? ' is-on' : ''}" data-prfxopen><span class="pr-tick">${on === 'custom' ? '✓' : ''}</span><span>Custom filter…</span><small>${on === 'custom' ? cnt(pr.rules) : ''}</small></button></div>`;
@@ -19649,7 +19664,10 @@ function prRowHtml(r) {
     // nothing in the warehouse or at WFS: say so in place of Winning / losing
     // (owner 2026-12-15: "if some items have no stock, just say it")
     const st = prNoStock(r) ? '<span class="pr-st" title="Nothing in our warehouse or at WFS">No stock</span>' : lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    // in a running deal from ⋯ › Incentives (owner 2026-12-17)
+    const dls = r.wm.filter(l => l.deal);
+    const deal = dls.length ? `<span class="pr-st deal" title="${esc([...new Set(dls.map(l => l.deal.name))].join(', '))}">Deal</span>` : '';
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}${deal}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
@@ -20045,7 +20063,7 @@ function prTagChip(r, l, lk, st, o) {
     lines.push(['Buy Box', ...(!(l.buyBox > 0) ? no
       : st === 'win' ? [`<b class="pr-ldy">${prMoney(l.buyBox)}</b>`, esc(prStoreName())]
       : [`<b class="pr-ldn">${prMoney(l.buyBox)}</b>`, `${by ? `${esc(by)} ` : ''}${over > 0 ? `<span class="pr-ldn">+${prMoney(over)}</span>` : ''}${st === 'floor' ? ' <span class="pr-ldmut">under your margin</span>' : ''}`])]);
-    lines.push(['CB', ...(o.cbOn ? yes(`${o.cbPct}%${o.cbList ? ` <span class="pr-ldmut">· ${esc(o.cbList)} only</span>` : ''}`) : no)]);
+    lines.push(['CB', ...(o.cbOn ? yes(`${o.cbPct}%${o.dealOn ? ' <span class="pr-ldmut">· deal fee used</span>' : o.cbList ? ` <span class="pr-ldmut">· ${esc(o.cbList)} only</span>` : ''}`) : no)]);
     lines.push(['Strategy', ...(l.strategy && l.max > 0 ? yes(esc(l.strategy)) : no)]);
     const i = pr.inc && pr.inc[String(l.sku).toUpperCase()];
     const inc = [];
@@ -20053,7 +20071,11 @@ function prTagChip(r, l, lk, st, o) {
     if (i && i.rrf) inc.push(`Fee ${i.rrf.rate != null ? `${i.rrf.rate}%` : 'reduced'}${i.rrf.target != null ? ` under ${prMoney(i.rrf.target).replace(/\.00$/, '')}` : ''}${i.rrf.end ? ` · Ends ${prDay(i.rrf.end)}` : ''}`);
     lines.push(['Incentive', ...(inc.length ? yes(inc.map(esc).join('<br>')) : no)]);
     const p = prPromo(l);
-    if (p) lines.push(['Promotion', ...yes(p.price ? `${prMoney(p.price)}${p.was ? ` <span class="pr-ldmut">was ${prMoney(p.was)}</span>` : ''}${p.end ? ` · Ends ${prDay(p.end)}` : ''}` : `<span class="pr-ldmut">${esc(prPromoWord(p.status))}</span>`)]);
+    // a deal from Incentives on one line (owner 2026-12-16: the longer look
+    // was "ugly"): its price, then its name, fee and end
+    const dl = l.deal;
+    if (dl) lines.push(['Promotion', dl.price != null ? `<b class="pr-ldy">${prMoney(dl.price)}</b>` : '<b class="pr-ldy">Yes</b>', `${esc(dl.name)}${dl.fee != null ? ` <span class="pr-ldmut">· ${dl.fee}% fee</span>` : ''}${dl.end ? ` <span class="pr-ldmut">· Ends ${prDay(dl.end)}</span>` : ''}`]);
+    else if (p) lines.push(['Promotion', ...yes(p.price ? `${prMoney(p.price)}${p.was ? ` <span class="pr-ldmut">was ${prMoney(p.was)}</span>` : ''}${p.end ? ` · Ends ${prDay(p.end)}` : ''}` : `<span class="pr-ldmut">${esc(prPromoWord(p.status))}</span>`)]);
     const at = prBbAt(l);
     lines.push(['Last checked', ...(at ? [esc(new Date(at).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })), esc(prClock(at))] : no)]);
   }
@@ -20078,7 +20100,9 @@ function prWmLines(r0) {
       ? `<span class="pr-cb is-lock" title="${esc(`Commission break ${lock}% kept in ${cbl.name} only`)}">${PR_LOCK}CB</span>`
       : (ty != null && ty < r.wmDefault) || (ty == null && fileBrk)
       ? `<span class="pr-cb" title="${esc(ty == null && l.brk ? `Commission break ${l.brk.rate}%${l.brk.end ? ' to ' + l.brk.end : ''}${l.brk.cap ? `, approved price ${prMoney(l.brk.cap)}` : ''}` : (l.max > 0 ? `Commission break: ${pct}% while the price is at or under the max (${prMoney(mx)})` : `Commission break: ${pct}%`))}">CB</span>` : '';
-    const lost = ty == null && l.brk && !fileBrk ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
+    // a running deal's fee stands in for the break (owner 2026-12-17)
+    const dealOn = ty == null && !!l.deal && l.deal.fee != null;
+    const lost = ty == null && l.brk && !fileBrk && !dealOn ? `<span class="pr-wn" title="${esc(`The ${l.brk.rate}% break only holds at ${prMoney(l.brk.cap)} or less`)}">!</span>` : '';
     const reset = lock != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Kept in ${esc(cbl.name)}. Click to take it out of this list.">↺</a>`
       : l.typed != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Typed by you. Click to go back to the default commission.">↺</a>` : '';
     const rep = onStrat ? `<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>
@@ -20095,8 +20119,8 @@ function prWmLines(r0) {
     // "i dont like how many words there are"); a strategy being added keeps
     // its undo link beside it, and a listing off the repricer keeps its
     // Promotion tag in sight, since the promotion locks its price (PR 149)
-    const cbOn = !!cb, cbPct = lock != null ? lock : pct;
-    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '' })}${lk in pr.edits.wmo ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Comes off ${esc(l.strategy)} when you send. Click to undo.">off the repricer</a>` : lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}`;
+    const cbOn = dealOn ? !!l.brk : !!cb, cbPct = lock != null ? lock : dealOn && l.brk ? l.brk.rate : pct;
+    const tags = `${prTagChip(r, l, lk, st, { cbOn, cbPct, cbList: lock != null ? cbl.name : '', dealOn })}${lk in pr.edits.wmo ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Comes off ${esc(l.strategy)} when you send. Click to undo.">off the repricer</a>` : lk in pr.edits.wms ? `<a href="#" class="pr-itag is-newst" data-prstrx="${esc(lk)}" title="Goes on ${esc(pr.edits.wms[lk])} when you send. Click to undo.">→ ${esc(pr.edits.wms[lk])}</a>` : onStrat ? '' : prPromoTag(l)}`;
     return `<tr class="${pr.sellOpen.has(lk) ? 'is-open' : ''}${bad ? ' is-bad' : ''}">
       <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prwmsku="${esc(lk)}" title="${esc(l.sku)}${onStrat ? ' · ' + esc(l.strategy) : ''} · right-click to open it on Walmart or Seller Center">${esc(l.sku)}</span>${prSellIcon(l, st)}</div>${tags ? `<div class="pr-ltags">${tags}</div>` : ''}</td>
       <td>${prWmPriceCell(l, lk, onStrat)}</td>
@@ -20591,6 +20615,192 @@ function prRepRender() {
       </div>
     </div>`;
 }
+// ⋯ › Incentives (owner 2026-12-17, project files repricer/incentives/; "+ Add ▾"
+// is look A of repricer/incentives-add/): the commission-break files and the
+// Walmart deals in one window, both shared with every computer. A deal is its
+// Download items file with a typed name and end date; its fee replaces the
+// commission break everywhere while it runs (owner: "if its approved for the
+// events and there is a reduced referral fee, it means it will override the
+// current approved CB price"), an approved line without a fee keeps its
+// break. After the end date it stays, marked Ended, and the lines go back to
+// the break or the normal commission.
+const prIvUse = (u) => (u ? `<span class="pr-ivuse"><b>${Number(u.pct)}%</b> <span class="pr-faint">${u.src === 'cb' ? 'CB' : esc(u.src)}</span></span>` : '');
+async function prIvOpen(sel) {
+  if (!pr.data) { toast('The prices are still loading.'); return; }
+  pr.iv = { sel: sel || (pr.iv && pr.iv.sel) || '', data: null, d: null, menu: false, err: '', busy: false };
+  prIvRender();
+  $('prIncDlg').showModal();
+  await prIvLoad();
+}
+async function prIvLoad() {
+  const V = pr.iv;
+  if (!V) return;
+  const res = await api.pricingIncList();
+  if (!res || !res.ok) { V.err = (res && res.error) || 'Could not read the incentives.'; prIvRender(); return; }
+  V.data = res;
+  const has = (k) => (k.startsWith('deal:') ? res.deals.some(d => `deal:${d.id}` === k) : k.startsWith('cb:') ? res.cbs.some(c => `cb:${c.src}` === k) : /^new-/.test(k));
+  if (!V.sel || !has(V.sel)) V.sel = res.deals.length ? `deal:${res.deals[0].id}` : res.cbs.length ? `cb:${res.cbs[0].src}` : '';
+  prIvPick(V.sel, true);
+}
+function prIvPick(k, keepErr) {
+  const V = pr.iv;
+  V.sel = k; V.menu = false;
+  if (!keepErr) V.err = '';
+  const d = k.startsWith('deal:') && V.data ? V.data.deals.find(x => `deal:${x.id}` === k) : null;
+  V.d = d ? { id: d.id, name: d.name, end: d.end, file: d.file, rows: d.rows, use: d.rows.map(x => x.use), withFee: d.withFee, fresh: false }
+    : k === 'new-deal' ? { id: '', name: '', end: '', file: '', rows: null, use: [], withFee: 0, fresh: false }
+    : k === 'new-cb' ? { file: '', breaks: null } : null;
+  prIvRender();
+}
+const prIvDealChanged = () => { const V = pr.iv, d = V && V.d; if (!d || !V.sel.startsWith('deal:') && V.sel !== 'new-deal') return false; if (V.sel === 'new-deal') return !!(d.rows && d.rows.length); const o = V.data.deals.find(x => x.id === d.id); return !o || d.fresh || d.name.trim() !== o.name || (d.end || '') !== (o.end || ''); };
+function prIvRender() {
+  const V = pr.iv;
+  if (!V) return;
+  const D = V.data;
+  const sec = (t) => `<tr class="pr-rsec"><td colspan="3">${t}</td></tr>`;
+  const pill = (on) => (on ? '<span class="pr-rpill is-g">Running</span>' : '<span class="pr-rpill is-x">Ended</span>');
+  const left = !D ? '<div class="pr-rempty pr-faint">Reading…</div>' : `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">Ends</th></tr></thead><tbody>
+    ${sec('Commission breaks')}${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}</td></tr>`).join('')}
+    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New commission breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
+    ${sec('Deals')}${D.deals.map(d => `<tr class="${V.sel === `deal:${d.id}` ? 'is-on' : ''}" data-ivpick="deal:${esc(d.id)}"><td><span class="pr-rnm">${esc(d.name)}</span><span class="pr-rsub">from Seller Center › Deals</span></td><td class="num">${d.count}${pill(d.running)}</td><td class="num${d.running ? '' : ' pr-faint'}">${esc(prDay(d.end)) || '—'}</td></tr>`).join('')}
+    ${V.sel === 'new-deal' ? `<tr class="is-on"><td><span class="pr-rnm">${esc((V.d && V.d.name.trim()) || 'New deal')}</span><span class="pr-rsub">from Seller Center › Deals</span></td><td class="num">${V.d && V.d.rows ? V.d.rows.length : ''}</td><td class="num">${esc(prDay(V.d && V.d.end))}</td></tr>` : D.deals.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
+    </tbody></table>`;
+  const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
+  const n = D ? D.cbs.length + D.deals.length : 0;
+  let right = '<div class="pr-rbox"><div class="pr-rbh">Incentives</div><div class="pr-rempty pr-faint">Add a commission-break file or a deal with + Add.</div></div>';
+  const d = V.d;
+  if (D && (V.sel.startsWith('deal:') || V.sel === 'new-deal') && d) {
+    const rows = d.rows || [];
+    const tbl = rows.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Deal price</th><th class="num">Was</th><th class="num">Commission</th></tr></thead><tbody>${rows.map((x, i) => `<tr><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span>${x.sku ? '' : ' <span class="pr-faint">item</span>'}</td><td class="num">${x.price != null ? prMoney(x.price) : ''}</td><td class="num pr-faint">${x.was != null ? prMoney(x.was) : ''}</td><td class="num">${prIvUse(d.use[i])}</td></tr>`).join('')}</tbody></table>` : drop('the deal\'s Download items file', 'Seller Center › Deals › Download items. Only approved items count.');
+    right = `<div class="pr-rbox"><div class="pr-rbh">Deal · ${esc(d.name.trim() || 'New deal')}</div>
+      <div class="pr-rform">
+        <label for="prIvName">Name</label><input id="prIvName" class="pr-rin" data-ivf="name" value="${esc(d.name)}" placeholder="e.g. December Event" maxlength="60">
+        <label for="prIvEnd">Ends</label><div class="pr-radj"><input id="prIvEnd" type="date" class="pr-rin pr-ivdate" data-ivf="end" value="${esc(d.end || '')}"><span class="pr-rhelp">While it runs, a deal fee replaces the CB.</span></div>
+        <label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${rows.length} approved, ${d.withFee} with a deal fee</span></span>` : '<span class="pr-faint">None yet</span>'}${rows.length ? '<button type="button" class="pr-rlink" data-ivchoose>Change</button>' : ''}</div>
+      </div>
+      <div class="pr-rbh">Items${rows.length ? ` · ${rows.length}` : ''}</div>
+      <div class="pr-rscroll">${tbl}</div>
+      ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
+      <div class="pr-rft">${d.id ? '<button type="button" class="pr-rdel" data-ivdel>Delete deal</button>' : ''}<span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivsave ${prIvDealChanged() && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
+  } else if (D && V.sel.startsWith('cb:')) {
+    const c = D.cbs.find(x => `cb:${x.src}` === V.sel);
+    if (c) right = `<div class="pr-rbox"><div class="pr-rbh">Commission breaks · ${esc(c.name)}</div>
+      <div class="pr-rform">
+        <label>File</label><div class="pr-radj"><span>${esc(c.src)} <span class="pr-faint">· ${c.count} breaks, ${c.running} running</span></span><button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
+      </div>
+      <div class="pr-rbh">Items · ${c.count}</div>
+      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}"><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span></td><td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
+      ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
+      <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
+  } else if (D && V.sel === 'new-cb' && d) {
+    const bs = d.breaks || [];
+    right = `<div class="pr-rbox"><div class="pr-rbh">New commission breaks</div>
+      <div class="pr-rform"><label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${bs.length} breaks</span></span><button type="button" class="pr-rlink" data-ivchoose>Change</button>` : '<span class="pr-faint">None yet</span>'}<button type="button" class="pr-rlink" data-ivtpl>Template</button></div></div>
+      <div class="pr-rbh">Items${bs.length ? ` · ${bs.length}` : ''}</div>
+      <div class="pr-rscroll">${bs.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${bs.map(x => `<tr><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span></td><td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table>` : drop('the commission-break file', 'Walmart\'s status file from your account managers, or the template filled in.')}</div>
+      ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
+      <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
+  }
+  $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Incentives</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
+      <span class="pr-ivadd"><button type="button" class="btn btn-primary" data-ivmenu aria-haspopup="menu" aria-expanded="${V.menu}">+ Add ▾</button>
+        <div class="pr-ivmenu" role="menu" ${V.menu ? '' : 'hidden'}><button type="button" role="menuitem" data-ivnew="cb"><b>Commission breaks</b><small>File from your account managers</small></button><button type="button" role="menuitem" data-ivnew="deal"><b>Deal</b><small>Seller Center › Deals › Download items</small></button></div></span>
+      <button type="button" class="pr-rclose" data-ivclose aria-label="Close">×</button></div>
+    <div class="pr-rbody">
+      <div class="pr-rbox"><div class="pr-rbh">Incentives<span class="pr-headsp"></span>${D ? n : ''}</div><div class="pr-rscroll">${left}</div></div>
+      ${right}
+    </div>`;
+}
+async function prIvFile(dropped) {
+  const V = pr.iv;
+  if (!V || !V.d) return;
+  const deal = V.sel === 'new-deal' || V.sel.startsWith('deal:');
+  const res = deal ? await api.pricingDealFile(dropped || '') : await api.pricingCbFile(dropped || '');
+  if (!res || res.canceled) return;
+  if (!res.ok) { V.err = res.error || 'Could not read that file.'; prIvRender(); return; }
+  V.err = '';
+  if (deal) {
+    Object.assign(V.d, { file: res.file, rows: res.rows, use: res.use, withFee: res.withFee, fresh: true });
+    if (!V.d.name.trim()) V.d.name = res.name;
+  } else Object.assign(V.d, { file: res.file, breaks: res.breaks });
+  prIvRender();
+}
+async function prIvAfter(sel) {
+  // the table, the commission and All ▾ follow at once
+  await prIvLoad();
+  if (sel) prIvPick(sel);
+  prLoad(false);
+}
+$('prIncDlg').addEventListener('click', async (e) => {
+  const V = pr.iv;
+  if (!V) return;
+  if (e.target === $('prIncDlg')) { $('prIncDlg').close(); return; }
+  const b = e.target.closest('button, tr[data-ivpick]');
+  const ds = b ? b.dataset : {};
+  if (V.menu && !('ivmenu' in ds) && !('ivnew' in ds)) { V.menu = false; prIvRender(); if (!b) return; }
+  if (!b) return;
+  if ('ivclose' in ds) { $('prIncDlg').close(); return; }
+  if ('ivmenu' in ds) { V.menu = !V.menu; prIvRender(); return; }
+  if (ds.ivnew) { prIvPick(ds.ivnew === 'deal' ? 'new-deal' : 'new-cb'); return; }
+  if (ds.ivpick) { prIvPick(ds.ivpick); return; }
+  if ('ivchoose' in ds) { prIvFile(''); return; }
+  if ('ivtpl' in ds) { api.pricingCbTemplate(); return; }
+  if ('ivsave' in ds) {
+    const d = V.d;
+    V.busy = true; prIvRender();
+    const res = await api.pricingDealSave({ id: d.id || undefined, name: d.name, end: d.end, ...(d.fresh || !d.id ? { file: d.file, rows: d.rows } : {}) });
+    V.busy = false;
+    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not save the deal.'; prIvRender(); return; }
+    toast(`${d.name.trim()} saved.`);
+    await prIvAfter(`deal:${res.id}`);
+    return;
+  }
+  if ('ivdel' in ds) {
+    const d = V.d;
+    if (!d || !d.id || !window.confirm(`Delete ${d.name}? Its items go back to their commission break or the normal commission.`)) return;
+    const res = await api.pricingDealDelete(d.id);
+    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not delete.'; prIvRender(); return; }
+    V.sel = '';
+    await prIvAfter('');
+    return;
+  }
+  if ('ivcbdel' in ds) {
+    const src = V.sel.slice(3);
+    if (!window.confirm(`Delete the commission breaks from ${src}? Their listings go back to the normal commission.`)) return;
+    const res = await api.pricingCbDelete(src);
+    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not delete.'; prIvRender(); return; }
+    V.sel = '';
+    await prIvAfter('');
+    return;
+  }
+  if ('ivcbsave' in ds) {
+    const d = V.d;
+    V.busy = true; prIvRender();
+    const res = await api.pricingBreaksAdd(d.breaks, d.file);
+    V.busy = false;
+    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not save the commission breaks.'; prIvRender(); return; }
+    toast(`${res.count} commission breaks saved.`);
+    await prIvAfter(`cb:${d.file}`);
+  }
+});
+$('prIncDlg').addEventListener('input', (e) => {
+  const V = pr.iv, t = e.target;
+  if (!V || !V.d || !t.dataset.ivf) return;
+  V.d[t.dataset.ivf] = t.value;
+  const s = $('prIncDlg').querySelector('[data-ivsave]');
+  if (s && !V.busy) s.disabled = !prIvDealChanged();
+  if (t.dataset.ivf === 'end') prIvRender();
+});
+$('prIncDlg').addEventListener('dragover', (e) => { const z = e.target.closest('[data-ivdrop]'); if (z) { e.preventDefault(); z.classList.add('is-over'); } });
+$('prIncDlg').addEventListener('dragleave', (e) => { const z = e.target.closest('[data-ivdrop]'); if (z) z.classList.remove('is-over'); });
+$('prIncDlg').addEventListener('drop', (e) => {
+  const z = e.target.closest('[data-ivdrop]');
+  if (!z) return;
+  e.preventDefault(); z.classList.remove('is-over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  let p = ''; try { p = f ? api.getDroppedFilePath(f) : ''; } catch { p = ''; }
+  if (!p) { pr.iv.err = 'Could not read that file. Use Choose file.'; prIvRender(); return; }
+  prIvFile(p);
+});
 // the listings whose changes this repricer's Send covers
 function prRepScope() {
   const cur = prRepCur();
@@ -21084,10 +21294,11 @@ $('prListDel').addEventListener('click', async () => {
 $('prChips').addEventListener('contextmenu', (e) => {
   const t = e.target.closest('[data-prset]');
   const k = t && t.dataset.prset;
-  if (!k || !(k.startsWith('list:') || k.startsWith('saved:'))) return;
+  if (!k || !(k.startsWith('list:') || k.startsWith('saved:') || k.startsWith('inc:'))) return;
   e.preventDefault();
   prMenusClose();
-  if (k.startsWith('list:')) prListOpen(k.slice(5));
+  if (k.startsWith('inc:')) prIvOpen(k.slice(4));
+  else if (k.startsWith('list:')) prListOpen(k.slice(5));
   else prFxOpen(k.slice(6));
 });
 $('prFxPop').addEventListener('change', (e) => {
@@ -21197,6 +21408,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
+  if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
   if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
   if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;

@@ -5771,12 +5771,17 @@ exit 1
     if (ev.length !== prsS.fold.n) prsS.fold = { n: ev.length, v: prshare.fold(ev) };
     return prsS.fold.v;
   }
+  let prsLastMs = 0;
   function prsPut(steps, opts = {}) {
     if (!steps || !steps.length) return;
-    const at = opts.at || new Date().toISOString();
     const station = prStation();
     const by = String(config.load().returnsReceivedBy || '').trim();
     for (const st of steps) {
+      // every step a millisecond after the one before: steps fold by time,
+      // so two in the same millisecond (a list made, then renamed) could
+      // otherwise swap places on the random id
+      let at = opts.at;
+      if (!at) { const t = Math.max(Date.now(), prsLastMs + 1); prsLastMs = t; at = new Date(t).toISOString(); }
       const e = { u: require('crypto').randomUUID(), at, station, by, ...st };
       if (opts.seed) e.seed = true;
       try { fs.appendFileSync(prsJournalPath(), JSON.stringify(e) + '\n'); } catch { /* the folder copy still carries it */ }
@@ -5913,6 +5918,8 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prBreaks();
+    const dealsAll = prsState().deals || [];
+    const dealOf = (sku, itemId) => { const d = pricing.dealFor(dealsAll, { sku, itemId }, day); return d ? { id: d.id, name: d.name, end: d.end, price: d.price, was: d.was, fee: d.fee } : null; };
     const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
@@ -5991,6 +5998,7 @@ exit 1
         promo: it.promo || '',
         typed: ov.wm[String(it.sku).toUpperCase()] ?? null,
         brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
+        deal: dealOf(it.sku, it.itemId),
       });
     }
     // a Walmart listing linked in Linnworks that Pricing Insights didn't
@@ -6014,6 +6022,7 @@ exit 1
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
             typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
+            deal: dealOf(it ? it.sku : li.sku, it && it.itemId),
           });
         }
       }
@@ -6093,6 +6102,7 @@ exit 1
       ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, staleWhy: wm.staleWhy || '', staleStatus: wm.staleStatus || 0, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
+      incentives: prIncSets(day),
     };
   }
   ipcMain.handle('pricing:list', async (_e, { force } = {}) => {
@@ -6418,7 +6428,8 @@ exit 1
       let best = null;
       for (const rows of sheets) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
       if (!best) return { ok: false, error: pricing.parseBreaks(sheets[0] || []).error };
-      const rec = { breaks: best.breaks, file: path.basename(pick.filePaths[0]), at: new Date().toISOString() };
+      const fname = path.basename(pick.filePaths[0]);
+      const rec = { breaks: best.breaks.map(b => ({ ...b, src: fname })), file: fname, at: new Date().toISOString() };
       prsPut([{ t: 'breaks', breaks: rec.breaks, file: rec.file, count: rec.breaks.length }]);
       const day = prDay(new Date());
       return { ok: true, count: rec.breaks.length, running: rec.breaks.filter(b => pricing.breakFor([b], b, day)).length, skipped: best.skipped, file: rec.file };
@@ -6513,7 +6524,7 @@ exit 1
       if (!e.station || e.station === me) continue;
       n++;
       if (e.t === 'ov') ov++;
-      if (e.t === 'set' || e.t === 'breaks') heavy++;
+      if (e.t === 'set' || e.t === 'breaks' || e.t === 'dput' || e.t === 'ddel') heavy++;
     }
     return { ok: true, n, ov, heavy };
   });
@@ -6569,12 +6580,146 @@ exit 1
     if (!add.length) return { ok: false, error: 'No commission breaks to add.' };
     const cur = prBreaks();
     const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.start || ''}`;
-    const m = new Map((cur.breaks || []).map(b => [key(b), b]));
-    for (const b of add) m.set(key(b), b);
-    const merged = [...m.values()];
+    const m = new Map((cur.breaks || []).map(b => [key(b), b.src ? b : { ...b, src: cur.file || 'Commission breaks' }]));
     const name = path.basename(String(file || 'list'));
-    prsPut([{ t: 'breaks', breaks: merged, file: cur.file && cur.file !== name ? `${cur.file} + ${name}` : name, count: merged.length }]);
+    // each row keeps the file it came from: Incentives lists the files
+    for (const b of add) m.set(key(b), { ...b, src: name });
+    const merged = [...m.values()];
+    prsPut([{ t: 'breaks', breaks: merged, file: [...new Set(merged.map(b => b.src))].join(' + '), count: merged.length }]);
     return { ok: true, count: add.length };
+  });
+  // ⋯ › Incentives (owner 2026-12-17): the commission-break files and the
+  // Walmart deals in one window. A deal is its Download items file with a
+  // typed name and end date, shared like the rest ('dput' / 'ddel'); its fee
+  // replaces the commission break while it runs, everywhere (owner: "if its
+  // approved for the events and there is a reduced referral fee, it means it
+  // will override the current approved CB price"; "if its approved but with
+  // no FE, the regular CB approved list CB will be applied").
+  const prPickFile = async (dropped, title) => {
+    if (typeof dropped === 'string' && dropped) {
+      if (!/\.(xlsx|csv)$/i.test(dropped)) return { error: 'Drop an Excel (.xlsx) or CSV file.' };
+      if (!fs.existsSync(dropped)) return { error: 'Could not find that file.' };
+      return { file: dropped };
+    }
+    const pick = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+    if (pick.canceled || !pick.filePaths[0]) return { canceled: true };
+    return { file: pick.filePaths[0] };
+  };
+  // the commission a deal's line is on today: the deal's fee, else a running
+  // break at the deal price, else the normal rate
+  const prDealUse = (row, breaks, st, day) => {
+    if (row.fee != null) return { pct: row.fee, src: 'deal' };
+    const b = pricing.breakFor(breaks, row, day);
+    if (b && (!b.cap || row.price == null || row.price <= b.cap + 0.005)) return { pct: b.rate, src: 'cb' };
+    return { pct: st[`wm${pricing.kindOf(row.sku)[0].toUpperCase()}${pricing.kindOf(row.sku).slice(1)}`], src: 'normal' };
+  };
+  // the break file each row came from; rows from before v1.32.251 carry
+  // none and sit under the file name the break list kept
+  const prCbGroups = (bk) => {
+    const g = new Map();
+    for (const b of bk.breaks || []) {
+      const src = b.src || bk.file || 'Commission breaks';
+      if (!g.has(src)) g.set(src, []);
+      g.get(src).push(b);
+    }
+    return g;
+  };
+  // the sets All ▾ offers under Incentives: one per break file and deal
+  function prIncSets(day) {
+    const bk = prBreaks();
+    const out = [];
+    for (const [src, rows] of prCbGroups(bk)) {
+      const run = rows.filter(b => pricing.breakFor([b], b, day));
+      out.push({ key: `cb:${src}`, kind: 'cb', name: src.replace(/\.(xlsx|csv)$/i, ''), skus: [...new Set(rows.map(b => b.sku).filter(Boolean))], itemIds: [...new Set(rows.map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
+    }
+    for (const d of prsState().deals || []) {
+      out.push({ key: `deal:${d.id}`, kind: 'deal', name: d.name, skus: [...new Set((d.rows || []).map(x => x.sku).filter(Boolean))], itemIds: [...new Set((d.rows || []).map(x => x.itemId).filter(Boolean))], running: !d.end || day <= d.end, end: d.end || '' });
+    }
+    return out;
+  }
+  ipcMain.handle('pricing:incList', () => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const day = prDay(new Date());
+    const st = pricing.settings(prSettings());
+    const bk = prBreaks();
+    const cbs = [...prCbGroups(bk)].map(([src, rows]) => {
+      const ends = rows.map(b => b.end).filter(Boolean).sort();
+      return {
+        src, name: src.replace(/\.(xlsx|csv)$/i, ''), count: rows.length,
+        running: rows.filter(b => pricing.breakFor([b], b, day)).length, end: ends[ends.length - 1] || '',
+        rows: rows.map(b => ({ sku: b.sku, itemId: b.itemId, rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
+      };
+    });
+    const deals = (prsState().deals || []).map(d => ({
+      id: d.id, name: d.name, end: d.end || '', file: d.file || '', at: d.at, by: d.by || '', station: d.station || '',
+      running: !d.end || day <= d.end, count: (d.rows || []).length, withFee: (d.rows || []).filter(x => x.fee != null).length,
+      rows: (d.rows || []).map(x => ({ ...x, use: prDealUse(x, bk.breaks, st, day) })),
+    }));
+    return { ok: true, day, cbs, deals };
+  });
+  // a deal's Download items file, read for the Incentives window (kept on Save)
+  ipcMain.handle('pricing:dealFile', async (_e, dropped) => {
+    const f = await prPickFile(dropped, 'Deal items');
+    if (!f.file) return { ok: false, ...f };
+    try {
+      let best = null;
+      for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseDeals(rows); if (!r.error && (!best || r.rows.length > best.rows.length)) best = r; }
+      if (!best) return { ok: false, error: 'No Promo Price column. Use the deal\'s Download items file from Seller Center.' };
+      if (!best.rows.length) return { ok: false, error: 'No approved items in that file.' };
+      const day = prDay(new Date());
+      const st = pricing.settings(prSettings());
+      const bk = prBreaks();
+      return { ok: true, file: path.basename(f.file), name: path.basename(f.file).replace(/\.[^.]+$/, ''), skipped: best.skipped, withFee: best.withFee, rows: best.rows, use: best.rows.map(x => prDealUse(x, bk.breaks, st, day)) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  ipcMain.handle('pricing:dealSave', (_e, { id, name, end, file, rows } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const nm = String(name || '').trim().slice(0, 60);
+    if (!nm) return { ok: false, error: 'Give the deal a name.' };
+    if (end && !/^\d{4}-\d{2}-\d{2}$/.test(String(end))) return { ok: false, error: 'End date as YYYY-MM-DD.' };
+    const old = id ? (prsState().deals || []).find(d => d.id === id) : null;
+    if (!old && !(Array.isArray(rows) && rows.length)) return { ok: false, error: 'Drop the deal\'s Download items file first.' };
+    const clean = Array.isArray(rows) ? rows.filter(x => x && (x.sku || x.itemId)).map(x => ({ sku: String(x.sku || '').toUpperCase(), itemId: String(x.itemId || ''), price: Number.isFinite(Number(x.price)) && x.price != null ? Number(x.price) : null, was: Number.isFinite(Number(x.was)) && x.was != null ? Number(x.was) : null, fee: x.fee == null || x.fee === '' ? null : Number(x.fee) })) : undefined;
+    const did = old ? old.id : `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    prsPut([{ t: 'dput', id: did, name: nm, end: end || '', ...(clean ? { rows: clean, file: path.basename(String(file || '')), count: clean.length } : {}) }]);
+    return { ok: true, id: did };
+  });
+  ipcMain.handle('pricing:dealDelete', (_e, { id } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const d = (prsState().deals || []).find(x => x.id === id);
+    if (!d) return { ok: false, error: 'That deal is gone already.' };
+    prsPut([{ t: 'ddel', id, name: d.name }]);
+    return { ok: true };
+  });
+  // a commission-break file read for the Incentives window; Save goes through pricing:breaksAdd
+  ipcMain.handle('pricing:cbFile', async (_e, dropped) => {
+    const f = await prPickFile(dropped, 'Commission breaks');
+    if (!f.file) return { ok: false, ...f };
+    try {
+      let best = null;
+      for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
+      if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file or the template.' };
+      return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  // takes one file's breaks out of the break list
+  ipcMain.handle('pricing:cbDelete', (_e, { src } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const bk = prBreaks();
+    const g = prCbGroups(bk);
+    if (!g.has(src)) return { ok: false, error: 'That file is gone already.' };
+    const keep = (bk.breaks || []).filter(b => (b.src || bk.file || 'Commission breaks') !== src).map(b => (b.src ? b : { ...b, src: bk.file || 'Commission breaks' }));
+    const files = [...new Set(keep.map(b => b.src))];
+    prsPut([{ t: 'breaks', breaks: keep, file: files.join(' + '), count: keep.length }]);
+    return { ok: true };
   });
   // a blank commission-break template to fill in (owner 2026-12-16: "the AM
   // usually changes the format"); the list window reads it like Walmart's file
