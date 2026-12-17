@@ -20138,9 +20138,11 @@ function prWmInfo(r, l) {
   const lk = String(l.sku).toUpperCase();
   const st = prWmStatus(r, l);
   const onStrat = !!l.strategy && l.max > 0;
-  // no Buy Box at all: Profit at our own price (owner 2026-12-15: "type a cost" there was "dumb");
-  // a price typed off the repricer: Profit at that price
-  const at = lk in pr.edits.wmp ? pr.edits.wmp[lk] : st === 'win' || !(l.buyBox > 0) ? l.price : l.buyBox;
+  // Profit at our own price, winning or losing (owner 2026-12-17: "You
+  // should do it based on our price"; it was at the Buy Box while losing),
+  // at the Buy Box only where we have no price; a price typed off the
+  // repricer: Profit at that price
+  const at = lk in pr.edits.wmp ? pr.edits.wmp[lk] : l.price > 0 ? l.price : l.buyBox;
   const p = at > 0 ? prProfit(r, at, prWmPct(r, l, at), 0) : null;
   const mx = prWmMax(l), cap = prBrkCap(l);
   return { lk, st, onStrat, at, p, mx, cap, over: onStrat && cap != null && mx > cap + 0.005, ed: lk in pr.edits.wm, edx: lk in pr.edits.wmx };
@@ -20163,8 +20165,12 @@ function prSugFor(r0, kind, unlisted) {
   const k = 1 - ((kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0)) / 100;
   if (!(k > 0)) return null;
   // up to the next .99 (owner 2026-12-17: "rounded up like .99, not .03 or
-  // some random numbers"): never under the price that makes Walmart's Profit
-  const exact = Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100;
+  // some random numbers"): never under the price that makes Walmart's Profit,
+  // nor under the one that keeps this marketplace's margin (owner 2026-12-17:
+  // "this doesnt make sense" when a Walmart loss made eBay and Temu suggest one)
+  const km = k - prMm(r0, kind) / 100;
+  const keep = km > 0 ? ((r.cost + (r.ship || 0)) / km) : 0;
+  const exact = Math.ceil(Math.max((avg + r.cost + (r.ship || 0)) / k, keep) * 100) / 100;
   const up = Math.floor(exact) + 0.99;
   return Math.round((up + 0.0001 >= exact ? up : up + 1) * 100) / 100;
 }
@@ -20538,25 +20544,30 @@ function prFixes(r0, kinds) {
     for (const l of r0.wm) {
       const i = prWmInfo(r, l);
       const who = `<span class="pr-mono">${esc(l.sku)}</span>`;
-      // matching the Buy Box would put Profit under this item's margin (owner
-      // 2026-12-17: the line went away when he raised Walmart's margin to
-      // 10%): say so, and never offer a min under the margin
+      // Profit is at our price (owner 2026-12-17: "You should do it based on
+      // our price"); matching the Buy Box is worked out on its own, and a
+      // Buy Box under this item's margin (status 'floor') is said so and
+      // never offered as a min (owner 2026-12-17: the line went away when he
+      // raised Walmart's margin to 10%)
       const under = !i.ed && prUnder(i.p, i.at, mmW);
+      const bbP = l.buyBox > 0 ? prProfit(r, l.buyBox, prWmPct(r, l, l.buyBox), 0) : null;
       // nothing to set while a promotion runs (its price, min and max are locked)
       const pro = !!prPromo(l);
-      if (i.st === 'lose' && i.onStrat && !i.ed && !under && !pro && l.buyBox <= i.mx + 0.005) {
-        out.push({ tag: 'lose', red: true, who, text: 'Loses on price', note: `Buy Box ${prMoney(l.buyBox)}, your min ${prMoney(prWmMin(l))}`, eff: i.p != null ? `Profit ${prMoney(i.p)}` : '', btn: `Set min to ${prMoney(l.buyBox)}`, set: ['wm', i.lk, l.buyBox] });
+      if (i.st === 'lose' && i.onStrat && !i.ed && !pro && l.buyBox <= i.mx + 0.005) {
+        out.push({ tag: 'lose', red: true, who, text: 'Loses on price', note: `Buy Box ${prMoney(l.buyBox)}, your min ${prMoney(prWmMin(l))}`, eff: bbP != null ? `Profit ${prMoney(bbP)} at the Buy Box` : '', btn: `Set min to ${prMoney(l.buyBox)}`, set: ['wm', i.lk, l.buyBox] });
       }
       // only where the imported break file's approved price differs from the max
       if (i.over && !pro && i.cap >= (prWmMin(l) || 0)) {
         out.push({ tag: 'max', who, text: 'Max over break price', note: `${prMoney(i.mx)}, approved ${prMoney(i.cap)}`, eff: `keeps the ${l.brk.rate}% break`, btn: `Set max to ${prMoney(i.cap)}`, set: ['wmx', i.lk, i.cap] });
       }
-      // Profit under this item's Walmart margin while the repricer may go
-      // lower: the min that keeps the margin
-      if (under) {
-        const f = prFloor(r, prWmPct(r, l, i.at), 0, 'wm');
-        const text = i.st === 'lose' ? `Buy Box under ${mmW}% margin` : `Profit under ${mmW}% margin`;
-        const note = `${i.st === 'lose' ? 'Matching the Buy Box makes ' : ''}${pc(i.p, i.at)}. ${mmW}% needs ${prMoney(f)} or more`;
+      // the Buy Box under the margin, else our own Profit under it (the repricer
+      // may go lower): the min that keeps the margin
+      const bbLow = i.st === 'floor' && !i.ed && bbP != null;
+      if (bbLow || under) {
+        const at = bbLow ? l.buyBox : i.at;
+        const f = prFloor(r, prWmPct(r, l, at), 0, 'wm');
+        const text = bbLow ? `Buy Box under ${mmW}% margin` : `Profit under ${mmW}% margin`;
+        const note = `${bbLow ? 'Matching the Buy Box makes ' : ''}${pc(bbLow ? bbP : i.p, at)}. ${mmW}% needs ${prMoney(f)} or more`;
         let btn = '', set = null;
         if (pro) { /* locked until the promotion ends */ }
         else if (i.onStrat && f > (prWmMin(l) || 0) + 0.005 && !(i.mx > 0 && f > i.mx + 0.005)) { btn = `Set min to ${prMoney(f)}`; set = ['wm', i.lk, f]; }

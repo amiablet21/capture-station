@@ -5175,6 +5175,27 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       check('pricing incentives: Incentive + CB adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
         res5 && res5.menu && res5.addBtns === 'cb' && res5.noDeals && res5.newCb && res5.before && res5.during && res5.assigned === false && res5.fixes === 0 && res5.after, res5);
+      // Profit is at our own price, losing too (owner 2026-12-17: "You should do
+      // it based on our price"); a Buy Box under the margin is a To fix line;
+      // eBay / Temu Suggested never goes under their margin, even when Walmart
+      // loses money (owner: "this doesnt make sense")
+      const resP = await exec(`(() => {
+        const keep = pr.data;
+        try {
+          pr.data = { rows: [], settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [] };
+          const mk = (price) => ({ sku: 'PIXEL-E2E', cost: 735, ship: 8.5, shipBy: {}, marginBy: {}, wh: 20, wfs: 0, kind: 'phone', wmDefault: 8, noList: { ebay: {}, temu: {} },
+            wm: [{ sku: 'PIXEL-E2E-W', price, buyBox: 799.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null });
+          const r = mk(949.99), r2 = mk(760);
+          pr.data.rows = [r];
+          const i = prWmInfo(prOn(r, 'wm'), r.wm[0]);
+          const fx = prFixes(r, ['wm']).map(f => f.text + ' | ' + f.note);
+          const mg = (row, kind) => { const sg = prSugFor(row, kind, true); const ro = prOn({ ...row, [kind]: {} }, kind); const pf = prProfit(ro, sg, kind === 'ebay' ? prEbFee(ro) : prTmFee(ro), kind === 'ebay' ? prEbAd(ro) : 0); return { sg, m: pf / sg }; };
+          return { at: i.at, p: i.p, fx, e1: mg(r, 'ebay'), e2: mg(r2, 'ebay'), t2: mg(r2, 'temu'), w2: prWmInfo(prOn(r2, 'wm'), r2.wm[0]).p };
+        } catch (e) { return { err: String(e && e.stack || e) }; } finally { pr.data = keep; }
+      })()`);
+      check('pricing: Walmart Profit at our price while losing; Buy Box under the margin is a To fix line; Suggested keeps the margin when Walmart loses money',
+        resP && resP.at === 949.99 && Math.abs(resP.p - 130.49) < 0.02 && resP.fx.some(t => /^Buy Box under 5% margin \| Matching the Buy Box makes -0\.9% at \$799\.99/.test(t))
+          && resP.w2 < 0 && resP.e2.m >= 0.0499 && resP.t2.m >= 0.0499 && /\.99$/.test(String(resP.e2.sg)) && resP.e1.sg > resP.e2.sg, resP);
       // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
       // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
       // a margin typed on the item wins over every rule
