@@ -5027,7 +5027,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const out = { addBtns: dlg.querySelectorAll('[data-prstradd]').length, priceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK"]'),
             locked: !!dlg.querySelector('.pr-wlock') && !dlg.querySelector('[data-prwprice="SAMT290"]'), promoTag: (dlg.querySelector('.pr-itag.is-promo') || {}).textContent || '',
             onStratPriceIn: !!dlg.querySelector('[data-prwprice="T290-32GB-BLACK-1"]'),
-            promoLockedStrat: !dlg.querySelector('[data-prstradd="SAMT290"]') && /Promotion to Dec 31/.test(dlg.textContent) };
+            promoLockedStrat: !dlg.querySelector('[data-prstradd="SAMT290"]') && /Promotion/.test(dlg.textContent) && !/Promotion[^<]*Dec 31/.test(dlg.innerHTML.replace(/title="[^"]*"/g, '')) };
           // the promotion ends: the listing can go on a strategy again (owner 2026-12-17)
           pr.promo = {}; prPopRender();
           await new Promise(r => setTimeout(r, 100));
@@ -5168,7 +5168,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv; pr.promo = keep.promo;
           return { menu, addBtns, noDeals, newCb,
             before: /data-prmin="E2E-PROMO-W1"/.test(before) && /data-prstradd="E2E-PROMO-W2"/.test(before),
-            during: !/data-prmin=/.test(during) && !/data-prmax=/.test(during) && !/data-prstradd=/.test(during) && !/data-prwprice=/.test(during) && (during.match(/pr-wlock/g) || []).length >= 4 && /Promotion to Dec 31/.test(during) && /data-prov="wm"/.test(during),
+            during: !/data-prmin=/.test(during) && !/data-prmax=/.test(during) && !/data-prstradd=/.test(during) && !/data-prwprice=/.test(during) && (during.match(/pr-wlock/g) || []).length >= 4 && !/Dec 31/.test(during.replace(/title="[^"]*"/g, '')) && /Promotion/.test(during) && /data-prov="wm"/.test(during),
             assigned, fixes: fx.length,
             after: /data-prmin="E2E-PROMO-W1"/.test(after) && /data-prstradd="E2E-PROMO-W2"/.test(after) };
         } catch (e) { return { err: String(e && e.stack || e) }; }

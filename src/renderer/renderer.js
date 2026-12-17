@@ -19207,7 +19207,9 @@ function prPromoTag(l) {
   if (!p) return '';
   const end = p.end ? prDay(p.end) : '';
   const tip = `On a Walmart promotion${p.price ? `: ${prMoney(p.price)}${p.was ? ` (was ${prMoney(p.was)})` : ''}` : ''}${end ? ` to ${end}` : ''}. Walmart won't take a new price until it ends. Change it in Seller Center › Promotions.`;
-  return `<span class="pr-itag is-promo" title="${esc(tip)}">Promotion${p.price ? `<span class="pr-itx"> · ${prMoney(p.price)}${end ? ` to ${end}` : ''}</span>` : ''}</span>`;
+  // the word alone, price and end on hover (owner 2026-12-17: "just promotion
+  // is enough dont add price or date")
+  return `<span class="pr-itag is-promo" title="${esc(tip)}">Promotion</span>`;
 }
 // while a Walmart promotion runs, a listing's price, min, max and strategy
 // are locked (owner 2026-12-17: "Maybe we can have the strategy to be
@@ -20248,7 +20250,9 @@ function prWmLines(r0) {
     const reset = lock != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Kept in ${esc(cbl.name)}. Click to take it out of this list.">↺</a>`
       : l.typed != null ? `<a href="#" class="pr-wreset" data-prwmreset="${esc(lk)}" title="Typed by you. Click to go back to the default commission.">↺</a>` : '';
     const pro = prPromo(l), ptip = pro ? prPromoTip(pro) : '';
-    const rep = pro && (onStrat || lk in pr.edits.wms) ? [`<td>${prLockVal(prWmMin(l), ptip)}</td>`, `<td>${prLockVal(onStrat ? mx : prWmMax(l), ptip)}</td>`]
+    // on a promotion: Min and Max stay in sight, locked (owner 2026-12-17:
+    // "i still want to see the min and max"), a dash where it has none
+    const rep = pro ? [`<td>${prLockVal(prWmMin(l), ptip)}</td>`, `<td>${prLockVal(onStrat ? mx : prWmMax(l), ptip)}</td>`]
       : onStrat ? [`<td>${inp(`data-prmin="${esc(lk)}"`, prWmMin(l) != null ? Number(prWmMin(l)).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>`,
       `<td>${inp(`data-prmax="${esc(lk)}"`, Number(mx).toFixed(2), '$', '', `${edx ? ' is-changed' : ''}${over ? ' is-warn' : ''}`)}${over ? `<span class="pr-wn" title="${esc(`Above the approved break price (${prMoney(cap)}): above it the break is lost`)}">!</span>` : ''}</td>`]
       : lk in pr.edits.wms
@@ -20260,7 +20264,7 @@ function prWmLines(r0) {
     const hid = prHid();
     const mmN = [2, 3].filter(i => prSlotOn(i, hid)).length;
     const mm = rep ? prCells('wm', [null, null, rep[0], rep[1], null, null, null], 2, 3)
-      : !mmN ? '' : hid.has('min') && hid.has('max') ? '<td></td>'.repeat(mmN) : `<td colspan="${mmN}">${pro ? `<div class="pr-wnone pr-stradd pr-wlock" title="${esc(ptip)}">${PR_LOCK}<span>Promotion${pro.end ? ` to ${esc(prDay(pro.end))}` : ''}</span></div>` : prStratCell(lk)}</td>`;
+      : !mmN ? '' : hid.has('min') && hid.has('max') ? '<td></td>'.repeat(mmN) : `<td colspan="${mmN}">${prStratCell(lk)}</td>`;
     const bad = /^(lose|floor)$/.test(st);
     // the SKU, then a line of tags: Winning / Losing, CB, incentives, the strategy
     // the SKU, then one Winning / Losing chip that drops down every detail of

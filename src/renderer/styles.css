@@ -9132,10 +9132,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-lsug { gap: 6px; white-space: nowrap; }
 
 /* ----- Pricing: a Walmart listing on a promotion (owner 2026-12-17: "Greyed
-   out or locked"): price, min, max and Add to strategy show as grey values
-   with a lock, no box to type in, until the promotion ends ----- */
+   out or locked"): price, min and max show as grey values with a lock (a
+   dash where there is none), no box to type in and no Add to strategy,
+   until the promotion ends ----- */
 #prPopDlg:has(.pr-lb) .pr-ltab .pr-wlock { align-items: center; gap: 4px; color: var(--muted); cursor: help; }
 #prPopDlg:has(.pr-lb) .pr-ltab .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
-#prPopDlg:has(.pr-lb) .pr-ltab .pr-stradd.pr-wlock { justify-content: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
 #prRepDlg .pr-wlock { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 84px; color: var(--muted); cursor: help; font-variant-numeric: tabular-nums; }
 #prRepDlg .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
