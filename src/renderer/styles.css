@@ -8902,10 +8902,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Pricing pop-up, 2026-12-16 (owner, project files repricer/margins/ and
    repricer/compress/): Shipping and Margin as one line each with a pop-over,
    To fix lines with an i to hover, Item and To fix that fold, Profit under
-   the item's margin in red, and the grid's red dot */
+   the item's margin in red */
 #prPopDlg:has(.pr-lb) .pr-lpf.is-low { color: var(--neg-text); }
-.pr-mgdot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--neg-text); margin: 0 6px; vertical-align: middle; }
-.pr-wmline .pr-mgdot { margin: 0 2px 0 6px; }
 /* Shipping / Margin: a line like Cost that opens a pop-over */
 #prPopDlg:has(.pr-lb) .pr-lpf-f { position: relative; }
 #prPopDlg:has(.pr-lb) .pr-lpv { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 2px 0 5px; background: none; border: 0; border-bottom: 1px solid var(--bd-d9d6cf); border-radius: 0; font: inherit; font-size: 15px; color: var(--text); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -8957,8 +8955,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-lrt:hover { background: var(--surface-2); color: var(--text); }
 /* View › Numbers › Regular: the table's prices without bold */
 #pricingPage[data-prnum="plain"] .pr-sheet .pr-wmline b, #pricingPage[data-prnum="plain"] .pr-sheet .pr-in { font-weight: 400 !important; }
-.pr-chline.has-mg { position: relative; }
-.pr-chline .pr-mgdot { position: absolute; left: -9px; top: 50%; width: 6px; height: 6px; margin: -3px 0 0; }
 
 /* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
    repricer/repricers/): strategies on the left, the picked one on the right ----- */
@@ -9019,3 +9015,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-raddb { display: grid; gap: 12px; padding: 14px 16px; }
 .pr-rta { height: 120px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: var(--mono); font-size: 12.5px; color: var(--text); background: var(--surface); }
 .pr-rsel { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); }
+/* Winning / Losing drop-downs: All, or Small margin (owner 2026-12-16) */
+.pr-chipmenu { min-width: 200px; }
+.pr-utab .pr-chsub { font-weight: 400; color: var(--muted); margin-left: 4px; }

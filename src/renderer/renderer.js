@@ -19383,6 +19383,10 @@ const prNoStock = (r) => !r.notLinked && !(Number(r.wh) > 0) && !(Number(r.wfs) 
 // an item with no stock is neither winning nor losing: the grid says No stock
 const prLosing = (r) => prNoStock(r) ? 0 : r.wm.filter(l => ['lose', 'floor'].includes(prWmStatus(r, l))).length;
 const prWinning = (r) => !prNoStock(r) && !prLosing(r) && r.wm.some(l => prWmStatus(r, l) === 'win');
+// a Walmart listing's Profit under the item's margin (owner 2026-12-16: Winning
+// and Losing each drop down to "Small Margin", in place of the table's red dot)
+const prSmall = (r) => { const ro = prOn(r, 'wm'), mm = prMm(r, 'wm'); return r.wm.some(l => { const i = prWmInfo(ro, l); return prUnder(i.p, i.at, mm); }); };
+const prChipOk = (r, k, sub) => (k === 'losing' ? !!prLosing(r) : prWinning(r)) && (sub !== 'small' || prSmall(r));
 const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
@@ -19399,9 +19403,22 @@ function prRender() {
     // owner 2026-12-12: "just make 3 filters: All, Winning, Losing" (Walmart Buy Box)
     ['all', prSetName(), inSet.length], ['winning', 'Winning', inSet.filter(prWinning).length], ['losing', 'Losing', inSet.filter(r => prLosing(r)).length],
   ];
-  $('prChips').innerHTML = chips.map(([k, l, n]) => k === 'all'
-    ? `<span class="pr-setwrap"><button type="button" class="pr-utab pr-setbtn${pr.chip === k ? ' is-on' : ''}" id="prSetBtn" data-prchip="all" aria-haspopup="menu">${esc(l)}<b>${n}</b><span class="pr-car" aria-hidden="true">▾</span></button>${prSetMenu()}</span>`
-    : `<button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}">${l}<b>${n}</b></button>`).join('');
+  // Winning and Losing each drop down: all of them, or only the Small margin ones
+  const subMenu = (k, n) => {
+    const nSm = inSet.filter(r => prChipOk(r, k, 'small')).length, on = pr.chip === k ? (pr.chipSub || '') : null;
+    const it = (v, l, c) => `<button type="button" role="menuitem" class="${on === v ? 'is-on' : ''}" data-prchipsub="${k}|${v}"><span class="pr-tick">${on === v ? '✓' : ''}</span><span>${l}</span><small>${c}</small></button>`;
+    return `<div class="pr-menu pr-setmenu pr-chipmenu${pr.chipAnim === k ? ' is-in' : ''}" role="menu"${pr.chipMenu === k ? '' : ' hidden'}>${it('', `All ${k}`, n)}${it('small', 'Small margin', nSm)}</div>`;
+  };
+  const anim = pr.chipAnim; pr.chipAnim = null;
+  $('prChips').innerHTML = chips.map(([k, l, n]) => {
+    if (k === 'all') return `<span class="pr-setwrap"><button type="button" class="pr-utab pr-setbtn${pr.chip === k ? ' is-on' : ''}" id="prSetBtn" data-prchip="all" aria-haspopup="menu">${esc(l)}<b>${n}</b><span class="pr-car" aria-hidden="true">▾</span></button>${prSetMenu()}</span>`;
+    const sm = pr.chip === k && pr.chipSub === 'small';
+    const nn = sm ? inSet.filter(r => prChipOk(r, k, 'small')).length : n;
+    pr.chipAnim = anim;
+    const menu = subMenu(k, n);
+    pr.chipAnim = null;
+    return `<span class="pr-setwrap"><button type="button" class="pr-utab${pr.chip === k ? ' is-on' : ''}${k === 'losing' && n ? ' is-bad' : ''}" data-prchip="${k}" aria-haspopup="menu">${l}${sm ? ' <span class="pr-chsub">· Small margin</span>' : ''}<b>${nn}</b><span class="pr-car" aria-hidden="true">▾</span></button>${menu}</span>`;
+  }).join('');
   const w = pr.data.walmart || {};
   const notes = [];
   // Walmart itself failing (owner 2026-12-16, a 520: "What is going on"):
@@ -19526,6 +19543,7 @@ function prSetChoose(k) {
 function prMenusClose() {
   let ch = false;
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
+  if (pr.chipMenu) { pr.chipMenu = null; for (const m of document.querySelectorAll('.pr-chipmenu')) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
   const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
@@ -19594,7 +19612,7 @@ function prShown() {
   const q = pr.q.trim().toUpperCase();
   const fx = [prRulesTest(pr.rules)];
   const out = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
-    && (pr.chip === 'all' || (pr.chip === 'losing' && prLosing(r)) || (pr.chip === 'winning' && prWinning(r)))
+    && (pr.chip === 'all' || prChipOk(r, pr.chip, pr.chipSub))
     && fx.every(f => f(r)));
   // a saved list shows its items in the list's own order (owner 2026-12-15:
   // "when I am putting in the SKUs, I want it to be organized in that specific view")
@@ -19620,7 +19638,6 @@ function prBbLabel() {
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
 // the grid's alert: a small red dot where Profit is under the item's margin
-const prMgDot = (tip) => `<span class="pr-mgdot" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
@@ -19632,9 +19649,7 @@ function prRowHtml(r) {
     // nothing in the warehouse or at WFS: say so in place of Winning / losing
     // (owner 2026-12-15: "if some items have no stock, just say it")
     const st = prNoStock(r) ? '<span class="pr-st" title="Nothing in our warehouse or at WFS">No stock</span>' : lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
-    const rw = prOn(r, 'wm'), mmW = prMm(r, 'wm');
-    const lowN = r.wm.filter(l => { const i = prWmInfo(rw, l); return prUnder(i.p, i.at, mmW); }).length;
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${lowN ? prMgDot(`${lowN} listing${lowN > 1 ? 's' : ''} under your ${mmW}% margin`) : ''}${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
@@ -19642,10 +19657,7 @@ function prRowHtml(r) {
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    const rk = prOn(r, kind), mm = prMm(r, kind);
-    const p = v > 0 ? prProfit(rk, v, kind === 'ebay' ? prEbFee(rk) : prTmFee(rk), kind === 'ebay' ? prEbAd(rk) : 0) : null;
-    const dot = prUnder(p, v, mm) ? prMgDot(`Profit ${Math.round(p / v * 1000) / 10}%, under your ${mm}% margin`) : '';
-    return `<td><div class="pr-chline${dot ? ' has-mg' : ''}"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label>${dot}<button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
+    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   // a saved list is shown: the picture is a tick box for taking items off it
   // (owner 2026-12-15: "when I press the image it turns into a checkable box
@@ -21199,7 +21211,19 @@ $('pricingPage').addEventListener('click', (e) => {
     const open = !pr.setOpen; prMenusClose(); pr.setOpen = open; pr.setAnim = open;
     pr.chip = 'all'; pr.draft = null; prRender(); if (was !== 'all') prRowsIn();
   }
-  else if (t.dataset.prchip) { prMenusClose(); pr.chip = t.dataset.prchip; prRender(); prRowsIn(); }
+  else if (t.dataset.prchipsub) {
+    const [k, v] = t.dataset.prchipsub.split('|');
+    const was = `${pr.chip}|${pr.chipSub || ''}`;
+    prMenusClose(); pr.chip = k; pr.chipSub = v; prRender(); if (was !== t.dataset.prchipsub) prRowsIn();
+  }
+  else if (t.dataset.prchip) {
+    // Winning / Losing: picks the tab and opens its drop-down (a second click closes it)
+    const k = t.dataset.prchip, open = pr.chipMenu !== k, was = pr.chip;
+    prMenusClose();
+    if (was !== k) pr.chipSub = '';
+    pr.chip = k; pr.chipMenu = open ? k : null; pr.chipAnim = open ? k : null;
+    prRender(); if (was !== k) prRowsIn();
+  }
   else if ('prfxopen' in t.dataset) { prMenusClose(); if (pr.draft) { pr.draft = null; prRender(); } else prFxOpen(null); }
   else if ('prfradd' in t.dataset && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.push({ op: 'in', k: 'new' }); prFxPopRender(); }
   else if (t.dataset.prfrdel && pr.draft) { pr.draft.name = $('prFxName').value; pr.draft.rules.splice(+t.dataset.prfrdel, 1); prFxPopRender(); }
@@ -21644,6 +21668,10 @@ document.addEventListener('contextmenu', (e) => {
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
 });
+async function prCopySku(sku) {
+  const ok = await api.copyText(String(sku)).then(() => true, () => false);
+  toast(ok ? `Copied ${sku}` : 'Could not copy it.', 2500);
+}
 // right-click a Walmart listing's SKU in a Pricing pop-up: open it on
 // walmart.com or in Seller Center (owner 2026-12-15)
 document.addEventListener('contextmenu', (e) => {
@@ -21658,11 +21686,13 @@ document.addEventListener('contextmenu', (e) => {
 });
 $('prWmCtx').addEventListener('click', async (e) => {
   const dlg = $('prWmCtx');
-  const item = e.target.closest('[data-prwmopen]');
+  const item = e.target.closest('[data-prwmopen], [data-prcopy]');
   dlg.close();
   if (!item || !dlg.dataset.sku) return;
   const r = pr.pop && prRow(pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === dlg.dataset.sku);
+  // the menu took the place of the usual Copy (owner 2026-12-16: "I can't copy the SKU")
+  if ('prcopy' in item.dataset) { prCopySku(l ? l.sku : dlg.dataset.sku); return; }
   const res = await api.pricingWmOpen(l ? l.sku : dlg.dataset.sku, (l && l.itemId) || '', item.dataset.prwmopen).catch(err => ({ ok: false, error: err.message }));
   if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
 });
@@ -21676,16 +21706,17 @@ document.addEventListener('contextmenu', (e) => {
   const dlg = $('prChCtx');
   const kind = t.dataset.prchkind;
   dlg.dataset.sku = t.dataset.prchsku; dlg.dataset.kind = kind; dlg.dataset.ref = t.dataset.prchref || '';
-  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
+  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
   dlg.showModal();
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
 });
 $('prChCtx').addEventListener('click', async (e) => {
   const dlg = $('prChCtx');
-  const item = e.target.closest('[data-prchopen]');
+  const item = e.target.closest('[data-prchopen], [data-prcopy]');
   dlg.close();
   if (!item || !dlg.dataset.sku) return;
+  if ('prcopy' in item.dataset) { prCopySku(dlg.dataset.sku); return; }
   const site = item.dataset.prchopen === 'site';
   if (site && !dlg.dataset.ref) { toast(`Linnworks has no ${prChName(dlg.dataset.kind)} item number for ${dlg.dataset.sku}.`, 5000); return; }
   const res = await api.listingOpen(dlg.dataset.sku, dlg.dataset.kind, true, site ? dlg.dataset.ref : '').catch(err => ({ ok: false, error: err.message }));

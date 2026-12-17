@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.250 highlights
+
+- Pricing table: the red dot beside a price under your margin is gone (owner: "it weird to look at"). The pop-up still shows that Profit in red and the fix in To fix.
+- Pricing: **Winning** and **Losing** at the top each drop down to **All** or **Small margin**, the items with a Walmart listing whose Profit is under your margin (this replaces the dot).
+- Pricing pop-up: right-clicking a listing's SKU now offers **Copy SKU** first, then Open on Walmart / eBay / Temu (the menu had taken the place of the usual Copy).
+
 ## v1.32.249 highlights
 
 - **Cancel a Walmart order from the red tag** (owner: "i want to be able to cancel this walmart order"). The red **Customer wants to cancel** tag on an Orders line is now a button. It opens the same pop-up as the trash: "Cancel order <PO>? Cancels it on Walmart, then in Linnworks." On Cancel order the app cancels the lines the customer asked about on Walmart (reason: customer requested), reads the order back, and only once Walmart shows them cancelled does it cancel the order in Linnworks and remove the line. If Walmart refuses, for example because the order shipped, nothing is changed anywhere. If Linnworks then fails, the pop-up says it is cancelled on Walmart and the trash finishes the Linnworks side. Where other lines of the order still ship, only Walmart is cancelled and you are told to take that item off the order in Linnworks. Dry run skips Walmart. Each cancel is logged in `wmcancel-<STATION>.jsonl` in returns-sync. This is the flow of `variants/orders-cancel-button.html`.
