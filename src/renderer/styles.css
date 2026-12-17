@@ -8958,3 +8958,63 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #pricingPage[data-prnum="plain"] .pr-sheet .pr-wmline b, #pricingPage[data-prnum="plain"] .pr-sheet .pr-in { font-weight: 400 !important; }
 .pr-chline.has-mg { position: relative; }
 .pr-chline .pr-mgdot { position: absolute; left: -9px; top: 50%; width: 6px; height: 6px; margin: -3px 0 0; }
+
+/* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
+   repricer/repricers/): strategies on the left, the picked one on the right ----- */
+#prRepDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
+#prRepDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
+@keyframes prRepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#prRepDlg::backdrop { background: var(--sh-a-000000-120); }
+.pr-rhd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.pr-rhd h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.pr-rclose { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; }
+.pr-rbody { flex: 1; display: grid; grid-template-columns: 380px 1fr; gap: 12px; padding: 14px; min-height: 0; }
+.pr-rbox { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.pr-rbh { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pr-rlink { border: 0; background: none; padding: 0; cursor: pointer; letter-spacing: 0; text-transform: none; font: inherit; font-size: 12.5px; color: var(--accent); }
+.pr-rscroll { flex: 1; overflow: auto; min-height: 0; }
+.pr-rt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.pr-rt th { position: sticky; top: 0; z-index: 1; font-weight: 400; font-size: 12px; color: var(--muted); text-align: left; padding: 8px 12px 5px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.pr-rt td { padding: 7px 12px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; vertical-align: middle; }
+.pr-rt tbody tr:first-child td { border-top: 0; }
+.pr-rt .num { text-align: right; }
+.pr-rt :is(th, td):first-child { padding-left: 16px; }
+.pr-rt :is(th, td):last-child { padding-right: 16px; }
+.pr-rt.is-list tbody tr { cursor: pointer; }
+.pr-rt.is-list tbody tr:hover td { background: var(--surface-2); }
+.pr-rt.is-list tbody tr.is-on td { background: var(--accent-soft); }
+.pr-rt.is-list td { padding-top: 10px; padding-bottom: 10px; }
+.pr-rnm { font-weight: 500; }
+.pr-rsub { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.pr-rpill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--badge-red-bg); color: var(--badge-red-text); margin-left: 6px; white-space: nowrap; }
+.pr-rpill.is-g { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-rtg { display: inline-block; width: 30px; height: 17px; border: 0; padding: 0; border-radius: 9px; background: var(--border); position: relative; vertical-align: middle; cursor: pointer; transition: background .15s; }
+.pr-rtg::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--surface); transition: left .15s; }
+.pr-rtg.is-on { background: var(--accent); }
+.pr-rtg.is-on::after { left: 15px; }
+.pr-rform { padding: 14px 16px; display: grid; grid-template-columns: 100px 1fr; gap: 12px 14px; align-items: center; border-bottom: 1px solid var(--border); }
+.pr-rform label { font-size: 12.5px; color: var(--muted); }
+.pr-rin { border: 0; border-bottom: 1px solid var(--border); padding: 3px 0 5px; font: inherit; font-size: 14px; color: var(--text); background: none; width: 100%; outline: none; }
+.pr-rin:focus { border-bottom-color: var(--accent); }
+.pr-rin.pr-rnum { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-rin.is-changed { color: var(--accent); font-weight: 500; }
+.pr-rseg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.pr-rseg button { border: 0; background: none; padding: 5px 12px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.pr-rseg button + button { border-left: 1px solid var(--border); }
+.pr-rseg button.is-on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.pr-radj { display: flex; align-items: center; gap: 10px; }
+.pr-rhelp { font-size: 12px; color: var(--muted); }
+.pr-rempty { padding: 18px 16px; font-size: 13px; }
+.pr-rnew { margin-left: 8px; font-size: 11px; color: var(--accent); }
+.pr-rt tr.is-off td { color: var(--faint); }
+.pr-rt tr.is-off .pr-mono { text-decoration: line-through; }
+.pr-rx { border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 15px; padding: 0 2px; }
+.pr-rx:hover { color: var(--neg-text); }
+.pr-rx.is-undo:hover { color: var(--accent); }
+.pr-rerr { padding: 8px 16px; font-size: 12.5px; color: var(--neg-text); border-top: 1px solid var(--border); }
+.pr-rft { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); }
+.pr-rdel { border: 0; background: none; padding: 0; color: var(--neg-text); font: inherit; font-size: 13px; cursor: pointer; }
+.pr-radd { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: min(460px, 92%); z-index: 3; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; box-shadow: 0 20px 50px var(--sh-a-000000-120); }
+.pr-raddb { display: grid; gap: 12px; padding: 14px 16px; }
+.pr-rta { height: 120px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: var(--mono); font-size: 12.5px; color: var(--text); background: var(--surface); }
+.pr-rsel { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); }

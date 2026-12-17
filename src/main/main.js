@@ -6565,8 +6565,19 @@ exit 1
         prices.push({ sku: hit.l.sku, price, was: hit.l.price, lw: hit.r.sku, promo: hit.l.promo || '' });
         continue;
       }
-      let strategy = hit.l.strategy, add = false;
-      if (!on) {
+      // the Repricers window: take a listing off its strategy (Walmart's
+      // reserved "No Strategy" name), or move it from one strategy to another
+      if (w.off) {
+        if (!hit.l.strategy) { out.failed.push({ sku: w.sku, error: 'Not on a repricer strategy.' }); continue; }
+        moves.push({ sku: hit.l.sku, strategy: '', off: true, was: hit.l.strategy, lw: hit.r.sku });
+        continue;
+      }
+      let strategy = hit.l.strategy, add = false, from = '';
+      if (on && w.strategy && String(w.strategy).toLowerCase() !== String(hit.l.strategy).toLowerCase()) {
+        strategy = known.get(String(w.strategy).toLowerCase());
+        if (!strategy) { out.failed.push({ sku: w.sku, error: `No strategy named ${w.strategy} on Walmart. Refresh.` }); continue; }
+        add = true; from = hit.l.strategy;
+      } else if (!on) {
         strategy = known.get(String(w.strategy || '').toLowerCase());
         if (!strategy) { out.failed.push({ sku: w.sku, error: w.strategy ? `No strategy named ${w.strategy} on Walmart. Refresh.` : 'Not on a repricer strategy.' }); continue; }
         if (w.min == null || w.max == null) { out.failed.push({ sku: w.sku, error: 'Give it a min and a max to go on the strategy.' }); continue; }
@@ -6576,7 +6587,7 @@ exit 1
       const min = hasMin ? Math.round(Number(w.min) * 100) / 100 : hit.l.min;
       const max = hasMax ? Math.round(Number(w.max) * 100) / 100 : hit.l.max;
       if (!(min > 0) || !(max > 0) || min > max) { out.failed.push({ sku: w.sku, error: `The min must be above 0 and at most the max (${max}).` }); continue; }
-      moves.push({ sku: hit.l.sku, strategy, min, max, was: add ? null : hit.l.min, wasMax: add ? null : hit.l.max, setMin: hasMin, setMax: hasMax, add, lw: hit.r.sku });
+      moves.push({ sku: hit.l.sku, strategy, min, max, was: add && !from ? null : hit.l.min, wasMax: add && !from ? null : hit.l.max, setMin: hasMin, setMax: hasMax, add, from, lw: hit.r.sku });
     }
     if (moves.length) {
       if (cfg.dryRun) {
@@ -6593,8 +6604,13 @@ exit 1
       }
       for (const m of moves) {
         const base = { at: now, by, where: 'walmart', sku: m.lw, listing: m.sku, strategy: m.strategy, feedId: out.walmart && out.walmart.feedId, dry: !!cfg.dryRun };
+        if (m.off) {
+          logRows.push({ ...base, strategy: m.was, field: 'strategy', was: m.was, now: '' });
+          if (!cfg.dryRun) for (const r of prLast.rows.values()) for (const l of r.wm) if (l.sku === m.sku) Object.assign(l, { strategy: '', min: null, max: null });
+          continue;
+        }
         if (m.add) {
-          logRows.push({ ...base, field: 'strategy', was: '', now: m.strategy });
+          logRows.push({ ...base, field: 'strategy', was: m.from || '', now: m.strategy });
           if (!cfg.dryRun) for (const r of prLast.rows.values()) for (const l of r.wm) if (l.sku === m.sku) Object.assign(l, { strategy: m.strategy, min: m.min, max: m.max });
         }
         if (m.setMin) logRows.push({ ...base, field: 'min', was: m.was, now: m.min });
@@ -6651,6 +6667,60 @@ exit 1
     out.dryRun = !!cfg.dryRun;
     return out;
   });
+  // the Repricers window (owner 2026-12-16: "does the API allow me to create
+  // repricers ... and be able to assign items"; "yes put it here", the ⋯ menu):
+  // create, change, switch on / off and delete Walmart repricer strategies.
+  // Respects Dry run; each change goes in the Pricing History
+  const prRuleText = (s) => s ? `${s.type === 'Competitive Price' ? 'Lowest competitor' : 'Buy Box'} ${!(Number(s.value) > 0) ? 'match' : `−${s.unit === '%' ? `${Number(s.value)}%` : `$${Number(s.value).toFixed(2)}`}`}${s.enabled === false ? ' · off' : ''}` : '';
+  const prStratLog = (rows, dry) => {
+    const me = prStation();
+    for (const e of rows) e.station = me;
+    prWrite('pricing-log.json', [...rows.slice().reverse(), ...prRead('pricing-log.json', [])].slice(0, 1000));
+    if (!dry) for (const e of rows) retsync.appendAux('pricinglog', e);
+  };
+  ipcMain.handle('pricing:strategySave', async (_e, s = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    const name = String(s.name || '').trim();
+    if (!name) return { ok: false, error: 'Give the repricer a name.' };
+    const list = (prLast && prLast.strategies) || [];
+    const old = s.id ? list.find(x => x.id === s.id) : null;
+    if (list.some(x => x !== old && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already a repricer named ${name}.` };
+    if (old && old.name !== name && list.length) {
+      // listings name their strategy: a rename would leave them pointing at
+      // a name Walmart no longer has
+      let n = 0;
+      for (const r of (prLast ? prLast.rows.values() : [])) for (const l of r.wm) if (l.strategy === old.name) n++;
+      if (n) return { ok: false, error: `${n} listing${n === 1 ? ' is' : 's are'} on ${old.name}, which Walmart knows them by. Make a new repricer instead and move them.` };
+    }
+    const want = { id: s.id || '', name, type: s.type === 'Competitive Price' ? 'Competitive Price' : 'Buy Box Price', unit: s.unit === '%' ? '%' : '$', value: Math.max(0, Math.round((Number(s.value) || 0) * 100) / 100), enabled: s.enabled !== false };
+    let saved = { ...want, count: old ? old.count : 0 };
+    if (!cfg.dryRun) {
+      try { saved = { ...saved, ...(await wmClient().saveStrategy(want)), count: old ? old.count : 0 }; } catch (e) { return { ok: false, error: e.message }; }
+      if (!saved.id) saved.id = want.id;
+      if (prLast) prLast.strategies = old ? list.map(x => (x === old ? saved : x)) : [...list, saved];
+    }
+    prStratLog([{ at: new Date().toISOString(), by: String(cfg.returnsReceivedBy || '').trim(), where: 'walmart', sku: name.toUpperCase(), listing: '', strategy: name, field: 'repricer', was: old ? prRuleText(old) : '', now: prRuleText(want), dry: !!cfg.dryRun }], cfg.dryRun);
+    return { ok: true, strategy: saved, dryRun: !!cfg.dryRun };
+  });
+  ipcMain.handle('pricing:strategyDelete', async (_e, { id } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    const list = (prLast && prLast.strategies) || [];
+    const old = list.find(x => x.id === id);
+    if (!old) return { ok: false, error: 'That repricer is gone. Refresh.' };
+    if (!cfg.dryRun) {
+      try { await wmClient().deleteStrategy(id); } catch (e) { return { ok: false, error: e.message }; }
+      prLast.strategies = list.filter(x => x !== old);
+      for (const r of prLast.rows.values()) for (const l of r.wm) if (l.strategy === old.name) Object.assign(l, { strategy: '', min: null, max: null });
+    }
+    prStratLog([{ at: new Date().toISOString(), by: String(cfg.returnsReceivedBy || '').trim(), where: 'walmart', sku: old.name.toUpperCase(), listing: '', strategy: old.name, field: 'repricer', was: prRuleText(old), now: '', dry: !!cfg.dryRun }], cfg.dryRun);
+    return { ok: true, dryRun: !!cfg.dryRun };
+  });
   // History: only what was changed on the Pricing tab (owner 2026-12-16:
   // "I just want it to be pricing, i dont need every single history for the
   // app on there"): prices sent, commissions / ads / shipping typed, and costs
@@ -6660,7 +6730,7 @@ exit 1
     const prices = prLogAll().map(e => ({
       at: e.at, station: e.station || '', by: e.by || '', where: e.where || '', field: e.field || 'price', unit: '$',
       sku: String(e.sku || '').toUpperCase(), listing: String(e.listing || '').toUpperCase(), strategy: e.strategy || '', dry: !!e.dry,
-      ...(e.field === 'strategy' ? { was: null, now: e.now || e.strategy || '' } : { was: num(e.was), now: num(e.now) }),
+      ...(e.field === 'strategy' ? { was: e.was || null, now: e.now == null ? e.strategy || '' : e.now } : e.field === 'repricer' ? { was: e.was || null, now: e.now || null } : { was: num(e.was), now: num(e.now) }),
     }));
     const steps = prshare.priceSteps(prsAll());
     const costs = [];

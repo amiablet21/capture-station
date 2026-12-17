@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.248 highlights
+
+- **Repricers** in Pricing's ⋯ menu: your Walmart repricer strategies on the left (items, how many are losing, on / off), the picked one on the right. Make a new repricer, change its rule (Buy Box or Lowest competitor; below by $ or %, or match), switch it on or off, or delete it. Each rule change asks first and goes straight to Walmart; Dry run stops it.
+- Its listings show with their min, max and Buy Box. × takes a listing off the repricer (its price stays where it is), **+ Add items** puts listings on from pasted SKUs, a saved list or what the table shows (min = the price that keeps your margin, max = the price now; a listing on another repricer moves with its own min and max). These wait for Review → Send and go to Walmart as one repricer feed.
+- Pricing's History lists repricers made, changed and deleted, and listings moved or taken off.
+
 ## v1.32.247 highlights
 
 - Pricing pop-up: thin lines divide the columns of the Walmart, eBay and Temu tables, and the column names sit on a grey band.

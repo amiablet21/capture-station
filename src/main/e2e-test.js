@@ -4983,7 +4983,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const keepData = pr.data, keepEd = pr.edits, keepPromo = pr.promo, keepSend = api.pricingSend, keepPromos = api.pricingPromos;
         window.__prKeep = { keepData, keepEd, keepPromo, keepSend, keepPromos };
         try {
-          pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {} };
+          pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} };
           // api is frozen: the promotions read is laid in as prPromoLoad would
           pr.promo = { 'SAMT290': [{ price: 109.99, was: 129.99, type: 'REDUCED', start: '2026-12-01', end: '2026-12-31', on: true }] };
           pr.data = { rows: [{ sku: 'T290-32GB-GRAY', image: '', cost: 68, ship: 11, shipBy: { wm: { ship: 11, src: 'typed', n: 0 } }, wh: 1776, wfs: 0, kind: 'tablet', wmDefault: 6,
@@ -5041,6 +5041,39 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing send: the add goes with its strategy, min and max, the typed price alone',
         res3 && /add to IMRAN BUY BOX 2/.test(res3.rows) && /no strategy/.test(res3.rows) && add && add.strategy === 'IMRAN BUY BOX 2' && add.min > 0 && add.max === 129.99
           && typed && typed.price === 117.99 && typed.min === undefined, res3);
+      // ⋯ › Repricers (owner 2026-12-16): take a listing off, add one by
+      // pasting its SKU; both wait for Review → Send as one repricer feed
+      const res4 = await exec(`(async () => {
+        try {
+          const keep = { d: pr.data, e: pr.edits };
+          pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} };
+          pr.data = { rows: [{ sku: 'T290-32GB-GRAY', cost: 80, qty: 3, wfs: 0, kind: 'tablet', marginBy: {}, shipBy: {}, wm: [
+              { sku: 'SAMT290', price: 129.99, buyBox: 109.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' },
+              { sku: 'T290-32GB-BLACK-1', price: 118, buyBox: 118, strategy: 'IMRAN BUY BOX 2', min: 110, max: 125, typed: null, brk: null, promo: '' },
+            ], ebay: null, temu: null }],
+            settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [{ id: 'a1', name: 'IMRAN BUY BOX 2', count: 131, enabled: true, type: 'Buy Box Price', unit: '$', value: 0.01 }, { id: 'a2', name: 'IMRAN BUY BOX', count: 12, enabled: true, type: 'Buy Box Price', unit: '$', value: 0 }] };
+          const menu = !!document.querySelector('#prMoreMenu #prRepBtn');
+          prRepOpen();
+          const D = document.getElementById('prRepDlg');
+          const left = [...D.querySelectorAll('[data-rppick]')].map(tr => tr.dataset.rppick).join('|');
+          D.querySelector('[data-rprm="T290-32GB-BLACK-1"]').click();
+          D.querySelector('[data-rpadd]').click();
+          const ta = D.querySelector('[data-rpaddtxt]');
+          ta.value = 'samt290\\nNOPE-1'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 450));
+          const miss = /NOPE-1/.test(D.textContent);
+          D.querySelector('[data-rpaddyes]').click();
+          const sent = prSendPayload(prRepScope());
+          const rows = D.querySelectorAll('.pr-rt:not(.is-list) tbody tr').length;
+          D.close();
+          pr.data = keep.d; pr.edits = keep.e;
+          return { menu, left, miss, sent, rows };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      const rw = (res4 && res4.sent && res4.sent.walmart) || [];
+      const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
+      check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
+        res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
     }
 
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);
