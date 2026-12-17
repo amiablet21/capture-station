@@ -19528,7 +19528,7 @@ function prSetMenu() {
   const rows = pr.data.rows, on = prSetPick();
   const it = (k, l, n, attrs, title) => `<button type="button" role="menuitem" class="${on === k ? 'is-on' : ''}" ${attrs}${title ? ` title="${title}"` : ''}><span class="pr-tick">${on === k ? '✓' : ''}</span><span>${esc(l)}</span><small>${n}</small></button>`;
   const cnt = (rules) => rows.filter(prRulesTest(rules)).length;
-  const incs = ((pr.data && pr.data.incentives) || []).map(v => it(`inc:${v.key}`, v.name, cnt([{ op: 'in', k: `inc:${v.key}` }]), `data-prset="inc:${esc(v.key)}"`, `${v.running ? '' : 'Ended. '}Right-click to open it in Incentives`));
+  const incs = ((pr.data && pr.data.incentives) || []).map(v => it(`inc:${v.key}`, v.name, cnt([{ op: 'in', k: `inc:${v.key}` }]), `data-prset="inc:${esc(v.key)}"`, `${v.running ? '' : 'Ended. '}Right-click to open it in Incentive + CB`));
   const mine = [
     ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
     ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
@@ -19541,7 +19541,7 @@ function prSetMenu() {
     + it('all', 'All items', rows.length, 'data-prset="all"')
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     // Incentives above his own lists (owner 2026-12-17, repricer/incentives/3-all-menu.png)
-    + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Incentives</div>' + incs.join('') : '')
+    + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Incentive + CB</div>' + incs.join('') : '')
     + (mine.length ? `<div class="pr-msep"></div>${incs.length ? '<div class="pr-msec">Your lists</div>' : ''}` + mine.join('') : '')
     + '<div class="pr-msep"></div>'
     + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>New list…</span><small></small></button>'
@@ -20675,7 +20675,7 @@ function prIvRender() {
     </tbody></table>`;
   const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
   const n = D ? D.cbs.length + D.deals.length : 0;
-  let right = '<div class="pr-rbox"><div class="pr-rbh">Incentives</div><div class="pr-rempty pr-faint">Add a commission-break file or a deal with + Add.</div></div>';
+  let right = '<div class="pr-rbox"><div class="pr-rbh">Incentive + CB</div><div class="pr-rempty pr-faint">Add a commission-break file or a deal with + Add.</div></div>';
   const d = V.d;
   if (D && (V.sel.startsWith('deal:') || V.sel === 'new-deal') && d) {
     const rows = d.rows || [];
@@ -20709,12 +20709,12 @@ function prIvRender() {
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
   }
-  $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Incentives</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
+  $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Incentive + CB</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
       <span class="pr-ivadd"><button type="button" class="btn btn-primary" data-ivmenu aria-haspopup="menu" aria-expanded="${V.menu}">+ Add ▾</button>
         <div class="pr-ivmenu" role="menu" ${V.menu ? '' : 'hidden'}><button type="button" role="menuitem" data-ivnew="cb"><b>Commission breaks</b><small>File from your account managers</small></button><button type="button" role="menuitem" data-ivnew="deal"><b>Deal</b><small>Seller Center › Deals › Download items</small></button></div></span>
       <button type="button" class="pr-rclose" data-ivclose aria-label="Close">×</button></div>
     <div class="pr-rbody">
-      <div class="pr-rbox"><div class="pr-rbh">Incentives<span class="pr-headsp"></span>${D ? n : ''}</div><div class="pr-rscroll">${left}</div></div>
+      <div class="pr-rbox"><div class="pr-rbh">Incentive + CB<span class="pr-headsp"></span>${D ? n : ''}</div><div class="pr-rscroll">${left}</div></div>
       ${right}
     </div>`;
 }
