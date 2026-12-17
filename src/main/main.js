@@ -6533,6 +6533,22 @@ exit 1
     }
     return { ok: true, n, ov, heavy };
   });
+  // what another computer pushed to a marketplace since `since` (owner
+  // 2026-12-17: "so the other computers that are also working on the pricing
+  // page can see what I am pushing", a small notification bottom right)
+  ipcMain.handle('pricing:pushes', (_e, since) => {
+    const me = prStation();
+    const t0 = Date.parse(since || '') || 0;
+    const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    const out = [];
+    for (const e of prLogAll()) {
+      const at = Date.parse(e.at || '') || 0;
+      if (at <= t0 || e.dry || !e.station || e.station === me) continue;
+      out.push({ at: e.at, station: e.station, by: e.by || '', where: e.where || '', field: e.field || 'price', sku: String(e.sku || '').toUpperCase(), listing: String(e.listing || '').toUpperCase(), strategy: e.strategy || '', was: e.field === 'strategy' || e.field === 'repricer' ? e.was || null : num(e.was), now: e.field === 'strategy' ? (e.now == null ? e.strategy || '' : e.now) : e.field === 'repricer' ? e.now || null : num(e.now) });
+    }
+    out.sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
+    return { ok: true, me, entries: out.slice(-200) };
+  });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status
   // file is read as-is (its Walmart SKU column, rows not rejected) and its

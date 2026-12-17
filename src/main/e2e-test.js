@@ -5228,6 +5228,73 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing margins: rules by set and typed SKUs, the lower rule wins, a blank falls through, a typed margin wins; saved and shared as a setting',
         res6 && res6.menu && res6.first === '5' && JSON.stringify(res6.res) === '["OPEN-BOX-A15-64GB-BLUE"]' && res6.n2 === '1' && /4 items/.test(res6.foot) && res6.got === '10/10 20/20 30/20 7/10'
           && res6.saved === 'all|open|skus' && res6.open === false && res6.cleared, res6);
+      // To fix keeps a losing listing whose Buy Box is under the margin
+      // (owner 2026-12-17: the line went away at a 10% Walmart margin)
+      const res8 = await exec(`(() => {
+        try {
+          const keep = pr.data;
+          const r = { sku: 'S25-ULTRA-512GB-BLACK', cost: 780, ship: 8.5, shipBy: { wm: { ship: 8.5, src: 'typed', n: 0 } }, marginBy: { wm: 10 }, wh: 13, wfs: 0, kind: 'phone', wmDefault: 8,
+            wm: [{ sku: 'S25-ULTRA-512GB-BLACK-3-INT', price: 875, buyBox: 859, strategy: 'IMRAN BUY BOX 2', min: 875, max: 939.97, typed: null, brk: null, promo: '' }], ebay: null, temu: null };
+          pr.data = { rows: [r], settings: { minMargin: 5, wmPhone: 8 }, strategies: [] };
+          const at10 = prFixes(r, ['wm']).map(f => f.text + '|' + (f.btn || ''));
+          r.marginBy = { wm: 0 };
+          const at0 = prFixes(r, ['wm']).map(f => f.text + '|' + (f.btn || ''));
+          pr.data = keep;
+          return { at10, at0 };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing to fix: a Buy Box under the margin stays a line (no min under the margin offered); with no margin it is Loses on price',
+        res8 && res8.at10 && res8.at10.length === 1 && /under 10% margin\|/.test(res8.at10[0]) && !/Set min to \$859/.test(res8.at10[0])
+          && res8.at0.length === 1 && res8.at0[0] === 'Loses on price|Set min to $859.00', res8);
+      // another computer's push: a small card bottom right; its SKU opens
+      // the item's pop-up in Pricing (owner 2026-12-17)
+      const res7 = await exec(`(async () => {
+        try {
+          window.__pushKeep = { d: pr.data };
+          const row = (sku) => ({ sku, image: '', cost: 500, ship: 11, shipBy: {}, marginBy: {}, wh: 3, wfs: 0, kind: 'tablet', wmDefault: 6, wm: [{ sku: sku + '-W1', price: 599.99, buyBox: 599.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null });
+          pr.data = { rows: [row('X230-128GB-BLACK'), row('X230-256GB-GRAY')], settings: { minMargin: 5, wmTablet: 6 }, strategies: [] };
+          const at = new Date().toISOString();
+          prPushShow([{ at, station: 'MACBOOK', by: 'Imran', where: 'walmart', field: 'price', sku: 'X230-128GB-BLACK', listing: 'X230-128GB-BLACK-W1', now: 599.99 },
+            { at, station: 'MACBOOK', by: 'Imran', where: 'walmart', field: 'price', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY-W1', now: 649 }]);
+          const card = document.querySelector('#prPushBox .pr-push');
+          const text = card ? card.textContent.replace(/\\s+/g, ' ').trim() : '';
+          const n = document.querySelectorAll('#prPushBox .pr-push').length;
+          return { text, n };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(() => { const at = new Date(Date.now() + 60000).toISOString(); prPushShow([{ at, station: 'OFFICE-PC', by: 'Omer', where: 'ebay', field: 'price', sku: 'S25-ULTRA-512GB-BLACK', now: 899.99 }]); prPushShow([{ at, station: 'OFFICE-PC', by: 'Omer', where: 'temu', field: 'price', sku: 'X135-64GB-GRAY', now: 104.5 }]); document.querySelectorAll('#prPushBox .pr-push').forEach(c => c.classList.add('e2e-extra')); document.querySelector('#prPushBox .pr-push').classList.remove('e2e-extra'); })()`);
+        await sleep(4000);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-push.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`document.querySelectorAll('#prPushBox .e2e-extra').forEach(c => c.remove())`);
+      }
+      const res7b = await exec(`(async () => {
+        try {
+          document.querySelector('#prPushBox [data-prpushsku]').click();
+          await new Promise(r => setTimeout(r, 400));
+          const dlg = document.getElementById('prPopDlg');
+          const out = { open: dlg.open, sku: pr.pop && pr.pop.sku, left: document.querySelectorAll('#prPushBox .pr-push:not(.is-out)').length };
+          prPopClose(); await new Promise(r => setTimeout(r, 300));
+          document.querySelectorAll('#prPushBox .pr-push').forEach(c => c.remove());
+          pr.data = window.__pushKeep.d;
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(async () => {
+          window.__npKeep = pr.data;
+          const r = { sku: 'X133-64GB-SILVER', image: '', cost: 95, ship: 9, shipBy: {}, marginBy: {}, wh: 12, wfs: 4, kind: 'tablet', wmDefault: 6,
+            wm: [{ sku: 'X133-64GB-SILVER-1', price: 149.99, buyBox: 149.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }],
+            ebay: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 }, temu: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 } };
+          pr.data = { rows: [r], settings: { minMargin: 5, wmTablet: 6, ebay: 13, ebayAd: 3, temu: 0 }, strategies: [] };
+          prOpen('X133-64GB-SILVER', 'all');
+        })()`);
+        await sleep(800);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
+      }
+      check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
+        res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
       if (process.env.CAPTURE_E2E_SHOT) {
         await exec(`(() => {
           window.__mgKeep = { d: pr.data };

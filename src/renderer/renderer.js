@@ -19239,8 +19239,88 @@ function prRowsIn() {
 }
 // another computer's change (a list, a filter, a commission, settings, the
 // view) shows here within half a minute while Pricing is open
+// Pushes from other computers (owner 2026-12-17: "Imran MACBOOK pushed
+// 599.99 for X230-128GB-BLACK", "allow the person who sees this to be able
+// to press X230-128GB-BLACK and get directed to the listing within the
+// pricing tab", "a small notification on the bottom right"): one card per
+// send, read every 15 s while Pricing is open; only what was pushed after
+// this page started watching
+const PR_PUSH_MK = { walmart: 'Walmart', ebay: 'eBay', temu: 'Temu' };
+const PR_PUSH_LOGO = { walmart: 'wm', ebay: 'ebay', temu: 'temu' };
+function prPushLine(e) {
+  const sku = `<button type="button" class="pr-pushsku" data-prpushsku="${esc(e.sku || e.listing)}">${esc(e.sku || e.listing)}</button>`;
+  const m = (v) => (v == null ? '' : prMoney(v));
+  switch (e.field) {
+    case 'min': return `set min ${m(e.now)} for ${sku}`;
+    case 'max': return `set max ${m(e.now)} for ${sku}`;
+    case 'strategy': return e.now ? `put ${sku} on ${esc(e.now)}` : `took ${sku} off its repricer`;
+    case 'repricer': return e.now ? `changed the repricer ${esc(e.now)}` : `deleted the repricer ${esc(e.was || '')}`;
+    default: return `pushed ${m(e.now)} for ${sku}`;
+  }
+}
+function prPushShow(list) {
+  let box = $('prPushBox');
+  if (!box) { box = document.createElement('div'); box.id = 'prPushBox'; box.className = 'pr-pushbox'; document.body.appendChild(box); }
+  // one card per send: same computer, sent within a few seconds
+  const groups = [];
+  for (const e of list) {
+    const g = groups[groups.length - 1];
+    if (g && g.station === e.station && Math.abs(Date.parse(e.at) - Date.parse(g.at)) < 10000) g.items.push(e);
+    else groups.push({ station: e.station, by: e.by, at: e.at, items: [e] });
+  }
+  for (const g of groups.slice(-3)) {
+    const first = g.items[0];
+    const more = g.items.length - 1;
+    const mk = [...new Set(g.items.map(e => PR_PUSH_MK[e.where] || '').filter(Boolean))].join(', ');
+    // each marketplace's logo after "on" (owner 2026-12-17: "add like the marketplace logo")
+    const logos = [...new Set(g.items.map(e => PR_PUSH_LOGO[e.where]).filter(Boolean))].map(k => PR_MK[k]()).join(' ');
+    const who = `<b>${esc(g.by || g.station)}</b>${g.by ? ` <span class="pr-pushfaint">${esc(g.station)}</span>` : ''}`;
+    const when = new Date(g.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    const card = document.createElement('div');
+    card.className = 'pr-push';
+    card.title = when;
+    // look 5: one line, a pulsing dot, a fill that grows for 10 s (paused while the pointer is on it), then it goes
+    card.innerHTML = `<span class="pr-pushbar"></span><span class="pr-pushdot"></span>
+      <span class="pr-pushl">${who} ${prPushLine(first)}${logos ? ` on ${logos}` : ''}${more ? ` <button type="button" class="pr-pushmore" data-prpushmore>and ${more} more</button>` : ''}</span>
+      <button type="button" class="pr-pushx" data-prpushx aria-label="Close">×</button>`;
+    card.querySelector('.pr-pushbar').addEventListener('animationend', () => prPushGone(card));
+    box.appendChild(card);
+  }
+  while (box.children.length > 4) box.firstElementChild.remove();
+}
+function prPushGone(card) {
+  if (!card.isConnected || card.classList.contains('is-out')) return;
+  card.classList.add('is-out');
+  setTimeout(() => card.remove(), 250);
+}
+async function prPushPoll() {
+  if (!api.pricingPushes) return;
+  if (!pr.pushSince) { pr.pushSince = new Date().toISOString(); return; }
+  const res = await api.pricingPushes(pr.pushSince).catch(() => null);
+  if (!res || !res.ok || !res.entries.length) return;
+  pr.pushSince = res.entries[res.entries.length - 1].at;
+  prPushShow(res.entries);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#prPushBox button');
+  if (!t) return;
+  const card = t.closest('.pr-push');
+  if ('prpushx' in t.dataset) { prPushGone(card); return; }
+  if ('prpushmore' in t.dataset) { prPushGone(card); const b = document.querySelector('[data-prtab="history"]'); if (b) b.click(); return; }
+  if (t.dataset.prpushsku) {
+    // the item's pop-up in Pricing; a marketplace listing SKU finds its row
+    const k = t.dataset.prpushsku;
+    const r = prRow(k) || (pr.data && pr.data.rows.find(x => prSkusOf(x).includes(k)));
+    if (!r) { toast(`${k} isn't in Pricing's list.`); return; }
+    if (activePage !== 'pricing') showPage('pricing');
+    prOpen(r.sku, 'all');
+    prPushGone(card);
+  }
+});
 function prShareWatch() {
   if (pr.shareT) return;
+  prPushPoll();
+  pr.pushT = setInterval(() => { if (!$('pricingPage').hidden && !document.hidden) prPushPoll(); }, 15000);
   pr.shareT = setInterval(async () => {
     if ($('pricingPage').hidden || document.hidden) return;
     const res = await api.pricingShareRev().catch(() => null);
@@ -20325,7 +20405,7 @@ function prChBox(r0, kind, solo) {
   const pend = kind === 'temu' && li.pending ? '<div class="pr-ltags"><span class="pr-faint">sent, Temu reviews daily</span></div>' : '';
   const row = `<tr>
     <td class="pr-lsku"><div class="pr-lskun"><span class="pr-mono" data-prchsku="${esc(li.listingSku || r0.sku)}" data-prchkind="${kind}" data-prchref="${esc(li.refId || '')}" title="Right-click to open it on ${prChName(kind)}">${esc(li.listingSku || r0.sku)}</span>${li.refId ? `<span class="pr-faint pr-wref">${esc(li.refId)}</span>` : ''}</div>${pend}</td>
-    <td>${prPfv(`data-prch="${esc(key)}"`, v ? Number(v).toFixed(2) : '', '$', '', ed ? ' is-changed' : '')}</td>
+    <td>${prPfv(`data-prch="${esc(key)}"${v ? '' : ' placeholder="No price"'}`, v ? Number(v).toFixed(2) : '', '$', '', `${ed ? ' is-changed' : ''}${v ? '' : ' is-empty'}`)}</td>
     <td>${sugOn ? `<span class="pr-lsug"><span title="${esc(`Makes Walmart's average Profit, ${prMoney(avg)}`)}">${prMoney(sug)}</span><button type="button" class="pr-sg" data-prsug="${esc(key)}" data-v="${sug.toFixed(2)}" title="Use this price">Use</button></span>` : ''}</td>
     <td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>
     <td></td>
@@ -20377,7 +20457,11 @@ function prFixes(r0, kinds) {
     for (const l of r0.wm) {
       const i = prWmInfo(r, l);
       const who = `<span class="pr-mono">${esc(l.sku)}</span>`;
-      if (i.st === 'lose' && i.onStrat && !i.ed && l.buyBox <= i.mx + 0.005) {
+      // matching the Buy Box would put Profit under this item's margin (owner
+      // 2026-12-17: the line went away when he raised Walmart's margin to
+      // 10%): say so, and never offer a min under the margin
+      const under = !i.ed && prUnder(i.p, i.at, mmW);
+      if (i.st === 'lose' && i.onStrat && !i.ed && !under && l.buyBox <= i.mx + 0.005) {
         out.push({ tag: 'lose', red: true, who, text: 'Loses on price', note: `Buy Box ${prMoney(l.buyBox)}, your min ${prMoney(prWmMin(l))}`, eff: i.p != null ? `Profit ${prMoney(i.p)}` : '', btn: `Set min to ${prMoney(l.buyBox)}`, set: ['wm', i.lk, l.buyBox] });
       }
       // only where the imported break file's approved price differs from the max
@@ -20386,11 +20470,14 @@ function prFixes(r0, kinds) {
       }
       // Profit under this item's Walmart margin while the repricer may go
       // lower: the min that keeps the margin
-      if (i.onStrat && !i.ed && i.st !== 'lose' && prUnder(i.p, i.at, mmW)) {
+      if (under) {
         const f = prFloor(r, prWmPct(r, l, i.at), 0, 'wm');
-        if (f > (prWmMin(l) || 0) + 0.005 && !(i.mx > 0 && f > i.mx + 0.005)) {
-          out.push({ tag: 'margin', red: true, who, text: `Profit under ${mmW}% margin`, note: pc(i.p, i.at), eff: '', btn: `Set min to ${prMoney(f)}`, set: ['wm', i.lk, f] });
-        }
+        const text = i.st === 'lose' ? `Buy Box under ${mmW}% margin` : `Profit under ${mmW}% margin`;
+        const note = `${i.st === 'lose' ? 'Matching the Buy Box makes ' : ''}${pc(i.p, i.at)}. ${mmW}% needs ${prMoney(f)} or more`;
+        let btn = '', set = null;
+        if (i.onStrat && f > (prWmMin(l) || 0) + 0.005 && !(i.mx > 0 && f > i.mx + 0.005)) { btn = `Set min to ${prMoney(f)}`; set = ['wm', i.lk, f]; }
+        else if (!i.onStrat && !(i.lk in pr.edits.wmp) && f > (l.price || 0) + 0.005 && !prPromo(l)) { btn = `Set price to ${prMoney(f)}`; set = ['wmp', i.lk, f]; }
+        out.push({ tag: 'margin', red: true, who, text, note, eff: '', btn, set });
       }
     }
   }
@@ -20413,13 +20500,15 @@ const prPopKinds = (kind) => (kind === 'all' ? ['wm', 'ebay', 'temu'] : [kind]);
 function prFixBox(fx) {
   if (!fx.length) return '';
   // its own box in the left column, open (owner 2026-12-16 picked look B as is)
-  return prLbBox('To fix', `<b>${fx.length}</b>${fx.length > 1 ? `<button type="button" class="pr-lfixall" data-prfxall>Do all</button>` : ''}`,
-    `<div class="pr-lbb pr-lfix">${fx.map((f, i) => `<div class="pr-lfr${f.red ? '' : ' is-amber'}"><div class="pr-lfw">${f.who}</div><div class="pr-lfm"><span class="pr-lft">${f.text}${f.note ? `<span class="pr-lfi" tabindex="0" aria-label="${esc(f.note)}">i<span class="pr-lftip">${f.note}</span></span>` : ''}</span><button type="button" class="pr-lfgo" data-prfx="${i}">${f.btn}</button></div></div>`).join('')}</div>`, ' is-fold-fix');
+  return prLbBox('To fix', `<b>${fx.length}</b>${fx.filter(f => f.set).length > 1 ? `<button type="button" class="pr-lfixall" data-prfxall>Do all</button>` : ''}`,
+    `<div class="pr-lbb pr-lfix">${fx.map((f, i) => `<div class="pr-lfr${f.red ? '' : ' is-amber'}"><div class="pr-lfw">${f.who}</div><div class="pr-lfm"><span class="pr-lft">${f.text}${f.note ? `<span class="pr-lfi" tabindex="0" aria-label="${esc(f.note)}">i<span class="pr-lftip">${f.note}</span></span>` : ''}</span>${f.btn ? `<button type="button" class="pr-lfgo" data-prfx="${i}">${f.btn}</button>` : ''}</div></div>`).join('')}</div>`, ' is-fold-fix');
 }
 // a fix fills the box in; Review → Send still sends it
 function prFixApply(f) {
+  if (!f.set) return;
   const [kind, key, v] = f.set;
   if (kind === 'wm') pr.edits.wm[key] = v;
+  else if (kind === 'wmp') pr.edits.wmp[key] = v;
   else if (kind === 'wmx') pr.edits.wmx[key] = v;
   else pr.edits.ch[key] = v;
 }

@@ -9070,3 +9070,37 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-mgpct i { font-style: normal; font-size: 12px; color: var(--faint); }
 .pr-mgpct .pr-rin.pr-rnum { width: 56px; }
 .pr-mgnote { padding: 12px 16px; font-size: 12.5px; line-height: 1.5; border-top: 1px solid var(--border); }
+
+/* ----- Pricing: another computer's push, a small card bottom right (owner
+   2026-12-17); its SKU opens the item's pop-up ----- */
+.pr-pushbox { position: fixed; right: 18px; bottom: 76px; z-index: 900; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.pr-push { position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 8px 12px; background: var(--surface); color: var(--text); border-radius: 8px; box-shadow: 0 1px 2px var(--sh-a-000000-120), 0 8px 22px var(--sh-a-000000-120); font-size: 13px; line-height: 1.4; animation: prPushIn .28s var(--ease, ease-out); }
+.pr-push.is-out { opacity: 0; transform: translateY(6px); transition: opacity .22s, transform .22s; }
+@keyframes prPushIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* the timer: a soft fill that grows from the left over 10 s, then the card goes (owner 2026-12-17 picked look 5, "filling up") */
+.pr-pushbar { position: absolute; inset: 0; background: var(--accent-soft); opacity: .7; transform: scaleX(0); transform-origin: left; animation: prPushT 10s linear forwards; pointer-events: none; }
+.pr-push:hover .pr-pushbar { animation-play-state: paused; }
+@keyframes prPushT { to { transform: scaleX(1); } }
+.pr-push > :not(.pr-pushbar) { position: relative; }
+.pr-pushdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pos-text); animation: prPushPulse 1.6s infinite; }
+@keyframes prPushPulse { 0% { box-shadow: 0 0 0 0 var(--pos-bg); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pr-pushl { flex: 1; min-width: 0; }
+.pr-pushl b { font-weight: 600; }
+.pr-pushfaint { color: var(--muted); }
+.pr-pushsku, .pr-pushmore { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+.pr-pushsku { font-family: var(--mono); font-weight: 600; font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; }
+.pr-push .pr-mk { display: inline-flex; align-items: center; gap: 4px; vertical-align: -3px; }
+.pr-push .pr-mk-wm svg { width: 15px; height: 15px; color: var(--mk-wm-yellow); }
+.pr-push .pr-mk-wm b { color: var(--mk-wm-blue); font-weight: 700; }
+.pr-push .pr-mk-tm img { width: 15px; height: 15px; border-radius: 3px; display: block; }
+.pr-push .pr-mk-eb svg { width: 30px; height: auto; display: block; }
+.pr-push .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); } .pr-push .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); } .pr-push .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); } .pr-push .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-pushx { flex: none; border: 0; background: none; color: var(--faint); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 0 0 2px; }
+
+/* a listed eBay / Temu item Linnworks holds no price for: a quiet "No price"
+   on a dotted line instead of an empty "$ ____" box; typing works as before
+   (owner 2026-12-17: "this looks ugly") */
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty { border-bottom-style: dashed !important; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:not(:focus-within) i { visibility: hidden; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty input::placeholder { color: var(--faint); font-size: 13px; font-style: italic; opacity: 1; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:focus-within input::placeholder { color: transparent; }
