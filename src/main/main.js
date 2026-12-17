@@ -5836,13 +5836,19 @@ exit 1
     const to = prDay(new Date());
     const run = querySales(from, to).catch(e => ({ ok: false, error: e.message }));
     const res = wait ? await run : await Promise.race([run, new Promise(r => setTimeout(() => r(null), 2500))]);
+    let lines;
     if (!res) {
       if (!prSalesBusy) { prSalesBusy = true; run.finally(() => { prSalesBusy = false; wmSend('pricing:refreshed', {}); }); }
-      return null;
-    }
-    if (!res.ok) return null;
+      // topping up with the newest orders can take a while: meanwhile the
+      // table keeps the sales already read, and "Reading sales…" shows only
+      // when there are none (owner 2026-12-17: "why is it randomly reading sales?")
+      const f0 = Date.parse(from);
+      if (!(salesCache.at && salesCache.lines.length && salesCache.from <= f0 + 86400000)) return null;
+      lines = salesSlice(f0, salesCache.to);
+    } else if (!res.ok) return null;
+    else lines = res.lines || [];
     const by = {}; // SKU -> { wm: [lines], ebay: [...], temu: [...] }
-    for (const l of res.lines || []) {
+    for (const l of lines) {
       const src = String(l.source || '').toUpperCase();
       const ch = /WALMART/.test(src) ? 'wm' : /EBAY/.test(src) ? 'ebay' : /TEMU/.test(src) ? 'temu' : 'other';
       const k = String(l.sku || '').toUpperCase();
@@ -6092,6 +6098,15 @@ exit 1
         const cut = Date.now() - 30 * 86400000;
         const n30 = (ls) => (ls || []).filter(l => (Date.parse(l.processedOn) || 0) >= cut).reduce((a, l) => a + (Number(l.qty) || 0), 0);
         r.sold30 = { wm: n30(sl && sl.wm), ebay: n30(sl && sl.ebay), temu: n30(sl && sl.temu), all: n30(sl && sl.wm) + n30(sl && sl.ebay) + n30(sl && sl.temu) + n30(sl && sl.other) };
+        // units sold per listing over 7 / 30 / 90 days (owner 2026-12-17: sales per
+        // channel SKU in the pop-up); a Walmart line names its listing by its
+        // ChannelSKU, a line without one is left out; eBay and Temu carry one
+        // listing each, so their channel's lines are that listing's
+        const nd = (ls, d) => { const c = Date.now() - d * 86400000; return (ls || []).filter(l => (Date.parse(l.processedOn) || 0) >= c).reduce((a, l) => a + (Number(l.qty) || 0), 0); };
+        const n3 = (ls) => [nd(ls, 7), nd(ls, 30), nd(ls, 90)];
+        const wmBy = {};
+        for (const l of (sl && sl.wm) || []) { const c = String(l.channelSku || '').toUpperCase(); if (c) (wmBy[c] = wmBy[c] || []).push(l); }
+        r.soldL = { wm: Object.fromEntries(Object.entries(wmBy).map(([c, ls]) => [c, n3(ls)])), ebay: n3(sl && sl.ebay), temu: n3(sl && sl.temu) };
       }
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
@@ -6497,10 +6512,14 @@ exit 1
     return { ok: true, filters: prsState().filters };
   });
   // View (rows, text, pictures, zoom), shared too (owner: "literally everything")
-  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'], nums: ['bold', 'plain'] };
+  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'], nums: ['bold', 'plain'], days: ['7', '30', '90'] };
+  // the pop-up's hidden columns, a comma list (owner 2026-12-17)
+  const PR_COL_KEYS = ['price', 'bb', 'min', 'max', 'sug', 'ads', 'com', 'sold', 'pft'];
   ipcMain.handle('pricing:view', () => ({ ok: true, view: prsState().view }));
   ipcMain.handle('pricing:viewSet', (_e, { key, value } = {}) => {
-    const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5 : (PR_VIEW_OK[key] || []).includes(value);
+    const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5
+      : key === 'hide' ? typeof value === 'string' && value.split(',').filter(Boolean).every(c => PR_COL_KEYS.includes(c))
+      : (PR_VIEW_OK[key] || []).includes(value);
     if (!ok) return { ok: false, error: 'Not a view choice.' };
     const v = key === 'zoom' ? Math.round(Number(value) * 10) / 10 : value;
     const cur = prsState().view;
