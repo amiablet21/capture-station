@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.252 highlights
+
+- Pricing pop-up: where an item isn't listed on eBay or Temu yet, the **Suggested** price is now a box you can type in. Type the price you plan to list at and Profit works it out at once with the commission and eBay ads beside it. It's a what-if only: nothing is sent to eBay or Temu and nothing goes to Review. Clear the box to go back to the suggested price. It stays grey while it holds the suggestion.
+- Note: in a pop-up where all three Profits match (e.g. −$7.51), that's by design: the Suggested eBay and Temu prices are the prices that make Walmart's Profit. Typing a price now shows that price's own Profit.
+
 ## v1.32.251 highlights
 
 - **Pricing › ⋯ › Incentives** (owner 2026-12-17, project files `repricer/incentives/`): one window for every Walmart incentive. On the left, **Commission breaks** (one line per file from your account managers) and **Deals**, each with its item count, Running or Ended, and the end date. On the right, the one you picked. **+ Add ▾** (look A of `repricer/incentives-add/`) offers Commission breaks or a Deal; drop the file or press Choose file.

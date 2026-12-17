@@ -9039,3 +9039,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-st.deal { background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
 .pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
+
+/* not-listed eBay / Temu: the Suggested price is a what-if box (2026-12-17);
+   grey while it holds the suggestion, normal once a price is typed */
+#prPopDlg:has(.pr-lb) .pr-nolist .pr-pfv.pr-sgonly input { color: var(--faint); }
+#prPopDlg:has(.pr-lb) .pr-nolist .pr-pfv.is-whatif input { color: var(--text); }

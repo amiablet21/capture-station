@@ -19092,7 +19092,7 @@ $('setMenuLeft').addEventListener('change', () => {
    running commission-break cap is flagged). eBay / Temu: type the price in the grid or in their pop-up
    (price, commission, shipping, cost, weekly sales). Every change waits
    for Review → Send (pricing:send in main.js; sums in src/main/pricing.js). */
-const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} }, rep: null, promo: {}, stratMenu: null, tagOpen: null, shipClk: null, sending: false };
+const pr = { pick: new Set(), inc: {}, sell: {}, sellOpen: new Set(), data: null, loading: false, tab: 'prices', chip: 'all', q: '', rules: [], saved: [], savedOn: null, draft: null, lists: [], pop: null, edits: { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} }, rep: null, promo: {}, stratMenu: null, tagOpen: null, shipClk: null, sending: false, whatIf: {} };
 const prMoney = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : (Number(n) < -0.004 ? '−$' : '$') + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const prR2 = (v) => Math.round(v * 100) / 100;
 const prSt = () => (pr.data && pr.data.settings) || {};
@@ -20316,14 +20316,22 @@ function prChNoBox(r0, kind) {
   const r = prOn({ ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
   const pct = kind === 'ebay' ? prEbFee(r) : prTmFee(r);
   const ad = kind === 'ebay' ? prEbAd(r) : 0;
+  // a price typed here is only a what-if for Profit before listing it (Omer
+  // 2026-12-17: "I cannot edit the eBay suggested price to calculate
+  // profit"): kept in memory on this computer, never sent; empty goes back
+  // to the suggested price
+  const wk = `${k}|${kind}`;
+  const typed = pr.whatIf[wk] > 0;
+  const at = typed ? pr.whatIf[wk] : sug;
+  const tip = `${typed ? 'Your price, to work out Profit; nothing is sent. Clear it for the suggested ' + prMoney(sug) : 'Type a price to see its Profit; nothing is sent'}. ${prMoney(sug)} makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`;
   const row = `<tr class="pr-nolist">
     <td class="pr-lsku"><span>Not listed</span></td>
     <td></td>
-    <td><span class="pr-lsug"><span class="pr-sgonly" title="${esc(`Makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`)}">${prMoney(sug)}</span></span></td>
+    <td><span class="pr-lsug" title="${esc(tip)}">${prPfv(`data-prwhatif="${esc(wk)}"`, at.toFixed(2), '$', '', typed ? ' is-whatif' : ' is-dflt pr-sgonly')}</span></td>
     <td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>
     <td></td>
     <td>${prPfv(`data-prov="${kind === 'ebay' ? 'ebayFee' : 'temu'}" data-prkey="${esc(k)}"`, pct, '', '%')}</td>
-    <td>${prLbPft(prProfit(r, sug, pct, ad), sug, prMm(r0, kind))}</td>
+    <td>${prLbPft(prProfit(r, at, pct, ad), at, prMm(r0, kind))}</td>
   </tr>`;
   return prLbBox(PR_MK[kind](), '', `<table class="pr-ltab pr-ltch">${prLbCols(['Listing', '', '<span title="The price that makes Walmart\'s average Profit">Suggested</span>', kind === 'ebay' ? 'Ads' : '', '', 'Commission', 'Profit'])}${row}</table>`, ' is-nolist');
 }
@@ -21644,6 +21652,11 @@ document.addEventListener('change', async (e) => {
     if (d.prmax in pr.edits.wms) { if (v != null) pr.edits.wmx[d.prmax] = v; }
     else if (v == null || (l.max != null && Math.abs(l.max - v) < 0.005)) delete pr.edits.wmx[d.prmax]; else pr.edits.wmx[d.prmax] = v;
     prPopRender(); prRender();
+  } else if (d.prwhatif) {
+    // what-if only: no edit, nothing to Review or Send
+    if (v != null && !(v > 0)) { toast('Type a price above 0.'); prPopRender(); return; }
+    if (v == null) delete pr.whatIf[d.prwhatif]; else pr.whatIf[d.prwhatif] = v;
+    prPopRender();
   } else if (d.prov) {
     if (d.prov === 'wm' && prCbList()) await prListCb(d.prkey, v);
     else await prOverride(d.prov, d.prkey, v);
