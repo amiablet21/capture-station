@@ -2382,6 +2382,28 @@ module.exports = async function run({ app, win, db, clipboard }) {
       ]);
       check('walmart cancel requests: a line marked intentToCancel tags its PO; cancelled lines and FALSE are left out',
         JSON.stringify(cxl) === JSON.stringify({ 1001: { reason: 'customer requested seller to cancel', skus: ['X135-A'] } }), cxl);
+      const Lq = (n, sku, st, itc, qty) => ({ lineNumber: String(n), item: { sku }, intentToCancel: itc, orderLineQuantity: { amount: String(qty || 1) }, orderLineStatuses: { orderLineStatus: [{ status: st }] } });
+      const planAll = w.cancelPlan({ order: { purchaseOrderId: '2001', orderLines: { orderLine: [Lq(1, 'X230-A', 'Acknowledged', 'TRUE', 2)] } } });
+      const planPart = w.cancelPlan({ purchaseOrderId: '2002', orderLines: { orderLine: [Lq(1, 'X230-A', 'Acknowledged', 'TRUE'), Lq(2, 'CASE-1', 'Acknowledged', null), Lq(3, 'X135-B', 'Shipped', 'TRUE'), Lq(4, 'X135-C', 'Cancelled', 'TRUE')] } });
+      const cbody = w.buildCancelRequest(planAll.cancel, 'CUSTOMER_REQUESTED_SELLER_TO_CANCEL');
+      const cl = cbody.orderCancellation.orderLines.orderLine[0];
+      check('walmart cancel button: only asked-for open lines are cancelled, the rest still ships, shipped lines are never touched; the request carries line, reason and quantity',
+        planAll.po === '2001' && planAll.cancel.length === 1 && !planAll.others.length
+          && planPart.cancel.map(l => l.lineNumber).join() === '1' && planPart.others.map(l => l.sku).join() === 'CASE-1' && planPart.done.map(l => l.lineNumber).join() === '4'
+          && cl.lineNumber === '1' && cl.orderLineStatuses.orderLineStatus[0].status === 'Cancelled'
+          && cl.orderLineStatuses.orderLineStatus[0].cancellationReason === 'CUSTOMER_REQUESTED_SELLER_TO_CANCEL'
+          && cl.orderLineStatuses.orderLineStatus[0].statusQuantity.amount === '2' && cl.orderLineStatuses.orderLineStatus[0].statusQuantity.unitOfMeasurement === 'EA',
+        { planAll, planPart, cbody });
+      const sent = [];
+      const fakeWm = new w.WalmartClient({ clientId: 'x', clientSecret: 'y' });
+      fakeWm.call = async (method, path, body) => { sent.push({ method, path, body }); return { order: { purchaseOrderId: '2001', orderLines: { orderLine: [Lq(1, 'X230-A', 'Cancelled', 'TRUE', 2)] } } }; };
+      const cancelAns = w.cancelPlan(await fakeWm.cancelLines('2001', planAll.cancel));
+      let emptyRefused = false;
+      try { await fakeWm.cancelLines('2001', []); } catch { emptyRefused = true; }
+      check('walmart cancel button: one POST to /v3/orders/<PO>/cancel, the answer reads back as cancelled, an empty list is refused before Walmart is asked',
+        sent.length === 1 && sent[0].method === 'POST' && sent[0].path === '/v3/orders/2001/cancel'
+          && sent[0].body.orderCancellation.orderLines.orderLine.length === 1 && cancelAns.done.map(l => l.lineNumber).join() === '1' && emptyRefused,
+        { sent, cancelAns, emptyRefused });
       const ef = w.buildIncentiveFeed([{ sku: 'S1', incentiveId: 'i1' }], true);
       const wf = w.buildWalmartFundedFeed(['S1'], false);
       check('walmart incentives: skuId read, epoch-ms dates as days, enroll Y with the incentive id, Walmart-funded Opt-out',
