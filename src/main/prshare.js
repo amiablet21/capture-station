@@ -30,7 +30,7 @@
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 
-const OV_KINDS = ['wm', 'ebayFee', 'ebayAd', 'temu', 'ship'];
+const OV_KINDS = ['wm', 'ebayFee', 'ebayAd', 'temu', 'ship', 'margin'];
 const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
 const ms = (e) => Date.parse(e && e.at || '') || 0;
 
@@ -107,15 +107,15 @@ function fold(events) {
 
 // History lines, newest first. A list's name is the one it had then.
 const SHIP_MK = { WM: 'Walmart', EBAY: 'eBay', TEMU: 'Temu' };
-const OV_LABEL = { wm: 'Commission', ebayFee: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission', ship: 'Shipping' };
+const OV_LABEL = { wm: 'Commission', ebayFee: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission', ship: 'Shipping', margin: 'Margin' };
 const SET_LABEL = {
   wmPhone: 'Walmart commission, phones', wmTablet: 'Walmart commission, tablets', wmOther: 'Walmart commission, everything else',
   ebay: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission',
   shipPhone: 'Shipping, phones', shipTablet: 'Shipping, tablets', shipOther: 'Shipping, everything else',
   minMargin: 'Lowest margin', storeName: 'Walmart store name',
 };
-const VIEW_LABEL = { rows: 'Rows', text: 'Text', pics: 'Pictures', zoom: 'Zoom' };
-const VIEW_VAL = { compact: 'Compact', normal: 'Normal', roomy: 'Roomy', s: 'Small', m: 'Normal', l: 'Large', on: 'Show', off: 'Hide' };
+const VIEW_LABEL = { rows: 'Rows', text: 'Text', pics: 'Pictures', nums: 'Numbers', zoom: 'Zoom' };
+const VIEW_VAL = { compact: 'Compact', normal: 'Normal', roomy: 'Roomy', s: 'Small', m: 'Normal', l: 'Large', on: 'Show', off: 'Hide', bold: 'Bold', plain: 'Regular' };
 const MANY = 12; // more SKUs than this in one step make one line
 
 function history(events) {
@@ -151,8 +151,8 @@ function history(events) {
         const wmLine = e.kind === 'wm';
         // shipping for one marketplace: key SKU|EBAY
         const [sk, mk] = String(e.key || '').split('|');
-        const ch = e.kind === 'ship' && mk ? SHIP_MK[up(mk)] || up(mk) : '';
-        out.push({ ...base, kind: e.kind === 'ship' ? 'settings' : 'commission', label: OV_LABEL[e.kind] || e.kind, ...(ch ? { name: ch } : {}), sku: wmLine ? (e.sku || '') : up(ch ? sk : e.key), listing: wmLine ? up(e.key) : '', was: money(e.kind, e.was), now: e.value == null ? 'cleared' : money(e.kind, e.value) });
+        const ch = (e.kind === 'ship' || e.kind === 'margin') && mk ? SHIP_MK[up(mk)] || up(mk) : '';
+        out.push({ ...base, kind: e.kind === 'ship' || e.kind === 'margin' ? 'settings' : 'commission', label: OV_LABEL[e.kind] || e.kind, ...(ch ? { name: ch } : {}), sku: wmLine ? (e.sku || '') : up(ch ? sk : e.key), listing: wmLine ? up(e.key) : '', was: money(e.kind, e.was), now: e.value == null ? 'cleared' : money(e.kind, e.value) });
         break;
       }
       case 'set': out.push({ ...base, kind: 'settings', label: 'Settings', name: SET_LABEL[e.key] || e.key, was: setVal(e.key, e.was), now: setVal(e.key, e.value) || 'cleared' }); break;
@@ -167,7 +167,7 @@ function history(events) {
 // Pricing history (owner 2026-12-16: "I just want it to be pricing"): only
 // the commissions, eBay ads and shipping typed on the Pricing tab and a
 // list's locked CBs, as numbers; lists, filters, settings and view are left out
-const OV_FIELD = { wm: 'commission', ebayFee: 'commission', ebayAd: 'ads', temu: 'commission', ship: 'shipping' };
+const OV_FIELD = { wm: 'commission', ebayFee: 'commission', ebayAd: 'ads', temu: 'commission', ship: 'shipping', margin: 'margin' };
 const OV_WHERE = { wm: 'walmart', ebayFee: 'ebay', ebayAd: 'ebay', temu: 'temu' };
 const MK_WHERE = { WM: 'walmart', EBAY: 'ebay', TEMU: 'temu' };
 function priceSteps(events) {
@@ -180,9 +180,9 @@ function priceSteps(events) {
     const base = { at: e.at, station: e.station || '', by: e.by || '' };
     if (e.t === 'ov' && OV_FIELD[e.kind]) {
       const [sk, mk] = String(e.key || '').split('|');
-      const ship = e.kind === 'ship';
-      out.push({ ...base, field: OV_FIELD[e.kind], unit: ship ? '$' : '%', where: ship ? MK_WHERE[up(mk)] || '' : OV_WHERE[e.kind],
-        sku: e.kind === 'wm' ? up(e.sku) : up(ship ? sk : e.key), listing: e.kind === 'wm' ? up(e.key) : '', was: num(e.was), now: num(e.value) });
+      const ship = e.kind === 'ship', byMk = ship || e.kind === 'margin';
+      out.push({ ...base, field: OV_FIELD[e.kind], unit: ship ? '$' : '%', where: byMk ? MK_WHERE[up(mk)] || '' : OV_WHERE[e.kind],
+        sku: e.kind === 'wm' ? up(e.sku) : up(byMk ? sk : e.key), listing: e.kind === 'wm' ? up(e.key) : '', was: num(e.was), now: num(e.value) });
     } else if (e.t === 'lcb') {
       out.push({ ...base, field: 'commission', unit: '%', where: 'walmart', sku: '', listing: up(e.key), note: `locked to ${names.get(e.id) || 'a list'}`, was: num(e.was), now: num(e.value) });
     }

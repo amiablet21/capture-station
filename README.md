@@ -2,6 +2,17 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.247 highlights
+
+- Pricing pop-up: thin lines divide the columns of the Walmart, eBay and Temu tables, and the column names sit on a grey band.
+- **Margin per item**: the pop-up's Item box has a **Margin** for Walmart, eBay and Temu (blank = Pricing settings' Lowest margin, 5%). A Profit under it turns red, shows in To fix with the price that keeps it, and puts a small red dot on the item's price in the table. Margins are shared between computers and listed in Pricing's History.
+- Pricing pop-up: **Shipping** and **Margin** are one line each showing the range; a click opens a small pop-over with a box per marketplace and Same for all.
+- Pricing pop-up: **To fix** puts each SKU on its own line with a short reason; the details show when you hover the ⓘ.
+- Pricing pop-up: the **Item** and **To fix** boxes fold up to their title with a smooth slide; with both folded they become a slim strip on the left and the marketplaces fill the pop-up.
+- Pricing › ⋯ › View › **Numbers**: Bold or Regular prices in the table.
+- A cost typed on the Pricing tab now adds a COST line to the SKU's Stock history, like the Stock page's Cost column.
+- Pricing pop-up: right-click an eBay or Temu listing's SKU for **Open on eBay** / **Open on Temu** (its public page, by the item number Linnworks holds), and **Open on Seller Hub** for eBay, like Walmart's.
+
 ## v1.32.246 highlights
 
 - Pricing pop-up: a Walmart listing's drop-down (Winning / Losing) and the shipping clock's last-orders list float over the pop-up instead of being cut off at its edge, and open upward when the window has no room below.

@@ -5903,6 +5903,11 @@ exit 1
       }
       r = {
         sku: inv.sku, stockItemId: inv.stockItemId, image: inv.image || '', retail: Number(inv.retailPrice) || 0, cost: c ? Number(c.cost) || 0 : null,
+        // the lowest margin per marketplace typed for this item (owner
+        // 2026-12-16: "on each pricing thing, I want to set profit margins so
+        // that if anything is lower than that, it will alert me"), else
+        // Pricing settings' Lowest margin; keys SKU|WM, SKU|EBAY, SKU|TEMU
+        marginBy: { wm: ov.margin[`${k}|WM`] ?? null, ebay: ov.margin[`${k}|EBAY`] ?? null, temu: ov.margin[`${k}|TEMU`] ?? null },
         ship: sh.ship, shipSrc: sh.src, shipN: sh.n || 0, shipBy, wh, wfs, kind: pricing.kindOf(k),
         wmDefault: st[`wm${pricing.kindOf(k)[0].toUpperCase()}${pricing.kindOf(k).slice(1)}`],
         wm: [], ebay: null, temu: null, weeks: null, sold30: null,
@@ -6287,11 +6292,11 @@ exit 1
     }
   });
   ipcMain.handle('pricing:override', (_e, { kind, key, value } = {}) => {
-    if (!['wm', 'ebayFee', 'ebayAd', 'temu', 'ship'].includes(kind) || !key) return { ok: false, error: 'Nothing to change.' };
+    if (!['wm', 'ebayFee', 'ebayAd', 'temu', 'ship', 'margin'].includes(kind) || !key) return { ok: false, error: 'Nothing to change.' };
     const o = prOverrides();
     const k = String(key).toUpperCase();
     const v = value === null || value === '' ? null : Number(value);
-    if (v !== null && (!Number.isFinite(v) || v < 0 || (kind !== 'ship' && v > 60))) return { ok: false, error: kind === 'ship' ? 'Type a shipping cost of 0 or more.' : 'Type a percent from 0 to 60.' };
+    if (v !== null && (!Number.isFinite(v) || v < 0 || (kind !== 'ship' && v > (kind === 'margin' ? 90 : 60)))) return { ok: false, error: kind === 'ship' ? 'Type a shipping cost of 0 or more.' : kind === 'margin' ? 'Type a margin from 0 to 90%.' : 'Type a percent from 0 to 60.' };
     const next = v === null ? null : Math.round(v * 100) / 100;
     const was = o[kind][k] ?? null;
     if (was === next) return { ok: true };
@@ -6306,7 +6311,23 @@ exit 1
   ipcMain.handle('pricing:cost', (_e, { sku, cost } = {}) => {
     const v = Number(cost);
     if (!sku || !Number.isFinite(v) || v < 0) return { ok: false, error: 'Type a cost of 0 or more.' };
-    costPut(String(sku), v, String(config.load().returnsReceivedBy || '').trim(), 'pricing');
+    const cfg = config.load();
+    const c0 = db.costsAll()[String(sku).toUpperCase()];
+    const from = c0 ? Math.round((Number(c0.cost) || 0) * 100) / 100 : 0;
+    const n = Math.round(v * 100) / 100;
+    costPut(String(sku), n, String(cfg.returnsReceivedBy || '').trim(), 'pricing');
+    // a COST line in the SKU's stock history, like the Stock page's Cost
+    // column and Recovery › Profit write (owner 2026-12-16: "like on the
+    // stock tab, and i search the item, i can see it in the history")
+    if (from !== n) {
+      try {
+        recordStockRows([{
+          sku: String(sku), locationId: (cfg.linnworks && cfg.linnworks.locationId) || '', delta: 0, levelAfter: null,
+          reason: 'cost', changeSource: 'Capture Station cost', ref: '', note: 'Pricing',
+          computer: stockLogComputer(), by: '', data: { from, to: n },
+        }]);
+      } catch { /* the cost itself is saved; only the history line is missing */ }
+    }
     return { ok: true };
   });
   ipcMain.handle('pricing:settings', (_e, values = {}) => {
@@ -6400,7 +6421,7 @@ exit 1
     return { ok: true, filters: prsState().filters };
   });
   // View (rows, text, pictures, zoom), shared too (owner: "literally everything")
-  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'] };
+  const PR_VIEW_OK = { rows: ['compact', 'normal', 'roomy'], text: ['s', 'm', 'l'], pics: ['on', 'off'], nums: ['bold', 'plain'] };
   ipcMain.handle('pricing:view', () => ({ ok: true, view: prsState().view }));
   ipcMain.handle('pricing:viewSet', (_e, { key, value } = {}) => {
     const ok = key === 'zoom' ? Number(value) >= 0.7 && Number(value) <= 1.5 : (PR_VIEW_OK[key] || []).includes(value);
