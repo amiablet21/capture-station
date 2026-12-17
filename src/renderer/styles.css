@@ -8897,3 +8897,64 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    the columns those marketplaces don't have draw no lines (owner: "u made
    suggsted a box on its onw") */
 #prPopDlg:has(.pr-lb) .pr-ltch :is(th, td):nth-child(3), #prPopDlg:has(.pr-lb) .pr-ltch :is(th, td):empty { box-shadow: none; }
+
+/* Pricing pop-up, 2026-12-16 (owner, project files repricer/margins/ and
+   repricer/compress/): Shipping and Margin as one line each with a pop-over,
+   To fix lines with an i to hover, Item and To fix that fold, Profit under
+   the item's margin in red, and the grid's red dot */
+#prPopDlg:has(.pr-lb) .pr-lpf.is-low { color: var(--neg-text); }
+.pr-mgdot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--neg-text); margin: 0 6px; vertical-align: middle; }
+.pr-wmline .pr-mgdot { margin: 0 2px 0 6px; }
+/* Shipping / Margin: a line like Cost that opens a pop-over */
+#prPopDlg:has(.pr-lb) .pr-lpf-f { position: relative; }
+#prPopDlg:has(.pr-lb) .pr-lpv { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 2px 0 5px; background: none; border: 0; border-bottom: 1px solid var(--bd-d9d6cf); border-radius: 0; font: inherit; font-size: 15px; color: var(--text); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
+#prPopDlg:has(.pr-lb) .pr-lpv:hover { border-bottom-color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-lpf-f.is-open .pr-lpv { border-bottom: 1.5px solid var(--accent); padding-bottom: 4.5px; }
+#prPopDlg:has(.pr-lb) .pr-lpcar { margin-left: auto; align-self: center; display: inline-flex; color: var(--faint); transition: transform .14s var(--ease); }
+#prPopDlg:has(.pr-lb) .pr-lpf-f.is-open .pr-lpcar { transform: rotate(180deg); }
+#prPopDlg:has(.pr-lb) .pr-lpop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; padding: 4px 14px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: 0 10px 28px var(--sh-a-000000-120); animation: prStrmIn .14s var(--ease); }
+#prPopDlg:has(.pr-lb) .pr-lpoph { display: flex; align-items: center; padding: 6px 0 6px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+#prPopDlg:has(.pr-lb) .pr-lpoph .pr-lsame { letter-spacing: 0; text-transform: none; }
+#prPopDlg:has(.pr-lb) .pr-lpop .pr-pfv.is-dflt input { color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-lbx:has(.pr-lpop) { overflow: visible; }
+/* To fix: the SKU on its own line, the reason with an i, the button */
+#prPopDlg:has(.pr-lb) .pr-lfix .pr-lfr { display: block; padding: 11px 0; }
+#prPopDlg:has(.pr-lb) .pr-lfw { margin-bottom: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prPopDlg:has(.pr-lb) .pr-lfw .pr-mono { font-size: 12.5px; }
+#prPopDlg:has(.pr-lb) .pr-lfw b { font-weight: 500; color: var(--muted); }
+#prPopDlg:has(.pr-lb) .pr-lfm { display: flex; align-items: center; gap: 10px; }
+#prPopDlg:has(.pr-lb) .pr-lfm .pr-lft { flex: 1; min-width: 0; display: block; font-size: 14px; line-height: 1.35; color: var(--text); overflow-wrap: normal; }
+#prPopDlg:has(.pr-lb) .pr-lfm .pr-lfgo { flex: none; white-space: nowrap; }
+#prPopDlg:has(.pr-lb) .pr-lfi { position: relative; display: inline-block; vertical-align: -2px; margin-left: 6px; width: 15px; height: 15px; border: 1px solid var(--faint); border-radius: 50%; color: var(--muted); font: italic 600 10px/13px var(--font); text-align: center; cursor: help; }
+#prPopDlg:has(.pr-lb) .pr-lfi:hover, #prPopDlg:has(.pr-lb) .pr-lfi:focus { border-color: var(--accent); color: var(--accent); outline: none; }
+#prPopDlg:has(.pr-lb) .pr-lftip { display: none; position: absolute; left: -8px; bottom: calc(100% + 8px); z-index: 40; padding: 6px 10px; border-radius: 7px; background: var(--text); color: var(--surface); font: 400 12px/1.35 var(--font); white-space: nowrap; box-shadow: 0 6px 18px var(--sh-a-000000-120); }
+#prPopDlg:has(.pr-lb) .pr-lfi:hover .pr-lftip, #prPopDlg:has(.pr-lb) .pr-lfi:focus .pr-lftip { display: block; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-fold-fix { overflow: visible; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-fold-fix > .pr-lbh { border-radius: 10px 10px 0 0; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-fold-fix.is-min > .pr-lbh { border-radius: 10px; }
+/* folding: a box shrinks to its title band, each by its own chevron */
+#prPopDlg:has(.pr-lb) .pr-lfold { margin-left: auto; margin-right: -6px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--faint); cursor: pointer; transition: transform .3s var(--ease), background .12s, color .12s; }
+#prPopDlg:has(.pr-lb) .pr-lbn + .pr-lfold { margin-left: 12px; }
+#prPopDlg:has(.pr-lb) .pr-lfold:hover { background: var(--surface); color: var(--text); }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-min .pr-lfold { transform: rotate(-90deg); }
+#prPopDlg:has(.pr-lb) .pr-lbfw { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s var(--ease); }
+#prPopDlg:has(.pr-lb) .pr-lbfw > * { min-height: 0; transition: padding .3s var(--ease), opacity .2s; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-min .pr-lbfw { grid-template-rows: 0fr; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-min .pr-lbfw, #prPopDlg:has(.pr-lb) .pr-lbx.is-anim .pr-lbfw { overflow: hidden; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-min .pr-lbfw > * { padding-top: 0; padding-bottom: 0; opacity: 0; }
+#prPopDlg:has(.pr-lb) .pr-lbx.is-min > .pr-lbh { border-bottom-color: transparent; }
+/* both folded: a slim strip on the left, the marketplaces take the rest */
+#prPopDlg:has(.pr-lb) .pr-lb-body { position: relative; transition: grid-template-columns .34s var(--ease); }
+#prPopDlg:has(.pr-lb) .pr-lb-l { transition: opacity .16s; }
+#prPopDlg:has(.pr-lb) .pr-lb-body.is-col { grid-template-columns: 44px minmax(0, 1fr); }
+#prPopDlg:has(.pr-lb) .pr-lb-body.is-col > .pr-lb-l { opacity: 0; pointer-events: none; overflow: hidden; }
+#prPopDlg:has(.pr-lb) .pr-lrail { position: absolute; left: 14px; top: 14px; width: 44px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); opacity: 0; pointer-events: none; transition: opacity .18s; }
+#prPopDlg:has(.pr-lb) .pr-lb-body.is-col > .pr-lrail { opacity: 1; pointer-events: auto; transition-delay: .2s; }
+#prPopDlg:has(.pr-lb) .pr-lrt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 6px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+#prPopDlg:has(.pr-lb) .pr-lrt span { font: 500 9.5px var(--font); letter-spacing: .02em; }
+#prPopDlg:has(.pr-lb) .pr-lrt b { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: var(--badge-red-bg); color: var(--badge-red-text); font: 600 9px/13px var(--font); box-shadow: 0 0 0 2px var(--surface); }
+#prPopDlg:has(.pr-lb) .pr-lrt:hover { background: var(--surface-2); color: var(--text); }
+/* View › Numbers › Regular: the table's prices without bold */
+#pricingPage[data-prnum="plain"] .pr-sheet .pr-wmline b, #pricingPage[data-prnum="plain"] .pr-sheet .pr-in { font-weight: 400 !important; }
+.pr-chline.has-mg { position: relative; }
+.pr-chline .pr-mgdot { position: absolute; left: -9px; top: 50%; width: 6px; height: 6px; margin: -3px 0 0; }
