@@ -8958,10 +8958,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 
 /* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
    repricer/repricers/): strategies on the left, the picked one on the right ----- */
-#prRepDlg.pr-rep, #prIncDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
-#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
+#prRepDlg.pr-rep, #prIncDlg.pr-rep, #prMgDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
+#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open], #prMgDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
 @keyframes prRepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-#prRepDlg::backdrop, #prIncDlg::backdrop { background: var(--sh-a-000000-120); }
+#prRepDlg::backdrop, #prIncDlg::backdrop, #prMgDlg::backdrop { background: var(--sh-a-000000-120); }
 .pr-rhd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .pr-rhd h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .pr-rclose { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; }
@@ -9044,3 +9044,21 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    grey while it holds the suggestion, normal once a price is typed */
 #prPopDlg:has(.pr-lb) .pr-nolist .pr-pfv.pr-sgonly input { color: var(--faint); }
 #prPopDlg:has(.pr-lb) .pr-nolist .pr-pfv.is-whatif input { color: var(--text); }
+
+/* ----- Pricing › ⋯ › Margins (owner 2026-12-17, A of project files
+   repricer/margin-bulk/): margin rules by item set, prefix or typed SKUs;
+   borrows the Repricers window's pr-r* parts ----- */
+#prMgDlg.pr-rep { width: 960px; }
+.pr-rbody.pr-mgbody { grid-template-columns: 1fr; }
+.pr-mgt td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; }
+.pr-mgt td.num { vertical-align: top; padding-top: 15px; }
+.pr-mgfor { width: 48%; }
+.pr-mgsel { min-width: 250px; }
+.pr-mgup { width: 18px; flex: none; }
+.pr-mgup:disabled { visibility: hidden; }
+.pr-rin.pr-mgpfx { width: 140px; font-family: var(--mono); text-transform: uppercase; }
+.pr-rta.pr-mgskus { display: block; width: calc(100% - 28px); height: 74px; margin: 8px 0 0 28px; box-sizing: border-box; }
+.pr-mgpct { display: inline-flex; align-items: baseline; gap: 3px; }
+.pr-mgpct i { font-style: normal; font-size: 12px; color: var(--faint); }
+.pr-mgpct .pr-rin.pr-rnum { width: 56px; }
+.pr-mgnote { padding: 12px 16px; font-size: 12.5px; line-height: 1.5; border-top: 1px solid var(--border); }

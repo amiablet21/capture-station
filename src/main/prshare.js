@@ -125,7 +125,7 @@ const SET_LABEL = {
   wmPhone: 'Walmart commission, phones', wmTablet: 'Walmart commission, tablets', wmOther: 'Walmart commission, everything else',
   ebay: 'eBay commission', ebayAd: 'eBay ads', temu: 'Temu commission',
   shipPhone: 'Shipping, phones', shipTablet: 'Shipping, tablets', shipOther: 'Shipping, everything else',
-  minMargin: 'Lowest margin', storeName: 'Walmart store name',
+  minMargin: 'Lowest margin', storeName: 'Walmart store name', marginRules: 'Margins',
 };
 const VIEW_LABEL = { rows: 'Rows', text: 'Text', pics: 'Pictures', nums: 'Numbers', zoom: 'Zoom' };
 const VIEW_VAL = { compact: 'Compact', normal: 'Normal', roomy: 'Roomy', s: 'Small', m: 'Normal', l: 'Large', on: 'Show', off: 'Hide', bold: 'Bold', plain: 'Regular' };
@@ -136,7 +136,7 @@ function history(events) {
   const out = [];
   const money = (k, v) => (v == null || v === '' ? '' : k === 'ship' ? `$${Number(v).toFixed(2)}` : `${Number(v)}%`);
   const viewVal = (k, v) => (v == null ? '' : k === 'zoom' ? `${Math.round(Number(v) * 100)}%` : VIEW_VAL[v] || String(v));
-  const setVal = (k, v) => (v == null || v === '' ? '' : k === 'storeName' ? String(v) : /^ship/.test(k) ? `$${Number(v).toFixed(2)}` : `${Number(v)}%`);
+  const setVal = (k, v) => (v == null || v === '' ? '' : Array.isArray(v) ? `${v.length} rule${v.length === 1 ? '' : 's'}` : k === 'storeName' ? String(v) : /^ship/.test(k) ? `$${Number(v).toFixed(2)}` : `${Number(v)}%`);
   for (const e of order(events)) {
     const base = { at: e.at, station: e.station || '', by: e.by || '' };
     const lname = names.get(e.id) || e.name || '';

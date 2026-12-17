@@ -5155,13 +5155,64 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const L2 = await api.pricingIncList();
           pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv;
           return { ok: s1.ok && s2.ok, d: d && { end: d.end, count: d.count, withFee: d.withFee, use: d.rows.map(x => x.use.src) }, menu, left, right, addMenu, shown,
-            setMenu: /Incentives/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
+            setMenu: /Incentive \\+ CB/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       check('pricing incentives: a deal is saved, its end date changed, listed with the commission each line uses, picked in All ▾, shown in the drop-down, deleted',
         res5 && res5.ok && res5.d && res5.d.end === '2027-01-05' && res5.d.count === 2 && res5.d.withFee === 1 && res5.d.use[0] === 'deal' && res5.d.use[1] !== 'deal'
           && res5.menu && res5.left.some(k => k.startsWith('deal:')) && /data 8\.xlsx/.test(res5.right) && /335\.99/.test(res5.right)
           && res5.addMenu === 'cb|deal' && JSON.stringify(res5.shown) === '["E2E-DEAL"]' && res5.setMenu && res5.chip && res5.gone, res5);
+      // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
+      // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
+      // a margin typed on the item wins over every rule
+      const res6 = await exec(`(async () => {
+        try {
+          const keep = { d: pr.data, mg: pr.mg };
+          const row = (sku, mb) => ({ sku, cost: 50, qty: 1, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: mb || {}, shipBy: {}, wm: [], ebay: null, temu: null });
+          pr.data = { rows: [row('S24-128GB-BLACK'), row('OPEN-BOX-S24-128GB-BLACK'), row('OPEN-BOX-A15-64GB-BLUE'), row('USED-S23-64GB-GRAY', { wm: 7 })],
+            settings: { minMargin: 5, marginRules: [] }, strategies: [] };
+          const menu = !!document.querySelector('#prMoreMenu #prMgBtn');
+          prMgOpen();
+          const D = document.getElementById('prMgDlg');
+          const first = D.querySelector('[data-mgv="0"][data-mgm="wm"]').value;
+          const set = (sel, v, ev) => { const el = D.querySelector(sel); el.value = v; el.dispatchEvent(new Event(ev || 'input', { bubbles: true })); };
+          for (const m of ['wm', 'ebay', 'temu']) set('[data-mgv="0"][data-mgm="' + m + '"]', '10');
+          D.querySelector('[data-mgadd]').click();
+          set('[data-mgk="1"]', 'open', 'change');
+          for (const m of ['wm', 'ebay', 'temu']) set('[data-mgv="1"][data-mgm="' + m + '"]', '20');
+          D.querySelector('[data-mgadd]').click();
+          set('[data-mgk="2"]', 'skus', 'change');
+          set('[data-mgskus="2"]', 'open-box-a15-64gb-blue');
+          set('[data-mgv="2"][data-mgm="wm"]', '30');
+          const n2 = D.querySelector('[data-mgn="2"]').textContent;
+          const foot = D.querySelector('#prMgN').textContent;
+          D.querySelector('[data-mgsave]').click();
+          await new Promise(r => setTimeout(r, 400));
+          const R = pr.data.rows;
+          const got = R.map(r => [prMm(r, 'wm'), prMm(r, 'ebay')].join('/')).join(' ');
+          const saved = (pr.data.settings.marginRules || []).map(x => x.k).join('|');
+          const back = await api.pricingSettings({ marginRules: [] });
+          pr.data = keep.d; pr.mg = keep.mg;
+          return { menu, first, n2, foot, got, saved, open: D.open, cleared: back && back.ok && back.settings.marginRules.length === 0 };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing margins: rules by set and typed SKUs, the lower rule wins, a blank falls through, a typed margin wins; saved and shared as a setting',
+        res6 && res6.menu && res6.first === '5' && res6.n2 === '1' && /4 items/.test(res6.foot) && res6.got === '10/10 20/20 30/20 7/10'
+          && res6.saved === 'all|open|skus' && res6.open === false && res6.cleared, res6);
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(() => {
+          window.__mgKeep = { d: pr.data };
+          const row = (sku) => ({ sku, cost: 50, qty: 1, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [], ebay: null, temu: null });
+          const skus = ['S24-128GB-BLACK', 'S24-256GB-GRAY', 'OPEN-BOX-S24-128GB-BLACK', 'OPEN-BOX-X400-128GB-BLACK', 'USED-S23-64GB-GRAY', 'X400-128GB-BLACK', 'X400-512GB-BLACK', 'A15-64GB-BLUE'];
+          pr.data = { rows: skus.map(row), settings: { minMargin: 5, marginRules: [
+            { k: 'all', wm: 10, ebay: 10, temu: 10 }, { k: 'open', wm: 20, ebay: 20, temu: 20 }, { k: 'used', wm: 25, ebay: 25, temu: null },
+            { k: 'pfx:X400', wm: 15, ebay: 15, temu: 15 }, { k: 'skus', skus: ['A15-64GB-BLUE', 'S24-256GB-GRAY'], wm: 30, ebay: null, temu: null }] }, strategies: [] };
+          prMgOpen();
+        })()`);
+        await sleep(500);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-margins.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { document.getElementById('prMgDlg').close(); pr.data = window.__mgKeep.d; })()`);
+      }
     }
 
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);

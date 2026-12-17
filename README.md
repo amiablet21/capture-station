@@ -5,6 +5,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.253 highlights
 
 - Pricing ⋯ menu: **Incentives** is now called **Incentive + CB**, in the menu, its window and the All ▾ drop-down. Nothing else changed.
+- Pricing ⋯ › **Margins** (new): set margins in bulk. One line per rule: For All items, New, Open box, Used, Scrap, an Incentive + CB file or deal, one of your lists or named filters, "SKU starts with…" or "These SKUs…" (paste your own), with a margin for Walmart, eBay and Temu. The lower rule wins; a blank box leaves that marketplace to the rules above; a margin typed in an item's pop-up still wins over every rule. Items added later follow the rules on their own, and the rules are shared with every computer. Small margin and the pop-up's Margin use them.
+- Pricing settings: Lowest margin is now a Margins… button, and the commission-break import is gone from Settings (it lives in ⋯ › Incentive + CB).
 
 ## v1.32.252 highlights
 

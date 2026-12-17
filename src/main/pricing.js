@@ -27,6 +27,25 @@ function settings(cfgPricing) {
   return out;
 }
 
+// ⋯ › Margins (owner 2026-12-17): [{ k, skus?, wm, ebay, temu }]. k is an
+// item set of the Pricing tab ('all', 'new', 'open', 'used', 'scrap',
+// 'inc:…', 'list:…', 'saved:…'), 'pfx:<SKU start>' or 'skus' with its own
+// SKUs; a blank marketplace (null) leaves it to the rules above
+const MG_KINDS = ['wm', 'ebay', 'temu'];
+function marginRules(list) {
+  const out = [];
+  for (const x of Array.isArray(list) ? list.slice(0, 200) : []) {
+    let k = String((x && x.k) || '').trim().slice(0, 140);
+    if (!k) continue;
+    if (k.startsWith('pfx:')) { k = 'pfx:' + k.slice(4).trim().toUpperCase(); if (k === 'pfx:') continue; }
+    const o = { k };
+    if (k === 'skus') o.skus = [...new Set((Array.isArray(x.skus) ? x.skus : []).map(v => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase()).filter(Boolean))].slice(0, 5000);
+    for (const m of MG_KINDS) { const v = num(x[m]); o[m] = v != null && v >= 0 && v < 100 ? r2(v) : null; }
+    out.push(o);
+  }
+  return out;
+}
+
 // phone, tablet or other, from the SKU (MODEL-STORAGE-COLOR; graded stock
 // carries an OPEN-BOX- / USED- / SCRAP- prefix)
 function kindOf(sku) {
@@ -290,4 +309,4 @@ function lastSold(lines) {
   return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
 }
 
-module.exports = { CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, parseDeals, dealFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+module.exports = { marginRules, CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, parseDeals, dealFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };

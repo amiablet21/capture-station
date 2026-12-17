@@ -19130,7 +19130,36 @@ function prProfit(r, p, pct, ad) {
 // this item (owner 2026-12-16: "on each pricing thing, I want to set profit
 // margins so that if anything is lower than that, it will alert me"), else
 // Pricing settings' Lowest margin
-const prMm = (r, kind = 'wm') => { const v = r && r.marginBy && r.marginBy[kind]; return v != null ? Number(v) : (prSt().minMargin || 0); };
+// ⋯ › Margins (owner 2026-12-17: "10% for ALL, 20% for ____", "allow me
+// to add specific SKUS"): rules by item set, the lowest one that names the
+// marketplace wins; a margin typed in the item's pop-up wins over them all
+const prMgCache = new WeakMap();
+function prMgTest(x) {
+  const c = prMgCache.get(x);
+  const inc = pr.data && pr.data.incentives;
+  if (c && c.lists === pr.lists && c.saved === pr.saved && c.inc === inc) return c.f;
+  const k = x.k;
+  let f;
+  if (k === 'all') f = () => true;
+  else if (k.startsWith('pfx:')) { const p = k.slice(4); f = (r) => String(r.sku).toUpperCase().startsWith(p); }
+  else if (k === 'skus') { const set = new Set(x.skus || []); f = (r) => prSkusOf(r).some(v => set.has(v)); }
+  else if (k.startsWith('saved:')) { const sf = pr.saved.find(v => v.id === k.slice(6)); f = sf ? prRulesTest(sf.rules) : () => false; }
+  else if (k.startsWith('list:') && !pr.lists.some(v => v.id === k.slice(5))) f = () => false;
+  else f = prFxName(k) ? prFxTest(k) : () => false;
+  prMgCache.set(x, { lists: pr.lists, saved: pr.saved, inc, f });
+  return f;
+}
+function prMgHit(r, kind, rules = prSt().marginRules) {
+  let hit = null;
+  for (const x of Array.isArray(rules) ? rules : []) if (x && x[kind] != null && prMgTest(x)(r)) hit = x;
+  return hit;
+}
+const prMm = (r, kind = 'wm') => {
+  const v = r && r.marginBy && r.marginBy[kind];
+  if (v != null) return Number(v);
+  const h = r && prMgHit(r, kind);
+  return h ? Number(h[kind]) : (prSt().minMargin || 0);
+};
 function prFloor(r, pct, ad, kind = 'wm') {
   if (r.cost == null) return null;
   const k = 1 - ((pct || 0) + (ad || 0) + prMm(r, kind)) / 100;
@@ -20261,7 +20290,8 @@ function prItemBox(r) {
   const dflt = prSt().minMargin || 0;
   const mg = ks.map(kd => {
     const typed = r.marginBy && r.marginBy[kd] != null;
-    return `<span title="${typed ? 'Typed for this item' : `Pricing settings' ${dflt}%`}">${name(kd)}</span><div class="pr-lshipv">${prPfv(`data-prov="margin" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, prMm(r, kd), '', '%', typed ? '' : ' is-dflt')}</div>`;
+    const h = typed ? null : prMgHit(r, kd);
+    return `<span title="${esc(typed ? 'Typed for this item' : h ? `Margins: ${prMgName(h)}, ${h[kd]}%` : `Pricing settings' ${dflt}%`)}">${name(kd)}</span><div class="pr-lshipv">${prPfv(`data-prov="margin" data-prkey="${esc(`${k}|${kd.toUpperCase()}`)}"`, prMm(r, kd), '', '%', typed ? '' : ' is-dflt')}</div>`;
   }).join('');
   const mgSame = ks.length > 1 ? `<button type="button" class="pr-lsame" data-prmgsame="${esc(k)}" title="${esc(`Use ${prMm(r, ks[0])}% on every marketplace`)}">Same for all</button>` : '';
   return prLbBox('Item', '', `<div class="pr-lbb pr-litem">
@@ -20623,6 +20653,127 @@ function prRepRender() {
       </div>
     </div>`;
 }
+// ⋯ › Margins (owner 2026-12-17 picked A of project files
+// repricer/margin-bulk/, plus "allow me to add specific SKUS"): one line per
+// rule, For an item set, a prefix or typed SKUs, a margin per marketplace.
+// Saved as one Pricing setting (marginRules), shared like the rest.
+const PR_MG_MK = [['wm', 'Walmart'], ['ebay', 'eBay'], ['temu', 'Temu']];
+function prMgName(x) {
+  if (!x) return '';
+  if (x.k === 'all') return 'All items';
+  if (x.k.startsWith('pfx:')) return `SKU starts with ${x.k.slice(4)}`;
+  if (x.k === 'skus') return `${(x.skus || []).length} SKUs`;
+  if (x.k.startsWith('saved:')) { const f = pr.saved.find(v => v.id === x.k.slice(6)); return f ? f.name : 'a deleted filter'; }
+  return prFxName(x.k) || 'a deleted set';
+}
+function prMgOpen() {
+  if (!pr.data) { toast('The prices are still loading.'); return; }
+  const st = prSt();
+  const cur = Array.isArray(st.marginRules) && st.marginRules.length ? st.marginRules : [{ k: 'all', wm: st.minMargin || 0, ebay: st.minMargin || 0, temu: st.minMargin || 0 }];
+  pr.mg = { rules: cur.map(x => ({ ...x, skus: x.skus ? [...x.skus] : undefined, txt: x.skus ? x.skus.join('\n') : '' })), err: '', busy: false };
+  prMgRender();
+  $('prMgDlg').showModal();
+}
+const prMgClean = () => pr.mg.rules.filter(x => x.k && x.k !== 'pfx:').map(x => { const o = { k: x.k }; if (x.k === 'skus') o.skus = prListParse(x.txt); for (const [m] of PR_MG_MK) o[m] = x[m] === '' || x[m] == null || !Number.isFinite(Number(x[m])) ? null : Number(x[m]); return o; });
+function prMgChanged(rules) {
+  // items whose margin on any marketplace moves with these rules
+  const was = prSt().marginRules || [];
+  const fb = prSt().minMargin || 0;
+  const at = (r, kd, rs) => { if (r.marginBy && r.marginBy[kd] != null) return Number(r.marginBy[kd]); const h = prMgHit(r, kd, rs); return h ? Number(h[kd]) : fb; };
+  return pr.data.rows.filter(r => PR_MG_MK.some(([kd]) => at(r, kd, was) !== at(r, kd, rules))).length;
+}
+function prMgRender() {
+  const M = pr.mg;
+  if (!M) return;
+  const rows = pr.data.rows;
+  const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
+  const incs = (pr.data.incentives || []);
+  const sel = (x, i) => {
+    const k = x.k.startsWith('pfx:') ? 'pfx:' : x.k;
+    const known = k === 'all' || k === 'pfx:' || k === 'skus' || PR_SETS.some(([v]) => v === k) || incs.some(v => `inc:${v.key}` === k) || pr.lists.some(l => 'list:' + l.id === k) || pr.saved.some(f => 'saved:' + f.id === k);
+    return `<select class="pr-rsel pr-mgsel" data-mgk="${i}">
+      ${known ? '' : opt(k, prMgName(x), true)}
+      <optgroup label="Item sets">${opt('all', 'All items', k === 'all')}${PR_SETS.map(([v, l]) => opt(v, l, k === v)).join('')}</optgroup>
+      ${incs.length ? `<optgroup label="Incentive + CB">${incs.map(v => opt(`inc:${v.key}`, v.name, k === `inc:${v.key}`)).join('')}</optgroup>` : ''}
+      ${pr.lists.length || pr.saved.length ? `<optgroup label="Your lists">${pr.lists.map(l => opt('list:' + l.id, l.name, k === 'list:' + l.id)).join('')}${pr.saved.map(f => opt('saved:' + f.id, f.name, k === 'saved:' + f.id)).join('')}</optgroup>` : ''}
+      <optgroup label="Other">${opt('pfx:', 'SKU starts with…', k === 'pfx:')}${opt('skus', 'These SKUs…', k === 'skus')}</optgroup>
+    </select>`;
+  };
+  const clean = prMgClean();
+  const cnt = (x) => { const t = x.k === 'skus' ? { k: 'skus', skus: prListParse(x.txt) } : x; if (!t.k || t.k === 'pfx:') return ''; return rows.filter(prMgTest(t)).length; };
+  const line = (x, i) => `<tr>
+      <td class="pr-mgfor"><div class="pr-radj">${i ? `<button type="button" class="pr-rx pr-mgup" data-mgup="${i}" title="Move up"${i > 1 ? '' : ' disabled'}>↑</button>` : '<span class="pr-mgup"></span>'}${sel(x, i)}${x.k.startsWith('pfx:') ? `<input class="pr-rin pr-mgpfx" data-mgpfx="${i}" value="${esc(x.k.slice(4))}" placeholder="e.g. X400" spellcheck="false">` : ''}</div>
+        ${x.k === 'skus' ? `<textarea class="pr-rta pr-mgskus" data-mgskus="${i}" placeholder="One SKU per line (Linnworks or the marketplace's)" spellcheck="false">${esc(x.txt || '')}</textarea>` : ''}</td>
+      <td class="num pr-faint" data-mgn="${i}">${cnt(x)}</td>
+      ${PR_MG_MK.map(([m]) => `<td class="num"><span class="pr-mgpct"><input class="pr-rin pr-rnum" data-mgv="${i}" data-mgm="${m}" inputmode="decimal" value="${x[m] == null ? '' : esc(x[m])}" placeholder="—"><i>%</i></span></td>`).join('')}
+      <td class="num">${i ? `<button type="button" class="pr-rx" data-mgdel="${i}" title="Remove">×</button>` : ''}</td>
+    </tr>`;
+  const n = prMgChanged(clean);
+  $('prMgDlg').innerHTML = `<div class="pr-rhd"><h3>Margins</h3><span class="pr-faint">Every marketplace</span><span class="pr-headsp"></span>
+      <button type="button" class="btn btn-primary" data-mgadd>+ Add rule</button>
+      <button type="button" class="pr-rclose" data-mgclose aria-label="Close">×</button></div>
+    <div class="pr-rbody pr-mgbody">
+      <div class="pr-rbox"><div class="pr-rbh">Rules<span class="pr-headsp"></span>the lower rule wins</div>
+        <div class="pr-rscroll"><table class="pr-rt pr-mgt"><thead><tr><th>For</th><th class="num">Items</th>${PR_MG_MK.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th></th></tr></thead>
+        <tbody>${M.rules.map(line).join('')}</tbody></table></div>
+        <div class="pr-mgnote pr-faint">An item takes the lowest rule it falls under. A blank box (—) leaves that marketplace to the rules above it. A margin typed in an item's pop-up still wins over every rule, and items added later follow the rules on their own.</div>
+      </div>
+    </div>
+    ${M.err ? `<div class="pr-rerr">${esc(M.err)}</div>` : ''}
+    <div class="pr-rft"><span class="pr-faint" id="prMgN">${n ? `Changes the margin on ${n} item${n === 1 ? '' : 's'}` : 'No changes'}</span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-mgclose>Cancel</button><button type="button" class="btn btn-primary" data-mgsave${M.busy ? ' disabled' : ''}>${M.busy ? 'Saving…' : 'Save'}</button></div>`;
+}
+function prMgCount() {
+  // the counts and the foot follow typing without redrawing the inputs
+  const M = pr.mg;
+  M.rules.forEach((x, i) => { const td = $('prMgDlg').querySelector(`[data-mgn="${i}"]`); if (!td) return; const t = x.k === 'skus' ? { k: 'skus', skus: prListParse(x.txt) } : x; td.textContent = !t.k || t.k === 'pfx:' ? '' : pr.data.rows.filter(prMgTest(t)).length; });
+  const n = prMgChanged(prMgClean());
+  $('prMgN').textContent = n ? `Changes the margin on ${n} item${n === 1 ? '' : 's'}` : 'No changes';
+}
+$('prMgDlg').addEventListener('click', async (e) => {
+  const M = pr.mg;
+  if (!M) return;
+  if (e.target === $('prMgDlg')) { $('prMgDlg').close(); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  const ds = b.dataset;
+  if ('mgclose' in ds) { $('prMgDlg').close(); return; }
+  if ('mgadd' in ds) { M.rules.push({ k: 'open', wm: null, ebay: null, temu: null }); prMgRender(); const sc = $('prMgDlg').querySelector('.pr-rscroll'); if (sc) sc.scrollTop = sc.scrollHeight; return; }
+  if (ds.mgdel) { M.rules.splice(Number(ds.mgdel), 1); prMgRender(); return; }
+  if (ds.mgup) { const i = Number(ds.mgup); if (i > 1) { [M.rules[i - 1], M.rules[i]] = [M.rules[i], M.rules[i - 1]]; prMgRender(); } return; }
+  if ('mgsave' in ds) {
+    const rules = prMgClean();
+    if (pr.mg.rules.some(x => x.k === 'pfx:')) { M.err = 'Type how the SKUs start, or remove that rule.'; prMgRender(); return; }
+    M.busy = true; M.err = ''; prMgRender();
+    const res = await api.pricingSettings({ marginRules: rules });
+    M.busy = false;
+    if (!res || !res.ok) { M.err = 'Not saved.'; prMgRender(); return; }
+    if (pr.data) pr.data.settings = res.settings;
+    $('prMgDlg').close();
+    toast('Margins saved.');
+    prRender();
+    if (pr.pop) prPopRender();
+  }
+});
+$('prMgDlg').addEventListener('change', (e) => {
+  const M = pr.mg, t = e.target;
+  if (!M || t.dataset.mgk == null) return;
+  const x = M.rules[Number(t.dataset.mgk)];
+  x.k = t.value;
+  if (x.k === 'skus' && x.txt == null) x.txt = '';
+  prMgRender();
+  const f = $('prMgDlg').querySelector(x.k === 'pfx:' ? `[data-mgpfx="${t.dataset.mgk}"]` : x.k === 'skus' ? `[data-mgskus="${t.dataset.mgk}"]` : null);
+  if (f) f.focus();
+});
+$('prMgDlg').addEventListener('input', (e) => {
+  const M = pr.mg, t = e.target;
+  if (!M) return;
+  if (t.dataset.mgv != null) M.rules[Number(t.dataset.mgv)][t.dataset.mgm] = t.value.replace(/[%\s]/g, '');
+  else if (t.dataset.mgpfx != null) M.rules[Number(t.dataset.mgpfx)].k = 'pfx:' + t.value.trim().toUpperCase();
+  else if (t.dataset.mgskus != null) M.rules[Number(t.dataset.mgskus)].txt = t.value;
+  else return;
+  prMgCount();
+});
+
 // ⋯ › Incentives (owner 2026-12-17, project files repricer/incentives/; "+ Add ▾"
 // is look A of repricer/incentives-add/): the commission-break files and the
 // Walmart deals in one window, both shared with every computer. A deal is its
@@ -21136,15 +21287,11 @@ $('prHistQ').addEventListener('input', prLogRender);
 /* ----- Settings ----- */
 function prSettingsOpen() {
   const s = prSt();
-  const b = (pr.data && pr.data.breaks) || { count: 0 };
   const f = (key, label, suf) => `<label class="pr-fld"><span>${label}</span>${prBox(`data-prset="${key}"`, s[key] ?? '', suf === '$' ? '$' : '', suf === '%' ? '%' : '')}</label>`;
   $('prSetBody').innerHTML = `<div class="pr-set-h">Walmart commission</div><div class="pr-set-g">${f('wmPhone', 'Phones', '%')}${f('wmTablet', 'Tablets', '%')}${f('wmOther', 'Everything else', '%')}</div>
-    <div class="pr-set-h">Walmart commission breaks</div>
-    <div class="pr-set-b"><span>${b.count ? `${b.count} breaks from <b>${esc(b.file || 'the list')}</b>` : 'No break list yet.'}</span><button type="button" class="btn btn-ghost" id="prImportBreaks">${b.count ? 'Import again' : 'Import list'}</button></div>
-    <div class="pr-faint pr-set-n">Walmart's commission-break status file (Excel or CSV). A listing gets its break rate while the break runs and its price is at or under the "Price During Incentive".</div>
     <div class="pr-set-h">eBay and Temu</div><div class="pr-set-g">${f('ebay', 'eBay commission', '%')}${f('ebayAd', 'eBay ads', '%')}${f('temu', 'Temu commission', '%')}</div>
     <div class="pr-set-h">Shipping when a SKU has no orders on that channel yet</div><div class="pr-set-g">${f('shipPhone', 'Phones', '$')}${f('shipTablet', 'Tablets', '$')}${f('shipOther', 'Everything else', '$')}</div>
-    <div class="pr-set-h">Margin</div><div class="pr-set-g">${f('minMargin', 'Lowest margin', '%')}</div>
+    <div class="pr-set-h">Margin</div><div class="pr-set-b"><span>${(s.marginRules || []).length ? `${s.marginRules.length} margin rule${s.marginRules.length === 1 ? '' : 's'}` : `${s.minMargin || 0}% for every item`}</span><button type="button" class="btn btn-ghost" id="prSetMargins">Margins…</button></div>
     <div class="pr-set-h">Your Walmart store name</div><label class="pr-fld pr-fld-wide"><input id="prSetStore" type="text" spellcheck="false" value="${esc(s.storeName || '')}" /></label>
     <div class="pr-faint pr-set-n">The seller marked You in a listing's sellers. Several names: separate them with commas.</div>`;
   $('prSetDlg').showModal();
@@ -21417,6 +21564,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
   if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
+  if (t.id === 'prMgBtn') { prMenusClose(); prMgOpen(); return; }
   if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
   if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
@@ -21675,6 +21823,7 @@ $('prReviewBack').addEventListener('click', () => $('prReviewDlg').close());
 $('prReviewSend').addEventListener('click', prSend);
 $('prSetCancel').addEventListener('click', () => $('prSetDlg').close());
 $('prSetDlg').addEventListener('click', async (e) => {
+  if (e.target.id === 'prSetMargins') { $('prSetDlg').close(); prMgOpen(); return; }
   if (e.target.id !== 'prImportBreaks') return;
   const res = await api.pricingImportBreaks();
   if (!res || res.canceled) return;
