@@ -65,6 +65,8 @@ if (!window.api) {
     updateRow: async () => ({ ok: true }),
     deleteRowCheck: async () => ({ ok: true, mode: 'line', why: 'captureOnly' }),
     deleteRow: async () => ({ ok: true }),
+    wmCancelCheck: async () => ({ ok: false, error: 'Preview mode' }),
+    wmCancelRun: async () => ({ ok: false, error: 'Preview mode' }),
     runSync: async () => ({}),
     getConfig: async () => ({ linnworks: { applicationId: '', applicationSecret: '', token: '', locationId: '', locationName: '' }, dryRun: true, stockRouting: { enabled: false, fallbackLocationId: '', fallbackLocationName: '' }, settingsPinHash: '', pages: { stock: true, history: true, receiving: false, wholesale: false, cost: false }, receiving: { folder: '', webhookUrl: '' }, stockViews: [{ label: 'Open Box', pattern: 'OPEN[\\s-]?BOX', tint: 'blue' }, { label: 'Used', pattern: '(^|[^A-Za-z])USED($|[^A-Za-z])', tint: 'yellow' }, { label: 'Scrap', pattern: '(^|[^A-Za-z])SCRAP($|[^A-Za-z])', tint: 'red' }], orderPatterns: [], trackingPatterns: [], serialPatterns: [] }),
     setConfig: async () => ({}),
@@ -682,8 +684,9 @@ function cxlTag(row) {
   if (!r) return '';
   const seen = r.seen ? new Date(r.seen).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const tip = ['Customer asked Walmart to cancel this order', seen ? `seen ${seen}` : '', r.reason ? `reason: ${r.reason}` : '',
-    r.skus && r.skus.length ? `lines: ${r.skus.join(', ')}` : '', 'Cancel it on Seller Center before you ship'].filter(Boolean).join(' · ');
-  return ` <span class="cxl-pill" title="${esc(tip)}">Customer wants to cancel</span>`;
+    r.skus && r.skus.length ? `lines: ${r.skus.join(', ')}` : ''].filter(Boolean).join(' · ');
+  // the tag is the Cancel order button (owner 2026-12-17; variants/orders-cancel-button.html)
+  return ` <button type="button" class="cxl-pill" data-act="wmcancel" title="${esc(tip)}&#10;Click to cancel this order on Walmart">Customer wants to cancel</button>`;
 }
 
 async function refresh() {
@@ -1432,6 +1435,8 @@ $('rowsBody').addEventListener('click', async (e) => {
     openNotes(row);
   } else if (btn.dataset.act === 'del') {
     openRowDelete(row);
+  } else if (btn.dataset.act === 'wmcancel') {
+    openRowDelete(row, { walmart: true });
   }
 });
 
@@ -1456,7 +1461,8 @@ const RDEL_LINE_ONLY = {
 // The popup is the question with the PO# in it, one small line and two
 // buttons (owner 2026-12-01: "make this simpler looking please", then picked
 // B of variants/order-delete.html).
-async function openRowDelete(row) {
+async function openRowDelete(row, opts) {
+  if (opts && opts.walmart) return openWmCancel(row);
   rdelCtx = { id: row.id, orderNumber: row.order_number, order: null };
   const ask = (verb) => { $('rdelTitle').innerHTML = `${verb} <span class="mono">${esc(row.order_number)}</span>?`; };
   ask('Delete order');
@@ -1496,11 +1502,94 @@ async function openRowDelete(row) {
   $('rdelGo').disabled = false;
 }
 
+// Cancel order from the red "Customer wants to cancel" tag (owner 2026-12-17:
+// "i want to be able to cancel this walmart order"; the flow of
+// variants/orders-cancel-button.html). The same pop-up as the trash. Walmart
+// is cancelled first; Linnworks only once Walmart shows the lines cancelled.
+// Where other lines of the order still ship, only Walmart is cancelled.
+async function openWmCancel(row) {
+  const po = String(row.order_number || '').trim();
+  rdelCtx = { id: row.id, orderNumber: po, order: null, wm: { po, partial: false, lwLine: '' } };
+  const ctx = rdelCtx;
+  $('rdelTitle').innerHTML = `Cancel order <span class="mono">${esc(po)}</span>?`;
+  $('rdelFacts').innerHTML = '<p class="dlg-note">Checking Walmart and Linnworks…</p>';
+  $('rdelKeep').textContent = 'Keep';
+  $('rdelKeep').disabled = false;
+  $('rdelGo').textContent = 'Cancel order';
+  $('rdelGo').disabled = true;
+  $('rowDelDialog').showModal();
+  const [wm, lw] = await Promise.all([
+    api.wmCancelCheck(po).catch(e => ({ ok: false, error: e.message })),
+    api.deleteRowCheck(row.id).catch(e => ({ ok: false, error: e.message })),
+  ]);
+  if (rdelCtx !== ctx) return;
+  const stop = (msg) => {
+    $('rdelFacts').innerHTML = `<p class="dlg-note is-fail">${esc(msg)}</p>`;
+    $('rdelKeep').textContent = 'Close';
+  };
+  if (!wm || !wm.ok) return stop((wm && wm.error) || 'Could not read the order from Walmart.');
+  if (!wm.cancel.length) {
+    return stop(wm.done.length && !wm.others.length
+      ? 'Walmart shows this order cancelled already. Use the trash to cancel it in Linnworks.'
+      : 'Walmart no longer shows a cancel request on this order.');
+  }
+  const trk = row.tracking ? `${row.carrier ? `${row.carrier} ` : ''}${row.tracking}` : '';
+  const extra = trk ? `<p class="dlg-note">It has tracking ${esc(trk)}. Check it has not shipped.</p>` : '';
+  const dry = wm.dryRun ? ' Dry run is on, so Walmart is not asked.' : '';
+  if (wm.others.length) {
+    ctx.wm.partial = true;
+    const skus = wm.cancel.map(l => l.sku).filter(Boolean).join(', ') || 'the line the customer asked about';
+    $('rdelFacts').innerHTML = `<p class="dlg-note">Cancels ${esc(skus)} on Walmart. The rest of the order still ships, so Linnworks is left alone: take that item off the order there. Can't be undone.${dry}</p>${extra}`;
+    $('rdelGo').textContent = 'Cancel on Walmart';
+  } else if (lw && lw.ok && lw.mode === 'cancel' && lw.order) {
+    ctx.order = lw.order;
+    $('rdelFacts').innerHTML = `<p class="dlg-note">Cancels it on Walmart, then in Linnworks. Can't be undone.${lw.order.split ? ` Only part ${lw.order.split.part} of ${lw.order.split.of} in Linnworks.` : ''}${dry}</p>${extra}`;
+  } else {
+    const why = lw && lw.ok ? (RDEL_LINE_ONLY[lw.why] || RDEL_LINE_ONLY.captureOnly) : 'Linnworks could not be checked, so only this line is removed there.';
+    ctx.wm.lwLine = why;
+    $('rdelFacts').innerHTML = `<p class="dlg-note">Cancels it on Walmart. Can't be undone.${dry}</p><p class="dlg-note">${esc(why)}</p>${extra}`;
+  }
+  $('rdelGo').disabled = false;
+}
+
+async function wmCancelGo(ctx) {
+  const fail = async (msg) => {
+    if (rdelCtx !== ctx) return;
+    $('rdelFacts').innerHTML = `<p class="dlg-note is-fail">${esc(msg)}</p>`;
+    $('rdelGo').textContent = ctx.wm.partial ? 'Cancel on Walmart' : 'Cancel order';
+    $('rdelGo').disabled = true; // the facts changed: close and press the tag again
+    $('rdelKeep').disabled = false;
+    $('rdelKeep').textContent = 'Close';
+    await refresh();
+  };
+  $('rdelGo').disabled = true;
+  $('rdelKeep').disabled = true;
+  $('rdelGo').textContent = 'Cancelling on Walmart…';
+  const w = await api.wmCancelRun(ctx.wm.po).catch(e => ({ ok: false, error: e.message }));
+  if (!w || !w.ok) return fail((w && w.error) || 'Walmart did not cancel it. Nothing was changed.');
+  const onWm = w.dry ? 'Dry run: Walmart not asked' : 'Cancelled on Walmart';
+  if (ctx.wm.partial) {
+    if (rdelCtx === ctx) $('rowDelDialog').close();
+    toast(`${onWm}: ${w.lines.map(l => l.sku).join(', ')} of ${ctx.wm.po}. Take it off the order in Linnworks.`, 6000);
+    await refresh();
+    return;
+  }
+  if (rdelCtx === ctx) $('rdelGo').textContent = ctx.order ? 'Cancelling in Linnworks…' : 'Removing the line…';
+  const res = await api.deleteRow(ctx.id, ctx.order ? { cancelOrderId: ctx.order.orderId, locationId: ctx.order.locationId } : undefined)
+    .catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) return fail(`${onWm}. ${(res && res.error) || 'Linnworks was not changed.'} Use the trash to cancel it in Linnworks.`);
+  if (rdelCtx === ctx) $('rowDelDialog').close();
+  toast(res.cancelled ? `${onWm} and in Linnworks: ${ctx.wm.po}` : `${onWm}: ${ctx.wm.po}. Line removed.`, 5000);
+  await refresh();
+  focusScan();
+}
+
 $('rdelKeep').addEventListener('click', () => $('rowDelDialog').close());
 $('rowDelDialog').addEventListener('close', () => { rdelCtx = null; focusScan(); });
 $('rdelGo').addEventListener('click', async () => {
   if (!rdelCtx) return;
   const ctx = rdelCtx;
+  if (ctx.wm) { await wmCancelGo(ctx); return; }
   $('rdelGo').disabled = true;
   $('rdelKeep').disabled = true;
   $('rdelGo').textContent = ctx.order ? 'Cancelling…' : 'Deleting…';

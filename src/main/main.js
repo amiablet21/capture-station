@@ -3490,6 +3490,66 @@ exit 1
     pushState();
     return { ok: true, removed };
   });
+  // the Cancel order button on the red "Customer wants to cancel" tag (owner
+  // 2026-12-17: "i want to be able to cancel this walmart order"; the flow of
+  // variants/orders-cancel-button.html). The window asks wmCancel:check for
+  // the warning, then wmCancel:run, then rows:delete for the Linnworks side:
+  // Linnworks is only touched once Walmart shows the lines cancelled.
+  function wmCancelWhyOff(cfg) {
+    const w = cfg.walmart || {};
+    if (cfg.captureOnly) return 'This computer is in Capture only mode.';
+    if (!(w.clientId && w.clientSecret)) return 'The Walmart keys are not set (Settings › Shipping).';
+    return '';
+  }
+  ipcMain.handle('wmCancel:check', async (_e, po) => {
+    const cfg = config.load();
+    const why = wmCancelWhyOff(cfg);
+    if (why) return { ok: false, error: why };
+    try {
+      const plan = walmart.cancelPlan(await new walmart.WalmartClient(cfg.walmart).rawOrder(String(po || '')));
+      return { ok: true, dryRun: !!cfg.dryRun, ...plan };
+    } catch (e) {
+      return { ok: false, error: `Could not read the order from Walmart: ${e.message}` };
+    }
+  });
+  ipcMain.handle('wmCancel:run', async (_e, po) => {
+    po = String(po || '').trim();
+    const cfg = config.load();
+    const why = wmCancelWhyOff(cfg);
+    if (why) return { ok: false, error: why };
+    const client = new walmart.WalmartClient(cfg.walmart);
+    let plan;
+    try { plan = walmart.cancelPlan(await client.rawOrder(po)); } catch (e) {
+      return { ok: false, error: `Could not read the order from Walmart, so nothing was cancelled: ${e.message}` };
+    }
+    if (!plan.cancel.length) {
+      return { ok: false, error: plan.done.length && !plan.others.length
+        ? 'Walmart shows this order cancelled already. Use the trash to cancel it in Linnworks.'
+        : 'Walmart no longer shows a cancel request on this order. Nothing was changed.' };
+    }
+    if (cfg.dryRun) return { ok: true, dry: true, lines: plan.cancel, partial: plan.others.length > 0 };
+    let after;
+    try {
+      after = walmart.cancelPlan(await client.cancelLines(po, plan.cancel));
+    } catch (e) {
+      return { ok: false, error: `Walmart didn't cancel it: ${e.message}. Nothing was changed.` };
+    }
+    // read back: the cancel only counts once Walmart lists those lines cancelled
+    const isDone = (p) => plan.cancel.every(l => p.done.some(d => d.lineNumber === l.lineNumber));
+    if (!isDone(after)) {
+      await new Promise(r => setTimeout(r, 2000));
+      try { after = walmart.cancelPlan(await client.rawOrder(po)); } catch { /* judged below */ }
+    }
+    if (!isDone(after)) {
+      return { ok: false, error: 'Walmart took the request but does not show the lines cancelled yet. Check the order on Seller Center before anything else. Linnworks was not touched.' };
+    }
+    const who = retsync.enabled() ? retsync.stationName() : stockLogComputer();
+    retsync.appendAux('wmcancel', { op: 'cancel', po, ts: Date.now(), at: new Date().toISOString(), station: who || '',
+      lines: plan.cancel.map(l => ({ lineNumber: l.lineNumber, sku: l.sku, qty: l.qty })), partial: plan.others.length > 0 });
+    delete wmCancelReq[po];
+    pushState();
+    return { ok: true, lines: plan.cancel, partial: plan.others.length > 0 };
+  });
   // what deleting this line will do, for the warning: mode 'cancel' names
   // the open Linnworks order that goes with it; mode 'line' says why only
   // the line goes (why: captureOnly | notConnected | dryRun | processed |
