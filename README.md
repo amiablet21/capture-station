@@ -5,6 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.249 highlights
 
 - Pricing table: the red dot beside a price under your margin is gone (owner: "it weird to look at"). The pop-up still shows that Profit in red and the fix in To fix.
+- Pricing pop-up: right-clicking a listing's SKU now offers **Copy SKU** first, then Open on Walmart / eBay / Temu (the menu had taken the place of the usual Copy).
 
 ## v1.32.248 highlights
 

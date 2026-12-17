@@ -21549,6 +21549,10 @@ document.addEventListener('contextmenu', (e) => {
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
 });
+async function prCopySku(sku) {
+  const ok = await api.copyText(String(sku)).then(() => true, () => false);
+  toast(ok ? `Copied ${sku}` : 'Could not copy it.', 2500);
+}
 // right-click a Walmart listing's SKU in a Pricing pop-up: open it on
 // walmart.com or in Seller Center (owner 2026-12-15)
 document.addEventListener('contextmenu', (e) => {
@@ -21563,11 +21567,13 @@ document.addEventListener('contextmenu', (e) => {
 });
 $('prWmCtx').addEventListener('click', async (e) => {
   const dlg = $('prWmCtx');
-  const item = e.target.closest('[data-prwmopen]');
+  const item = e.target.closest('[data-prwmopen], [data-prcopy]');
   dlg.close();
   if (!item || !dlg.dataset.sku) return;
   const r = pr.pop && prRow(pr.pop.sku);
   const l = r && r.wm.find(x => String(x.sku).toUpperCase() === dlg.dataset.sku);
+  // the menu took the place of the usual Copy (owner 2026-12-16: "I can't copy the SKU")
+  if ('prcopy' in item.dataset) { prCopySku(l ? l.sku : dlg.dataset.sku); return; }
   const res = await api.pricingWmOpen(l ? l.sku : dlg.dataset.sku, (l && l.itemId) || '', item.dataset.prwmopen).catch(err => ({ ok: false, error: err.message }));
   if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
 });
@@ -21581,16 +21587,17 @@ document.addEventListener('contextmenu', (e) => {
   const dlg = $('prChCtx');
   const kind = t.dataset.prchkind;
   dlg.dataset.sku = t.dataset.prchsku; dlg.dataset.kind = kind; dlg.dataset.ref = t.dataset.prchref || '';
-  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
+  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
   dlg.showModal();
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
 });
 $('prChCtx').addEventListener('click', async (e) => {
   const dlg = $('prChCtx');
-  const item = e.target.closest('[data-prchopen]');
+  const item = e.target.closest('[data-prchopen], [data-prcopy]');
   dlg.close();
   if (!item || !dlg.dataset.sku) return;
+  if ('prcopy' in item.dataset) { prCopySku(dlg.dataset.sku); return; }
   const site = item.dataset.prchopen === 'site';
   if (site && !dlg.dataset.ref) { toast(`Linnworks has no ${prChName(dlg.dataset.kind)} item number for ${dlg.dataset.sku}.`, 5000); return; }
   const res = await api.listingOpen(dlg.dataset.sku, dlg.dataset.kind, true, site ? dlg.dataset.ref : '').catch(err => ({ ok: false, error: err.message }));
