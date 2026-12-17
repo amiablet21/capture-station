@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.256 highlights
+
+- Pricing: the first load shows a skeleton of the table (grey shimmer rows), a thin line filling across the top and one line saying what is being read ("Reading Walmart prices and Buy Box… 3 of 4"). The GIFs are gone, and so are their files.
+
 ## v1.32.255 highlights
 
 - Pricing pop-up: eBay and Temu **Suggested** prices round up to the next .99 ($281.45 becomes $281.99), never below the price that makes Walmart's average Profit, and never below the one that keeps that marketplace's margin (a Walmart loss no longer makes eBay and Temu suggest a loss).

@@ -7685,37 +7685,32 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg.is-out::backdrop { opacity: 0; transition: opacity .16s ease; }
 .pr-skel { height: 124px; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: prSkel 1.2s linear infinite; }
 @keyframes prSkel { from { background-position: 200% 0; } to { background-position: 0 0; } }
-/* the tab's first read (owner picked B of variants/pricing-loading.html): the marketplaces tick off */
-.pr-load { padding: 64px 20px 80px; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: prFadeIn .3s ease; }
+/* the tab's first read (owner 2026-12-17 asked for something more professional
+   than the GIFs: B of variants/pricing-loading-3.html): a hairline that fills,
+   one status line, and grey shimmer rows in the table */
+.pr-load { position: relative; background: var(--surface); border-bottom: 1px solid var(--border); animation: prFadeIn .2s ease; }
 .pr-load[hidden] { display: none; }
-/* the first read's ring (owner 2026-12-16 picked P of variants/pricing-loading-2.html) */
-.pr-lring { position: relative; width: 190px; height: 190px; flex: none; display: flex; align-items: center; justify-content: center; }
-.pr-lring > svg { position: absolute; inset: 0; overflow: visible; }
-.pr-larc-bg { fill: none; stroke: var(--border); stroke-width: 5; stroke-linecap: round; }
-.pr-larc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke .3s; }
-.pr-larc.is-on { animation: prArcGrow 2.4s ease-out forwards; }
-.pr-larc.is-done { stroke: var(--badge-green-text); stroke-dasharray: 21 100; animation: none; }
-@keyframes prArcGrow { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 15 100; } }
-.pr-lface { width: 132px; height: 132px; border-radius: 50%; overflow: hidden; position: relative; background: var(--pr-lface-bg); box-shadow: 0 8px 22px var(--pr-lshadow); }
-.pr-lface video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; opacity: 0; }
-.pr-lface video.is-on { opacity: 1; }
-.pr-lsrc { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px var(--pr-lshadow), inset 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.85); filter: grayscale(1); opacity: .5; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .35s, filter .35s, box-shadow .35s; }
-/* the logos on the ring at 45° between the arcs (r 84 round the 190px ring's middle) */
-.pr-lsrc[data-prstep="lw"] { left: 154.4px; top: 35.6px; } .pr-lsrc[data-prstep="ebay"] { left: 154.4px; top: 154.4px; }
-.pr-lsrc[data-prstep="temu"] { left: 35.6px; top: 154.4px; } .pr-lsrc[data-prstep="wm"] { left: 35.6px; top: 35.6px; }
-.pr-lsrc.is-on, .pr-lsrc.is-done { filter: none; opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.pr-lsrc.is-done { box-shadow: 0 0 0 2px var(--badge-green-text), 0 2px 8px var(--pr-lshadow); }
-.pr-lsrc .pr-mk { display: flex; }
-.pr-lsrc .pr-mk b { display: none; }
-.pr-lsrc .pr-mk-lw svg { width: 18px; height: 18px; color: var(--accent); }
-.pr-lsrc .pr-mk-wm svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
-.pr-lsrc .pr-mk-tm img { width: 18px; height: 18px; border-radius: 4px; display: block; }
-.pr-lsrc .pr-mk-eb svg { width: 26px; height: auto; display: block; }
-.pr-lsrc .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); } .pr-lsrc .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); } .pr-lsrc .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); } .pr-lsrc .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
-.pr-lmsg { min-height: 20px; font-size: 14px; font-weight: 550; background: linear-gradient(100deg, var(--muted) 0%, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%, var(--muted) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: prShine 1.8s linear infinite; }
-.pr-lmsg b { font-weight: 650; }
-@keyframes prShine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-@media (prefers-reduced-motion: reduce) { .pr-larc.is-on, .pr-lmsg { animation: none; } .pr-larc.is-on { stroke-dasharray: 15 100; } .pr-lmsg { color: var(--muted); } }
+.pr-lbar { position: absolute; left: 0; right: 0; top: 0; height: 2px; overflow: hidden; }
+.pr-lbar i { display: block; height: 100%; width: 3%; background: var(--accent); transition: width .6s ease; }
+.pr-lbar.is-on i { width: 12%; }
+.pr-lbar[data-n="1"] i { width: 25%; } .pr-lbar[data-n="1"].is-on i { width: 37%; }
+.pr-lbar[data-n="2"] i { width: 50%; } .pr-lbar[data-n="2"].is-on i { width: 62%; }
+.pr-lbar[data-n="3"] i { width: 75%; } .pr-lbar[data-n="3"].is-on i { width: 87%; }
+.pr-lbar[data-n="4"] i { width: 100%; }
+.pr-lnote { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 12.5px; color: var(--muted); }
+.pr-lspin { width: 13px; height: 13px; flex: none; border-radius: 50%; border: 1.6px solid var(--border); border-top-color: var(--accent); animation: prLspin .8s linear infinite; }
+@keyframes prLspin { to { transform: rotate(360deg); } }
+.pr-lcnt { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+.pr-skrow td { pointer-events: none; }
+.pr-skrow:hover td { background: none; }
+.pr-sk, .pr-skpic { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--canvas) 40%, var(--surface-2) 80%); background-size: 300% 100%; animation: prShim 1.4s ease-in-out infinite; }
+.pr-skpic { width: 22px; height: 22px; border-radius: 6px; margin: 0 auto; }
+@keyframes prShim { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.pr-skrow td:nth-child(2) .pr-sk { width: 150px; } .pr-skrow:nth-child(3n+2) td:nth-child(2) .pr-sk { width: 190px; } .pr-skrow:nth-child(3n) td:nth-child(2) .pr-sk { width: 120px; }
+.pr-skrow td:nth-child(3) .pr-sk { width: 52px; margin-left: auto; }
+.pr-skrow td:nth-child(4) .pr-sk { width: 110px; }
+.pr-skrow td:nth-child(5) .pr-sk, .pr-skrow td:nth-child(6) .pr-sk { width: 60px; }
+@media (prefers-reduced-motion: reduce) { .pr-sk, .pr-skpic, .pr-lspin { animation: none; } }
 .pr-rowsin tr { animation: prRowIn .35s ease both; }
 .pr-rowsin tr:nth-child(2) { animation-delay: .03s; } .pr-rowsin tr:nth-child(3) { animation-delay: .06s; } .pr-rowsin tr:nth-child(4) { animation-delay: .09s; } .pr-rowsin tr:nth-child(5) { animation-delay: .12s; } .pr-rowsin tr:nth-child(n+6) { animation-delay: .15s; }
 @keyframes prRowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

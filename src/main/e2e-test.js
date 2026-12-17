@@ -5196,6 +5196,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: Walmart Profit at our price while losing; Buy Box under the margin is a To fix line; Suggested keeps the margin when Walmart loses money',
         resP && resP.at === 949.99 && Math.abs(resP.p - 130.49) < 0.02 && resP.fx.some(t => /^Buy Box under 5% margin \| Matching the Buy Box makes -0\.9% at \$799\.99/.test(t))
           && resP.w2 < 0 && resP.e2.m >= 0.0499 && resP.t2.m >= 0.0499 && /\.99$/.test(String(resP.e2.sg)) && resP.e1.sg > resP.e2.sg, resP);
+      // the first read shows a skeleton of the table, no GIFs (owner 2026-12-17:
+      // "NO MORE GIFS, give me something more professional"): shimmer rows, a
+      // count and a line per source from 'pricing:progress'
+      const ld0 = await exec(`(() => { window.__ldKeep = $('prRows').innerHTML; prLoadShow(); return { rows: document.querySelectorAll('#prRows .pr-skrow').length, video: document.querySelectorAll('#prLoad video').length, shown: !$('prLoad').hidden }; })()`);
+      win.webContents.send('pricing:progress', { step: 'lw', state: 'done' });
+      win.webContents.send('pricing:progress', { step: 'wm', state: 'on' });
+      await sleep(150);
+      const ld1 = await exec(`(() => { const o = { cnt: document.querySelector('#prLoad .pr-lcnt').textContent, msg: document.querySelector('#prLoad .pr-lmsg').textContent, n: document.querySelector('#prLoad .pr-lbar').dataset.n }; prLoadHide(); const left = document.querySelectorAll('#prRows .pr-skrow').length; $('prRows').innerHTML = window.__ldKeep; return { ...o, left, hidden: $('prLoad').hidden }; })()`);
+      check('pricing loading: a skeleton of the table with a count and what is read, no GIFs; gone when the read ends',
+        ld0 && ld0.rows === 10 && ld0.video === 0 && ld0.shown && ld1 && ld1.cnt === '1 of 4' && /Walmart/.test(ld1.msg) && ld1.n === '1' && ld1.left === 0 && ld1.hidden, { ld0, ld1 });
       // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
       // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
       // a margin typed on the item wins over every rule
@@ -5311,6 +5321,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-promo-lock.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { pr.promo = window.__promoKeep; })()`);
         await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
+        await exec(`(() => { window.__ldShot = $('prRows').innerHTML; prLoadShow(); })()`);
+        win.webContents.send('pricing:progress', { step: 'lw', state: 'on' }); win.webContents.send('pricing:progress', { step: 'ebay', state: 'done' }); win.webContents.send('pricing:progress', { step: 'temu', state: 'done' }); win.webContents.send('pricing:progress', { step: 'lw', state: 'done' }); win.webContents.send('pricing:progress', { step: 'wm', state: 'on' });
+        await sleep(900);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-loading.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { prLoadHide(); $('prRows').innerHTML = window.__ldShot; })()`);
       }
       check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
         res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
