@@ -27,6 +27,9 @@
        'set'    key, value, was                         Pricing settings
        'breaks' breaks, file, count                     the commission-break file
        'view'   key, value, was                         rows / text / pictures / zoom
+       'dput'   id, name, end, file, rows, count        a Walmart deal (Incentives) made or
+                                                        changed; without rows it keeps its own
+       'ddel'   id                                      a deal deleted
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 
@@ -54,6 +57,7 @@ function fold(events) {
   const settings = {};
   const view = {};
   let breaks = null;
+  const deals = new Map();
   const gone = { lists: new Set(), filters: new Set() };
   for (const e of order(events)) {
     switch (e.t) {
@@ -95,6 +99,14 @@ function fold(events) {
       }
       case 'breaks': breaks = { breaks: Array.isArray(e.breaks) ? e.breaks : [], file: e.file || '', at: e.at }; break;
       case 'view': if (e.key && !(e.seed && e.key in view)) view[e.key] = e.value; break;
+      case 'dput': {
+        if (!e.id) break;
+        const old = deals.get(e.id) || {};
+        const rows = Array.isArray(e.rows) ? e.rows : (old.rows || []);
+        deals.set(e.id, { id: e.id, name: String(e.name || old.name || 'Deal').slice(0, 60), end: e.end !== undefined ? (e.end || '') : (old.end || ''), file: e.file || old.file || '', rows, at: e.at, by: e.by || old.by || '', station: e.station || old.station || '' });
+        break;
+      }
+      case 'ddel': deals.delete(e.id); break;
       default: break;
     }
   }
@@ -102,6 +114,7 @@ function fold(events) {
     lists: [...lists.values()],
     filters: [...filters.values()],
     ov, settings, view, breaks,
+    deals: [...deals.values()],
   };
 }
 
@@ -157,6 +170,8 @@ function history(events) {
       }
       case 'set': out.push({ ...base, kind: 'settings', label: 'Settings', name: SET_LABEL[e.key] || e.key, was: setVal(e.key, e.was), now: setVal(e.key, e.value) || 'cleared' }); break;
       case 'breaks': out.push({ ...base, kind: 'settings', label: 'Commission breaks', now: `${e.count ?? (e.breaks || []).length} breaks${e.file ? ` from ${e.file}` : ''}` }); break;
+      case 'dput': out.push({ ...base, kind: 'settings', label: 'Deal', name: e.name || '', now: Array.isArray(e.rows) ? `${e.rows.length} items${e.file ? ` from ${e.file}` : ''}${e.end ? `, ends ${e.end}` : ''}` : `ends ${e.end || 'not set'}` }); break;
+      case 'ddel': out.push({ ...base, kind: 'settings', label: 'Deal', name: e.name || '', now: 'deleted' }); break;
       case 'view': out.push({ ...base, kind: 'settings', label: 'View', name: VIEW_LABEL[e.key] || e.key, was: viewVal(e.key, e.was), now: viewVal(e.key, e.value) }); break;
       default: break;
     }

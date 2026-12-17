@@ -8958,10 +8958,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 
 /* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
    repricer/repricers/): strategies on the left, the picked one on the right ----- */
-#prRepDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
-#prRepDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
+#prRepDlg.pr-rep, #prIncDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
+#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
 @keyframes prRepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-#prRepDlg::backdrop { background: var(--sh-a-000000-120); }
+#prRepDlg::backdrop, #prIncDlg::backdrop { background: var(--sh-a-000000-120); }
 .pr-rhd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .pr-rhd h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .pr-rclose { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; }
@@ -9018,3 +9018,24 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Winning / Losing drop-downs: All, or Small margin (owner 2026-12-16) */
 .pr-chipmenu { min-width: 200px; }
 .pr-utab .pr-chsub { font-weight: 400; color: var(--muted); margin-left: 4px; }
+
+/* ----- Pricing › ⋯ › Incentives (owner 2026-12-17, project files
+   repricer/incentives/ and look A of repricer/incentives-add/): commission-break
+   files and Walmart deals on the left, the picked one on the right; it borrows
+   the Repricers window's pr-r* parts ----- */
+.pr-rt.is-list tr.pr-rsec td { padding: 12px 16px 4px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: none; border-top: 0; cursor: default; }
+.pr-rt.is-list tr.pr-rsec:hover td { background: none; }
+.pr-rpill.is-x { background: var(--surface-2); color: var(--muted); }
+.pr-ivadd { position: relative; }
+.pr-ivmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 270px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px var(--sh-a-000000-120); }
+.pr-ivmenu[hidden] { display: none; }
+.pr-ivmenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 7px; font: inherit; color: var(--text); cursor: pointer; }
+.pr-ivmenu button:hover { background: var(--surface-2); }
+.pr-ivmenu b { font-weight: 600; font-size: 13.5px; }
+.pr-ivmenu small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.pr-ivdrop { margin: 14px 16px; }
+.pr-rin.pr-ivdate { width: 150px; }
+.pr-ivuse b { font-weight: 600; }
+.pr-st.deal { background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
+.pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+#prIncDlg .pr-rt td.num { white-space: nowrap; }
