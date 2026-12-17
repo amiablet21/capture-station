@@ -9,6 +9,9 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - Pricing pop-up: **+ Add to strategy** on a listing with no repricer sits centred across Min and Max as a soft pill.
 - Pricing: All ▾ / Winning / Losing no longer replay the rows' fade-in; it plays only when you come to the page.
 - Pricing: while the newest sales are read, the table keeps the sales it already has; "Reading sales…" shows only on the first read.
+- Pricing: a Walmart listing that Walmart's pricing data leaves out now takes its own price from Walmart's item record, and its pop-up reads walmart.com for the Buy Box (S26-256GB-BLACK-INT showed nothing while Spice Mobile held it at $705).
+- Pricing pop-up: an empty eBay / Temu price box shows "$ 0.00" beside the cursor when clicked, instead of a lone $ across the box.
+- Repricers: strategies are told apart by name when Walmart's list sends no id, so each switch turns its own strategy on or off; where Walmart gives no id, saving says so instead of doing nothing.
 
 ## v1.32.253 highlights
 

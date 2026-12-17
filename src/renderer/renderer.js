@@ -19908,7 +19908,7 @@ function prOpen(sku, kind) {
   clearTimeout(prPopT); dlg.classList.remove('is-out');
   prPopRender();
   if (!dlg.open) dlg.showModal();
-  if (kind === 'all' || kind === 'wm') prPromoLoad(prRow(sku));
+  if (kind === 'all' || kind === 'wm') { prPromoLoad(prRow(sku)); prSellAuto(prRow(sku)); }
 }
 let prPopT = 0;
 function prPopClose() {
@@ -20099,7 +20099,23 @@ async function prSellRead(lk, again) {
   prPopRender();
   const res = await window.api.pricingSellers(l.sku, l.itemId || '').catch(e => ({ ok: false, error: e.message }));
   pr.sell[lk] = res && res.ok ? { res } : { err: (res && res.error) || 'walmart.com did not answer. Try again.' };
-  if (pr.pop) prPopRender();
+  // a listing Walmart's pricing data left out: walmart.com's own page fills
+  // its Buy Box and our price (owner 2026-12-17: "WHY IS WALMART NOT
+  // DETECTING THIS?", S26-256GB-BLACK-INT showed none while HotDeals sold at
+  // $749.99 behind Spice Mobile's $705)
+  if (res && res.ok && (l.noInsights || !(l.buyBox > 0))) {
+    const offs = res.offers || [];
+    const bb = offs.find(o => o.buyBox) || (res.price > 0 ? { price: res.price } : null);
+    const ours = offs.filter(o => o.you).sort((a, b) => a.price - b.price)[0];
+    if (bb && bb.price > 0) { l.buyBox = bb.price; l.bbSite = true; l.bbAt = res.at; }
+    if (ours && !(l.price > 0)) { l.price = ours.price; l.priceSite = true; }
+    if (!ours && !(l.price > 0)) l.notOnSite = true;
+  }
+  if (pr.pop) { prPopRender(); prRender(); }
+}
+// listings Walmart's pricing data left out read walmart.com when their pop-up opens
+function prSellAuto(r) {
+  for (const l of (r && r.wm) || []) if (l.noInsights && !(l.buyBox > 0)) prSellRead(String(l.sku).toUpperCase());
 }
 // the stacked pop-up (owner 2026-12-14 asked for "something organized and
 // something actionable", picked look P of variants/pricing-popup-actions/
@@ -20264,13 +20280,13 @@ const prHid = () => new Set(String(prViewGet().hide || '').split(',').filter(Boo
 const prSlotOn = (i, h = prHid()) => Object.values(PR_SLOTS).some(a => a[i] !== '-' && !h.has(a[i]));
 const prSlotsOn = () => { const h = prHid(); return PR_SLOTS.wm.filter((_, i) => prSlotOn(i, h)).length; };
 // a band's cells for slots from..to (null = drawn by the caller, e.g. a colspan)
-function prCells(kind, cells, from = 0, to = 6) {
+function prCells(kind, cells, from = 0, to = 6, blank = '<td></td>') {
   const h = prHid();
   let out = '';
   for (let i = from; i <= to; i += 1) {
     if (!prSlotOn(i, h) || cells[i] === null) continue;
     const key = PR_SLOTS[kind][i];
-    out += key === '-' || h.has(key) ? '<td></td>' : cells[i];
+    out += key === '-' || h.has(key) ? blank : cells[i];
   }
   return out;
 }
@@ -20282,7 +20298,7 @@ function prSoldCell(r0, kind, lsku) {
   return `<td class="pr-lsold">${v == null ? '<span class="pr-faint">–</span>' : `<span title="${esc(`${v} sold in the last ${prViewGet().days} days`)}">${v}</span>`}</td>`;
 }
 const prSoldHd = () => `Sold <span class="pr-faint">${prViewGet().days}d</span>`;
-const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${'<col />'.repeat(prSlotsOn())}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`))}</tr>`;
+const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${'<col />'.repeat(prSlotsOn())}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`), 0, 6, '<th></th>')}</tr>`;
 // the pop-up head's Sold days and Columns menu
 function prColsHead() {
   const v = prViewGet(), h = prHid();
@@ -20704,9 +20720,11 @@ function prStratAssign(r, l, name) {
   if (min > 0) pr.edits.wm[lk] = min;
   if (max > 0) pr.edits.wmx[lk] = max;
 }
+// a strategy is picked by its id, else its name (Walmart's list may carry no id)
+const prRepKey = (s) => (s && (s.id || `name:${s.name}`)) || '';
 const prRepStrats = () => (pr.data && pr.data.strategies) || [];
 const prRepRule = (s) => `${s.type === 'Competitive Price' ? 'Lowest competitor' : 'Buy Box'} ${Number(s.value) > 0 ? `−${s.unit === '%' ? `${Number(s.value)}%` : prMoney(Number(s.value))}` : 'match'}`;
-const prRepCur = () => { const R = pr.rep; return R && R.sel !== 'new' ? prRepStrats().find(x => x.id === R.sel) || null : null; };
+const prRepCur = () => { const R = pr.rep; return R && R.sel !== 'new' ? prRepStrats().find(x => prRepKey(x) === R.sel) || null : null; };
 const prRepDraftOf = (s) => (s ? { id: s.id, name: s.name, type: s.type === 'Competitive Price' ? 'Competitive Price' : 'Buy Box Price', unit: s.unit === '%' ? '%' : '$', value: Number(s.value) || 0, enabled: s.enabled !== false }
   : { id: '', name: '', type: 'Buy Box Price', unit: '$', value: 0.01, enabled: true });
 const prRepRuleChanged = () => { const R = pr.rep, s = prRepCur(); if (!R || !R.d) return false; if (!s) return true; const o = prRepDraftOf(s), d = R.d; return d.name.trim() !== o.name || d.type !== o.type || d.unit !== o.unit || Math.abs((Number(d.value) || 0) - o.value) > 0.004 || d.enabled !== o.enabled; };
@@ -20730,13 +20748,13 @@ function prRepOpen() {
   const ss = prRepStrats();
   const keep = pr.rep && ss.find(x => x.id === pr.rep.sel);
   const s = keep || ss[0] || null;
-  pr.rep = { sel: s ? s.id : 'new', d: prRepDraftOf(s), add: null, err: '', busy: false };
+  pr.rep = { sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '', busy: false };
   prRepRender();
   $('prRepDlg').showModal();
 }
 function prRepPick(id) {
-  const s = id === 'new' ? null : prRepStrats().find(x => x.id === id);
-  pr.rep = { ...pr.rep, sel: s ? s.id : 'new', d: prRepDraftOf(s), add: null, err: '' };
+  const s = id === 'new' ? null : prRepStrats().find(x => prRepKey(x) === id);
+  pr.rep = { ...pr.rep, sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '' };
   prRepRender();
 }
 function prRepRender() {
@@ -20746,10 +20764,10 @@ function prRepRender() {
   const tg = (on, attr, label) => `<button type="button" class="pr-rtg${on ? ' is-on' : ''}" ${attr} role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
   const left = ss.map(s => {
     const lines = prRepLines(s.name).filter(x => !x.add);
-    const lose = prRepLosing(lines), on = s.id === R.sel ? d.enabled : s.enabled !== false;
+    const sk = prRepKey(s), lose = prRepLosing(lines), on = sk === R.sel ? d.enabled : s.enabled !== false;
     const cnt = Math.max(lines.length, Number(s.count) || 0);
-    return `<tr class="${s.id === R.sel ? 'is-on' : ''}" data-rppick="${esc(s.id)}"><td><span class="pr-rnm">${esc(s.name)}</span><span class="pr-rsub">${esc(prRepRule(s))}</span></td>
-      <td class="num" title="${esc(`${lines.length} in Pricing${s.count ? `, ${s.count} on Walmart` : ''}`)}">${cnt}${lose ? `<span class="pr-rpill">${lose} losing</span>` : ''}</td><td class="num">${tg(on, `data-rptog="${esc(s.id)}"`, `${s.name} on`)}</td></tr>`;
+    return `<tr class="${sk === R.sel ? 'is-on' : ''}" data-rppick="${esc(sk)}"><td><span class="pr-rnm">${esc(s.name)}</span><span class="pr-rsub">${esc(prRepRule(s))}</span></td>
+      <td class="num" title="${esc(`${lines.length} in Pricing${s.count ? `, ${s.count} on Walmart` : ''}`)}">${cnt}${lose ? `<span class="pr-rpill">${lose} losing</span>` : ''}</td><td class="num">${tg(on, `data-rptog="${esc(sk)}"`, `${s.name} on`)}</td></tr>`;
   }).join('') + (R.sel === 'new' ? `<tr class="is-on"><td><span class="pr-rnm">${esc(d.name.trim() || 'New repricer')}</span><span class="pr-rsub">${esc(prRepRule(d))}</span></td><td class="num">0</td><td class="num">${tg(d.enabled, 'data-rpset="enabled"', 'On')}</td></tr>` : '');
   const seg = (key, opts, val) => `<span class="pr-rseg">${opts.map(([v, label]) => `<button type="button" class="${String(val) === String(v) ? 'is-on' : ''}" data-rpset="${key}" data-v="${esc(v)}">${label}</button>`).join('')}</span>`;
   const match = !(Number(d.value) > 0);
@@ -21190,13 +21208,13 @@ async function prRepSend() {
     const ok = await wlConfirmAsk(`${was ? 'Save' : 'Make'} ${d.name.trim()} on Walmart?`, `${prRepRule(d)}, ${d.enabled ? 'on' : 'off'}.${was ? ` It was ${prRepRule(was)}, ${was.enabled !== false ? 'on' : 'off'}.` : ''}${was && !d.enabled && was.enabled !== false ? ' Walmart stops repricing its listings: their prices stay where they are now.' : ''}`, [], was ? 'Save' : 'Make it');
     if (!ok) return;
     R.busy = true; R.err = ''; prRepRender();
-    const res = await api.pricingStrategySave({ ...d, name: d.name.trim() }).catch(e => ({ ok: false, error: e.message }));
+    const res = await api.pricingStrategySave({ ...d, name: d.name.trim(), was: (prRepCur() || {}).name || '' }).catch(e => ({ ok: false, error: e.message }));
     R.busy = false;
     if (!res || !res.ok) { R.err = (res && res.error) || 'Walmart did not take the repricer.'; prRepRender(); return; }
     if (res.dryRun) { toast('Dry run is on: the repricer was not saved on Walmart.', 6000); prRepRender(); return; }
     const old = prRepCur(), saved = res.strategy;
     pr.data.strategies = old ? prRepStrats().map(x => (x === old ? saved : x)) : [...prRepStrats(), saved];
-    R.sel = saved.id; R.d = prRepDraftOf(saved);
+    R.sel = prRepKey(saved); R.d = prRepDraftOf(saved);
     toast(old ? `${saved.name} saved on Walmart.` : `${saved.name} made on Walmart. Add items to it now.`);
     prRender();
   }
@@ -21220,7 +21238,7 @@ async function prRepDelete() {
     if (l.strategy === cur.name) { Object.assign(l, { strategy: '', min: null, max: null }); delete pr.edits.wmo[lk]; delete pr.edits.wm[lk]; delete pr.edits.wmx[lk]; }
   }
   toast(`${cur.name} deleted on Walmart.`);
-  prRepPick(prRepStrats()[0] ? prRepStrats()[0].id : 'new');
+  prRepPick(prRepStrats()[0] ? prRepKey(prRepStrats()[0]) : 'new');
   prRender();
 }
 $('prRepDlg').addEventListener('click', (e) => {
@@ -22536,3 +22554,7 @@ $('cuFDelete').addEventListener('click', async () => {
   cuRender();
 });
 $('cuDlg').addEventListener('close', () => { $('cuFDelete').dataset.armed = ''; $('cuFDelete').textContent = 'Delete'; });
+
+// an empty eBay / Temu price box: "No price" until clicked, then 0.00 beside the $
+document.addEventListener('focusin', (e) => { const i = e.target.closest && e.target.closest('.pr-pfv.is-empty input'); if (i) i.placeholder = '0.00'; });
+document.addEventListener('focusout', (e) => { const i = e.target.closest && e.target.closest('.pr-pfv.is-empty input'); if (i) i.placeholder = 'No price'; });

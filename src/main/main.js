@@ -5642,6 +5642,8 @@ exit 1
   ipcMain.handle('walmart:pricing', () => wmPricingRead());
   // Pricing Insights for every listing (with the repricer map and costs);
   // shared by Walmart › Pricing and the Pricing tab
+  // listings Pricing Insights leaves out: their own price, kept 30 minutes
+  const wmOwnPrice = new Map();
   async function wmPricingRead() {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
@@ -6018,13 +6020,25 @@ exit 1
         let got = [];
         if (wm.ok) { try { got = await wmClient().insightsBySku([...missing.values()].map(m => String(m.li.sku).trim()).slice(0, 500)); } catch { /* shown from the map below */ } }
         const byK = new Map(got.map(x => [String(x.sku).toUpperCase(), x]));
+        // still left out (owner 2026-12-17, S26-256GB-BLACK-INT live at
+        // $749.99 showed no price): the listing's own price from Walmart's
+        // item, a handful at a time; the pop-up reads walmart.com for its Buy Box
+        const own = {};
+        if (wm.ok) {
+          const left = [...missing.entries()].filter(([k, m]) => !byK.has(k) && !(m.li.price > 0)).slice(0, 40);
+          for (const [k, m] of left) {
+            const c = wmOwnPrice.get(k);
+            if (c && Date.now() - c.at < 30 * 60000) { if (c.price > 0) own[k] = c.price; continue; }
+            try { const st = await wmClient().itemStatus(String(m.li.sku).trim()); wmOwnPrice.set(k, { at: Date.now(), price: st.price }); if (st.price > 0) own[k] = st.price; } catch { /* stays empty */ }
+          }
+        }
         for (const [k, { li, inv }] of missing) {
           const it = byK.get(k);
           const r = rowFor(inv);
           const m = rep[k] || {};
           const b = pricing.breakFor(breaksFile.breaks, { sku: li.sku }, day);
           r.wm.push({
-            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
+            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || own[k] || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
             typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
@@ -6931,7 +6945,10 @@ exit 1
     const name = String(s.name || '').trim();
     if (!name) return { ok: false, error: 'Give the repricer a name.' };
     const list = (prLast && prLast.strategies) || [];
-    const old = s.id ? list.find(x => x.id === s.id) : null;
+    // a strategy Walmart's list sent with no id is known by its name: it can
+    // only be changed in place once Walmart names its id (never made again)
+    const old = s.id ? list.find(x => x.id === s.id) : (s.was ? list.find(x => x.name === s.was) : null);
+    if (old && !old.id) return { ok: false, error: `Walmart's repricer list didn't include ${old.name}'s id, so it can't be changed from here yet. Change it in Seller Center › Repricer for now. (Walmart sent: ${old.keys || 'no fields'})` };
     if (list.some(x => x !== old && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already a repricer named ${name}.` };
     if (old && old.name !== name && list.length) {
       // listings name their strategy: a rename would leave them pointing at

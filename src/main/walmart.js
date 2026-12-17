@@ -777,6 +777,8 @@ function parseItemStatus(j) {
     published: String(it.publishedStatus || '').toUpperCase(),
     lifecycle: String(it.lifecycleStatus || '').toUpperCase(),
     reasons,
+    // the listing's own price, for one Pricing Insights leaves out
+    price: money2(it.price && typeof it.price === 'object' ? it.price.amount : it.price),
   };
 }
 
@@ -871,7 +873,12 @@ function parseStrategy(s) {
   if (!s || !s.repricerStrategy) return null;
   const rule = arr(s.strategies)[0] || {};
   return {
-    id: String(s.strategyCollectionId || ''),
+    // Walmart's answer has named it more than one way; the strategy list from
+    // 2026-12-17 carried none of strategyCollectionId (owner: "I cant turn
+    // these off"), so every id-like field is tried
+    id: String(first(s.strategyCollectionId, s.strategyId, s.repricerStrategyId, s.collectionId, s.id,
+      ...Object.keys(s).filter(k => /id$/i.test(k) && /strat|collect|repric/i.test(k)).map(k => s[k])) || ''),
+    keys: Object.keys(s).join(','),
     name: clip(s.repricerStrategy, 120),
     enabled: s.enabled !== false,
     count: Number(first(s.assignedCount, s.assignedItemCount, s.itemCount, s.itemsCount, s.totalItems)) || 0,

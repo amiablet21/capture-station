@@ -9101,9 +9101,14 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    on a dotted line instead of an empty "$ ____" box; typing works as before
    (owner 2026-12-17: "this looks ugly") */
 #prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty { border-bottom-style: dashed !important; }
-#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:not(:focus-within) i { visibility: hidden; }
+/* the $ sits right beside what is typed, never alone across the box from
+   the cursor (owner 2026-12-17: "this is ugly fix it") */
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty { justify-content: flex-end; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty i { margin-right: 0 !important; order: 0; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty input { field-sizing: content; width: auto; min-width: 1ch; max-width: 100%; flex: 0 1 auto; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:not(:focus-within) i { display: none; }
 #prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty input::placeholder { color: var(--faint); font-size: 13px; font-style: italic; opacity: 1; }
-#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:focus-within input::placeholder { color: transparent; }
+#prPopDlg:has(.pr-lb) .pr-lb .pr-pfv.is-empty:focus-within input::placeholder { color: var(--faint); font-style: normal; font-size: 14.5px; }
 
 /* a listing on no repricer: "+ Add to strategy" sits centred across Min and
    Max as a soft pill, level with the row (owner 2026-12-17: "its kind of to

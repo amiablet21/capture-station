@@ -5293,6 +5293,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         })()`);
         await sleep(800);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { const i = document.querySelector('#prPopDlg .pr-pfv.is-empty input'); if (i) i.focus(); })()`); await sleep(200);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice-focus.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { pr.colsOpen = true; prPopRender(); })()`); await sleep(300);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cols.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { pr.colsOpen = false; prViewSet('hide', 'min,max,ads'); prViewSet('days', '7'); prPopRender(); })()`); await sleep(300);
