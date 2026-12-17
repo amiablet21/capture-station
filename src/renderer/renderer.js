@@ -19531,7 +19531,6 @@ function prBbLabel() {
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
 // the grid's alert: a small red dot where Profit is under the item's margin
-const prMgDot = (tip) => `<span class="pr-mgdot" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
 function prRowHtml(r) {
   const k = String(r.sku).toUpperCase();
   const img = r.image ? `<img class="pr-img" src="${esc(r.image)}" loading="lazy" alt="" />` : '<span class="pr-img"></span>';
@@ -19543,9 +19542,7 @@ function prRowHtml(r) {
     // nothing in the warehouse or at WFS: say so in place of Winning / losing
     // (owner 2026-12-15: "if some items have no stock, just say it")
     const st = prNoStock(r) ? '<span class="pr-st" title="Nothing in our warehouse or at WFS">No stock</span>' : lose ? `<span class="pr-st lose">${lose} losing</span>` : r.wm.some(l => l.buyBox > 0) ? '<span class="pr-st win">Winning</span>' : '';
-    const rw = prOn(r, 'wm'), mmW = prMm(r, 'wm');
-    const lowN = r.wm.filter(l => { const i = prWmInfo(rw, l); return prUnder(i.p, i.at, mmW); }).length;
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${lowN ? prMgDot(`${lowN} listing${lowN > 1 ? 's' : ''} under your ${mmW}% margin`) : ''}${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
@@ -19553,10 +19550,7 @@ function prRowHtml(r) {
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
-    const rk = prOn(r, kind), mm = prMm(r, kind);
-    const p = v > 0 ? prProfit(rk, v, kind === 'ebay' ? prEbFee(rk) : prTmFee(rk), kind === 'ebay' ? prEbAd(rk) : 0) : null;
-    const dot = prUnder(p, v, mm) ? prMgDot(`Profit ${Math.round(p / v * 1000) / 10}%, under your ${mm}% margin`) : '';
-    return `<td><div class="pr-chline${dot ? ' has-mg' : ''}"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label>${dot}<button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
+    return `<td><div class="pr-chline"><label class="pr-inbox${ed ? ' is-changed' : ''}"><i>$</i><input class="pr-in${ed ? ' is-changed' : ''}" data-prch="${esc(key)}" value="${v ? Number(v).toFixed(2) : ''}" placeholder="${v ? '' : li.priceSrc === 'wait' ? 'loading' : 'no price'}" inputmode="decimal" title="${li.pending ? 'Sent, waiting on the channel' : v ? '' : li.priceSrc === 'wait' ? 'Reading the price from Linnworks, one item at a time' : 'Linnworks has no price for this listing. Type one to set it.'}" /></label><button type="button" class="pr-lnkbtn" data-propen="${esc(r.sku)}" data-prkind="${kind}">1 listing ›</button></div></td>`;
   };
   // a saved list is shown: the picture is a tick box for taking items off it
   // (owner 2026-12-15: "when I press the image it turns into a checkable box
