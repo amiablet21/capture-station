@@ -69,6 +69,8 @@ const API = {
   clearFailedRows: () => ipcRenderer.invoke('rows:clearFailed'),
   deleteRowCheck: (id) => ipcRenderer.invoke('rows:deleteCheck', id),
   deleteRow: (id, opts) => ipcRenderer.invoke('rows:delete', id, opts),
+  wmCancelCheck: (po) => ipcRenderer.invoke('wmCancel:check', po),
+  wmCancelRun: (po) => ipcRenderer.invoke('wmCancel:run', po),
   runSync: (ids) => ipcRenderer.invoke('sync:run', { ids }),
   getConfig: () => ipcRenderer.invoke('config:get'),
   // the theme the page just drew in: the window's blank background follows it (theme.js)

@@ -343,6 +343,15 @@ class WalmartClient {
     return cancelRequestsOf(orders);
   }
 
+  // cancel the given lines of one seller-fulfilled order on Walmart
+  // (owner 2026-12-16: the Cancel order button on the "Customer wants to
+  // cancel" tag). lines: [{ lineNumber, qty }]. Answers Walmart's order back.
+  async cancelLines(po, lines, reason = 'CUSTOMER_REQUESTED_SELLER_TO_CANCEL') {
+    const body = buildCancelRequest(lines, reason);
+    if (!body.orderCancellation.orderLines.orderLine.length) throw new WalmartError('No lines to cancel.');
+    return this.call('POST', `/v3/orders/${encodeURIComponent(String(po).trim())}/cancel`, body);
+  }
+
   // WFS stock, one row per Walmart listing ({ sku, shipNodes: [{ onHandQty,
   // availToSellQty }] }) - the app's WFS counts come from here, not from
   // Linnworks' WFS location (owner 2026-11-05, see wfscount.js)
@@ -943,6 +952,42 @@ function cancelRequestsOf(orders) {
     }
   }
   return out;
+}
+
+// the line statuses of one order as Walmart answers it, for the Cancel order
+// button: which lines the customer asked to cancel and are still open, which
+// other lines are still to ship, and which are cancelled already
+function cancelPlan(order) {
+  const o = (order && (order.order || order)) || {};
+  const plan = { po: String(o.purchaseOrderId || ''), cancel: [], others: [], done: [] };
+  for (const l of arr(o.orderLines && o.orderLines.orderLine)) {
+    const sts = arr(l.orderLineStatuses && l.orderLineStatuses.orderLineStatus);
+    const words = sts.map(x => String((x && x.status) || ''));
+    const line = { lineNumber: String(l.lineNumber || ''), sku: String((l.item && l.item.sku) || ''), qty: Number(l.orderLineQuantity && l.orderLineQuantity.amount) || 1 };
+    if (!line.lineNumber) continue;
+    if (words.length && words.every(w => /cancel/i.test(w))) plan.done.push(line);
+    else if (words.some(w => /ship|deliver/i.test(w))) continue; // on its way: not ours to cancel
+    else if (/^true$/i.test(String(l.intentToCancel))) plan.cancel.push(line);
+    else plan.others.push(line);
+  }
+  return plan;
+}
+
+function buildCancelRequest(lines, reason) {
+  return {
+    orderCancellation: {
+      orderLines: {
+        orderLine: arr(lines).filter(l => l && l.lineNumber).map(l => ({
+          lineNumber: String(l.lineNumber),
+          orderLineStatuses: { orderLineStatus: [{
+            status: 'Cancelled',
+            cancellationReason: reason,
+            statusQuantity: { unitOfMeasurement: 'EA', amount: String(Math.max(1, Number(l.qty) || 1)) },
+          }] },
+        })),
+      },
+    },
+  };
 }
 
 // epoch-ms strings -> YYYY-MM-DD ('' when unset)
@@ -1872,5 +1917,5 @@ module.exports = {
   parseOrder, parseEstimates, parseAddOns, dayOf, buildEstimateRequest, buildLabelRequest, parseLabel, errorText,
   idParam, toGtin14, normalizeSearch, buildMatchFeed, parseFeedStatus, isFinal, MATCH_CONDITIONS,
   parseItemStatus, parseProductPage, parseOffers, parseVariants, parseVariantSet,
-  parseInsight, insightRows, parsePromos, promoRunning, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales, cancelRequestsOf,
+  parseInsight, insightRows, parsePromos, promoRunning, parseRepricerReport, parseStrategy, buildStrategy, buildRepricerFeed, parseIncentive, buildIncentiveFeed, buildWalmartFundedFeed, NO_STRATEGY, addOrderSales, cancelRequestsOf, cancelPlan, buildCancelRequest,
 };
