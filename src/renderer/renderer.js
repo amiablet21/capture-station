@@ -20670,11 +20670,11 @@ function prMgOpen() {
   if (!pr.data) { toast('The prices are still loading.'); return; }
   const st = prSt();
   const cur = Array.isArray(st.marginRules) && st.marginRules.length ? st.marginRules : [{ k: 'all', wm: st.minMargin || 0, ebay: st.minMargin || 0, temu: st.minMargin || 0 }];
-  pr.mg = { rules: cur.map(x => ({ ...x, skus: x.skus ? [...x.skus] : undefined, txt: x.skus ? x.skus.join('\n') : '' })), err: '', busy: false };
+  pr.mg = { rules: cur.map(x => ({ ...x, skus: x.skus ? [...x.skus] : undefined, q: '' })), err: '', busy: false };
   prMgRender();
   $('prMgDlg').showModal();
 }
-const prMgClean = () => pr.mg.rules.filter(x => x.k && x.k !== 'pfx:').map(x => { const o = { k: x.k }; if (x.k === 'skus') o.skus = prListParse(x.txt); for (const [m] of PR_MG_MK) o[m] = x[m] === '' || x[m] == null || !Number.isFinite(Number(x[m])) ? null : Number(x[m]); return o; });
+const prMgClean = () => pr.mg.rules.filter(x => x.k && x.k !== 'pfx:').map(x => { const o = { k: x.k }; if (x.k === 'skus') o.skus = [...(x.skus || [])]; for (const [m] of PR_MG_MK) o[m] = x[m] === '' || x[m] == null || !Number.isFinite(Number(x[m])) ? null : Number(x[m]); return o; });
 function prMgChanged(rules) {
   // items whose margin on any marketplace moves with these rules
   const was = prSt().marginRules || [];
@@ -20696,14 +20696,16 @@ function prMgRender() {
       <optgroup label="Item sets">${opt('all', 'All items', k === 'all')}${PR_SETS.map(([v, l]) => opt(v, l, k === v)).join('')}</optgroup>
       ${incs.length ? `<optgroup label="Incentive + CB">${incs.map(v => opt(`inc:${v.key}`, v.name, k === `inc:${v.key}`)).join('')}</optgroup>` : ''}
       ${pr.lists.length || pr.saved.length ? `<optgroup label="Your lists">${pr.lists.map(l => opt('list:' + l.id, l.name, k === 'list:' + l.id)).join('')}${pr.saved.map(f => opt('saved:' + f.id, f.name, k === 'saved:' + f.id)).join('')}</optgroup>` : ''}
-      <optgroup label="Other">${opt('pfx:', 'SKU starts with…', k === 'pfx:')}${opt('skus', 'These SKUs…', k === 'skus')}</optgroup>
+      <optgroup label="Other">${opt('pfx:', 'SKU starts with…', k === 'pfx:')}${opt('skus', 'Pick SKUs…', k === 'skus')}</optgroup>
     </select>`;
   };
   const clean = prMgClean();
-  const cnt = (x) => { const t = x.k === 'skus' ? { k: 'skus', skus: prListParse(x.txt) } : x; if (!t.k || t.k === 'pfx:') return ''; return rows.filter(prMgTest(t)).length; };
+  const cnt = (x) => { const t = x.k === 'skus' ? { k: 'skus', skus: [...(x.skus || [])] } : x; if (!t.k || t.k === 'pfx:') return ''; return rows.filter(prMgTest(t)).length; };
   const line = (x, i) => `<tr>
       <td class="pr-mgfor"><div class="pr-radj">${i ? `<button type="button" class="pr-rx pr-mgup" data-mgup="${i}" title="Move up"${i > 1 ? '' : ' disabled'}>↑</button>` : '<span class="pr-mgup"></span>'}${sel(x, i)}${x.k.startsWith('pfx:') ? `<input class="pr-rin pr-mgpfx" data-mgpfx="${i}" value="${esc(x.k.slice(4))}" placeholder="e.g. X400" spellcheck="false">` : ''}</div>
-        ${x.k === 'skus' ? `<textarea class="pr-rta pr-mgskus" data-mgskus="${i}" placeholder="One SKU per line (Linnworks or the marketplace's)" spellcheck="false">${esc(x.txt || '')}</textarea>` : ''}</td>
+        ${x.k === 'skus' ? `<div class="pr-mgpick">${(x.skus || []).map(v => `<span class="pr-mgchip">${esc(v)}<button type="button" class="pr-rx" data-mgrm="${i}" data-sku="${esc(v)}" title="Remove">×</button></span>`).join('')}
+          <input class="pr-rin pr-mgq" data-mgq="${i}" value="${esc(x.q || '')}" placeholder="Search a Linnworks SKU to add" spellcheck="false" autocomplete="off"></div>
+          <div class="pr-mgres" data-mgres="${i}">${prMgRes(x, i)}</div>` : ''}</td>
       <td class="num pr-faint" data-mgn="${i}">${cnt(x)}</td>
       ${PR_MG_MK.map(([m]) => `<td class="num"><span class="pr-mgpct"><input class="pr-rin pr-rnum" data-mgv="${i}" data-mgm="${m}" inputmode="decimal" value="${x[m] == null ? '' : esc(x[m])}" placeholder="—"><i>%</i></span></td>`).join('')}
       <td class="num">${i ? `<button type="button" class="pr-rx" data-mgdel="${i}" title="Remove">×</button>` : ''}</td>
@@ -20716,16 +20718,33 @@ function prMgRender() {
       <div class="pr-rbox"><div class="pr-rbh">Rules<span class="pr-headsp"></span>the lower rule wins</div>
         <div class="pr-rscroll"><table class="pr-rt pr-mgt"><thead><tr><th>For</th><th class="num">Items</th>${PR_MG_MK.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th></th></tr></thead>
         <tbody>${M.rules.map(line).join('')}</tbody></table></div>
-        <div class="pr-mgnote pr-faint">An item takes the lowest rule it falls under. A blank box (—) leaves that marketplace to the rules above it. A margin typed in an item's pop-up still wins over every rule, and items added later follow the rules on their own.</div>
       </div>
     </div>
     ${M.err ? `<div class="pr-rerr">${esc(M.err)}</div>` : ''}
     <div class="pr-rft"><span class="pr-faint" id="prMgN">${n ? `Changes the margin on ${n} item${n === 1 ? '' : 's'}` : 'No changes'}</span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-mgclose>Cancel</button><button type="button" class="btn btn-primary" data-mgsave${M.busy ? ' disabled' : ''}>${M.busy ? 'Saving…' : 'Save'}</button></div>`;
 }
+// up to 8 Linnworks SKUs in Pricing that hold the typed text, not yet added
+function prMgRes(x, i) {
+  const q = String(x.q || '').trim().toUpperCase();
+  if (!q) return '';
+  const have = new Set(x.skus || []);
+  const hit = pr.data.rows.map(r => String(r.sku).toUpperCase()).filter(v => !have.has(v) && v.includes(q))
+    .sort((a, b) => (a.startsWith(q) ? 0 : 1) - (b.startsWith(q) ? 0 : 1) || a.localeCompare(b, 'en', { numeric: true })).slice(0, 8);
+  return hit.length ? hit.map(v => `<button type="button" data-mgpick="${i}" data-sku="${esc(v)}">${esc(v)}</button>`).join('') : '<span class="pr-faint">No Linnworks SKU holds that</span>';
+}
+function prMgAdd(i, list) {
+  const x = pr.mg.rules[i];
+  const set = new Set(x.skus || []);
+  for (const v of list) if (v) set.add(String(v).trim().toUpperCase());
+  x.skus = [...set]; x.q = '';
+  prMgRender();
+  const f = $('prMgDlg').querySelector(`[data-mgq="${i}"]`);
+  if (f) f.focus();
+}
 function prMgCount() {
   // the counts and the foot follow typing without redrawing the inputs
   const M = pr.mg;
-  M.rules.forEach((x, i) => { const td = $('prMgDlg').querySelector(`[data-mgn="${i}"]`); if (!td) return; const t = x.k === 'skus' ? { k: 'skus', skus: prListParse(x.txt) } : x; td.textContent = !t.k || t.k === 'pfx:' ? '' : pr.data.rows.filter(prMgTest(t)).length; });
+  M.rules.forEach((x, i) => { const td = $('prMgDlg').querySelector(`[data-mgn="${i}"]`); if (!td) return; const t = x.k === 'skus' ? { k: 'skus', skus: [...(x.skus || [])] } : x; td.textContent = !t.k || t.k === 'pfx:' ? '' : pr.data.rows.filter(prMgTest(t)).length; });
   const n = prMgChanged(prMgClean());
   $('prMgN').textContent = n ? `Changes the margin on ${n} item${n === 1 ? '' : 's'}` : 'No changes';
 }
@@ -20739,6 +20758,8 @@ $('prMgDlg').addEventListener('click', async (e) => {
   if ('mgclose' in ds) { $('prMgDlg').close(); return; }
   if ('mgadd' in ds) { M.rules.push({ k: 'open', wm: null, ebay: null, temu: null }); prMgRender(); const sc = $('prMgDlg').querySelector('.pr-rscroll'); if (sc) sc.scrollTop = sc.scrollHeight; return; }
   if (ds.mgdel) { M.rules.splice(Number(ds.mgdel), 1); prMgRender(); return; }
+  if (ds.mgpick != null) { prMgAdd(Number(ds.mgpick), [ds.sku]); return; }
+  if (ds.mgrm != null) { const x = M.rules[Number(ds.mgrm)]; x.skus = (x.skus || []).filter(v => v !== ds.sku); prMgRender(); return; }
   if (ds.mgup) { const i = Number(ds.mgup); if (i > 1) { [M.rules[i - 1], M.rules[i]] = [M.rules[i], M.rules[i - 1]]; prMgRender(); } return; }
   if ('mgsave' in ds) {
     const rules = prMgClean();
@@ -20759,17 +20780,33 @@ $('prMgDlg').addEventListener('change', (e) => {
   if (!M || t.dataset.mgk == null) return;
   const x = M.rules[Number(t.dataset.mgk)];
   x.k = t.value;
-  if (x.k === 'skus' && x.txt == null) x.txt = '';
+  if (x.k === 'skus' && !x.skus) { x.skus = []; x.q = ''; }
   prMgRender();
-  const f = $('prMgDlg').querySelector(x.k === 'pfx:' ? `[data-mgpfx="${t.dataset.mgk}"]` : x.k === 'skus' ? `[data-mgskus="${t.dataset.mgk}"]` : null);
+  const f = $('prMgDlg').querySelector(x.k === 'pfx:' ? `[data-mgpfx="${t.dataset.mgk}"]` : x.k === 'skus' ? `[data-mgq="${t.dataset.mgk}"]` : null);
   if (f) f.focus();
+});
+$('prMgDlg').addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (e.key !== 'Enter' || t.dataset.mgq == null) return;
+  e.preventDefault();
+  const first = $('prMgDlg').querySelector(`[data-mgres="${t.dataset.mgq}"] [data-mgpick]`);
+  if (first) prMgAdd(Number(t.dataset.mgq), [first.dataset.sku]);
 });
 $('prMgDlg').addEventListener('input', (e) => {
   const M = pr.mg, t = e.target;
   if (!M) return;
   if (t.dataset.mgv != null) M.rules[Number(t.dataset.mgv)][t.dataset.mgm] = t.value.replace(/[%\s]/g, '');
   else if (t.dataset.mgpfx != null) M.rules[Number(t.dataset.mgpfx)].k = 'pfx:' + t.value.trim().toUpperCase();
-  else if (t.dataset.mgskus != null) M.rules[Number(t.dataset.mgskus)].txt = t.value;
+  else if (t.dataset.mgq != null) {
+    // a search over the Linnworks SKUs in Pricing; a pasted list adds them all
+    const i = Number(t.dataset.mgq), x = M.rules[i];
+    const many = /[\r\n,;\t]/.test(t.value) ? prListParse(t.value) : null;
+    if (many) { prMgAdd(i, many); return; }
+    x.q = t.value;
+    const box = $('prMgDlg').querySelector(`[data-mgres="${i}"]`);
+    if (box) box.innerHTML = prMgRes(x, i);
+    return;
+  }
   else return;
   prMgCount();
 });
@@ -21608,6 +21645,11 @@ $('pricingPage').addEventListener('click', (e) => {
 $('prRefreshBtn').addEventListener('click', () => prLoad(true));
 $('prSettingsBtn').addEventListener('click', prSettingsOpen);
 $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRender(); });
+// the number in a pop-up box as it stands, saved or not
+const prBoxNow = (kind, key) => { const el = $('prPopDlg').querySelector(`input[data-prov="${kind}"][data-prkey="${CSS.escape(key)}"]`); const v = el ? prNum(el) : null; return v == null || Number.isNaN(v) ? null : v; };
+// Same for all keeps the focus in the box: no blur, no save-and-redraw under
+// the pointer, so the click lands
+$('prPopDlg').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-prmgsame], [data-prshipsame]')) e.preventDefault(); });
 $('prPopDlg').addEventListener('click', async (e) => {
   if (e.target === $('prPopDlg')) { prPopClose(); return; }
   const t = e.target.closest('button, a');
@@ -21634,7 +21676,14 @@ $('prPopDlg').addEventListener('click', async (e) => {
     return;
   }
   // Shipping / Margin open their pop-over and close on any click outside it
-  if (t && t.dataset.pritempop) { e.preventDefault(); pr.itemPop = pr.itemPop === t.dataset.pritempop ? null : t.dataset.pritempop; prPopRender(); return; }
+  if (t && t.dataset.pritempop) {
+    e.preventDefault(); pr.itemPop = pr.itemPop === t.dataset.pritempop ? null : t.dataset.pritempop; prPopRender();
+    // it opens in place under its field and is scrolled into view, never cut
+    // off by the pop-up's foot (owner 2026-12-17: "i dont like how this is cut off")
+    const op = document.querySelector('#prPopDlg .pr-lpop');
+    if (op) op.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
   if (pr.itemPop && !e.target.closest('.pr-lpop')) { pr.itemPop = null; prPopRender(); if (!t) return; }
   if (t && t.dataset.prtagopen) { e.preventDefault(); pr.tagOpen = pr.tagOpen === t.dataset.prtagopen ? null : t.dataset.prtagopen; prPopRender(); return; }
   if (pr.tagOpen && !e.target.closest('.pr-ldd')) { pr.tagOpen = null; prPopRender(); if (!t) return; }
@@ -21647,7 +21696,9 @@ $('prPopDlg').addEventListener('click', async (e) => {
     const r = prRow(K);
     if (!r) return;
     const kinds = prShipKinds(r).length ? prShipKinds(r) : ['wm'];
-    const v = prMm(r, kinds[0]);
+    // what is in the first box now, typed or not yet saved (owner 2026-12-17:
+    // "the same for all button doesnt work" after typing 10 for Walmart)
+    const v = prBoxNow('margin', `${K}|${kinds[0].toUpperCase()}`) ?? prMm(r, kinds[0]);
     for (const kd of kinds) if (prMm(r, kd) !== v || (r.marginBy && r.marginBy[kd] == null)) await prOverride('margin', `${K}|${kd.toUpperCase()}`, v, true);
     prPopRender(); prRender();
   }
@@ -21657,7 +21708,7 @@ $('prPopDlg').addEventListener('click', async (e) => {
     const r = prRow(K);
     if (!r) return;
     const kinds = prShipKinds(r);
-    const v = Number(prOn(r, kinds[0] || 'wm').ship) || 0;
+    const v = prBoxNow('ship', `${K}|${(kinds[0] || 'wm').toUpperCase()}`) ?? (Number(prOn(r, kinds[0] || 'wm').ship) || 0);
     await prOverride('ship', K, v, true);
     for (const kd of kinds) if (r.shipBy && r.shipBy[kd] && r.shipBy[kd].own) await prOverride('ship', `${K}|${kd.toUpperCase()}`, null, true);
     await prOvSync();

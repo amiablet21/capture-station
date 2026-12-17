@@ -8911,7 +8911,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-lpf-f.is-open .pr-lpv { border-bottom: 1.5px solid var(--accent); padding-bottom: 4.5px; }
 #prPopDlg:has(.pr-lb) .pr-lpcar { margin-left: auto; align-self: center; display: inline-flex; color: var(--faint); transition: transform .14s var(--ease); }
 #prPopDlg:has(.pr-lb) .pr-lpf-f.is-open .pr-lpcar { transform: rotate(180deg); }
-#prPopDlg:has(.pr-lb) .pr-lpop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; padding: 4px 14px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: 0 10px 28px var(--sh-a-000000-120); animation: prStrmIn .14s var(--ease); }
+#prPopDlg:has(.pr-lb) .pr-lpop { position: static; margin-top: 8px; padding: 4px 14px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: 0 10px 28px var(--sh-a-000000-120); animation: prStrmIn .14s var(--ease); }
 #prPopDlg:has(.pr-lb) .pr-lpoph { display: flex; align-items: center; padding: 6px 0 6px; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
 #prPopDlg:has(.pr-lb) .pr-lpoph .pr-lsame { letter-spacing: 0; text-transform: none; }
 #prPopDlg:has(.pr-lb) .pr-lpop .pr-pfv.is-dflt input { color: var(--muted); }
@@ -9057,7 +9057,15 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-mgup { width: 18px; flex: none; }
 .pr-mgup:disabled { visibility: hidden; }
 .pr-rin.pr-mgpfx { width: 140px; font-family: var(--mono); text-transform: uppercase; }
-.pr-rta.pr-mgskus { display: block; width: calc(100% - 28px); height: 74px; margin: 8px 0 0 28px; box-sizing: border-box; }
+/* Pick SKUs…: the added SKUs as chips, then a search over the Linnworks SKUs (owner 2026-12-17: "Just allow me to search and add") */
+.pr-mgpick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0 28px; }
+.pr-mgchip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.pr-rin.pr-mgq { width: 230px; font-size: 13px; }
+.pr-mgres { display: flex; flex-direction: column; margin: 4px 0 0 28px; max-width: 360px; }
+.pr-mgres:empty { display: none; }
+.pr-mgres button { text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font-family: var(--mono); font-size: 12.5px; color: var(--text); cursor: pointer; }
+.pr-mgres button:hover, .pr-mgres button:first-child { background: var(--surface-2); }
+.pr-mgres > span { padding: 5px 8px; font-size: 12.5px; }
 .pr-mgpct { display: inline-flex; align-items: baseline; gap: 3px; }
 .pr-mgpct i { font-style: normal; font-size: 12px; color: var(--faint); }
 .pr-mgpct .pr-rin.pr-rnum { width: 56px; }

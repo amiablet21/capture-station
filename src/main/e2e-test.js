@@ -5066,6 +5066,33 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing pop-up: picking a strategy fills min (margin floor, at most the price) and max (the price now); a typed price is a change',
         res2 && res2.wms.SAMT290 === 'IMRAN BUY BOX 2' && res2.wmx.SAMT290 === 129.99 && res2.wm.SAMT290 > 0 && res2.wm.SAMT290 <= 129.99 && res2.wmp['T290-32GB-BLACK'] === 117.99 && res2.n === 3 && res2.tag && res2.minIn, res2);
       if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-stradded.png'), (await win.webContents.capturePage()).toPNG());
+      // the Item box's Margin pop-over opens in place and is scrolled into
+      // view, never cut off at the pop-up's foot (owner 2026-12-17)
+      const resM = await exec(`(async () => {
+        try {
+          const dlg = document.getElementById('prPopDlg');
+          dlg.querySelector('[data-pritempop="margin"]').click();
+          await new Promise(r => setTimeout(r, 700));
+          const op = dlg.querySelector('.pr-lpop');
+          if (!op) return { err: 'no pop-over' };
+          const a = op.getBoundingClientRect(), d = dlg.getBoundingClientRect();
+          let clip = d; for (let el = op.parentElement; el && el !== dlg.parentElement; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll|hidden)/.test(cs.overflowY)) { const b = el.getBoundingClientRect(); clip = { top: Math.max(clip.top, b.top), bottom: Math.min(clip.bottom, b.bottom) }; } }
+          const pos = getComputedStyle(op).position, inView = a.top >= clip.top - 1 && a.bottom <= clip.bottom + 1;
+          // Same for all right after typing, before the box is saved
+          const inp = dlg.querySelector('input[data-prov="margin"][data-prkey="T290-32GB-GRAY|WM"]');
+          inp.focus(); inp.value = '12';
+          const same = dlg.querySelector('[data-prmgsame]');
+          const pd = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
+          same.dispatchEvent(pd);
+          same.click();
+          await new Promise(r => setTimeout(r, 600));
+          const r = prRow('T290-32GB-GRAY');
+          return { pos, inView, kept: pd.defaultPrevented, mb: r && r.marginBy };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing pop-up: the Margin pop-over opens in place and in view; Same for all takes the number just typed', resM && resM.pos === 'static' && resM.inView && resM.kept && resM.mb && resM.mb.wm === 12 && resM.mb.ebay === 12 && resM.mb.temu === 12, resM);
+      if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-marginpop.png'), (await win.webContents.capturePage()).toPNG());
+      await exec(`(() => { pr.itemPop = null; prPopRender(); })()`);
       const res3 = await exec(`(async () => {
         try {
           prReview();
@@ -5182,7 +5209,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
           for (const m of ['wm', 'ebay', 'temu']) set('[data-mgv="1"][data-mgm="' + m + '"]', '20');
           D.querySelector('[data-mgadd]').click();
           set('[data-mgk="2"]', 'skus', 'change');
-          set('[data-mgskus="2"]', 'open-box-a15-64gb-blue');
+          set('[data-mgq="2"]', 'a15-64');
+          const res = [...D.querySelectorAll('[data-mgres="2"] [data-mgpick]')].map(b => b.dataset.sku);
+          D.querySelector('[data-mgres="2"] [data-mgpick]').click();
           set('[data-mgv="2"][data-mgm="wm"]', '30');
           const n2 = D.querySelector('[data-mgn="2"]').textContent;
           const foot = D.querySelector('#prMgN').textContent;
@@ -5193,11 +5222,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const saved = (pr.data.settings.marginRules || []).map(x => x.k).join('|');
           const back = await api.pricingSettings({ marginRules: [] });
           pr.data = keep.d; pr.mg = keep.mg;
-          return { menu, first, n2, foot, got, saved, open: D.open, cleared: back && back.ok && back.settings.marginRules.length === 0 };
+          return { menu, first, res, n2, foot, got, saved, open: D.open, cleared: back && back.ok && back.settings.marginRules.length === 0 };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       check('pricing margins: rules by set and typed SKUs, the lower rule wins, a blank falls through, a typed margin wins; saved and shared as a setting',
-        res6 && res6.menu && res6.first === '5' && res6.n2 === '1' && /4 items/.test(res6.foot) && res6.got === '10/10 20/20 30/20 7/10'
+        res6 && res6.menu && res6.first === '5' && JSON.stringify(res6.res) === '["OPEN-BOX-A15-64GB-BLUE"]' && res6.n2 === '1' && /4 items/.test(res6.foot) && res6.got === '10/10 20/20 30/20 7/10'
           && res6.saved === 'all|open|skus' && res6.open === false && res6.cleared, res6);
       if (process.env.CAPTURE_E2E_SHOT) {
         await exec(`(() => {
