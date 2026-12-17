@@ -19218,7 +19218,10 @@ async function prPromoLoad(r) {
   // Insights says a promotion runs, so the listing's drop-down can name the
   // promotion's price and end (owner 2026-12-16: "Does the API tell me what
   // the promotion is or no")
-  const skus = r.wm.filter(l => !(l.strategy && l.max > 0) || prPromo(l)).map(l => l.sku);
+  // every listing of the item: a promotion on a repricer listing was missed
+  // when Insights didn't flag it (owner 2026-12-17: "some items are in a
+  // PROMOTION, but I don't see here")
+  const skus = r.wm.map(l => l.sku);
   if (!skus.length) return;
   const res = await api.pricingPromos(skus).catch(() => null);
   if (!res || !res.map) return;
@@ -19777,7 +19780,11 @@ function prRowHtml(r) {
     // in a running deal from ⋯ › Incentives (owner 2026-12-17)
     const dls = r.wm.filter(l => l.deal);
     const deal = dls.length ? `<span class="pr-st deal" title="${esc([...new Set(dls.map(l => l.deal.name))].join(', '))}">Deal</span>` : '';
-    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}${deal}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
+    // a Walmart promotion on any listing (Pricing Insights' promo status, or
+    // the promotion read when its pop-up opened), owner 2026-12-17
+    const pms = dls.length ? [] : r.wm.filter(l => prPromo(l));
+    const promo = pms.length ? `<span class="pr-st promo" title="${esc(`On a Walmart promotion: ${pms.map(l => l.sku).join(', ')}`)}">Promo</span>` : '';
+    wm = `<td><button type="button" class="pr-wmline${pend ? ' is-changed' : ''}" data-propen="${esc(r.sku)}" data-prkind="wm"><span${wmPs.length > 1 ? ` title="Average of ${wmPs.length} listings"` : ''}><b>${Number.isFinite(lo) ? prMoney(lo) : '—'}</b></span>${st}${deal}${promo}<span class="pr-lnk">${r.wm.length} listing${r.wm.length > 1 ? 's' : ''}</span><span class="pr-chev">›</span></button></td>`;
   }
   const mk = (kind) => {
     const li = r[kind];
@@ -20150,7 +20157,12 @@ function prSugFor(r0, kind, unlisted) {
   const r = prOn(r0[kind] ? r0 : { ...r0, [kind]: { ...((r0.noList || {})[kind] || {}) } }, kind);
   if (r.cost == null) return null;
   const k = 1 - ((kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0)) / 100;
-  return k > 0 ? Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100 : null;
+  if (!(k > 0)) return null;
+  // up to the next .99 (owner 2026-12-17: "rounded up like .99, not .03 or
+  // some random numbers"): never under the price that makes Walmart's Profit
+  const exact = Math.ceil(((avg + r.cost + (r.ship || 0)) / k) * 100) / 100;
+  const up = Math.floor(exact) + 0.99;
+  return Math.round((up + 0.0001 >= exact ? up : up + 1) * 100) / 100;
 }
 const prChName = (kind) => (kind === 'ebay' ? 'eBay' : 'Temu');
 // the logos in the column-name rows (owner 2026-12-14: "for each marketplace,
@@ -20298,7 +20310,11 @@ function prSoldCell(r0, kind, lsku) {
   return `<td class="pr-lsold">${v == null ? '<span class="pr-faint">–</span>' : `<span title="${esc(`${v} sold in the last ${prViewGet().days} days`)}">${v}</span>`}</td>`;
 }
 const prSoldHd = () => `Sold <span class="pr-faint">${prViewGet().days}d</span>`;
-const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${'<col />'.repeat(prSlotsOn())}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`), 0, 6, '<th></th>')}</tr>`;
+// each shown slot's <col> names its slot (pr-lc-s0 … s6), so Sold can sit
+// narrow and Suggested + Use get room (owner 2026-12-17: "bugged", Use ran
+// into the Ads column)
+const prLbColTags = () => { const h = prHid(); return PR_SLOTS.wm.map((_, i) => (prSlotOn(i, h) ? `<col class="pr-lc-s${i}" />` : '')).join(''); };
+const prLbCols = (cols, kind) => `<colgroup><col class="pr-lc-sku" />${prLbColTags()}</colgroup><tr class="pr-lhd"><th>${cols[0]}</th>${prCells(kind, cols.slice(1).map(c => `<th>${c}</th>`), 0, 6, '<th></th>')}</tr>`;
 // the pop-up head's Sold days and Columns menu
 function prColsHead() {
   const v = prViewGet(), h = prHid();

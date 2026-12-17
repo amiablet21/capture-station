@@ -5932,6 +5932,43 @@ exit 1
     syncCosts();
     const costs = db.costsAll();
     const sales = await prSales(false);
+    // labels bought on the other computers (owner 2026-12-17: "why is it not
+    // pulling the average for the shipping prices ... Labels have been made
+    // for these already"): this computer's order lines don't hold them, so
+    // each is matched to its sale by tracking number, else PO#, in the sales
+    // read; single-SKU orders only, like this computer's own
+    try {
+      labelshare.refresh(false); salesCacheLoad();
+      const since = prDay(new Date(Date.now() - 365 * 86400000));
+      const far = labelshare.listFar(since).filter(l => l.kind === 'ship' && Number(l.cost) > 0 && !l.voided_at && !l.test);
+      if (far.length && salesCache.lines.length) {
+        const byTrk = new Map(), byRef = new Map();
+        for (const ln of salesCache.lines) {
+          const t = String(ln.tracking || '').trim().toUpperCase(), r = poKey(ln.reference || '');
+          if (t) (byTrk.get(t) || byTrk.set(t, []).get(t)).push(ln);
+          if (r) (byRef.get(r) || byRef.set(r, []).get(r)).push(ln);
+        }
+        let added = 0;
+        for (const l of far) {
+          const ls = byTrk.get(String(l.tracking || '').trim().toUpperCase()) || byRef.get(poKey(l.reference || '')) || [];
+          const skus = [...new Set(ls.map(x => String((x.unmapped ? chMap.get(String(x.channelSku || '').toUpperCase()) : x.sku) || '').toUpperCase()).filter(Boolean))];
+          if (skus.length !== 1) continue;
+          (labelCosts[skus[0]] = labelCosts[skus[0]] || []).push({ cost: Number(l.cost), channel: sourceToChannel(ls[0].source), day: String(l.day || ''), far: true });
+          added += 1;
+        }
+        if (added) for (const k of Object.keys(labelCosts)) labelCosts[k].sort((a, b) => String(b.day).localeCompare(String(a.day)));
+      }
+    } catch { /* this computer's labels still count */ }
+    // a label filed under a listing SKU (X230-128GB-GRAY-GLOBAL) counts for
+    // its Linnworks SKU, so every listing's labels make one average per
+    // marketplace (owner 2026-12-17: "If there are more than one channel Sku,
+    // you should get the average of those shipping label prices")
+    for (const k of Object.keys(labelCosts)) {
+      const lw = String(chMap.get(k) || '').toUpperCase();
+      if (!lw || lw === k) continue;
+      labelCosts[lw] = [...(labelCosts[lw] || []), ...labelCosts[k]].sort((a, b) => String(b.day).localeCompare(String(a.day)));
+      delete labelCosts[k];
+    }
     // cost history per SKU (every write rides costs-<STATION>.jsonl) and the
     // price changes sent from this tab, for the pop-ups' price and cost chart
     const histFrom = prSalesFrom();

@@ -9037,6 +9037,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-rin.pr-ivdate { width: 150px; }
 .pr-ivuse b { font-weight: 600; }
 .pr-st.deal { background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
+.pr-st.promo { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); margin-left: 4px; }
 .pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
 
@@ -9133,3 +9134,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-colpop-i.is-on .pr-colck { background: var(--accent); border-color: var(--accent); }
 #prPopDlg:has(.pr-lb) .pr-ltab td.pr-lsold { font-weight: 600; font-variant-numeric: tabular-nums; }
 #prPopDlg:has(.pr-lb) .pr-lhd th .pr-faint { font-weight: 400; text-transform: none; }
+
+/* Suggested + Use need room; Sold is a short number (owner 2026-12-17: "bugged") */
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 26%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s1 { width: 14%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s5 { width: 8%; }
+#prPopDlg:has(.pr-lb) .pr-lsug { gap: 6px; white-space: nowrap; }

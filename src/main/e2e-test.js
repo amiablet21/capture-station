@@ -1603,8 +1603,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
           wm: [{ sku: 'E2E-SUG-W', price: 200, buyBox: 200, typed: null, brk: null }] };
         return { listed: prSugFor(r, 'ebay'), unlisted: prSugFor(r, 'temu'), asked: prSugFor(r, 'temu', true), box: prChNoBox(r, 'temu').includes('Not listed') };
       })()`);
-      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
-        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box, res);
+      check('pricing: an item listed on eBay gets the price that makes Walmart\'s average Profit, rounded up to .99; one not listed (Temu) gets one only when asked (the pop-up\'s Not listed line)',
+        res && res.listed > 100 && res.unlisted == null && res.asked > 100 && res.box && /\.99$/.test(res.listed.toFixed(2)) && /\.99$/.test(res.asked.toFixed(2)), res);
       res = await exec(`(() => {
         const r = { sku: 'E2E-COND', wm: [{ sku: 'E2E-COND-W' }] };
         pr.pop = { sku: 'E2E-COND' };
