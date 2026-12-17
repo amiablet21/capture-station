@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.253 highlights
+
+- Pricing: when another computer pushes a price or repricer change, a small card shows bottom right: who, which computer, the price, the SKU (click it to open the item) and the marketplace's logo, with a fill that runs for 10 seconds before it closes.
+- Pricing pop-up: an eBay or Temu listing with no price shows a quiet "No price" box instead of an empty $ box. The To fix line about a low margin now stays until the margin is met.
+- Pricing ⋯ menu: **Incentives** is now called **Incentive + CB**, in the menu, its window and the All ▾ drop-down. Nothing else changed.
+- Pricing ⋯ › **Margins** (new): set margins in bulk. One line per rule: For All items, New, Open box, Used, Scrap, an Incentive + CB file or deal, one of your lists or named filters, "SKU starts with…" or "Pick SKUs…" (search the Linnworks SKUs and add them; a pasted list adds them all), with a margin for Walmart, eBay and Temu. The lower rule wins; a blank box leaves that marketplace to the rules above; a margin typed in an item's pop-up still wins over every rule. Items added later follow the rules on their own, and the rules are shared with every computer. Small margin and the pop-up's Margin use them.
+- Pricing pop-up: the Item box's Shipping and Margin boxes open in place and scroll into view instead of being cut off at the bottom, and **Same for all** now takes the number you just typed (it used to miss the click).
+- Pricing settings: Lowest margin is now a Margins… button, and the commission-break import is gone from Settings (it lives in ⋯ › Incentive + CB).
+
 ## v1.32.252 highlights
 
 - Pricing pop-up: where an item isn't listed on eBay or Temu yet, the **Suggested** price is now a box you can type in. Type the price you plan to list at and Profit works it out at once with the commission and eBay ads beside it. It's a what-if only: nothing is sent to eBay or Temu and nothing goes to Review. Clear the box to go back to the suggested price. It stays grey while it holds the suggestion.

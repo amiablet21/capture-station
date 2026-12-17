@@ -6099,7 +6099,7 @@ exit 1
     const strategies = (wm.ok ? wm.strategies || [] : []).filter(x => x && x.name).map(x => ({ name: x.name, count: x.count || 0, enabled: x.enabled !== false }));
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies };
     return {
-      ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT }, salesPending: !sales,
+      ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT, marginRules: pricing.marginRules(prSet.marginRules) }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, staleWhy: wm.staleWhy || '', staleStatus: wm.staleStatus || 0, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
       breaks: { count: breaksFile.breaks.length, file: breaksFile.file || '', at: breaksFile.at || '' },
       incentives: prIncSets(day),
@@ -6405,6 +6405,9 @@ exit 1
     const cur = prSettings(cfg);
     const next = { ...cur };
     if ('storeName' in values) next.storeName = String(values.storeName || '').trim().slice(0, 80);
+    // ⋯ › Margins (owner 2026-12-17: "10% for ALL, 20% for ____"): one rule
+    // per item set, a margin per marketplace, the lower rule wins
+    if ('marginRules' in values) next.marginRules = pricing.marginRules(values.marginRules);
     for (const k of Object.keys(pricing.DEFAULTS)) {
       if (!(k in values)) continue;
       const v = Number(values[k]);
@@ -6414,9 +6417,11 @@ exit 1
     const eff = (o, k) => (k === 'storeName' ? String(o[k] || '') : (o[k] ?? pricing.settings(o)[k]));
     const steps = [];
     for (const k of ['storeName', ...Object.keys(pricing.DEFAULTS)]) if (String(eff(next, k)) !== String(eff(cur, k))) steps.push({ t: 'set', key: k, value: next[k], was: eff(cur, k) });
+    const mr = (o) => pricing.marginRules(o.marginRules);
+    if (JSON.stringify(mr(next)) !== JSON.stringify(mr(cur))) steps.push({ t: 'set', key: 'marginRules', value: mr(next), was: mr(cur) });
     prsPut(steps);
     config.save({ pricing: next });
-    return { ok: true, settings: { ...pricing.settings(next), storeName: next.storeName || WM_STORE_DEFAULT } };
+    return { ok: true, settings: { ...pricing.settings(next), storeName: next.storeName || WM_STORE_DEFAULT, marginRules: mr(next) } };
   });
   // Walmart's commission-break status file (CSV or Excel), kept in the data
   // folder; each Walmart listing's commission follows it while it runs
@@ -6527,6 +6532,22 @@ exit 1
       if (e.t === 'set' || e.t === 'breaks' || e.t === 'dput' || e.t === 'ddel') heavy++;
     }
     return { ok: true, n, ov, heavy };
+  });
+  // what another computer pushed to a marketplace since `since` (owner
+  // 2026-12-17: "so the other computers that are also working on the pricing
+  // page can see what I am pushing", a small notification bottom right)
+  ipcMain.handle('pricing:pushes', (_e, since) => {
+    const me = prStation();
+    const t0 = Date.parse(since || '') || 0;
+    const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+    const out = [];
+    for (const e of prLogAll()) {
+      const at = Date.parse(e.at || '') || 0;
+      if (at <= t0 || e.dry || !e.station || e.station === me) continue;
+      out.push({ at: e.at, station: e.station, by: e.by || '', where: e.where || '', field: e.field || 'price', sku: String(e.sku || '').toUpperCase(), listing: String(e.listing || '').toUpperCase(), strategy: e.strategy || '', was: e.field === 'strategy' || e.field === 'repricer' ? e.was || null : num(e.was), now: e.field === 'strategy' ? (e.now == null ? e.strategy || '' : e.now) : e.field === 'repricer' ? e.now || null : num(e.now) });
+    }
+    out.sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
+    return { ok: true, me, entries: out.slice(-200) };
   });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status

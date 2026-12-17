@@ -324,6 +324,7 @@ const API = {
   pricingViewSet: (key, value) => ipcRenderer.invoke('pricing:viewSet', { key, value }),
   pricingShareSeed: (filters, view) => ipcRenderer.invoke('pricing:shareSeed', { filters, view }),
   pricingShareRev: () => ipcRenderer.invoke('pricing:shareRev'),
+  pricingPushes: (since) => ipcRenderer.invoke('pricing:pushes', since || ''),
   pricingOverrides: () => ipcRenderer.invoke('pricing:overrides'),
   pricingListFile: (dropped) => ipcRenderer.invoke('pricing:listFile', dropped || null),
   pricingBreaksAdd: (breaks, file) => ipcRenderer.invoke('pricing:breaksAdd', { breaks, file }),

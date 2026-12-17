@@ -5066,6 +5066,33 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing pop-up: picking a strategy fills min (margin floor, at most the price) and max (the price now); a typed price is a change',
         res2 && res2.wms.SAMT290 === 'IMRAN BUY BOX 2' && res2.wmx.SAMT290 === 129.99 && res2.wm.SAMT290 > 0 && res2.wm.SAMT290 <= 129.99 && res2.wmp['T290-32GB-BLACK'] === 117.99 && res2.n === 3 && res2.tag && res2.minIn, res2);
       if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-stradded.png'), (await win.webContents.capturePage()).toPNG());
+      // the Item box's Margin pop-over opens in place and is scrolled into
+      // view, never cut off at the pop-up's foot (owner 2026-12-17)
+      const resM = await exec(`(async () => {
+        try {
+          const dlg = document.getElementById('prPopDlg');
+          dlg.querySelector('[data-pritempop="margin"]').click();
+          await new Promise(r => setTimeout(r, 700));
+          const op = dlg.querySelector('.pr-lpop');
+          if (!op) return { err: 'no pop-over' };
+          const a = op.getBoundingClientRect(), d = dlg.getBoundingClientRect();
+          let clip = d; for (let el = op.parentElement; el && el !== dlg.parentElement; el = el.parentElement) { const cs = getComputedStyle(el); if (/(auto|scroll|hidden)/.test(cs.overflowY)) { const b = el.getBoundingClientRect(); clip = { top: Math.max(clip.top, b.top), bottom: Math.min(clip.bottom, b.bottom) }; } }
+          const pos = getComputedStyle(op).position, inView = a.top >= clip.top - 1 && a.bottom <= clip.bottom + 1;
+          // Same for all right after typing, before the box is saved
+          const inp = dlg.querySelector('input[data-prov="margin"][data-prkey="T290-32GB-GRAY|WM"]');
+          inp.focus(); inp.value = '12';
+          const same = dlg.querySelector('[data-prmgsame]');
+          const pd = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
+          same.dispatchEvent(pd);
+          same.click();
+          await new Promise(r => setTimeout(r, 600));
+          const r = prRow('T290-32GB-GRAY');
+          return { pos, inView, kept: pd.defaultPrevented, mb: r && r.marginBy };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing pop-up: the Margin pop-over opens in place and in view; Same for all takes the number just typed', resM && resM.pos === 'static' && resM.inView && resM.kept && resM.mb && resM.mb.wm === 12 && resM.mb.ebay === 12 && resM.mb.temu === 12, resM);
+      if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-marginpop.png'), (await win.webContents.capturePage()).toPNG());
+      await exec(`(() => { pr.itemPop = null; prPopRender(); })()`);
       const res3 = await exec(`(async () => {
         try {
           prReview();
@@ -5155,13 +5182,133 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const L2 = await api.pricingIncList();
           pr.data = keep.d; pr.edits = keep.e; pr.rules = keep.r; pr.iv = keep.iv;
           return { ok: s1.ok && s2.ok, d: d && { end: d.end, count: d.count, withFee: d.withFee, use: d.rows.map(x => x.use.src) }, menu, left, right, addMenu, shown,
-            setMenu: /Incentives/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
+            setMenu: /Incentive \\+ CB/.test(setMenu) && /E2E Event/.test(setMenu), chip: /December|E2E Event/.test(chip) && /2% fee/.test(chip) && /deal fee used/.test(chip), gone: del.ok && !L2.deals.some(x => x.id === s1.id) };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       check('pricing incentives: a deal is saved, its end date changed, listed with the commission each line uses, picked in All ▾, shown in the drop-down, deleted',
         res5 && res5.ok && res5.d && res5.d.end === '2027-01-05' && res5.d.count === 2 && res5.d.withFee === 1 && res5.d.use[0] === 'deal' && res5.d.use[1] !== 'deal'
           && res5.menu && res5.left.some(k => k.startsWith('deal:')) && /data 8\.xlsx/.test(res5.right) && /335\.99/.test(res5.right)
           && res5.addMenu === 'cb|deal' && JSON.stringify(res5.shown) === '["E2E-DEAL"]' && res5.setMenu && res5.chip && res5.gone, res5);
+      // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
+      // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
+      // a margin typed on the item wins over every rule
+      const res6 = await exec(`(async () => {
+        try {
+          const keep = { d: pr.data, mg: pr.mg };
+          const row = (sku, mb) => ({ sku, cost: 50, qty: 1, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: mb || {}, shipBy: {}, wm: [], ebay: null, temu: null });
+          pr.data = { rows: [row('S24-128GB-BLACK'), row('OPEN-BOX-S24-128GB-BLACK'), row('OPEN-BOX-A15-64GB-BLUE'), row('USED-S23-64GB-GRAY', { wm: 7 })],
+            settings: { minMargin: 5, marginRules: [] }, strategies: [] };
+          const menu = !!document.querySelector('#prMoreMenu #prMgBtn');
+          prMgOpen();
+          const D = document.getElementById('prMgDlg');
+          const first = D.querySelector('[data-mgv="0"][data-mgm="wm"]').value;
+          const set = (sel, v, ev) => { const el = D.querySelector(sel); el.value = v; el.dispatchEvent(new Event(ev || 'input', { bubbles: true })); };
+          for (const m of ['wm', 'ebay', 'temu']) set('[data-mgv="0"][data-mgm="' + m + '"]', '10');
+          D.querySelector('[data-mgadd]').click();
+          set('[data-mgk="1"]', 'open', 'change');
+          for (const m of ['wm', 'ebay', 'temu']) set('[data-mgv="1"][data-mgm="' + m + '"]', '20');
+          D.querySelector('[data-mgadd]').click();
+          set('[data-mgk="2"]', 'skus', 'change');
+          set('[data-mgq="2"]', 'a15-64');
+          const res = [...D.querySelectorAll('[data-mgres="2"] [data-mgpick]')].map(b => b.dataset.sku);
+          D.querySelector('[data-mgres="2"] [data-mgpick]').click();
+          set('[data-mgv="2"][data-mgm="wm"]', '30');
+          const n2 = D.querySelector('[data-mgn="2"]').textContent;
+          const foot = D.querySelector('#prMgN').textContent;
+          D.querySelector('[data-mgsave]').click();
+          await new Promise(r => setTimeout(r, 400));
+          const R = pr.data.rows;
+          const got = R.map(r => [prMm(r, 'wm'), prMm(r, 'ebay')].join('/')).join(' ');
+          const saved = (pr.data.settings.marginRules || []).map(x => x.k).join('|');
+          const back = await api.pricingSettings({ marginRules: [] });
+          pr.data = keep.d; pr.mg = keep.mg;
+          return { menu, first, res, n2, foot, got, saved, open: D.open, cleared: back && back.ok && back.settings.marginRules.length === 0 };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing margins: rules by set and typed SKUs, the lower rule wins, a blank falls through, a typed margin wins; saved and shared as a setting',
+        res6 && res6.menu && res6.first === '5' && JSON.stringify(res6.res) === '["OPEN-BOX-A15-64GB-BLUE"]' && res6.n2 === '1' && /4 items/.test(res6.foot) && res6.got === '10/10 20/20 30/20 7/10'
+          && res6.saved === 'all|open|skus' && res6.open === false && res6.cleared, res6);
+      // To fix keeps a losing listing whose Buy Box is under the margin
+      // (owner 2026-12-17: the line went away at a 10% Walmart margin)
+      const res8 = await exec(`(() => {
+        try {
+          const keep = pr.data;
+          const r = { sku: 'S25-ULTRA-512GB-BLACK', cost: 780, ship: 8.5, shipBy: { wm: { ship: 8.5, src: 'typed', n: 0 } }, marginBy: { wm: 10 }, wh: 13, wfs: 0, kind: 'phone', wmDefault: 8,
+            wm: [{ sku: 'S25-ULTRA-512GB-BLACK-3-INT', price: 875, buyBox: 859, strategy: 'IMRAN BUY BOX 2', min: 875, max: 939.97, typed: null, brk: null, promo: '' }], ebay: null, temu: null };
+          pr.data = { rows: [r], settings: { minMargin: 5, wmPhone: 8 }, strategies: [] };
+          const at10 = prFixes(r, ['wm']).map(f => f.text + '|' + (f.btn || ''));
+          r.marginBy = { wm: 0 };
+          const at0 = prFixes(r, ['wm']).map(f => f.text + '|' + (f.btn || ''));
+          pr.data = keep;
+          return { at10, at0 };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      check('pricing to fix: a Buy Box under the margin stays a line (no min under the margin offered); with no margin it is Loses on price',
+        res8 && res8.at10 && res8.at10.length === 1 && /under 10% margin\|/.test(res8.at10[0]) && !/Set min to \$859/.test(res8.at10[0])
+          && res8.at0.length === 1 && res8.at0[0] === 'Loses on price|Set min to $859.00', res8);
+      // another computer's push: a small card bottom right; its SKU opens
+      // the item's pop-up in Pricing (owner 2026-12-17)
+      const res7 = await exec(`(async () => {
+        try {
+          window.__pushKeep = { d: pr.data };
+          const row = (sku) => ({ sku, image: '', cost: 500, ship: 11, shipBy: {}, marginBy: {}, wh: 3, wfs: 0, kind: 'tablet', wmDefault: 6, wm: [{ sku: sku + '-W1', price: 599.99, buyBox: 599.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null });
+          pr.data = { rows: [row('X230-128GB-BLACK'), row('X230-256GB-GRAY')], settings: { minMargin: 5, wmTablet: 6 }, strategies: [] };
+          const at = new Date().toISOString();
+          prPushShow([{ at, station: 'MACBOOK', by: 'Imran', where: 'walmart', field: 'price', sku: 'X230-128GB-BLACK', listing: 'X230-128GB-BLACK-W1', now: 599.99 },
+            { at, station: 'MACBOOK', by: 'Imran', where: 'walmart', field: 'price', sku: 'X230-256GB-GRAY', listing: 'X230-256GB-GRAY-W1', now: 649 }]);
+          const card = document.querySelector('#prPushBox .pr-push');
+          const text = card ? card.textContent.replace(/\\s+/g, ' ').trim() : '';
+          const n = document.querySelectorAll('#prPushBox .pr-push').length;
+          return { text, n };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(() => { const at = new Date(Date.now() + 60000).toISOString(); prPushShow([{ at, station: 'OFFICE-PC', by: 'Omer', where: 'ebay', field: 'price', sku: 'S25-ULTRA-512GB-BLACK', now: 899.99 }]); prPushShow([{ at, station: 'OFFICE-PC', by: 'Omer', where: 'temu', field: 'price', sku: 'X135-64GB-GRAY', now: 104.5 }]); document.querySelectorAll('#prPushBox .pr-push').forEach(c => c.classList.add('e2e-extra')); document.querySelector('#prPushBox .pr-push').classList.remove('e2e-extra'); })()`);
+        await sleep(4000);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-push.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`document.querySelectorAll('#prPushBox .e2e-extra').forEach(c => c.remove())`);
+      }
+      const res7b = await exec(`(async () => {
+        try {
+          document.querySelector('#prPushBox [data-prpushsku]').click();
+          await new Promise(r => setTimeout(r, 400));
+          const dlg = document.getElementById('prPopDlg');
+          const out = { open: dlg.open, sku: pr.pop && pr.pop.sku, left: document.querySelectorAll('#prPushBox .pr-push:not(.is-out)').length };
+          prPopClose(); await new Promise(r => setTimeout(r, 300));
+          document.querySelectorAll('#prPushBox .pr-push').forEach(c => c.remove());
+          pr.data = window.__pushKeep.d;
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      })()`);
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(async () => {
+          window.__npKeep = pr.data;
+          const r = { sku: 'X133-64GB-SILVER', image: '', cost: 95, ship: 9, shipBy: {}, marginBy: {}, wh: 12, wfs: 4, kind: 'tablet', wmDefault: 6,
+            wm: [{ sku: 'X133-64GB-SILVER-1', price: 149.99, buyBox: 149.99, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }],
+            ebay: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 }, temu: { sku: 'X133-64GB-SILVER', listingSku: 'X133-64GB-SILVER', price: 0 } };
+          pr.data = { rows: [r], settings: { minMargin: 5, wmTablet: 6, ebay: 13, ebayAd: 3, temu: 0 }, strategies: [] };
+          prOpen('X133-64GB-SILVER', 'all');
+        })()`);
+        await sleep(800);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-noprice.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
+      }
+      check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
+        res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
+      if (process.env.CAPTURE_E2E_SHOT) {
+        await exec(`(() => {
+          window.__mgKeep = { d: pr.data };
+          const row = (sku) => ({ sku, cost: 50, qty: 1, wfs: 0, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, wm: [], ebay: null, temu: null });
+          const skus = ['S24-128GB-BLACK', 'S24-256GB-GRAY', 'OPEN-BOX-S24-128GB-BLACK', 'OPEN-BOX-X400-128GB-BLACK', 'USED-S23-64GB-GRAY', 'X400-128GB-BLACK', 'X400-512GB-BLACK', 'A15-64GB-BLUE'];
+          pr.data = { rows: skus.map(row), settings: { minMargin: 5, marginRules: [
+            { k: 'all', wm: 10, ebay: 10, temu: 10 }, { k: 'open', wm: 20, ebay: 20, temu: 20 }, { k: 'used', wm: 25, ebay: 25, temu: null },
+            { k: 'pfx:X400', wm: 15, ebay: 15, temu: 15 }, { k: 'skus', skus: ['A15-64GB-BLUE', 'S24-256GB-GRAY'], wm: 30, ebay: null, temu: null }] }, strategies: [] };
+          prMgOpen();
+        })()`);
+        await sleep(500);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-margins.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { document.getElementById('prMgDlg').close(); pr.data = window.__mgKeep.d; })()`);
+      }
     }
 
     console.log(failures === 0 ? 'E2E_ALL_PASS' : `E2E_FAILURES ${failures}`);
