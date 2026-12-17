@@ -5926,8 +5926,6 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prBreaks();
-    const dealsAll = prsState().deals || [];
-    const dealOf = (sku, itemId) => { const d = pricing.dealFor(dealsAll, { sku, itemId }, day); return d ? { id: d.id, name: d.name, end: d.end, price: d.price, was: d.was, fee: d.fee } : null; };
     const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
@@ -6043,7 +6041,6 @@ exit 1
         promo: it.promo || '',
         typed: ov.wm[String(it.sku).toUpperCase()] ?? null,
         brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
-        deal: dealOf(it.sku, it.itemId),
       });
     }
     // a Walmart listing linked in Linnworks that Pricing Insights didn't
@@ -6079,7 +6076,6 @@ exit 1
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
             typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
-            deal: dealOf(it ? it.sku : li.sku, it && it.itemId),
           });
         }
       }
@@ -6679,13 +6675,13 @@ exit 1
     prsPut([{ t: 'breaks', breaks: merged, file: [...new Set(merged.map(b => b.src))].join(' + '), count: merged.length }]);
     return { ok: true, count: add.length };
   });
-  // ⋯ › Incentives (owner 2026-12-17): the commission-break files and the
-  // Walmart deals in one window. A deal is its Download items file with a
-  // typed name and end date, shared like the rest ('dput' / 'ddel'); its fee
-  // replaces the commission break while it runs, everywhere (owner: "if its
-  // approved for the events and there is a reduced referral fee, it means it
-  // will override the current approved CB price"; "if its approved but with
-  // no FE, the regular CB approved list CB will be applied").
+  // ⋯ › Incentive + CB: the account managers' commission-break files. Walmart
+  // deal files were imported here too until v1.32.255; the owner had them
+  // taken out (2026-12-17: "importing the deal for promotion ... seems like
+  // extra work ... The only thing worth importing is the account manager
+  // approved commission break"): a listing on a promotion is locked in the
+  // pop-up and its deal commission is typed by hand. Old 'dput' steps stay in
+  // the shared file, unused.
   const prPickFile = async (dropped, title) => {
     if (typeof dropped === 'string' && dropped) {
       if (!/\.(xlsx|csv)$/i.test(dropped)) return { error: 'Drop an Excel (.xlsx) or CSV file.' };
@@ -6695,14 +6691,6 @@ exit 1
     const pick = await dialog.showOpenDialog(win, { title, properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
     if (pick.canceled || !pick.filePaths[0]) return { canceled: true };
     return { file: pick.filePaths[0] };
-  };
-  // the commission a deal's line is on today: the deal's fee, else a running
-  // break at the deal price, else the normal rate
-  const prDealUse = (row, breaks, st, day) => {
-    if (row.fee != null) return { pct: row.fee, src: 'deal' };
-    const b = pricing.breakFor(breaks, row, day);
-    if (b && (!b.cap || row.price == null || row.price <= b.cap + 0.005)) return { pct: b.rate, src: 'cb' };
-    return { pct: st[`wm${pricing.kindOf(row.sku)[0].toUpperCase()}${pricing.kindOf(row.sku).slice(1)}`], src: 'normal' };
   };
   // the break file each row came from; rows from before v1.32.251 carry
   // none and sit under the file name the break list kept
@@ -6715,7 +6703,7 @@ exit 1
     }
     return g;
   };
-  // the sets All ▾ offers under Incentives: one per break file and deal
+  // the sets All ▾ offers under Incentive + CB: one per break file
   function prIncSets(day) {
     const bk = prBreaks();
     const out = [];
@@ -6723,16 +6711,12 @@ exit 1
       const run = rows.filter(b => pricing.breakFor([b], b, day));
       out.push({ key: `cb:${src}`, kind: 'cb', name: src.replace(/\.(xlsx|csv)$/i, ''), skus: [...new Set(rows.map(b => b.sku).filter(Boolean))], itemIds: [...new Set(rows.map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
     }
-    for (const d of prsState().deals || []) {
-      out.push({ key: `deal:${d.id}`, kind: 'deal', name: d.name, skus: [...new Set((d.rows || []).map(x => x.sku).filter(Boolean))], itemIds: [...new Set((d.rows || []).map(x => x.itemId).filter(Boolean))], running: !d.end || day <= d.end, end: d.end || '' });
-    }
     return out;
   }
   ipcMain.handle('pricing:incList', () => {
     const gate = profitGate();
     if (gate) return gate;
     const day = prDay(new Date());
-    const st = pricing.settings(prSettings());
     const bk = prBreaks();
     const cbs = [...prCbGroups(bk)].map(([src, rows]) => {
       const ends = rows.map(b => b.end).filter(Boolean).sort();
@@ -6742,50 +6726,7 @@ exit 1
         rows: rows.map(b => ({ sku: b.sku, itemId: b.itemId, rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
       };
     });
-    const deals = (prsState().deals || []).map(d => ({
-      id: d.id, name: d.name, end: d.end || '', file: d.file || '', at: d.at, by: d.by || '', station: d.station || '',
-      running: !d.end || day <= d.end, count: (d.rows || []).length, withFee: (d.rows || []).filter(x => x.fee != null).length,
-      rows: (d.rows || []).map(x => ({ ...x, use: prDealUse(x, bk.breaks, st, day) })),
-    }));
-    return { ok: true, day, cbs, deals };
-  });
-  // a deal's Download items file, read for the Incentives window (kept on Save)
-  ipcMain.handle('pricing:dealFile', async (_e, dropped) => {
-    const f = await prPickFile(dropped, 'Deal items');
-    if (!f.file) return { ok: false, ...f };
-    try {
-      let best = null;
-      for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseDeals(rows); if (!r.error && (!best || r.rows.length > best.rows.length)) best = r; }
-      if (!best) return { ok: false, error: 'No Promo Price column. Use the deal\'s Download items file from Seller Center.' };
-      if (!best.rows.length) return { ok: false, error: 'No approved items in that file.' };
-      const day = prDay(new Date());
-      const st = pricing.settings(prSettings());
-      const bk = prBreaks();
-      return { ok: true, file: path.basename(f.file), name: path.basename(f.file).replace(/\.[^.]+$/, ''), skipped: best.skipped, withFee: best.withFee, rows: best.rows, use: best.rows.map(x => prDealUse(x, bk.breaks, st, day)) };
-    } catch (e) {
-      return { ok: false, error: e.message };
-    }
-  });
-  ipcMain.handle('pricing:dealSave', (_e, { id, name, end, file, rows } = {}) => {
-    const gate = profitGate();
-    if (gate) return gate;
-    const nm = String(name || '').trim().slice(0, 60);
-    if (!nm) return { ok: false, error: 'Give the deal a name.' };
-    if (end && !/^\d{4}-\d{2}-\d{2}$/.test(String(end))) return { ok: false, error: 'End date as YYYY-MM-DD.' };
-    const old = id ? (prsState().deals || []).find(d => d.id === id) : null;
-    if (!old && !(Array.isArray(rows) && rows.length)) return { ok: false, error: 'Drop the deal\'s Download items file first.' };
-    const clean = Array.isArray(rows) ? rows.filter(x => x && (x.sku || x.itemId)).map(x => ({ sku: String(x.sku || '').toUpperCase(), itemId: String(x.itemId || ''), price: Number.isFinite(Number(x.price)) && x.price != null ? Number(x.price) : null, was: Number.isFinite(Number(x.was)) && x.was != null ? Number(x.was) : null, fee: x.fee == null || x.fee === '' ? null : Number(x.fee) })) : undefined;
-    const did = old ? old.id : `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    prsPut([{ t: 'dput', id: did, name: nm, end: end || '', ...(clean ? { rows: clean, file: path.basename(String(file || '')), count: clean.length } : {}) }]);
-    return { ok: true, id: did };
-  });
-  ipcMain.handle('pricing:dealDelete', (_e, { id } = {}) => {
-    const gate = profitGate();
-    if (gate) return gate;
-    const d = (prsState().deals || []).find(x => x.id === id);
-    if (!d) return { ok: false, error: 'That deal is gone already.' };
-    prsPut([{ t: 'ddel', id, name: d.name }]);
-    return { ok: true };
+    return { ok: true, day, cbs };
   });
   // a commission-break file read for the Incentives window; Save goes through pricing:breaksAdd
   ipcMain.handle('pricing:cbFile', async (_e, dropped) => {

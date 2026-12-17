@@ -149,56 +149,13 @@ function breakFor(breaks, listing, day) {
   return null;
 }
 
-// a Walmart deal file: Seller Center › Promotions › Deals › Download items
-// (columns SKU, Item ID, Promo Price, Comparison Price, Promo Referral Fee,
-// Submission Status; no deal name or dates, those are typed). Only Approved
-// rows count. A row with a Promo Referral Fee takes that fee in place of the
-// commission break while the deal runs; an approved row without one keeps
-// its break (owner 2026-12-17). Returns { rows, skipped, approved, withFee }
-// or { error }.
-function parseDeals(rows) {
-  const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
-  let hi = -1, cols = null;
-  for (let i = 0; i < Math.min(10, (rows || []).length); i++) {
-    const h = (rows[i] || []).map(norm);
-    if (h.includes('promoprice') || h.includes('submissionstatus')) { hi = i; cols = h; break; }
-  }
-  if (hi < 0) return { error: 'No Promo Price column. Use the deal\'s Download items file from Seller Center.' };
-  const at = (...names) => { for (const n of names) { const i = cols.indexOf(n); if (i >= 0) return i; } return -1; };
-  const c = { sku: at('sku', 'walmartsku', 'sellersku'), item: at('itemid'), price: at('promoprice'), was: at('comparisonprice', 'wasprice'), fee: at('promoreferralfee', 'referralfee'), status: at('submissionstatus', 'status') };
-  const out = [];
-  let skipped = 0;
-  for (const r of rows.slice(hi + 1)) {
-    if (!r || !r.some(x => String(x || '').trim())) continue;
-    const g = (i) => (i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '');
-    const sku = g(c.sku).toUpperCase(), itemId = g(c.item).replace(/\.0+$/, '');
-    if ((!sku && !itemId) || (c.status >= 0 && !/^approved/i.test(g(c.status)))) { skipped++; continue; }
-    out.push({ sku, itemId, price: num(g(c.price)), was: num(g(c.was)), fee: pct(g(c.fee)) });
-  }
-  return { rows: out, skipped, approved: out.length, withFee: out.filter(x => x.fee != null).length };
-}
-
-// the running deal that holds one Walmart listing on a day (by SKU, else
-// Item ID): a deal runs until its end date (typed, ends at the end of that
-// day); with none typed it runs until it is deleted
-function dealFor(deals, listing, day) {
-  const sku = String(listing.sku || '').toUpperCase();
-  const id = String(listing.itemId || '');
-  for (const d of deals || []) {
-    if (d.end && day > d.end) continue;
-    const row = (d.rows || []).find(x => (x.sku && x.sku === sku) || (id && x.itemId && x.itemId === id));
-    if (row) return { id: d.id, name: d.name, end: d.end || '', price: row.price, was: row.was, fee: row.fee };
-  }
-  return null;
-}
-
 // a Walmart listing's commission at a price, and where it came from:
-// typed on the line > a running deal's fee > the break list (only at or
-// under its price cap) > the default for phones / tablets / other
-function wmCommission({ listing, price, typed, breaks, deals, st, day }) {
+// typed on the line > the break list (only at or under its price cap) > the
+// default for phones / tablets / other. Walmart deal files are not imported
+// (owner 2026-12-17: "The only thing worth importing is the account manager
+// approved commission break"): a deal's commission is typed by hand
+function wmCommission({ listing, price, typed, breaks, st, day }) {
   if (typed != null) return { pct: typed, src: 'typed' };
-  const d = deals ? dealFor(deals, listing, day) : null;
-  if (d && d.fee != null) return { pct: d.fee, src: 'deal', end: d.end, deal: d.name };
   const b = breakFor(breaks, listing, day);
   if (b && (!b.cap || price == null || price <= b.cap + 0.005)) return { pct: b.rate, src: 'break', end: b.end, cap: b.cap, regular: b.regular };
   const out = { pct: wmDefault(listing.lwSku || listing.sku, st), src: 'default' };
@@ -309,4 +266,4 @@ function lastSold(lines) {
   return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
 }
 
-module.exports = { marginRules, CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, parseDeals, dealFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+module.exports = { marginRules, CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
