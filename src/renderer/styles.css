@@ -9274,3 +9274,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sheet[data-prmode="slow"] col.c-iss, .pr-sheet[data-prmode="left"] col.c-iss { width: 155px; }
 .pr-sheet th.pr-soldh { overflow: visible; text-overflow: clip; }
 .pr-setmenu .pr-sdot.is-out { background: var(--badge-red-text); }
+
+/* Commission Breaks › Items search (owner 2026-12-18) */
+.pr-rbh .pr-ivq { width: 200px; height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.pr-rbh .pr-ivq:focus { outline: none; border-color: var(--accent); }
