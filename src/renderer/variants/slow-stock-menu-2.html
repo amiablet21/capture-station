@@ -26,13 +26,16 @@ th { background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .
 .p-red { background: var(--rbg); color: var(--red); } .p-amb { background: var(--abg); color: var(--amber); } .p-vio { background: var(--vbg); color: var(--violet); } .p-blu { background: var(--asoft); color: var(--accent); } .p-grn { background: var(--gbg); color: var(--green); }
 .muted { color: var(--muted); }
 .key { margin-top: 12px; display: flex; gap: 18px; color: var(--muted); font-size: 12px; align-items: center; }
+.info { display: inline-flex; width: 15px; height: 15px; border-radius: 50%; border: 1.3px solid var(--faint); color: var(--muted); font: 600 10px/1 Geist, sans-serif; align-items: center; justify-content: center; margin-left: 7px; position: relative; }
+.tip { position: absolute; left: 22px; top: -7px; background: #1d2430; color: #fff; font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 7px; white-space: nowrap; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.tip:before { content: ''; position: absolute; left: -4px; top: 10px; width: 8px; height: 8px; background: #1d2430; transform: rotate(45deg); }
 </style></head><body>
 <div class="menu">
   <div class="i"><span class="t">All items</span><b>412</b></div><div class="i"><span class="t">New</span><b>288</b></div><div class="i"><span class="t">Open box</span><b>71</b></div><div class="i"><span class="t">Used</span><b>39</b></div><div class="i"><span class="t">Scrap</span><b>14</b></div>
   <hr><div class="h">Sales</div>
-  <div class="i"><div><span class="t"><span class="dot" style="background:var(--green)"></span>Fast movers</span><div class="sub">5+ sold this week</div></div><b>24</b></div>
-  <div class="i on"><div><span class="t"><span class="dot" style="background:var(--amber)"></span>Slow movers</span><div class="sub">In stock, not selling enough</div></div><b>59</b></div>
-  <div class="i"><div><span class="t"><span class="dot" style="background:var(--muted)"></span>Leftovers</span><div class="sub">1–2 units, no sale in 30 days</div></div><b>23</b></div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:var(--green)"></span>Fast movers<span class="info">i<span class=tip>5+ sold in the last 7 days. Fastest first.</span></span></span></div><b>24</b></div>
+  <div class="i on"><div><span class="t"><span class="dot" style="background:var(--amber)"></span>Slow movers<span class="info">i</span></span></div><b>59</b></div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:var(--muted)"></span>Leftovers<span class="info">i</span></span></div><b>23</b></div>
   <hr><div class="h">Lists</div><div class="i"><span class="t">incentive-list-2026-12-15</span><b>111</b></div>
 </div>
 <div class="right">
