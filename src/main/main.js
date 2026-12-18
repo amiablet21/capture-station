@@ -6127,6 +6127,8 @@ exit 1
     // last sold price")
     // the price just sent stands until the catalog scan catches up
     const sent = prRead('pricing-sent.json', {});
+    let stockIn = {};
+    try { stockIn = db.stockInLast(); } catch { /* the sales date alone */ }
     for (const r of rows.values()) {
       for (const kind of ['ebay', 'temu']) {
         const s = sent[`${String(r.sku).toUpperCase()}|${kind}`];
@@ -6161,6 +6163,7 @@ exit 1
         r.sold7 = nd(every, 7);
         const last = every.reduce((a, l) => Math.max(a, Date.parse(l.processedOn) || 0), 0);
         r.lastSale = last ? new Date(last).toISOString() : null;
+        r.lastIn = stockIn[String(r.sku).toUpperCase()] || null;
       }
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
