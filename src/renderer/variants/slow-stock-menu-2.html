@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Round 2 (owner 2026-12-18 on menu A: "the wording is so long", Stopped selling / No sales /
+     Slow movers "even redundant"): three sets, short lines; Slow movers' rows say which kind. Sample data. -->
+<html><head><meta charset="utf-8"><title>Selling filters, round 2</title>
+<style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --s2:#f7f7f5; --red:#a8322d; --rbg:#fbe6e4; --amber:#8a5a00; --abg:#fbf0dc; --violet:#5b3fa0; --vbg:#efe9fb; --green:#2f6b3a; --gbg:#e6f2e8; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #f5f4f1; font: 13px/1.4 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 28px; display: flex; gap: 28px; align-items: flex-start; width: 1240px; }
+.menu { width: 300px; flex: none; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 28px rgba(20,30,50,.12); padding: 6px; }
+.h { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 9px 10px 4px; }
+.i { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 6px; min-height: 32px; }
+.i.on { background: var(--asoft); } .i.on .t { color: var(--accent); font-weight: 600; }
+.i .t { display: flex; align-items: center; } .i b { font-weight: 500; color: var(--muted); font-size: 12px; }
+.sub { color: var(--muted); font-size: 11.5px; margin: 1px 0 0 16px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; flex: none; }
+hr { border: none; border-top: 1px solid var(--line); margin: 5px 0; }
+.right { flex: 1; } .cap { font-weight: 650; font-size: 14px; margin-bottom: 10px; } .cap span { color: var(--muted); font-weight: 400; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; background: #fff; }
+td, th { padding: 0 12px; height: 42px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+tr > :first-child { border-left: none; } thead tr > * { border-top: none; }
+th { background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); height: 34px; }
+.r { text-align: right; } .s { font-family: 'Geist Mono', monospace; font-weight: 500; }
+.pill { display: inline-flex; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.p-red { background: var(--rbg); color: var(--red); } .p-amb { background: var(--abg); color: var(--amber); } .p-vio { background: var(--vbg); color: var(--violet); } .p-blu { background: var(--asoft); color: var(--accent); } .p-grn { background: var(--gbg); color: var(--green); }
+.muted { color: var(--muted); }
+.key { margin-top: 12px; display: flex; gap: 18px; color: var(--muted); font-size: 12px; align-items: center; }
+</style></head><body>
+<div class="menu">
+  <div class="i"><span class="t">All items</span><b>412</b></div><div class="i"><span class="t">New</span><b>288</b></div><div class="i"><span class="t">Open box</span><b>71</b></div><div class="i"><span class="t">Used</span><b>39</b></div><div class="i"><span class="t">Scrap</span><b>14</b></div>
+  <hr><div class="h">Sales</div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:var(--green)"></span>Fast movers</span><div class="sub">5+ sold this week</div></div><b>24</b></div>
+  <div class="i on"><div><span class="t"><span class="dot" style="background:var(--amber)"></span>Slow movers</span><div class="sub">In stock, not selling enough</div></div><b>59</b></div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:var(--muted)"></span>Leftovers</span><div class="sub">1–2 units, no sale in 30 days</div></div><b>23</b></div>
+  <hr><div class="h">Lists</div><div class="i"><span class="t">incentive-list-2026-12-15</span><b>111</b></div>
+</div>
+<div class="right">
+  <div class="cap">Slow movers <span>· the row says which kind, worst first</span></div>
+  <table><thead><tr><th>SKU</th><th class="r">On hand</th><th>Why it's here</th><th>Last sold</th><th>Fix</th><th>Walmart</th></tr></thead><tbody>
+    <tr><td><span class="s">X230-256GB-GRAY</span></td><td class="r">31</td><td><span class="pill p-red">Stopped · was 9 a week</span></td><td class="muted">Dec 3</td><td><span class="pill p-red">Losing $14.00</span></td><td><b style="color:var(--accent)">$249.99</b></td></tr>
+    <tr><td><span class="s">S23-128GB-LAVENDER</span></td><td class="r">3</td><td><span class="pill p-amb">No sale 3 months</span></td><td class="muted">Sep 2</td><td><span class="pill p-amb">Not on Temu</span></td><td><b style="color:var(--accent)">$389.99</b></td></tr>
+    <tr><td><span class="s">X135-64GB-GRAY</span></td><td class="r">14</td><td><span class="pill p-amb">No sale 2 months</span></td><td class="muted">Oct 16</td><td><span class="pill p-red">Min above Buy Box</span></td><td><b style="color:var(--accent)">$214.99</b></td></tr>
+    <tr><td><span class="s">S24-128GB-BLACK</span></td><td class="r">60</td><td><span class="pill p-vio">30 weeks of stock</span></td><td class="muted">Dec 18</td><td><span class="pill p-red">Losing $3.00</span></td><td><b style="color:var(--accent)">$459.99</b></td></tr>
+    <tr><td><span class="s">S25-FE-128GB-NAVY</span></td><td class="r">18</td><td><span class="pill p-red">Slowing · 6 → 2 a week</span></td><td class="muted">Dec 17</td><td><span class="pill p-red">Min above Buy Box</span></td><td><b style="color:var(--accent)">$399.99</b></td></tr>
+    <tr><td><span class="s">A35-128GB-BLUE</span></td><td class="r">6</td><td><span class="pill p-amb">No sale 2 weeks</span></td><td class="muted">Dec 2</td><td><span class="pill p-red">Losing $6.50</span></td><td><b style="color:var(--accent)">$189.99</b></td></tr>
+    <tr><td><span class="s">X520-256GB-GRAY</span></td><td class="r">48</td><td><span class="pill p-vio">16 weeks of stock</span></td><td class="muted">Dec 18</td><td><span class="pill p-amb">Not on eBay</span></td><td><b style="color:var(--accent)">$514.99</b></td></tr>
+  </tbody></table>
+  <div class="key"><span><span class="pill p-red">Stopped / Slowing</span> used to sell, went quiet</span><span><span class="pill p-amb">No sale …</span> nothing sold lately</span><span><span class="pill p-vio">… weeks of stock</span> sells, but too slowly</span></div>
+</div>
+</body></html>
