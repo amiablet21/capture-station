@@ -2,6 +2,23 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.260 highlights
+
+- Pricing pop-up: every **Profit** now shows its margin beside it, like "$29.38 | 14.7%" (Profit over the price it is worked at). Type a new price, min, commission or shipping and both update together. Walmart, eBay and Temu alike, with the Not listed what-if price too.
+
+## v1.32.259 highlights
+
+- Stock history: **Return rate · 30 days** takes the place of Out · 7 days. It is the units logged on the Returns sheet (every computer) for this SKU as ordered, whatever they were graded, over the units sold in the same 30 days, with "9 returned of 240 sold" under it. Hovering the box shows Sold, Returned and Rate per marketplace and how the returns were graded (Open box, Used, Scrap).
+
+## v1.32.258 highlights
+
+- Stock › Actions › Create SKUs: a **Download template** button saves an Excel file with the SKU, Title, Barcode, Retail and Cost headings to fill in and bring back with Choose file (or drop it on the window).
+
+## v1.32.257 highlights
+
+- Pricing: the first load shows a small card listing Linnworks, eBay, Temu and Walmart. Each waits greyed out, shows a small spinner while it is read, then a green tick, with a count ("3 / 4") in the card's head and one line under it saying what is being read ("Reading Walmart prices and Buy Box…"). The GIFs are gone, and so are their files.
+- Pricing ⋯ menu: **Incentive + CB** is now **Commission Breaks** (menu, window and All ▾). Each break file has an **Ends** date you can type, with the days left beside it ("13 days left", then "Ended"); the date goes on every break in the file, and after it the listings go back to the normal commission. A new file's end date is filled in from the file and can be changed before Save.
+
 ## v1.32.256 highlights
 
 - Stock › Actions › **Create SKUs**: make many new Linnworks SKUs at once. Type them line by line, paste columns straight from a spreadsheet (SKU, Title, Barcode, Retail, Cost), or pick or drop an Excel / CSV file. Each line is checked as you go (format, title, already in Linnworks, twice in the list) and a missing title is filled from the SKU. Create asks once more, then each line shows Created or why not. No stock is added: units still go in through Bulk import. Respects Dry run.

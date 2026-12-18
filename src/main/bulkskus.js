@@ -7,7 +7,8 @@
 
 const SKU_RE = /^[A-Z0-9][A-Z0-9\-_./]*$/;
 
-const norm = (h) => String(h == null ? '' : h).toLowerCase().replace(/[^a-z]/g, '');
+// "Barcode (optional)" reads as Barcode: the template marks the optional columns
+const norm = (h) => String(h == null ? '' : h).toLowerCase().replace(/\(optional\)/g, '').replace(/[^a-z]/g, '');
 const HEADS = {
   sku: ['sku', 'linnworkssku', 'itemnumber', 'inventorysku', 'newsku'],
   title: ['title', 'itemtitle', 'name', 'productname', 'description'],
