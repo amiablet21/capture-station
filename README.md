@@ -9,6 +9,13 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - Each file can be given a **Name** (filled in from the file name, changeable any time). The name shows in the window and in All ▾.
 - The end date still fills in from the file's Incentive End Date and can be changed.
 
+## v1.32.262 highlights
+
+- Pricing pop-up: when the window is narrow, the Walmart, eBay and Temu boxes slide sideways together (a scrollbar under them) instead of cutting off Profit.
+- Pricing › Slow movers / Leftovers: **No sale for** now counts from the later of the last sale and the last time stock came in or a listing was linked, so newly listed or delivered stock isn't flagged ("stock in Dec 15").
+- Pricing › Slow movers now takes everything in stock that sold under 5 in the last 7 days (it was no sale at all), so nothing falls between Fast and Slow; stock in or linked this week is left out. Fast movers has one **Sold** column with a 7D / 30D / 90D switch in its head.
+- All ▾ › Sales has its coloured dots back (green Fast movers, amber Slow movers, grey Leftovers), and the Sales tables give Walmart more room.
+
 ## v1.32.261 highlights
 
 - Pricing: **All ▾** has a **Sales** section with three sets, each with an ⓘ for its rule. **Fast movers** are items with 5+ sold in the last 7 days, shown with On hand, Sold 7 / 30 days and how long the stock lasts ("Running low" under 2 weeks). **Slow movers** are items in stock with no sale in 7+ days. **Leftovers** have 1–2 units left and no sale in 30 days. Those two show On hand, **No sale for** (a bar, the exact days and the last sale's date), longest first, and an **Issue** tag.

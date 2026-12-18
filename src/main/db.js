@@ -1316,6 +1316,19 @@ function mappingLogRows(sinceIso) {
     .all(String(sinceIso || ''));
 }
 
+// the newest moment each SKU's stock came in or a listing was linked, from
+// every station's history: Pricing's Slow movers count "no sale for" from the
+// later of this and the last sale (owner 2026-12-18: "I literally just
+// recently listed the pixels"); returns and fixes to old lines don't count
+function stockInLast() {
+  const rows = open().prepare(`SELECT UPPER(sku) AS k, MAX(created_at) AS at FROM stock_log
+    WHERE (delta > 0 AND reason NOT IN ('return', 'return-edit', 'return-delete', 'cost', 'sale', 'edit-qty', 'deleted', 'wholesale-void')) OR reason = 'mapped'
+    GROUP BY UPPER(sku)`).all();
+  const out = {};
+  for (const r of rows) if (r.at) out[r.k] = r.at;
+  return out;
+}
+
 function wsOwnRows(table, stations) {
   const set = new Set((stations || []).filter(Boolean).map(s => String(s).toUpperCase()));
   return open().prepare(`SELECT * FROM ${table}`).all().filter(r => set.has(String(r.gid).split(':')[0].toUpperCase()));
@@ -1514,6 +1527,6 @@ module.exports = {
   cuUpsert, cuList, cuGet, cuCleanOrders,
   wsGid, wsUpsertCustomer, wsListCustomers, wsGetCustomer, wsUpsertInvoice, wsListInvoices, wsGetInvoice, wsNextNumber, wsCleanLines,
   wsUpsertSerial, wsListSerials, wsGetSerial, wsSerialCounts, wsOwnRows,
-  costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows, mappingLogRows,
+  costUpsert, costsAll, costGet, labelCostsBySku, costOwnRows, costLogRows, mappingLogRows, stockInLast,
   shipLabelAdd, shipLabelList, shipLabelGet, shipLabelFind, shipLabelsForRows, shipLabelsMadeInTab, shipLabelsLive, shipLabelsForShare, shipLabelSetRow, shipLabelVoid, shipLabelSetImage, shipAddrList, shipAddrSave, shipAddrTouch, shipAddrDelete,
 };
