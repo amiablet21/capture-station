@@ -9806,6 +9806,24 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
+  // the Create SKUs window's "Download template" (owner 2026-12-18: "there is
+  // no templete here to fill out"): the headings stock:skusFile reads
+  ipcMain.handle('stock:skusTemplate', async () => {
+    const pick = await dialog.showSaveDialog(win, { title: 'Create SKUs template', defaultPath: path.join(app.getPath('downloads'), 'Create SKUs template.xlsx'), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+    try {
+      const { buildWorkbook } = require('./xlsxwrite.js');
+      const columns = [
+        { header: 'SKU', width: 30, kind: 'text' }, { header: 'Title', width: 50, kind: 'text' },
+        { header: 'Barcode (optional)', width: 20, kind: 'text' }, { header: 'Retail (optional)', width: 17, kind: 'money' }, { header: 'Cost (optional)', width: 16, kind: 'money' },
+      ];
+      fs.writeFileSync(pick.filePath, buildWorkbook({ sheetName: 'Create SKUs', columns, rows: [] }));
+      shell.showItemInFolder(pick.filePath);
+      return { ok: true, file: pick.filePath };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   ipcMain.handle('stock:createSkus', async (_e, payload) => {
     invCacheClear();
     const cfg = config.load();
