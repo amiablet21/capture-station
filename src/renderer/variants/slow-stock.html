@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<!-- Slow stock protocol, illustrated (owner 2026-12-18: "show me illustrations
+     of what you are conveying in this protocol document"). Sample data only.
+     ?v=1 the four groups · 2 option A in Pricing · 3 the pop-up's reasons ·
+     4 the action ladder · 5 option B window · 6 the routine and scorecard -->
+<html><head><meta charset="utf-8"><title>Slow stock, illustrated</title>
+<style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --bg:#f5f4f1; --surface:#fff; --s2:#f7f7f5; --s3:#f1f1ef; --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --green:#2f6b3a; --gbg:#e6f2e8; --red:#a8322d; --rbg:#fbe6e4; --amber:#8a5a00; --abg:#fbf0dc; --violet:#5b3fa0; --vbg:#efe9fb; --wm:#0071dc; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); font: 13px/1.45 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 24px; }
+.v { display: none; } body[data-v="1"] .v1, body[data-v="2"] .v2, body[data-v="3"] .v3, body[data-v="4"] .v4, body[data-v="5"] .v5, body[data-v="6"] .v6 { display: block; }
+.card { width: 1280px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.cap { width: 1280px; margin: 0 auto 12px; display: flex; align-items: baseline; gap: 12px; }
+.cap b { font-size: 18px; font-weight: 650; } .cap span { color: var(--muted); font-size: 13.5px; }
+.mono, .s { font-family: 'Geist Mono', monospace; font-weight: 500; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.p-red { background: var(--rbg); color: var(--red); } .p-amb { background: var(--abg); color: var(--amber); } .p-grn { background: var(--gbg); color: var(--green); } .p-blu { background: var(--asoft); color: var(--accent); } .p-vio { background: var(--vbg); color: var(--violet); } .p-gry { background: var(--s3); color: var(--muted); }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; }
+td, th { padding: 0 12px; height: 44px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: left; }
+tr > :first-child { border-left: none; } thead tr:first-child > * { border-top: none; }
+th { background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); height: 34px; }
+.r { text-align: right; }
+
+/* 1: groups */
+.clock { display: flex; align-items: center; gap: 0; margin: 4px 0 26px; }
+.clock .seg { flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12.5px; border-right: 2px solid #fff; }
+.clock .seg:first-child { border-radius: 8px 0 0 8px; } .clock .seg:last-child { border-radius: 0 8px 8px 0; border-right: none; }
+.c0 { background: var(--gbg); color: var(--green); } .c1 { background: #f6f0d8; color: var(--amber); } .c2 { background: var(--abg); color: var(--amber); } .c3 { background: #f9dccc; color: #9a4a1c; } .c4 { background: var(--rbg); color: var(--red); } .c5 { background: #f1c9c6; color: #8a1f1a; }
+.clockh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.clockh b { font-size: 14px; } .clockh span { color: var(--muted); }
+.groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.g { border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.g h3 { font-size: 14.5px; font-weight: 650; padding: 12px 14px 2px; display: flex; align-items: center; gap: 8px; }
+.g h3 .n { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+.g .rule { padding: 2px 14px 12px; color: var(--muted); font-size: 12.5px; min-height: 58px; }
+.g .ex { border-top: 1px solid var(--line); background: var(--s2); padding: 10px 14px; flex: 1; }
+.g .ex .row { display: flex; justify-content: space-between; align-items: center; height: 28px; font-size: 12.5px; }
+.g .ex .row .s { font-size: 12px; }
+.spk { display: inline-flex; align-items: flex-end; gap: 2px; height: 22px; margin-right: 8px; vertical-align: middle; }
+.spk i { width: 6px; background: var(--accent); border-radius: 1.5px; opacity: .75; } .spk i.lo { background: var(--red); opacity: 1; }
+.g .foot { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.order { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: var(--asoft); color: var(--accent); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+
+/* 2: Pricing with sets */
+.top { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; position: relative; }
+.top h1 { font-size: 17px; font-weight: 650; }
+.tabs { display: flex; gap: 20px; color: var(--muted); font-size: 14px; }
+.tabs .on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 8px; margin-bottom: -10px; }
+.tabs b { font-weight: 500; color: var(--faint); margin-left: 4px; }
+.sp { flex: 1; }
+.search { width: 230px; height: 34px; border: 1px solid var(--line2); border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: var(--faint); }
+.btn { height: 34px; border-radius: 8px; border: 1px solid var(--line2); display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: #fff; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.menu { position: absolute; left: 92px; top: 34px; width: 300px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px rgba(20,30,50,.16); padding: 6px; z-index: 3; }
+.menu .h { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 4px; }
+.menu .i { display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; }
+.menu .i.on { background: var(--asoft); color: var(--accent); font-weight: 600; }
+.menu .i b { font-weight: 500; color: var(--muted); font-size: 12px; } .menu .i.on b { color: var(--accent); }
+.menu hr { border: none; border-top: 1px solid var(--line); margin: 5px 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+.img { display: inline-block; width: 28px; height: 28px; border-radius: 7px; vertical-align: middle; background: linear-gradient(135deg,#5e7fa8,#a9c7e0); }
+.img.k1 { background: linear-gradient(135deg,#3a3d42,#6b6f75); } .img.k2 { background: linear-gradient(135deg,#8a7bc4,#c9bfeb); } .img.k3 { background: linear-gradient(135deg,#c9b79a,#7a6a52); }
+.stuck { display: inline-flex; align-items: center; gap: 8px; }
+.bar { width: 60px; height: 6px; border-radius: 3px; background: var(--s3); overflow: hidden; } .bar i { display: block; height: 100%; }
+.why { display: flex; gap: 5px; flex-wrap: nowrap; }
+.sum { display: flex; gap: 26px; padding: 10px 2px 14px; font-size: 13px; color: var(--muted); }
+.sum b { color: var(--text); font-size: 15px; font-weight: 650; margin-right: 4px; }
+.newcol { background: #fffbea !important; }
+th.newcol { color: var(--amber); }
+.legend { margin-top: 12px; font-size: 12px; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; background: #fffbea; border: 1px solid #efe2b0; border-radius: 3px; }
+
+/* 3: pop-up */
+.pop { display: grid; grid-template-columns: 330px 1fr; gap: 16px; }
+.box { border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; }
+.box .bh { background: var(--s2); padding: 10px 14px; font-weight: 650; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.box .bl { display: flex; justify-content: space-between; align-items: center; padding: 0 14px; height: 40px; border-top: 1px solid var(--line); }
+.box .bl:first-of-type { border-top: none; }
+.chk { padding: 4px 0; }
+.chk .c { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.chk .c:first-child { border-top: none; }
+.ic { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.ic.ok { background: var(--gbg); color: var(--green); } .ic.bad { background: var(--rbg); color: var(--red); } .ic.ask { background: var(--s3); color: var(--muted); }
+.chk .t { font-weight: 600; } .chk .d { color: var(--muted); font-size: 12px; }
+.chk .c.hit { background: #fff7f6; }
+.mini { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line2); background: #fff; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; }
+.mini.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.mkt td { height: 40px; }
+.band { background: var(--s2); font-weight: 650; }
+
+/* 4: ladder */
+.ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; align-items: end; margin-top: 8px; }
+.step { margin-right: 10px; border-radius: 12px 12px 0 0; padding: 14px; color: var(--text); position: relative; display: flex; flex-direction: column; }
+.step .when { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.step .what { font-size: 13px; margin-top: 8px; line-height: 1.5; }
+.step ul.what { padding-left: 16px; } .step .what li { margin-bottom: 4px; }
+.step .who .pill { background: #fff; }
+.step .who { margin-top: auto; padding-top: 12px; }
+.s1 { height: 200px; background: var(--gbg); } .s1 .when { color: var(--green); }
+.s2 { height: 245px; background: #f6f0d8; } .s2 .when { color: var(--amber); }
+.s3 { height: 290px; background: var(--abg); } .s3 .when { color: var(--amber); }
+.s4 { height: 335px; background: #f9dccc; } .s4 .when { color: #9a4a1c; }
+.s5 { height: 380px; background: var(--rbg); } .s5 .when { color: var(--red); }
+.floor { position: relative; margin: 0 10px 0 0; border-top: 3px dashed var(--red); }
+.floor span { position: absolute; left: 40%; top: -13px; background: #fff; padding: 0 10px; color: var(--red); font-weight: 650; font-size: 12.5px; }
+.ground { height: 10px; background: var(--line2); border-radius: 0 0 6px 6px; margin-right: 10px; }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.side .x { border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+.ladder-wrap { position: relative; }
+.ladder-wrap .arrow { position: absolute; left: 0; right: 10px; bottom: 395px; height: 0; }
+
+/* 5: window */
+.win { border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 18px 48px rgba(20,30,50,.18); overflow: hidden; }
+.win .wh { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.win .wh h2 { font-size: 16px; font-weight: 650; }
+.win .wtabs { display: flex; gap: 4px; padding: 10px 18px 0; border-bottom: 1px solid var(--line); }
+.win .wtabs span { padding: 8px 14px; border-radius: 8px 8px 0 0; color: var(--muted); font-weight: 500; }
+.win .wtabs span.on { color: var(--text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--accent); }
+.win .wtabs b { font-weight: 500; color: var(--faint); margin-left: 5px; }
+.win .wb { padding: 14px 18px 18px; }
+.note { color: var(--muted); font-size: 12px; }
+.chkbtn { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line2); background: #fff; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.chkbtn.done { background: var(--gbg); border-color: #cfe5d3; color: var(--green); }
+tr.done td { color: var(--muted); }
+.inlnote { position: absolute; width: 340px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px rgba(20,30,50,.16); padding: 12px; }
+.fld { border: 1px solid var(--line2); border-radius: 7px; height: 32px; display: flex; align-items: center; padding: 0 10px; margin-top: 6px; justify-content: space-between; }
+
+/* 6: routine */
+.week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.day { border: 1px solid var(--line2); border-radius: 12px; padding: 12px; min-height: 190px; }
+.day .dn { font-weight: 650; display: flex; justify-content: space-between; }
+.task { margin-top: 10px; border-radius: 8px; padding: 9px 10px; font-size: 12.5px; }
+.task b { display: block; font-size: 12.5px; } .task span { color: var(--muted); font-size: 12px; }
+.t-d { background: var(--rbg); } .t-d b { color: var(--red); }
+.t-w { background: var(--abg); } .t-w b { color: var(--amber); }
+.t-m { background: var(--asoft); } .t-m b { color: var(--accent); }
+.score { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; margin-top: 18px; }
+.tile { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; }
+.tile .lab { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .big { font-size: 26px; font-weight: 650; margin-top: 4px; }
+.tile .chg { font-size: 12.5px; color: var(--green); font-weight: 600; }
+.cols { display: flex; align-items: flex-end; gap: 14px; height: 90px; margin-top: 12px; }
+.cols div { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+.cols div i { display: block; background: var(--accent); border-radius: 4px 4px 0 0; margin-bottom: 5px; opacity: .8; }
+.cols div:last-child i { opacity: 1; }
+.hb { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; height: 26px; font-size: 12.5px; }
+.hb .tr { height: 10px; background: var(--s3); border-radius: 5px; overflow: hidden; } .hb .tr i { display: block; height: 100%; background: var(--green); }
+</style></head>
+<body data-v="1">
+
+<!-- 1 -->
+<div class="v v1">
+  <div class="cap"><b>1 · How every SKU with stock gets sorted</b><span>The stuck clock, then four groups. Sample numbers.</span></div>
+  <div class="card">
+    <div class="clockh"><b>The stuck clock</b><span>days since the later of: last sale, last delivery</span></div>
+    <div class="clock">
+      <div class="seg c0">Under 7 days · fine</div><div class="seg c1">1 week</div><div class="seg c2">2 weeks</div><div class="seg c3">1 month</div><div class="seg c4">2 months</div><div class="seg c5">3 months +</div>
+    </div>
+    <div class="groups">
+      <div class="g">
+        <h3><span class="n" style="background:var(--red)">1</span>Stopped or slowing</h3>
+        <div class="rule">Usually sells 1+ a week, but the last 14 days sold under half of that. Something changed.</div>
+        <div class="ex">
+          <div class="row"><span><span class="spk"><i style="height:16px"></i><i style="height:18px"></i><i style="height:20px"></i><i style="height:17px"></i><i style="height:19px"></i><i class="lo" style="height:4px"></i><i class="lo" style="height:2px"></i></span><span class="s">X230-256GB-GRAY</span></span><span class="pill p-red">Stopped</span></div>
+          <div class="row"><span class="muted">was 9 a week · 0 in 14 days · 31 on hand</span></div>
+          <div class="row"><span><span class="spk"><i style="height:18px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:16px"></i><i style="height:18px"></i><i class="lo" style="height:8px"></i><i class="lo" style="height:6px"></i></span><span class="s">S25-FE-128GB-NAVY</span></span><span class="pill p-amb">Slowing</span></div>
+          <div class="row"><span class="muted">was 6 a week · now 2 · 18 on hand</span></div>
+        </div>
+        <div class="foot">Sorted by units a week lost</div>
+      </div>
+      <div class="g">
+        <h3><span class="n" style="background:var(--amber)">2</span>Not moving</h3>
+        <div class="rule">Has stock, and the stuck clock is past 7 days. Shown in the clock's bands.</div>
+        <div class="ex">
+          <div class="row"><span class="s">X135-64GB-GRAY</span><span class="pill c4">2 months</span></div>
+          <div class="row"><span class="muted">14 on hand · $2,730 tied up</span></div>
+          <div class="row"><span class="s">A35-128GB-BLUE</span><span class="pill c2">2 weeks</span></div>
+          <div class="row"><span class="muted">6 on hand · $1,020 tied up</span></div>
+        </div>
+        <div class="foot">Sorted by band, then money tied up</div>
+      </div>
+      <div class="g">
+        <h3><span class="n" style="background:var(--violet)">3</span>Too much for the pace</h3>
+        <div class="rule">Still selling, but on hand lasts over 12 weeks at the 30-day pace, with 10+ on hand.</div>
+        <div class="ex">
+          <div class="row"><span class="s">S24-128GB-BLACK</span><span class="pill p-vio">30 weeks</span></div>
+          <div class="row"><span class="muted">60 on hand · sells 2 a week</span></div>
+          <div class="row"><span class="s">X520-256GB-GRAY</span><span class="pill p-vio">16 weeks</span></div>
+          <div class="row"><span class="muted">48 on hand · sells 3 a week</span></div>
+        </div>
+        <div class="foot">Sorted by weeks of cover</div>
+      </div>
+      <div class="g">
+        <h3><span class="n" style="background:var(--muted)">4</span>Leftovers</h3>
+        <div class="rule">1 or 2 units, no sale in 30+ days. Includes open box, used and scrap, and stock with no live listing.</div>
+        <div class="ex">
+          <div class="row"><span class="s">OPEN-BOX-X620-128GB-SILVER</span><span class="pill p-gry">1 unit</span></div>
+          <div class="row"><span class="muted">no sale in 74 days · $425</span></div>
+          <div class="row"><span class="s">USED-S22-256GB-PINK</span><span class="pill p-gry">2 units</span></div>
+          <div class="row"><span class="muted">no listing anywhere · $380</span></div>
+        </div>
+        <div class="foot">Sorted by money tied up</div>
+      </div>
+    </div>
+    <div class="order"><b>One SKU, one group.</b> Checked left to right, so the same item is never worked twice. Units delivered in the last 14 days aren't stuck yet.</div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="v v2">
+  <div class="cap"><b>2 · Option A: the groups in Pricing's All ▾</b><span>No new screen. New columns shown in yellow.</span></div>
+  <div class="card">
+    <div class="top"><h1>Pricing</h1>
+      <div class="tabs"><span class="on">Not moving<b>38</b> ▾</span><span>Winning<b>11</b></span><span>Losing<b>27</b></span></div>
+      <span class="sp"></span><div class="search">⌕&nbsp; Search SKU</div><div class="btn pri">Check Buy Box</div><div class="btn">⋯</div>
+    </div>
+    <div class="sum"><span><b>38</b>SKUs</span><span><b>412</b>units</span><span><b>$41,260</b>tied up</span><span><b>21</b>with a reason the app found</span></div>
+    <table>
+      <thead><tr><th style="width:44px"></th><th>SKU</th><th class="r">On hand</th><th class="newcol">Stuck</th><th class="newcol">Last sold</th><th class="r newcol">Tied up</th><th class="newcol">Why (found by the app)</th><th>Walmart</th></tr></thead>
+      <tbody>
+        <tr><td><span class="img k1"></span></td><td><span class="s">X135-64GB-GRAY</span></td><td class="r">14</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:80%;background:#c4453f"></i></span>2 months</span></td><td class="newcol muted">Oct 16</td><td class="r newcol"><b>$2,730</b></td><td class="newcol"><div class="why"><span class="pill p-red">Min above Buy Box</span></div></td><td><b style="color:var(--accent)">$214.99</b> <span class="pill p-red">Losing</span></td></tr>
+        <tr><td><span class="img"></span></td><td><span class="s">X930-256GB-GRAY</span></td><td class="r">3</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:60%;background:#d0763f"></i></span>1 month</span></td><td class="newcol muted">Nov 12</td><td class="r newcol"><b>$2,910</b></td><td class="newcol"><div class="why"><span class="pill p-amb">Not on eBay</span><span class="pill p-amb">Not on Temu</span></div></td><td><b style="color:var(--accent)">$1,208.49</b> <span class="pill p-grn">Winning</span></td></tr>
+        <tr><td><span class="img k2"></span></td><td><span class="s">S25-ULTRA-256GB-GRAY</span></td><td class="r">4</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:60%;background:#d0763f"></i></span>1 month</span></td><td class="newcol muted">Nov 9</td><td class="r newcol"><b>$2,820</b></td><td class="newcol"><div class="why"><span class="pill p-blu">All at WFS</span></div></td><td><b style="color:var(--accent)">$829.99</b> <span class="pill p-red">Losing</span></td></tr>
+        <tr><td><span class="img k3"></span></td><td><span class="s">A35-128GB-BLUE</span></td><td class="r">6</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:40%;background:#c9962e"></i></span>2 weeks</span></td><td class="newcol muted">Dec 2</td><td class="r newcol"><b>$1,020</b></td><td class="newcol"><div class="why"><span class="pill p-red">Losing $6.50</span></div></td><td><b style="color:var(--accent)">$189.99</b> <span class="pill p-red">Losing</span></td></tr>
+        <tr><td><span class="img k1"></span></td><td><span class="s">X620-128GB-SILVER</span></td><td class="r">5</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:40%;background:#c9962e"></i></span>2 weeks</span></td><td class="newcol muted">Nov 30</td><td class="r newcol"><b>$2,125</b></td><td class="newcol"><div class="why"><span class="pill p-gry">Promotion</span></div></td><td><b style="color:var(--accent)">$559.99</b> <span class="pill p-grn">Winning</span></td></tr>
+        <tr><td><span class="img k2"></span></td><td><span class="s">S24-FE-128GB-MINT</span></td><td class="r">9</td><td class="newcol"><span class="stuck"><span class="bar"><i style="width:20%;background:#b9a33a"></i></span>1 week</span></td><td class="newcol muted">Dec 9</td><td class="r newcol"><b>$2,880</b></td><td class="newcol"><div class="why"><span class="faint">nothing found: check by hand</span></div></td><td><b style="color:var(--accent)">$379.99</b> <span class="pill p-grn">Winning</span></td></tr>
+      </tbody>
+    </table>
+    <div class="legend"><i></i>New columns. Click a SKU and its pop-up opens as today, to fix the price there.</div>
+    <div style="display:flex;gap:24px;align-items:flex-start;margin-top:22px"><div style="width:120px;padding-top:10px;font-weight:650">All ▾ opened</div>
+      <div class="menu" style="position:static;box-shadow:0 8px 22px rgba(20,30,50,.12)">
+        <div class="i">All items <b>412</b></div><div class="i">New <b>288</b></div><div class="i">Open box <b>71</b></div><div class="i">Used <b>39</b></div><div class="i">Scrap <b>14</b></div>
+        <hr><div class="h">Slow stock</div>
+        <div class="i"><span><span class="dot" style="background:var(--red)"></span>Stopped or slowing</span><b>9</b></div>
+        <div class="i on"><span><span class="dot" style="background:var(--amber)"></span>Not moving</span><b>38 · $41,260</b></div>
+        <div class="i"><span><span class="dot" style="background:var(--violet)"></span>Too much for the pace</span><b>12</b></div>
+        <div class="i"><span><span class="dot" style="background:var(--muted)"></span>Leftovers</span><b>23</b></div>
+        <hr><div class="h">Lists</div><div class="i">incentive-list-2026-12-15 <b>111</b></div>
+      </div>
+      <div class="muted" style="max-width:420px;padding-top:10px">The four groups sit under <b>Slow stock</b>, between the item types and your saved lists. Each shows how many SKUs and how much money is in it. Winning and Losing then count only the stuck items, so Losing 27 means 27 stuck items are also losing the Buy Box.</div></div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="v v3">
+  <div class="cap"><b>3 · Inside the pop-up: why it's stuck</b><span>The checklist, run for you. The first red line is the one to fix.</span></div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><span class="img k1" style="width:38px;height:38px"></span><div><div class="s" style="font-size:15px">X135-64GB-GRAY</div><div class="muted">14 on hand (11 warehouse, 3 WFS) · cost $195 · $2,730 tied up</div></div><span class="sp" style="flex:1"></span><span class="pill c4" style="font-size:12.5px;padding:4px 12px">Stuck 2 months · last sold Oct 16</span></div>
+    <div class="pop">
+      <div class="box">
+        <div class="bh">Why it's stuck <span class="pill p-red">1 found</span></div>
+        <div class="chk">
+          <div class="c"><span class="ic ok">✓</span><div><div class="t">Listed and linked</div><div class="d">Walmart, eBay and Temu</div></div><span></span></div>
+          <div class="c"><span class="ic ok">✓</span><div><div class="t">Stock in the right place</div><div class="d">11 warehouse, 3 WFS</div></div><span></span></div>
+          <div class="c hit"><span class="ic bad">!</span><div><div class="t">Repricer can't move</div><div class="d">Min $229.99 is above the Buy Box $209.00</div></div><span class="mini pri">Set min</span></div>
+          <div class="c"><span class="ic ok">✓</span><div><div class="t">Listing live</div><div class="d">Published on Walmart</div></div><span></span></div>
+          <div class="c"><span class="ic ask">?</span><div><div class="t">Condition match</div><div class="d">Check sellers to see</div></div><span class="mini">Sellers</span></div>
+          <div class="c"><span class="ic bad">!</span><div><div class="t">Losing on price</div><div class="d">$5.99 over the Buy Box</div></div><span></span></div>
+          <div class="c"><span class="ic ask">?</span><div><div class="t">Demand dropped</div><div class="d">You judge: newer model out?</div></div><span></span></div>
+        </div>
+      </div>
+      <div>
+        <table class="mkt">
+          <thead><tr><th>Listing</th><th class="r">Our price</th><th class="r">Buy Box</th><th class="r">Min</th><th class="r">Max</th><th class="r">Profit</th><th class="r">Sold 90D</th></tr></thead>
+          <tbody>
+            <tr><td colspan="7" class="band" style="color:var(--wm)">Walmart</td></tr>
+            <tr><td><span class="s">X135-64GB-GRAY</span> <span class="pill p-red">Losing</span></td><td class="r"><b>$214.99</b></td><td class="r">$209.00</td><td class="r" style="background:#fff7f6;color:var(--red);font-weight:650">$229.99</td><td class="r">$259.99</td><td class="r">$4.11</td><td class="r">3</td></tr>
+            <tr><td colspan="7" class="band">eBay</td></tr>
+            <tr><td><span class="s">X135-64GB-GRAY</span></td><td class="r"><b>$224.99</b></td><td class="r faint">—</td><td class="r faint">—</td><td class="r faint">—</td><td class="r">$9.80</td><td class="r">1</td></tr>
+            <tr><td colspan="7" class="band">Temu</td></tr>
+            <tr><td><span class="s">X135-64GB-GRAY</span></td><td class="r"><b>$219.99</b></td><td class="r faint">—</td><td class="r faint">—</td><td class="r faint">—</td><td class="r">$12.40</td><td class="r">0</td></tr>
+          </tbody>
+        </table>
+        <div class="box" style="margin-top:16px">
+          <div class="bh">What was done <span class="muted" style="font-weight:500;font-size:12px">saved on every computer</span></div>
+          <div class="bl"><span><b>Dec 18</b> · Repricer can't move · lowered min to $204.99</span><span class="muted">RETURNS-ROOM-PC</span></div>
+          <div class="bl"><span><b>Jan 1</b> · check again</span><span class="pill p-blu">in 14 days</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="v v4">
+  <div class="cap"><b>4 · The action ladder</b><span>The longer it's stuck, the harder the push. About 14 days on each step.</span></div>
+  <div class="card">
+    <div class="ladder">
+      <div class="step s1"><div class="when">1 week</div><ul class="what"><li>Look only</li><li>Fix listing, link, min, strategy</li><li>No price change yet</li></ul><div class="who"><span class="pill p-grn">Employee</span></div></div>
+      <div class="step s2"><div class="when">2 weeks</div><ul class="what"><li>Match the Buy Box, if above margin</li><li>List where it's missing</li><li>Use eBay / Temu Suggested</li></ul><div class="who"><span class="pill p-grn">Employee</span></div></div>
+      <div class="step s3"><div class="when">1 month</div><ul class="what"><li>Down to the margin floor everywhere</li><li>Raise eBay ads</li><li>Move units in or out of WFS</li></ul><div class="who"><span class="pill p-grn">Employee</span></div></div>
+      <div class="step s4"><div class="when">2 months</div><ul class="what"><li>Under margin to get cost back</li><li>Ask the account manager for a commission break</li><li>Bundle</li></ul><div class="who"><span class="pill p-red">Imran</span></div></div>
+      <div class="step s5"><div class="when">3 months +</div><ul class="what"><li>Wholesale lot to a buyer on Customers</li><li>Sell as open box</li><li>Return to supplier or write off</li></ul><div class="who"><span class="pill p-red">Imran</span></div></div>
+    </div>
+    <div class="ground"></div>
+    <div style="display:grid;grid-template-columns:3fr 2fr;margin-top:14px;margin-right:10px;font-size:12.5px;font-weight:650">
+      <div style="border-top:3px solid var(--green);padding-top:6px;color:var(--green);margin-right:10px">At or above the margin floor: employee decides</div>
+      <div style="border-top:3px solid var(--red);padding-top:6px;color:var(--red)">Profit turns red: ask Imran</div>
+    </div>
+    <div class="side">
+      <div class="x"><span class="pill p-red">Stopped or slowing</span><span>Urgent at any age: run the checklist the same day, because something changed.</span></div>
+      <div class="x"><span class="pill p-gry">Leftovers</span><span>No ladder, one decision: price to sell this week, or move to OPEN-BOX- and price it there.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="v v5">
+  <div class="cap"><b>5 · Option B: a Slow stock window, with a shared work log</b><span>Pricing ⋯ › Slow stock, beside Repricers and Margins.</span></div>
+  <div class="card" style="background:var(--bg);border:none;padding:10px 40px 150px;position:relative">
+    <div class="win" style="background:#fff">
+      <div class="wh"><h2>Slow stock</h2><span class="muted">$62,480 in 82 SKUs · 9 checked this week · 3 waiting on Imran</span><span class="sp" style="flex:1"></span><span class="btn">Export</span><span class="btn">✕</span></div>
+      <div class="wtabs"><span>Stopped or slowing<b>9</b></span><span class="on">Not moving<b>38</b></span><span>Too much for the pace<b>12</b></span><span>Leftovers<b>23</b></span><span>Waiting on Imran<b style="color:var(--red)">3</b></span></div>
+      <div class="wb">
+        <table>
+          <thead><tr><th>SKU</th><th>Stuck</th><th class="r">Tied up</th><th>Why</th><th>Next step</th><th>Last done</th><th>Check again</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><span class="s">X135-64GB-GRAY</span></td><td><span class="pill c4">2 months</span></td><td class="r"><b>$2,730</b></td><td><span class="pill p-red">Min above Buy Box</span></td><td>Under margin?</td><td class="note">Dec 4 · min to $229.99</td><td class="muted">today</td><td><span class="chkbtn">Ask Imran</span></td></tr>
+            <tr><td><span class="s">X930-256GB-GRAY</span></td><td><span class="pill c3">1 month</span></td><td class="r"><b>$2,910</b></td><td><span class="pill p-amb">Not on eBay</span></td><td>List on eBay and Temu</td><td class="note">—</td><td class="muted">today</td><td><span class="chkbtn">✓ Checked</span></td></tr>
+            <tr class="done"><td><span class="s">S25-ULTRA-256GB-GRAY</span></td><td><span class="pill c3">1 month</span></td><td class="r">$2,820</td><td><span class="pill p-blu">All at WFS</span></td><td>Pull 2 back for eBay</td><td class="note">Dec 18 · removal order</td><td class="muted">Jan 1</td><td><span class="chkbtn done">✓ Done</span></td></tr>
+            <tr class="done"><td><span class="s">A35-128GB-BLUE</span></td><td><span class="pill c2">2 weeks</span></td><td class="r">$1,020</td><td><span class="pill p-red">Losing $6.50</span></td><td>Match Buy Box</td><td class="note">Dec 18 · $183.49</td><td class="muted">Jan 1</td><td><span class="chkbtn done">✓ Done</span></td></tr>
+            <tr><td><span class="s">S24-FE-128GB-MINT</span></td><td><span class="pill c1">1 week</span></td><td class="r"><b>$2,880</b></td><td><span class="faint">nothing found</span></td><td>Look only</td><td class="note">—</td><td class="muted">today</td><td><span class="chkbtn">✓ Checked</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="inlnote" style="right:70px;top:250px">
+      <div style="font-weight:650">Checked X930-256GB-GRAY</div>
+      <div class="note" style="margin-top:6px">Reason</div><div class="fld"><span>Not listed or not linked</span><span class="muted">▾</span></div>
+      <div class="note" style="margin-top:8px">What was done</div><div class="fld"><span>Listed on eBay at $1,189.99</span></div>
+      <div class="note" style="margin-top:8px">Check again</div><div class="fld"><span>Jan 1 (14 days)</span><span class="muted">▾</span></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><span class="mini">Cancel</span><span class="mini pri">Save</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 -->
+<div class="v v6">
+  <div class="cap"><b>6 · The routine, and the scorecard you watch</b><span>About 1 hour 40 minutes a week for the employee.</span></div>
+  <div class="card">
+    <div class="week">
+      <div class="day"><div class="dn">Monday <span class="pill p-blu">1 h</span></div>
+        <div class="task t-d"><b>Stopped or slowing</b><span>10 min · anything new, today</span></div>
+        <div class="task t-w"><b>Not moving + Too much</b><span>45 min · top 20 by money tied up</span></div>
+        <div class="task t-m"><b>1st Monday: Leftovers</b><span>+30 min, then 15 min with Imran</span></div></div>
+      <div class="day"><div class="dn">Tuesday <span class="pill p-gry">10 min</span></div><div class="task t-d"><b>Stopped or slowing</b><span>anything new</span></div></div>
+      <div class="day"><div class="dn">Wednesday <span class="pill p-gry">10 min</span></div><div class="task t-d"><b>Stopped or slowing</b><span>anything new</span></div></div>
+      <div class="day"><div class="dn">Thursday <span class="pill p-gry">10 min</span></div><div class="task t-d"><b>Stopped or slowing</b><span>anything new</span></div></div>
+      <div class="day"><div class="dn">Friday <span class="pill p-gry">10 min</span></div><div class="task t-d"><b>Stopped or slowing</b><span>anything new</span></div><div class="task" style="background:var(--s2)"><b>Check-again dates</b><span>still stuck → one step up the ladder</span></div></div>
+    </div>
+    <div class="score">
+      <div class="tile"><div class="lab">Stock with no sale in 30+ days</div><div style="display:flex;align-items:baseline;gap:12px"><div class="big">$38,900</div><div class="chg">▼ $9,200 since Nov</div></div>
+        <div class="cols"><div><i style="height:62px"></i>Sep</div><div><i style="height:70px"></i>Oct</div><div><i style="height:76px"></i>Nov</div><div><i style="height:58px"></i>Dec</div></div></div>
+      <div class="tile"><div class="lab">Sold within 14 days of the fix</div>
+        <div style="margin-top:10px">
+          <div class="hb"><span>Not listed / linked</span><span class="tr"><i style="width:82%"></i></span><b>82%</b></div>
+          <div class="hb"><span>Repricer can't move</span><span class="tr"><i style="width:74%"></i></span><b>74%</b></div>
+          <div class="hb"><span>Losing on price</span><span class="tr"><i style="width:61%"></i></span><b>61%</b></div>
+          <div class="hb"><span>Demand dropped</span><span class="tr"><i style="width:18%"></i></span><b>18%</b></div>
+        </div></div>
+      <div class="tile"><div class="lab">Waiting on you</div><div class="big">3</div><div class="muted" style="margin-top:4px">oldest 6 days: X135-64GB-GRAY, under margin to $199.99?</div>
+        <div class="lab" style="margin-top:16px">SKUs by group</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="pill p-red">9 stopped</span><span class="pill p-amb">38 not moving</span><span class="pill p-vio">12 too much</span><span class="pill p-gry">23 leftovers</span></div></div>
+    </div>
+  </div>
+</div>
+
+<script>const v = new URLSearchParams(location.search).get('v'); if (v) document.body.dataset.v = v;</script>
+</body></html>
