@@ -8877,6 +8877,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Push N changes at the pop-up's bottom right, kept in view while it scrolls (owner 2026-12-16) */
 #prPopDlg:has(.pr-lb) .pr-lb-foot { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: flex-end; padding: 10px 20px 14px; background: var(--canvas); border-top: 1px solid var(--border); }
 #prPopDlg:has(.pr-lb) .pr-lb-foot .pr-lb-push { margin-right: 0; height: 32px; padding: 0 16px; font-size: 13px; }
+#prPopDlg:has(.pr-lb) .pr-lb-foot { gap: 8px; }
+#prPopDlg:has(.pr-lb) .pr-lb-foot .pr-lb-clear { height: 32px; padding: 0 14px; font-size: 13px; }
 
 /* sellers box: the cheapest offer in the listing's own condition when the
    Buy Box is held by another condition (owner 2026-12-16: an open box offer
