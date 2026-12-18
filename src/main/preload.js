@@ -116,6 +116,7 @@ const API = {
   reorderApply: (entries) => ipcRenderer.invoke('reorder:apply', { entries }),
   createSku: (payload) => ipcRenderer.invoke('stock:createSku', payload),
   createSkus: (lines) => ipcRenderer.invoke('stock:createSkus', { lines }),
+  skusTemplate: () => ipcRenderer.invoke('stock:skusTemplate'),
   skusFile: (dropped) => ipcRenderer.invoke('stock:skusFile', dropped || null),
   addStockImage: (sku, stockItemId) => ipcRenderer.invoke('stock:addImage', { sku, stockItemId }),
   addStockImageUrl: (sku, stockItemId, url) => ipcRenderer.invoke('stock:addImageUrl', { sku, stockItemId, url }),

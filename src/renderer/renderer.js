@@ -97,6 +97,7 @@ if (!window.api) {
     createSku: async () => ({ ok: false, error: 'Preview mode' }),
     createSkus: async () => ({ ok: false, error: 'Preview mode' }),
     skusFile: async () => ({ ok: false, error: 'Preview mode' }),
+    skusTemplate: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImage: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImageUrl: async () => ({ ok: false, error: 'Preview mode' }),
     cancelStockImage: async () => ({ ok: true }),
@@ -10874,6 +10875,11 @@ async function bskuLoadFile(path) {
   toast(`${res.lines.length} line${res.lines.length === 1 ? '' : 's'} from ${res.file}`);
 }
 $('bskuFile').addEventListener('click', () => bskuLoadFile());
+$('bskuTpl').addEventListener('click', async () => {
+  const res = await api.skusTemplate();
+  if (res && !res.ok && !res.canceled) bskuMsg(res.error || 'Could not save the template.', 'fail');
+  else if (res && res.ok) toast('Template saved: fill it in, then Choose file');
+});
 $('bskuCancel').addEventListener('click', () => $('bskuDialog').close());
 $('bskuRows').addEventListener('input', (e) => {
   const row = e.target.closest('.bsku-row');
