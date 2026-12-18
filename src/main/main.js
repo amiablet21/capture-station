@@ -10307,6 +10307,26 @@ exit 1
   ipcMain.handle('stock:history', (_e, { sku } = {}) => {
     try { syncStockLog(); return { ok: true, rows: db.annotateStockRows(db.stockHistory(String(sku || ''), 500)) }; } catch (e) { return { ok: false, error: e.message }; }
   });
+  // the Returns sheet's lines for one SKU since a moment, every computer's
+  // (owner 2026-12-18: Stock history's return rate, returns over sales for
+  // 30 days). A line counts under the SKU the customer ORDERED, whatever it
+  // was graded: the stock_log return rows sit on the graded twin instead
+  ipcMain.handle('stock:returns', (_e, { sku, since } = {}) => {
+    try {
+      const want = String(sku || '').trim().toUpperCase();
+      const from = Date.parse(since) || 0;
+      const rows = retsync.enabled() ? retsync.list() : db.listReturns(100000);
+      const lines = [];
+      for (const r of rows) {
+        if ((Date.parse(r.created_at) || 0) < from) continue;
+        for (const i of r.items || []) {
+          if (String(i.sku || '').trim().toUpperCase() !== want) continue;
+          lines.push({ created_at: r.created_at, source: r.source || '', condition: i.condition || '', qty: Number(i.qty) || 0 });
+        }
+      }
+      return { ok: true, lines };
+    } catch (e) { return { ok: false, error: e.message }; }
+  });
   ipcMain.handle('stock:historyRange', (_e, { from, to } = {}) => {
     try { syncStockLog(); return { ok: true, rows: db.annotateStockRows(db.stockHistoryRange(from, to)) }; } catch (e) { return { ok: false, error: e.message }; }
   });

@@ -10118,6 +10118,16 @@ async function openStockHistory(sku) {
   // holds, kept between starts, and else this one SKU's own stock history
   // in Linnworks, a page or two instead of every order of the month
   const quickP = shQuickSales(from, to, sku);
+  // the Returns sheet's lines for the return rate box (every computer's)
+  shDlg.from = from;
+  shDlg.returns = null;
+  api.stockReturns(sku, new Date(`${from}T00:00:00`).toISOString())
+    .catch(err => ({ ok: false, error: err.message }))
+    .then((r) => {
+      if (shDlg.seq !== seq || !$('stockHistDialog').open) return;
+      shDlg.returns = r && r.ok ? r.lines : { error: (r && r.error) || 'could not read returns' };
+      if (shDlg.rows) renderStockHistory();
+    });
   const res = await api.stockHistory(sku);
   if (shDlg.seq !== seq || !$('stockHistDialog').open) return;
   if (!res.ok) {
@@ -10161,15 +10171,66 @@ function shSubText() {
     + (!shDlg.salesPending && !shDlg.salesError && !sold ? ' · no sales in the last 30 days' : '');
 }
 
+// Return rate · 30 days (owner 2026-12-18, look C of
+// variants/stock-history-return-rate.html): units the Returns sheet logged
+// under this SKU as ordered, over units sold, both for the dialog's 30 days;
+// hovering shows it per marketplace and how the returns were graded. It took
+// the place of Out · 7 days. A return this month can be for last month's
+// order: a plain 30-day rate, not matched order by order.
+const SH_RR_MARKETS = [[/walmart/i, 'Walmart'], [/ebay/i, 'eBay'], [/temu/i, 'Temu'], [/amazon/i, 'Amazon']];
+function shRrMarket(src) {
+  const t = String(src || '').trim();
+  const hit = SH_RR_MARKETS.find(([re]) => re.test(t));
+  return hit ? hit[1] : (t ? t[0].toUpperCase() + t.slice(1).toLowerCase() : 'Not given');
+}
+function shRrPct(ret, sold) {
+  if (!sold) return '—';
+  const p = ret / sold * 100;
+  return `${p ? (Math.round(p * 10) / 10).toFixed(1) : '0'}%`;
+}
+function shReturnTile(rows) {
+  const head = (caret) => `<div class="l">Return rate · 30 days${caret ? ' <span class="sh-rr-caret">▾</span>' : ''}</div>`;
+  const ret = shDlg.returns;
+  if (ret && ret.error) return `<div class="sales-stat">${head()}<div class="v">—</div><div class="s" title="${esc(ret.error)}">couldn't read returns</div></div>`;
+  if (!ret || (shDlg.salesPending && !rows.some(r => r.reason === 'sale'))) {
+    return `<div class="sales-stat">${head()}<div class="v sh-dim">…</div><div class="s">${ret ? 'reading sales' : 'reading returns'}</div></div>`;
+  }
+  const by = new Map(); // marketplace -> { sold, ret }
+  const at = (k) => { if (!by.has(k)) by.set(k, { sold: 0, ret: 0 }); return by.get(k); };
+  let sold = 0, back = 0;
+  for (const r of rows) {
+    if (r.reason !== 'sale') continue;
+    const n = Math.abs(Number(r.delta) || 0);
+    sold += n; at(shRrMarket(r.computer || r.market)).sold += n;
+  }
+  const grades = new Map();
+  for (const l of ret) {
+    if (salesDayKey(l.created_at) < shDlg.from) continue;
+    back += l.qty; at(shRrMarket(l.source)).ret += l.qty;
+    const g = (RET_CONDS.find(c => c.key === l.condition) || { label: l.condition || 'Not graded' }).label;
+    grades.set(g, (grades.get(g) || 0) + l.qty);
+  }
+  const sub = sold ? `${back} returned of ${sold} sold` : (back ? `${back} returned · no sales` : 'no sales or returns');
+  if (!sold && !back) return `<div class="sales-stat">${head()}<div class="v">—</div><div class="s">${sub}</div></div>`;
+  const lines = [...by.entries()].sort((a, b) => b[1].sold - a[1].sold || b[1].ret - a[1].ret)
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.sold}</td><td>${v.ret}</td><td>${shRrPct(v.ret, v.sold)}</td></tr>`).join('');
+  const graded = [...grades.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${n} ${esc(g)}`).join(' · ');
+  const pop = `<div class="sh-rr-pop"><table>
+      <tr><th>Marketplace</th><th>Sold</th><th>Returned</th><th>Rate</th></tr>${lines}
+      <tr class="is-tot"><td>All</td><td>${sold}</td><td>${back}</td><td>${shRrPct(back, sold)}</td></tr></table>
+      ${graded ? `<div class="sh-rr-foot">Graded: ${graded}</div>` : ''}</div>`;
+  return `<div class="sales-stat sh-rr">${head(true)}<div class="v">${shRrPct(back, sold)}</div><div class="s">${sub}</div>${pop}</div>`;
+}
+
 function renderStockHistory() {
   const { sku, rows } = shDlg;
   const item = stockCache && (stockCache.items || []).find(i => String(i.sku).toUpperCase() === String(sku).toUpperCase());
   const lvl = item && (item.levels || []).find(l => l.locationId === stockCache.locationId);
   const weekAgo = Date.now() - 7 * 86400000;
-  let inWeek = 0, outWeek = 0;
+  let inWeek = 0;
   for (const r of rows) {
     if (new Date(r.created_at).getTime() < weekAgo || r.delta === null || r.delta === undefined) continue;
-    if (r.delta > 0) inWeek += r.delta; else outWeek += -r.delta;
+    if (r.delta > 0) inWeek += r.delta;
   }
   const last = rows.find(r => r.reason !== 'sale');
   $('stockHistSub').textContent = shSubText();
@@ -10180,7 +10241,7 @@ function renderStockHistory() {
         const from = lastCost && lastCost.dataObj ? Number(lastCost.dataObj.from) : null;
         return `<div class="sales-stat"><div class="l">Cost now</div><div class="v is-cost">${fmtCost(item ? item.cost : 0)}</div><div class="s">${lastCost ? `was ${from > 0 ? fmtCost(from) : 'no cost'} · ${retDateUS(lastCost.day)}` : 'no changes logged'}</div></div>`;
       })() : `<div class="sales-stat"><div class="l">In · 7 days</div><div class="v${inWeek ? ' is-pos' : ''}">${inWeek ? `+${inWeek}` : '0'}</div><div class="s">units added</div></div>`}
-      <div class="sales-stat"><div class="l">Out · 7 days</div><div class="v${outWeek ? ' is-neg' : ''}">${outWeek ? `−${outWeek}` : '0'}</div><div class="s">units removed</div></div>
+      ${shReturnTile(rows)}
       <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name" title="${last ? esc(String(last.computer || '').toUpperCase() + (last.by ? ` · ${last.by}` : '')) : ''}">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
     </div>`;
   const shown = rows.filter(e => (!shDlg.pcs.size || shDlg.pcs.has(shPcOf(e)))
