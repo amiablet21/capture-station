@@ -19818,7 +19818,7 @@ function prFxTest(k) {
   if (k === 'scrap') return (r) => /^SCRAP-/i.test(r.sku);
   if (k === 'new') return (r) => !prGraded.test(r.sku);
   if (k === 'brk') return (r) => r.wm.some(l => l.brk);
-  // a commission-break file from ⋯ › Commission breaks: its listings by SKU,
+  // a commission-break file from ⋯ › Commission Breaks: its listings by SKU,
   // else by Walmart item number (some status-file lines have no SKU)
   if (k.startsWith('inc:')) {
     const v = prIncSet(k);
@@ -19887,7 +19887,7 @@ function prSetMenu() {
   const rows = pr.data.rows, on = prSetPick();
   const it = (k, l, n, attrs, title) => `<button type="button" role="menuitem" class="${on === k ? 'is-on' : ''}" ${attrs}${title ? ` title="${title}"` : ''}><span class="pr-tick">${on === k ? '✓' : ''}</span><span>${esc(l)}</span><small>${n}</small></button>`;
   const cnt = (rules) => rows.filter(prRulesTest(rules)).length;
-  const incs = ((pr.data && pr.data.incentives) || []).map(v => it(`inc:${v.key}`, v.name, cnt([{ op: 'in', k: `inc:${v.key}` }]), `data-prset="inc:${esc(v.key)}"`, `${v.running ? '' : 'Ended. '}Right-click to open it in Commission breaks`));
+  const incs = ((pr.data && pr.data.incentives) || []).map(v => it(`inc:${v.key}`, v.name, cnt([{ op: 'in', k: `inc:${v.key}` }]), `data-prset="inc:${esc(v.key)}"`, `${v.running ? '' : 'Ended. '}Right-click to open it in Commission Breaks`));
   const mine = [
     ...pr.lists.map(l => it('list:' + l.id, l.name, cnt([{ op: 'in', k: 'list:' + l.id }]), `data-prset="list:${esc(l.id)}"`, 'Right-click to change or delete it')),
     ...pr.saved.map(f => it('saved:' + f.id, f.name, cnt(f.rules), `data-prset="saved:${esc(f.id)}"`, 'Right-click to change or delete it')),
@@ -19900,7 +19900,7 @@ function prSetMenu() {
     + it('all', 'All items', rows.length, 'data-prset="all"')
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     // Incentives above his own lists (owner 2026-12-17, repricer/incentives/3-all-menu.png)
-    + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Commission breaks</div>' + incs.join('') : '')
+    + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Commission Breaks</div>' + incs.join('') : '')
     + (mine.length ? `<div class="pr-msep"></div>${incs.length ? '<div class="pr-msec">Your lists</div>' : ''}` + mine.join('') : '')
     + '<div class="pr-msep"></div>'
     + '<button type="button" role="menuitem" class="pr-mimp" data-prsetimport><span class="pr-tick">+</span><span>New list…</span><small></small></button>'
@@ -21122,7 +21122,7 @@ function prMgRender() {
     return `<select class="pr-rsel pr-mgsel" data-mgk="${i}">
       ${known ? '' : opt(k, prMgName(x), true)}
       <optgroup label="Item sets">${opt('all', 'All items', k === 'all')}${PR_SETS.map(([v, l]) => opt(v, l, k === v)).join('')}</optgroup>
-      ${incs.length ? `<optgroup label="Commission breaks">${incs.map(v => opt(`inc:${v.key}`, v.name, k === `inc:${v.key}`)).join('')}</optgroup>` : ''}
+      ${incs.length ? `<optgroup label="Commission Breaks">${incs.map(v => opt(`inc:${v.key}`, v.name, k === `inc:${v.key}`)).join('')}</optgroup>` : ''}
       ${pr.lists.length || pr.saved.length ? `<optgroup label="Your lists">${pr.lists.map(l => opt('list:' + l.id, l.name, k === 'list:' + l.id)).join('')}${pr.saved.map(f => opt('saved:' + f.id, f.name, k === 'saved:' + f.id)).join('')}</optgroup>` : ''}
       <optgroup label="Other">${opt('pfx:', 'SKU starts with…', k === 'pfx:')}${opt('skus', 'Pick SKUs…', k === 'skus')}</optgroup>
     </select>`;
@@ -21239,7 +21239,7 @@ $('prMgDlg').addEventListener('input', (e) => {
   prMgCount();
 });
 
-// ⋯ › Commission breaks (owner 2026-12-17, project files repricer/incentives/;
+// ⋯ › Commission Breaks (owner 2026-12-17, project files repricer/incentives/;
 // called Incentive + CB until v1.32.257, owner 2026-12-18: "a place to insert
 // Commission Breaks only, with a end timer as well"): the account managers'
 // commission-break files, shared with every computer, each with an end date
@@ -21286,17 +21286,17 @@ function prIvRender() {
   const pill = (on) => (on ? '<span class="pr-rpill is-g">Running</span>' : '<span class="pr-rpill is-x">Ended</span>');
   const left = !D ? '<div class="pr-rempty pr-faint">Reading…</div>' : `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">Ends</th></tr></thead><tbody>
     ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}<span class="pr-rsub pr-cbleft${c.running && c.end ? ' is-run' : ''}">${esc(prCbLeft(c.end, D.day))}</span></td></tr>`).join('')}
-    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New commission breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
+    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New Commission Breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
     </tbody></table>`;
   const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
   const n = D ? D.cbs.length : 0;
-  let right = '<div class="pr-rbox"><div class="pr-rbh">Commission breaks</div><div class="pr-rempty pr-faint">Add your account managers\' commission-break file with + Add.</div></div>';
+  let right = '<div class="pr-rbox"><div class="pr-rbh">Commission Breaks</div><div class="pr-rempty pr-faint">Add your account managers\' commission-break file with + Add.</div></div>';
   // the file's end date: typed once for the whole file
   const endRow = (v, attr) => `<label>Ends</label><div class="pr-radj"><input type="date" class="pr-rin pr-cbend" ${attr} value="${esc(v || '')}" /><span class="pr-faint pr-cbleft">${esc(prCbLeft(v, D.day))}</span></div>`;
   const d = V.d;
   if (D && V.sel.startsWith('cb:')) {
     const c = D.cbs.find(x => `cb:${x.src}` === V.sel);
-    if (c) right = `<div class="pr-rbox"><div class="pr-rbh">Commission breaks · ${esc(c.name)}</div>
+    if (c) right = `<div class="pr-rbox"><div class="pr-rbh">Commission Breaks · ${esc(c.name)}</div>
       <div class="pr-rform">
         <label>File</label><div class="pr-radj"><span>${esc(c.src)} <span class="pr-faint">· ${c.count} breaks, ${c.running} running</span></span><button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${endRow(c.end, 'data-ivend')}
@@ -21307,7 +21307,7 @@ function prIvRender() {
       <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
   } else if (D && V.sel === 'new-cb' && d) {
     const bs = d.breaks || [];
-    right = `<div class="pr-rbox"><div class="pr-rbh">New commission breaks</div>
+    right = `<div class="pr-rbox"><div class="pr-rbh">New Commission Breaks</div>
       <div class="pr-rform"><label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${bs.length} breaks</span></span><button type="button" class="pr-rlink" data-ivchoose>Change</button>` : '<span class="pr-faint">None yet</span>'}<button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${d.file ? endRow(d.end, 'data-ivnewend') : ''}</div>
       <div class="pr-rbh">Items${bs.length ? ` · ${bs.length}` : ''}</div>
@@ -21315,7 +21315,7 @@ function prIvRender() {
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
   }
-  $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Commission breaks</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
+  $('prIncDlg').innerHTML = `<div class="pr-rhd"><h3>Commission Breaks</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span>
       <button type="button" class="btn btn-primary" data-ivnew="cb" title="Walmart's status file from your account managers, or the template filled in">+ Add</button>
       <button type="button" class="pr-rclose" data-ivclose aria-label="Close">×</button></div>
     <div class="pr-rbody">

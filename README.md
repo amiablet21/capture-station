@@ -5,7 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.257 highlights
 
 - Pricing: the first load shows a small card listing Linnworks, eBay, Temu and Walmart. Each waits greyed out, shows a small spinner while it is read, then a green tick, with a count ("3 / 4") in the card's head and one line under it saying what is being read ("Reading Walmart prices and Buy Box…"). The GIFs are gone, and so are their files.
-- Pricing ⋯ menu: **Incentive + CB** is now **Commission breaks** (menu, window and All ▾). Each break file has an **Ends** date you can type, with the days left beside it ("13 days left", then "Ended"); the date goes on every break in the file, and after it the listings go back to the normal commission. A new file's end date is filled in from the file and can be changed before Save.
+- Pricing ⋯ menu: **Incentive + CB** is now **Commission Breaks** (menu, window and All ▾). Each break file has an **Ends** date you can type, with the days left beside it ("13 days left", then "Ended"); the date goes on every break in the file, and after it the listings go back to the normal commission. A new file's end date is filled in from the file and can be changed before Save.
 
 ## v1.32.256 highlights
 

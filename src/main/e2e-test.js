@@ -5155,13 +5155,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 { sku: 'E2E-PROMO-W2', itemId: '902', price: 349.99, buyBox: 340, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null }],
             settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [{ id: 's1', name: 'IMRAN BUY BOX 2', enabled: true, type: 'Buy Box Price', unit: '$', value: 0.01, count: 1 }],
             incentives: [] };
-          const menu = !!document.querySelector('#prMoreMenu #prIncBtn') && document.querySelector('#prIncBtn').textContent.trim() === 'Commission breaks';
+          const menu = !!document.querySelector('#prMoreMenu #prIncBtn') && document.querySelector('#prIncBtn').textContent.trim() === 'Commission Breaks';
           await prIvOpen();
           const D = document.getElementById('prIncDlg');
           const addBtns = [...D.querySelectorAll('[data-ivnew]')].map(b => b.dataset.ivnew).join('|');
-          const noDeals = !/Deal|Incentive/.test(D.textContent) && D.querySelector('.pr-rhd h3').textContent === 'Commission breaks';
+          const noDeals = !/Deal|Incentive/.test(D.textContent) && D.querySelector('.pr-rhd h3').textContent === 'Commission Breaks';
           D.querySelector('[data-ivnew]').click();
-          const newCb = /New commission breaks/.test(D.textContent) && !!D.querySelector('[data-ivdrop]');
+          const newCb = /New Commission Breaks/.test(D.textContent) && !!D.querySelector('[data-ivdrop]');
           D.close();
           const r0 = pr.data.rows[0];
           pr.promo = {};
@@ -5181,7 +5181,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             after: /data-prmin="E2E-PROMO-W1"/.test(after) && /data-prstradd="E2E-PROMO-W2"/.test(after) };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
-      check('pricing incentives: ⋯ › Commission breaks adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
+      check('pricing incentives: ⋯ › Commission Breaks adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
         res5 && res5.menu && res5.addBtns === 'cb' && res5.noDeals && res5.newCb && res5.before && res5.during && res5.assigned === false && res5.fixes === 0 && res5.after, res5);
       // a break file's end date is typed once for the whole file, with the
       // days left beside it (owner 2026-12-18: "a place to insert Commission
@@ -5366,7 +5366,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await sleep(900);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-loading.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { prLoadHide(); $('prRows').innerHTML = window.__ldShot; })()`);
-        // ⋯ › Commission breaks with a file picked: its end date and days left
+        // ⋯ › Commission Breaks with a file picked: its end date and days left
         await exec(`(async () => { window.__cbPl = window.prLoad; window.prLoad = async () => {}; window.__cbD = pr.data; if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] }; await api.pricingBreaksAdd([{ sku: 'X230-128GB-GRAY-1', itemId: '', rate: 2, regular: 6, cap: 129, start: '2026-12-01', end: '2026-12-31' }, { sku: 'X135-64GB-GRAY-1', itemId: '', rate: 4, regular: 8, cap: 89, start: '2026-12-01', end: '2026-12-31' }, { sku: 'S26-256GB-BLACK-INT', itemId: '', rate: 4, regular: 8, cap: 749, start: '2026-12-01', end: '2026-12-31' }], 'December CB Rhythm.xlsx'); await prIvOpen('cb:December CB Rhythm.xlsx'); })()`); await sleep(500);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cb-end.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('December CB Rhythm.xlsx'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
