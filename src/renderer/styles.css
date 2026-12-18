@@ -9222,3 +9222,14 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sheet col.c-sku { min-width: 170px; }
 .pr-ckpop { width: 360px; }
 .pr-ckr .pr-ckv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a narrow pop-up slides sideways instead of cutting off Profit (owner
+   2026-12-18: "put a slider here, i can't see the rest"): the marketplace
+   boxes keep their width and the right column scrolls as one */
+#prPopDlg:has(.pr-lb) .pr-lb-r { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-gutter: auto; }
+#prPopDlg:has(.pr-lb) .pr-lb-r > .pr-lbx { min-width: 1040px; }
+#prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar { height: 10px; }
+#prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--canvas); }
+#prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+/* a drop-down open in a listing (status card, strategy menu) gets room below,
+   since the sliding column can't let it hang out */
+#prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-ldd:not([hidden])), #prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-lclkp:not([hidden])) { padding-bottom: 260px; }

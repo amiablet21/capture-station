@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.262 highlights
+
+- Pricing pop-up: when the window is narrow, the Walmart, eBay and Temu boxes slide sideways together (a scrollbar under them) instead of cutting off Profit.
+
 ## v1.32.261 highlights
 
 - Pricing: **All ▾** has a **Sales** section with three sets, each with an ⓘ for its rule. **Fast movers** are items with 5+ sold in the last 7 days, shown with On hand, Sold 7 / 30 days and how long the stock lasts ("Running low" under 2 weeks). **Slow movers** are items in stock with no sale in 7+ days. **Leftovers** have 1–2 units left and no sale in 30 days. Those two show On hand, **No sale for** (a bar, the exact days and the last sale's date), longest first, and an **Issue** tag.
