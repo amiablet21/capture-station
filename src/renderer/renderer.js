@@ -20150,7 +20150,7 @@ function prSalesCells(r, mode, wm, mk) {
     const lasts = !oh ? '<span class="pr-st lose">Out</span>' : days == null ? '—' : `${days >= 14 ? `${Math.round(days / 7)} wks` : `${days} day${days === 1 ? '' : 's'}`}${days < 14 ? ' <span class="pr-st lose">Running low</span>' : ''}`;
     return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${lasts}</td>${wm}${mk('ebay')}${mk('temu')}`;
   }
-  return `<td class="num">${oh}</td><td>${prNoSaleCell(r)}</td><td>${prIssueCell(r)}</td>${wm}${mk('ebay')}${mk('temu')}`;
+  return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${prNoSaleCell(r)}</td><td>${prIssueCell(r)}</td>${wm}${mk('ebay')}${mk('temu')}`;
 }
 // one Sold column with a 7D / 30D / 90D switch in its head (owner
 // 2026-12-18: "we can make it one column no? And add a day filter"); the
@@ -20169,8 +20169,8 @@ function prHeadSet(mode) {
   const [cg, tr] = !mode ? PR_HEAD_STD
     : mode === 'fast' ? ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-lasts" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
       `<tr><th></th><th>SKU</th><th class="num">On hand</th><th class="num pr-soldh">Sold ${prSoldSwitch()}</th><th>Stock lasts</th>${mkh}</tr>`]
-    : ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-ns" /><col class="c-iss" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
-      `<tr><th></th><th>SKU</th><th class="num">${mode === 'left' ? 'Left' : 'On hand'}</th><th>No sale for</th><th>Issue</th>${mkh}</tr>`];
+    : ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-ns" /><col class="c-iss" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
+      `<tr><th></th><th>SKU</th><th class="num">${mode === 'left' ? 'Left' : 'On hand'}</th><th class="num pr-soldh">Sold ${prSoldSwitch()}</th><th>No sale for</th><th>Issue</th>${mkh}</tr>`];
   tb.querySelector('colgroup').outerHTML = cg;
   tb.querySelector('thead').innerHTML = tr;
 }

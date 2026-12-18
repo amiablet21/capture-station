@@ -5328,8 +5328,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing sales sets: Fast / Slow movers / Leftovers in All ▾ with their rule behind an ⓘ; their own columns; Slow sorted longest unsold first; Issue opens the four checks and its fix fills the min',
         resSl && !resSl.err && resSl.dots === 3 && resSl.menu === 'sales:fast:1:5+ sold in the last 7 days|sales:slow:3:Under 5 sold in the last 7 days|sales:left:1:1–2 units left, no sale in 30 days'
           && resSl.fast === 'E2E-FAST' && /On hand\|Sold 7D30D90D\|Stock lasts/.test(resSl.fastHead) && resSl.sw === '9|90' && /Running low/.test(resSl.fastRow)
-          && resSl.left === 'E2E-LEFT' && /Left\|No sale for\|Issue/.test(resSl.leftHead)
-          && resSl.slow === 'E2E-LEFT|E2E-SLOW|E2E-NEW' && /On hand\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
+          && resSl.left === 'E2E-LEFT' && /Left\|Sold 7D30D90D\|No sale for\|Issue/.test(resSl.leftHead)
+          && resSl.slow === 'E2E-LEFT|E2E-SLOW|E2E-NEW' && /On hand\|Sold 7D30D90D\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
           && resSl.issue === 'Min over Buy Box' && /Why it's stuck/.test(resSl.ckTxt) && /11 \+ 3 WFS/.test(resSl.ckTxt)
           && resSl.rows === 'pr-ckr:Listed|pr-ckr:Stock|pr-ckr is-bad:Price|pr-ckr:Demand'
           && resSl2 && resSl2.btn === 'Set min $204.99' && resSl2.set === 204.99 && resSl2.closed && /No sale for 63 days/.test(resSl2.tag) && !/Losing on price/.test(resSl2.fix), { resSl, resSl2 });

@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.264 highlights
+
+- Pricing › Slow movers and Leftovers have the **Sold** column too, with its 7D / 30D / 90D switch, so an item that still sells a little shows how many. On a narrow window the Sales tables slide sideways instead of squeezing the SKU.
+
 ## v1.32.263 highlights
 
 - Pricing ⋯ › **Commission Breaks** reads the account managers' own file as it comes (Item ID, Item Condition Code, Regular and Incentive Commission Rate, start and end dates, Price During Incentive), and **Template** now downloads those same columns.
