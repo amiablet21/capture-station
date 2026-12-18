@@ -20588,8 +20588,15 @@ function prWmLines(r0) {
 }
 // Profit as one green (or red) number, its margin on hover
 const prLbPft = (p, at, mm) => (p != null
-  ? `<span class="pr-lpf${p < 0 ? ' is-neg' : ''}${prLow(p, at, mm) ? ' is-low' : ''}" title="${at > 0 ? `${Math.round(p / at * 1000) / 10}% of ${prMoney(at)}${prLow(p, at, mm) ? `, under your ${mm}% margin` : ''}` : ''}">${p < 0 ? '−' : ''}${prMoney(Math.abs(p))}</span>`
+  ? `<span class="pr-lpf${p < 0 ? ' is-neg' : ''}${prLow(p, at, mm) ? ' is-low' : ''}" title="${at > 0 ? `${Math.round(p / at * 1000) / 10}% of ${prMoney(at)}${prLow(p, at, mm) ? `, under your ${mm}% margin` : ''}` : ''}">${p < 0 ? '−' : ''}${prMoney(Math.abs(p))}${prLbPct(p, at)}</span>`
   : `<span class="pr-faint">${at > 0 ? 'no cost' : '—'}</span>`);
+// the margin beside a Profit, "$40 | 10%" (owner 2026-12-18): Profit over the
+// price it is worked at, so it moves with a price typed in the pop-up
+const prLbPct = (p, at) => {
+  if (!(at > 0)) return '';
+  const m = Math.round((p / at) * 1000) / 10;
+  return `<span class="pr-lpm"><span class="pr-lpm-bar">|</span>${m < 0 ? '−' : ''}${Math.abs(m)}%</span>`;
+};
 // the column names under a box's title band
 // the pop-up's columns after Listing, one slot each, shared by the marketplace
 // bands so they line up; a column can be hidden from Columns in the pop-up's

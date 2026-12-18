@@ -8803,6 +8803,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-lpf { font-weight: 600; color: var(--badge-green-text); font-size: 15px; }
 #prPopDlg:has(.pr-lb) .pr-lpf.is-low { color: var(--badge-yellow-text); }
 #prPopDlg:has(.pr-lb) .pr-lpf.is-neg { color: var(--neg-text); }
+#prPopDlg:has(.pr-lb) .pr-lpf { white-space: nowrap; }
+#prPopDlg:has(.pr-lb) .pr-lpm { font-weight: 500; font-size: 13px; margin-left: 6px; }
+#prPopDlg:has(.pr-lb) .pr-lpm-bar { color: var(--faint); font-weight: 400; margin-right: 6px; }
 #prPopDlg:has(.pr-lb) .pr-lsug { display: inline-flex; align-items: baseline; gap: 8px; color: var(--faint); }
 #prPopDlg:has(.pr-lb) .pr-lsug .pr-sg { font-size: 12.5px !important; text-decoration: underline; text-underline-offset: 2px; }
 #prPopDlg:has(.pr-lb) .pr-nolist .pr-lsku span { color: var(--muted); }
