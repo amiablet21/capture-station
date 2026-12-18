@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.260 highlights
+
+- Pricing pop-up: every **Profit** now shows its margin beside it, like "$29.38 | 14.7%" (Profit over the price it is worked at). Type a new price, min, commission or shipping and both update together. Walmart, eBay and Temu alike, with the Not listed what-if price too.
+
 ## v1.32.259 highlights
 
 - Stock history: **Return rate · 30 days** takes the place of Out · 7 days. It is the units logged on the Returns sheet (every computer) for this SKU as ordered, whatever they were graded, over the units sold in the same 30 days, with "9 returned of 240 sold" under it. Hovering the box shows Sold, Returned and Rate per marketplace and how the returns were graded (Open box, Used, Scrap).
