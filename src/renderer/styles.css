@@ -9238,3 +9238,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-setmenu .pr-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--muted); }
 .pr-setmenu .pr-sdot.is-fast { background: var(--badge-green-text); }
 .pr-setmenu .pr-sdot.is-slow { background: var(--badge-yellow-text); }
+.pr-sheet col.c-sold { width: 190px; }
+.pr-sheet th.pr-soldh { white-space: nowrap; }
+.pr-sdays { display: inline-flex; gap: 1px; margin-left: 8px; padding: 2px; border-radius: 7px; background: var(--surface-2); vertical-align: middle; }
+.pr-sdays button { font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); background: none; border: 0; border-radius: 5px; padding: 1px 6px; cursor: pointer; }
+.pr-sdays button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--bd-a-000000-060); }

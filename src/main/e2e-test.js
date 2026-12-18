@@ -5226,7 +5226,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const w = (sku, o) => ({ sku, price: 219.99, buyBox: 219.99, strategy: 'IMRAN BUY BOX 2', min: 180, max: 260, typed: null, brk: null, promo: '', ...o });
           pr.edits = { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} };
           pr.data = { rows: [
-            { ...base, sku: 'E2E-FAST', wh: 6, wfs: 0, sold7: 9, sold30: { all: 30 }, lastSale: ago(0), wm: [w('E2E-FAST-W')], ebay: { listingSku: 'E2E-FAST', price: 229.99, qty: 6, fee: null, ad: null }, temu: { listingSku: 'E2E-FAST', price: 225, qty: 6, fee: null } },
+            { ...base, sku: 'E2E-FAST', wh: 6, wfs: 0, sold7: 9, sold30: { all: 30 }, sold90: 90, lastSale: ago(0), wm: [w('E2E-FAST-W')], ebay: { listingSku: 'E2E-FAST', price: 229.99, qty: 6, fee: null, ad: null }, temu: { listingSku: 'E2E-FAST', price: 225, qty: 6, fee: null } },
             { ...base, sku: 'E2E-SLOW', wh: 11, wfs: 3, sold7: 0, sold30: { all: 0 }, lastSale: ago(63), wm: [w('E2E-SLOW-W', { price: 229.99, buyBox: 204.99, min: 214.99 })], ebay: { listingSku: 'E2E-SLOW', price: 239.99, qty: 11, fee: null, ad: null }, temu: { listingSku: 'E2E-SLOW', price: 235, qty: 11, fee: null } },
             { ...base, sku: 'E2E-LEFT', wh: 2, wfs: 0, sold7: 0, sold30: { all: 0 }, lastSale: null, wm: [w('E2E-LEFT-W')], ebay: null, temu: null },
             { ...base, sku: 'E2E-NEW', wh: 4, wfs: 0, sold7: 1, sold30: { all: 2 }, lastSale: ago(2), wm: [w('E2E-NEW-W')], ebay: null, temu: null },
@@ -5239,6 +5239,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const ids = () => [...document.querySelectorAll('#prRows .pr-skubtn')].map(b => b.textContent).join('|');
           const head = () => [...document.querySelectorAll('#prSecPrices thead th')].map(t => t.textContent).join('|');
           prSetChoose('sales:fast'); const fast = ids(), fastHead = head(), fastRow = document.querySelector('#prRows tr').textContent;
+          const keepDays = prViewGet().days;
+          const soldAt = (d) => { document.querySelector('[data-prsdays="' + d + '"]').click(); return document.querySelectorAll('#prRows tr td')[3].textContent.trim(); };
+          const sw = soldAt('7') + '|' + soldAt('90');
+          prViewSet('days', keepDays);
           prSetChoose('sales:left'); const left = ids(), leftHead = head();
           prSetChoose('sales:slow'); const slow = ids(), slowHead = head();
           const slowRow = document.querySelector('#prRows tr').textContent;
@@ -5247,7 +5251,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const pop = $('prCkPop'), ckTxt = pop.hidden ? '' : pop.textContent;
           await new Promise(r => setTimeout(r, 1200));
           prCkRender();
-          return { dots, menu, fast, fastHead, fastRow, left, leftHead, slow, slowHead, slowRow, issue: iss.textContent, ckTxt, rows: [...pop.querySelectorAll('.pr-ckr')].map(x => x.className + ':' + x.querySelector('.pr-ckl').textContent).join('|') };
+          return { sw, dots, menu, fast, fastHead, fastRow, left, leftHead, slow, slowHead, slowRow, issue: iss.textContent, ckTxt, rows: [...pop.querySelectorAll('.pr-ckr')].map(x => x.className + ':' + x.querySelector('.pr-ckl').textContent).join('|') };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       if (process.env.CAPTURE_E2E_SHOT) fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-slow-movers.png'), (await win.webContents.capturePage()).toPNG());
@@ -5273,10 +5277,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
       }
       await exec(`(() => { try { prPopClose(); } catch {} const k = window.__slKeep || {}; pr.data = k.d || null; pr.rules = k.r || []; pr.edits = k.e || { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} }; pr.chip = k.chip || 'all'; if (k.pl) window.prLoad = k.pl; pr.ck = null; prCkRender(); return 1; })()`);
       check('pricing sales sets: Fast / Slow movers / Leftovers in All ▾ with their rule behind an ⓘ; their own columns; Slow sorted longest unsold first; Issue opens the four checks and its fix fills the min',
-        resSl && !resSl.err && resSl.dots === 3 && resSl.menu === 'sales:fast:1:5+ sold in the last 7 days|sales:slow:2:No sales in 7+ days|sales:left:1:1–2 units left, no sale in 30 days'
-          && resSl.fast === 'E2E-FAST' && /On hand\|Sold 7d\|Sold 30d\|Stock lasts/.test(resSl.fastHead) && /Running low/.test(resSl.fastRow)
+        resSl && !resSl.err && resSl.dots === 3 && resSl.menu === 'sales:fast:1:5+ sold in the last 7 days|sales:slow:3:Under 5 sold in the last 7 days|sales:left:1:1–2 units left, no sale in 30 days'
+          && resSl.fast === 'E2E-FAST' && /On hand\|Sold 7D30D90D\|Stock lasts/.test(resSl.fastHead) && resSl.sw === '9|90' && /Running low/.test(resSl.fastRow)
           && resSl.left === 'E2E-LEFT' && /Left\|No sale for\|Issue/.test(resSl.leftHead)
-          && resSl.slow === 'E2E-LEFT|E2E-SLOW' && /On hand\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
+          && resSl.slow === 'E2E-LEFT|E2E-SLOW|E2E-NEW' && /On hand\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
           && resSl.issue === 'Min over Buy Box' && /Why it's stuck/.test(resSl.ckTxt) && /11 \+ 3 WFS/.test(resSl.ckTxt)
           && resSl.rows === 'pr-ckr:Listed|pr-ckr:Stock|pr-ckr is-bad:Price|pr-ckr:Demand'
           && resSl2 && resSl2.btn === 'Set min $204.99' && resSl2.set === 204.99 && resSl2.closed && /No sale for 63 days/.test(resSl2.tag) && !/Losing on price/.test(resSl2.fix), { resSl, resSl2 });

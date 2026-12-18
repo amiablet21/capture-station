@@ -6,7 +6,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - Pricing pop-up: when the window is narrow, the Walmart, eBay and Temu boxes slide sideways together (a scrollbar under them) instead of cutting off Profit.
 - Pricing › Slow movers / Leftovers: **No sale for** now counts from the later of the last sale and the last time stock came in or a listing was linked, so newly listed or delivered stock isn't flagged ("stock in Dec 15").
-- All ▾ › Sales has its coloured dots back (green Fast movers, amber Slow movers, grey Leftovers), and the Sales tables give Walmart more room; Sold headers read Sold 7d / Sold 30d.
+- Pricing › Slow movers now takes everything in stock that sold under 5 in the last 7 days (it was no sale at all), so nothing falls between Fast and Slow; stock in or linked this week is left out. Fast movers has one **Sold** column with a 7D / 30D / 90D switch in its head.
+- All ▾ › Sales has its coloured dots back (green Fast movers, amber Slow movers, grey Leftovers), and the Sales tables give Walmart more room.
 
 ## v1.32.261 highlights
 
