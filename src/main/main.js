@@ -5823,6 +5823,22 @@ exit 1
   // Pricing settings: this computer's, with the shared ones over them
   const prSettings = (cfg) => ({ ...((cfg || config.load()).pricing || {}), ...prsState().settings });
   const prBreaks = () => prsState().breaks || { breaks: [], file: '', at: '' };
+  // every Walmart listing SKU -> item number the app already holds, without
+  // asking Walmart: Linnworks' Walmart listings, Walmart's catalog and the
+  // lookups kept in walmart-itemids.json, then Walmart's Item report (the
+  // repricer map's itemIds), which wins. Walmart's commission-break files
+  // name the Item ID only (owner 2026-12-18), so a break reaches a listing
+  // through this.
+  const wmIdsKnown = () => {
+    const c = prRead('walmart-itemids.json', {});
+    const out = {};
+    const cat = {};
+    for (const [k, v] of Object.entries(c.cat || {})) cat[k] = v && v.id;
+    for (const src of [c.lw || {}, cat, c.map || {}, wmRepRead().itemIds || {}]) {
+      for (const [k, v] of Object.entries(src)) { const id = wmDigits(v); if (id) out[String(k).toUpperCase()] = id; }
+    }
+    return out;
+  };
   const prPromoCache = new Map(); // Walmart SKU -> { at, list } (pricing:promos)
   let prLast = null; // the last list built: Send reads strategy, max and Linnworks ids from it, never from the page
   let prSalesBusy = false;
@@ -5926,6 +5942,7 @@ exit 1
     const rep = (wmRepRead().items) || {};
     const chMap = recoveryChannelMap();
     const breaksFile = prBreaks();
+    const wmIds = wmIdsKnown();
     const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
@@ -6034,9 +6051,10 @@ exit 1
       if (!inv) continue;
       const r = rowFor(inv);
       const m = rep[String(it.sku).toUpperCase()] || {};
-      const b = pricing.breakFor(breaksFile.breaks, { sku: it.sku }, day);
+      const itemId = wmDigits(it.itemId) || wmIds[String(it.sku).toUpperCase()] || '';
+      const b = pricing.breakFor(breaksFile.breaks, { sku: it.sku, lwSku: inv.sku, itemId }, day);
       r.wm.push({
-        sku: it.sku, itemId: it.itemId || '', price: it.price, buyBox: it.bbPrice, winRate: it.winRate,
+        sku: it.sku, itemId, price: it.price, buyBox: it.bbPrice, winRate: it.winRate,
         strategy: it.strategy || m.strategy || '', min: it.min ?? m.min ?? null, max: it.max ?? m.max ?? null,
         promo: it.promo || '',
         typed: ov.wm[String(it.sku).toUpperCase()] ?? null,
@@ -6070,9 +6088,10 @@ exit 1
           const it = byK.get(k);
           const r = rowFor(inv);
           const m = rep[k] || {};
-          const b = pricing.breakFor(breaksFile.breaks, { sku: li.sku }, day);
+          const itemId = wmDigits(it && it.itemId) || wmIds[k] || wmDigits(li.channelRefId) || '';
+          const b = pricing.breakFor(breaksFile.breaks, { sku: li.sku, lwSku: inv.sku, itemId }, day);
           r.wm.push({
-            sku: it ? it.sku : String(li.sku).trim(), itemId: (it && it.itemId) || '', price: it ? it.price : (li.price || own[k] || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
+            sku: it ? it.sku : String(li.sku).trim(), itemId, price: it ? it.price : (li.price || own[k] || null), buyBox: it ? it.bbPrice : null, winRate: it ? it.winRate : null,
             strategy: (it && it.strategy) || m.strategy || '', min: (it && it.min) ?? m.min ?? null, max: (it && it.max) ?? m.max ?? null,
             typed: ov.wm[k] ?? null, noInsights: !it, promo: (it && it.promo) || '',
             brk: b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null,
@@ -6667,17 +6686,20 @@ exit 1
   });
   // the breaks a file in the list window carried, kept when the list is
   // saved: merged into the break list, the same listing + start replacing
-  ipcMain.handle('pricing:breaksAdd', async (_e, { breaks, file } = {}) => {
+  ipcMain.handle('pricing:breaksAdd', async (_e, { breaks, file, name: nm } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     const add = (Array.isArray(breaks) ? breaks : []).filter(b => b && (b.sku || b.itemId) && Number.isFinite(Number(b.rate)));
     if (!add.length) return { ok: false, error: 'No commission breaks to add.' };
     const cur = prBreaks();
-    const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.start || ''}`;
+    // condition too: an item's new and open-box breaks share its Item ID
+    const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.cond || ''}|${b.start || ''}`;
     const m = new Map((cur.breaks || []).map(b => [key(b), b.src ? b : { ...b, src: cur.file || 'Commission breaks' }]));
     const name = path.basename(String(file || 'list'));
-    // each row keeps the file it came from: Incentives lists the files
-    for (const b of add) m.set(key(b), { ...b, src: name });
+    // each row keeps the file it came from (Commission Breaks lists the
+    // files) and the name typed for it
+    const label = String(nm || '').trim().slice(0, 80);
+    for (const b of add) { const { nm: _n, ...rest } = b; m.set(key(b), { ...rest, src: name, ...(label ? { nm: label } : {}) }); }
     const merged = [...m.values()];
     prsPut([{ t: 'breaks', breaks: merged, file: [...new Set(merged.map(b => b.src))].join(' + '), count: merged.length }]);
     return { ok: true, count: add.length };
@@ -6711,12 +6733,32 @@ exit 1
     return g;
   };
   // the sets All ▾ offers under Commission breaks: one per break file
+  // the Walmart listings the app knows ({ sku, lwSku, itemId }): the last
+  // Pricing list's, then any other listing SKU with a known item number
+  const prCbListings = () => {
+    const out = [];
+    const seen = new Set();
+    for (const r of prLast ? prLast.rows.values() : []) {
+      for (const l of r.wm || []) { out.push({ sku: l.sku, lwSku: r.sku, itemId: l.itemId || '' }); seen.add(String(l.sku).toUpperCase()); }
+    }
+    for (const [k, id] of Object.entries(wmIdsKnown())) if (!seen.has(k)) out.push({ sku: k, lwSku: '', itemId: id });
+    return out;
+  };
+  // the listing SKUs one break reaches: its own SKU, else the listings on its
+  // Item ID in its condition (pricing.breakHits)
+  const prCbSkus = (b, all) => (b.sku ? [b.sku] : all.filter(l => l.itemId && pricing.breakHits(b, l)).map(l => String(l.sku).toUpperCase()));
+  // a break file's name: the one typed for it (owner 2026-12-18: "i want to
+  // add a name for the entered file"), else the file name
+  const prCbName = (src, rows) => (rows.find(b => b.nm) || {}).nm || src.replace(/\.(xlsx|csv)$/i, '');
+  // the sets All ▾ offers under Commission Breaks: one per break file, its
+  // listings by SKU (Item ID rows resolved with their condition)
   function prIncSets(day) {
     const bk = prBreaks();
+    const all = prCbListings();
     const out = [];
     for (const [src, rows] of prCbGroups(bk)) {
       const run = rows.filter(b => pricing.breakFor([b], b, day));
-      out.push({ key: `cb:${src}`, kind: 'cb', name: src.replace(/\.(xlsx|csv)$/i, ''), skus: [...new Set(rows.map(b => b.sku).filter(Boolean))], itemIds: [...new Set(rows.map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
+      out.push({ key: `cb:${src}`, kind: 'cb', name: prCbName(src, rows), skus: [...new Set(rows.flatMap(b => prCbSkus(b, all)))], itemIds: [...new Set(rows.filter(b => !/^[19]$/.test(String(b.cond || ''))).map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
     }
     return out;
   }
@@ -6725,12 +6767,13 @@ exit 1
     if (gate) return gate;
     const day = prDay(new Date());
     const bk = prBreaks();
+    const all = prCbListings();
     const cbs = [...prCbGroups(bk)].map(([src, rows]) => {
       const ends = rows.map(b => b.end).filter(Boolean).sort();
       return {
-        src, name: src.replace(/\.(xlsx|csv)$/i, ''), count: rows.length,
+        src, name: prCbName(src, rows), count: rows.length,
         running: rows.filter(b => pricing.breakFor([b], b, day)).length, end: ends[ends.length - 1] || '',
-        rows: rows.map(b => ({ sku: b.sku, itemId: b.itemId, rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
+        rows: rows.map(b => ({ sku: b.sku, itemId: b.itemId, cond: b.cond || '', skus: prCbSkus(b, all), rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
       };
     });
     return { ok: true, day, cbs };
@@ -6743,7 +6786,8 @@ exit 1
       let best = null;
       for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
       if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file or the template.' };
-      return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped };
+      const all = prCbListings();
+      return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped, skus: best.breaks.map(b => prCbSkus(b, all)) };
     } catch (e) {
       return { ok: false, error: e.message };
     }
@@ -6769,6 +6813,24 @@ exit 1
     prsPut([{ t: 'breaks', breaks: all, file: [...new Set(all.map(b => b.src))].join(' + '), count: all.length }]);
     return { ok: true };
   });
+  // the name typed for one break file, kept on each of its rows (owner
+  // 2026-12-18: "i want to add a name for the entered file"); blank goes
+  // back to the file name
+  ipcMain.handle('pricing:cbName', (_e, { src, name } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const label = String(name || '').trim().slice(0, 80);
+    const bk = prBreaks();
+    if (!prCbGroups(bk).has(src)) return { ok: false, error: 'That file is gone.' };
+    const all = (bk.breaks || []).map((b) => {
+      const s0 = b.src || bk.file || 'Commission breaks';
+      if (s0 !== src) return b.src ? b : { ...b, src: s0 };
+      const { nm, ...rest } = b;
+      return { ...rest, src: s0, ...(label ? { nm: label } : {}) };
+    });
+    prsPut([{ t: 'breaks', breaks: all, file: [...new Set(all.map(b => b.src))].join(' + '), count: all.length }]);
+    return { ok: true };
+  });
   // takes one file's breaks out of the break list
   ipcMain.handle('pricing:cbDelete', (_e, { src } = {}) => {
     const gate = profitGate();
@@ -6784,13 +6846,15 @@ exit 1
   // a blank commission-break template to fill in (owner 2026-12-16: "the AM
   // usually changes the format"); the list window reads it like Walmart's file
   ipcMain.handle('pricing:cbTemplate', async () => {
-    const pick = await dialog.showSaveDialog(win, { title: 'Commission break template', defaultPath: path.join(app.getPath('downloads'), 'Commission break template.xlsx'), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    const pick = await dialog.showSaveDialog(win, { title: 'Commission Breaks template', defaultPath: path.join(app.getPath('downloads'), 'Commission Breaks template.xlsx'), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
     if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
     try {
       const { buildWorkbook } = require('./xlsxwrite.js');
-      const kinds = ['text', 'dec', 'dec', 'money', 'money', 'text', 'text'];
-      const widths = [34, 20, 22, 14, 14, 13, 13];
-      fs.writeFileSync(pick.filePath, buildWorkbook({ sheetName: 'Commission breaks', columns: pricing.CB_TEMPLATE.map((h, i) => ({ header: h, width: widths[i], kind: kinds[i] })), rows: [] }));
+      // the account managers' own columns (owner 2026-12-18: "This is the real
+      // template for the Commission Breaks"); ids and dates as text
+      const kinds = ['text', 'text', 'text', 'text', 'text', 'dec', 'dec', 'money', 'text', 'text', 'dec', 'dec', 'money'];
+      const widths = [12, 14, 14, 12, 14, 12, 16, 16, 20, 20, 14, 16, 14];
+      fs.writeFileSync(pick.filePath, buildWorkbook({ sheetName: 'Commission Breaks', columns: pricing.CB_TEMPLATE.map((h, i) => ({ header: h, width: widths[i], kind: kinds[i] })), rows: [] }));
       shell.showItemInFolder(pick.filePath);
       return { ok: true, file: pick.filePath };
     } catch (e) {

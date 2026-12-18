@@ -21484,7 +21484,7 @@ function prIvPick(k, keepErr) {
   const V = pr.iv;
   V.sel = k;
   if (!keepErr) V.err = '';
-  V.d = k === 'new-cb' ? { file: '', breaks: null, end: '' } : null;
+  V.d = k === 'new-cb' ? { file: '', breaks: null, end: '', name: '' } : null;
   prIvRender();
 }
 function prIvRender() {
@@ -21501,25 +21501,37 @@ function prIvRender() {
   let right = '<div class="pr-rbox"><div class="pr-rbh">Commission Breaks</div><div class="pr-rempty pr-faint">Add your account managers\' commission-break file with + Add.</div></div>';
   // the file's end date: typed once for the whole file
   const endRow = (v, attr) => `<label>Ends</label><div class="pr-radj"><input type="date" class="pr-rin pr-cbend" ${attr} value="${esc(v || '')}" /><span class="pr-faint pr-cbleft">${esc(prCbLeft(v, D.day))}</span></div>`;
+  // the name typed for the file (owner 2026-12-18: "i want to add a name for
+  // the entered file"), else its file name
+  const nameRow = (v, attr) => `<label>Name</label><div class="pr-radj"><input type="text" class="pr-rin pr-cbname" ${attr} maxlength="80" spellcheck="false" value="${esc(v || '')}" placeholder="e.g. December phones" /></div>`;
+  // a break's listing: our SKU, found by its Item ID and condition where the
+  // file names no SKU (Walmart's own file), the Item ID and condition under it
+  const condName = (c) => ({ 1: 'New', 9: 'Open box' })[String(c || '')] || '';
+  const lstCell = (x, skus) => {
+    const sub = [x.sku ? '' : x.itemId, condName(x.cond)].filter(Boolean).join(' · ');
+    const main = skus && skus.length ? skus.map(k => `<span class="pr-mono">${esc(k)}</span>`).join('<br>') : x.sku ? `<span class="pr-mono">${esc(x.sku)}</span>` : '<span class="pr-faint">No listing found</span>';
+    return `<td>${main}${sub ? `<span class="pr-rsub pr-mono">${esc(sub)}</span>` : ''}</td>`;
+  };
   const d = V.d;
   if (D && V.sel.startsWith('cb:')) {
     const c = D.cbs.find(x => `cb:${x.src}` === V.sel);
     if (c) right = `<div class="pr-rbox"><div class="pr-rbh">Commission Breaks · ${esc(c.name)}</div>
       <div class="pr-rform">
+        ${nameRow(c.name, 'data-ivname')}
         <label>File</label><div class="pr-radj"><span>${esc(c.src)} <span class="pr-faint">· ${c.count} breaks, ${c.running} running</span></span><button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${endRow(c.end, 'data-ivend')}
       </div>
       <div class="pr-rbh">Items · ${c.count}</div>
-      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}"><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span></td><td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}">${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
   } else if (D && V.sel === 'new-cb' && d) {
     const bs = d.breaks || [];
     right = `<div class="pr-rbox"><div class="pr-rbh">New Commission Breaks</div>
-      <div class="pr-rform"><label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${bs.length} breaks</span></span><button type="button" class="pr-rlink" data-ivchoose>Change</button>` : '<span class="pr-faint">None yet</span>'}<button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
+      <div class="pr-rform">${d.file ? nameRow(d.name, 'data-ivnewname') : ''}<label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${bs.length} breaks</span></span><button type="button" class="pr-rlink" data-ivchoose>Change</button>` : '<span class="pr-faint">None yet</span>'}<button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${d.file ? endRow(d.end, 'data-ivnewend') : ''}</div>
       <div class="pr-rbh">Items${bs.length ? ` · ${bs.length}` : ''}</div>
-      <div class="pr-rscroll">${bs.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${bs.map(x => `<tr><td><span class="pr-mono">${esc(x.sku || x.itemId)}</span></td><td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(d.end || x.end))}</td></tr>`).join('')}</tbody></table>` : drop('the commission-break file', 'Walmart\'s status file from your account managers, or the template filled in.')}</div>
+      <div class="pr-rscroll">${bs.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${bs.map((x, i) => `<tr>${lstCell(x, (d.skus || [])[i])}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(d.end || x.end))}</td></tr>`).join('')}</tbody></table>` : drop('the commission-break file', 'Walmart\'s status file from your account managers, or the template filled in.')}</div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
   }
@@ -21539,7 +21551,7 @@ async function prIvFile(dropped) {
   if (!res.ok) { V.err = res.error || 'Could not read that file.'; prIvRender(); return; }
   V.err = '';
   const ends = res.breaks.map(b => b.end).filter(Boolean).sort();
-  Object.assign(V.d, { file: res.file, breaks: res.breaks, end: ends[ends.length - 1] || '' });
+  Object.assign(V.d, { file: res.file, breaks: res.breaks, skus: res.skus || [], end: ends[ends.length - 1] || '', name: V.d.name || res.file.replace(/\.(xlsx|csv)$/i, '') });
   prIvRender();
 }
 async function prIvAfter(sel) {
@@ -21573,8 +21585,10 @@ $('prIncDlg').addEventListener('click', async (e) => {
     const d = V.d;
     V.busy = true; prIvRender();
     // the typed end date goes on every break in the file; blank keeps the file's own
+    const nmEl = $('prIncDlg').querySelector('[data-ivnewname]');
+    if (nmEl) d.name = nmEl.value;
     const bs = d.end ? d.breaks.map(({ open, ...b }) => ({ ...b, end: d.end })) : d.breaks;
-    const res = await api.pricingBreaksAdd(bs, d.file);
+    const res = await api.pricingBreaksAdd(bs, d.file, d.name);
     V.busy = false;
     if (!res || !res.ok) { V.err = (res && res.error) || 'Could not save the commission breaks.'; prIvRender(); return; }
     toast(`${res.count} commission breaks saved.`);
@@ -21584,6 +21598,14 @@ $('prIncDlg').addEventListener('click', async (e) => {
 $('prIncDlg').addEventListener('change', async (e) => {
   const V = pr.iv;
   const t = e.target;
+  if (V && t.classList.contains('pr-cbname')) {
+    if ('ivnewname' in t.dataset && V.d) { V.d.name = t.value; return; }
+    if (!('ivname' in t.dataset) || !V.sel.startsWith('cb:')) return;
+    const res = await api.pricingCbName(V.sel.slice(3), t.value);
+    if (!res || !res.ok) { V.err = (res && res.error) || 'Could not save the name.'; prIvRender(); return; }
+    await prIvAfter(V.sel);
+    return;
+  }
   if (!V || !t.classList.contains('pr-cbend')) return;
   if ('ivnewend' in t.dataset && V.d) { V.d.end = t.value; prIvRender(); return; }
   if (!('ivend' in t.dataset) || !V.sel.startsWith('cb:')) return;

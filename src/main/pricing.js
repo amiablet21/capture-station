@@ -80,20 +80,20 @@ function dateOf(v) {
   return '';
 }
 
-// Walmart's commission-break status file, or the app's own template (rows of
-// cell strings, the header anywhere in the first 10 rows). Columns by name:
-// Walmart SKU, Item ID, Item Condition Code, Regular Commission Rate,
-// Incentive Start Date, Incentive End Date, Incentive Commission Rate, Price
-// During Incentive, Status; the template's names (CB_TEMPLATE: Walmart SKU,
-// Commission break %, Normal commission %, Before price, Break price,
-// Starts, Ends; the before price is the listing's price before the break,
-// owner 2026-12-16 "allow a column to import the before price") are
-// read the same way, because the account manager changes the file's layout
-// from month to month (owner 2026-12-16: "create a template I can fill in an
-// import"). Returns { breaks: [...], skipped } or { error }.
+// Walmart's commission-break file from the account managers, or the app's
+// template, which has the same columns (rows of cell strings, the header
+// anywhere in the first 10 rows). Columns by name: Item ID, Item Condition
+// Code (1 new, 9 open box), Regular Commission Rate, Avg. Price Before
+// Incentive, Incentive Start Date, Incentive End Date, Incentive Commission
+// Rate, Price During Incentive (the cap), and where a file has them Walmart
+// SKU and Status. The template of v1.32.236-262 (Walmart SKU, Commission
+// break %, Normal commission %, Before price, Break price, Starts, Ends) is
+// read the same way. Returns { breaks: [...], skipped } or { error }.
 const CB_RATE = ['incentivecommissionrate', 'commissionbreak', 'cbcommission', 'cb'];
-// the template's columns, in order (pricing:cbTemplate writes it)
-const CB_TEMPLATE = ['Walmart SKU', 'Commission break %', 'Normal commission %', 'Before price', 'Break price', 'Starts', 'Ends'];
+// the template's columns, in order (pricing:cbTemplate writes it): the
+// account managers' own file (owner 2026-12-18: "This is the real template
+// for the Commission Breaks ... I mean the same columns and rows")
+const CB_TEMPLATE = ['Marketplace Country', 'Base ID', 'Item ID', 'Item Condition Code', 'Partner ID', 'Regular Commission Rate', 'Avg. Units Sold Before Incentive (Past 90 days)', 'Avg. Price Before Incentive (Past 90 days)', 'Incentive Start Date', 'Incentive End Date', 'Incentive Commission Rate', 'Expected Unit Sales During Incentive', 'Price During Incentive'];
 function parseBreaks(rows) {
   const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '');
   let hi = -1, cols = null;
@@ -108,7 +108,7 @@ function parseBreaks(rows) {
     item: at('itemid'), cond: at('itemconditioncode'), regular: at('regularcommissionrate', 'normalcommission', 'regularcommission'),
     start: at('incentivestartdate', 'starts', 'start', 'startdate'), end: at('incentiveenddate', 'ends', 'end', 'enddate'), rate: at(...CB_RATE),
     capPrice: at('priceduringincentive', 'breakprice', 'cbprice'), status: at('status'),
-    before: at('beforeprice', 'pricebeforeincentive', 'pricebeforeincentive', 'regularprice', 'pricebefore'),
+    before: at('beforeprice', 'avgpricebeforeincentivepastdays', 'avgpricebeforeincentive', 'pricebeforeincentive', 'regularprice', 'pricebefore'),
   };
   const breaks = [];
   let skipped = 0;
@@ -133,15 +133,36 @@ function parseBreaks(rows) {
   return { breaks, skipped };
 }
 
+// a Walmart listing's condition as the break files write it: 9 open box,
+// 1 new, 'g' other graded stock (matches neither), from its listing SKU and
+// its Linnworks SKU (same reading as prSellCond in the renderer)
+function wmCond(lwSku, sku) {
+  const r = String(lwSku || '').toUpperCase();
+  const t = `${r} ${String(sku || '').toUpperCase()}`;
+  if (/^OPEN-?BOX-/.test(r) || /OPEN-?BOX/.test(t)) return '9';
+  if (/^(USED|SCRAP)-/.test(r) || /\b(USED|REFURB|RESTORED|PRE-?OWNED)\b/.test(t)) return 'g';
+  return '1';
+}
 // the break for one Walmart listing on a day: matched by Walmart SKU, else
-// Item ID. An undated row counts as ended (Walmart's own file leaves the
-// dates off breaks that are over), unless it was read as active (open); a
-// missing start or end alone leaves that side open.
-function breakFor(breaks, listing, day) {
+// Item ID. Walmart's file names no SKU, and an item's new and open-box
+// offers share its Item ID, so by Item ID the row's condition code must be
+// the listing's (wmCond) where both are known. An undated row counts as
+// ended (Walmart's own file leaves the dates off breaks that are over),
+// unless it was read as active (open); a missing start or end alone leaves
+// that side open.
+function breakHits(b, listing) {
   const sku = String(listing.sku || '').toUpperCase();
+  if (b.sku && b.sku === sku) return true;
   const id = String(listing.itemId || '');
+  if (!id || !b.itemId || b.itemId !== id) return false;
+  const bc = String(b.cond || '');
+  if (!/^[19]$/.test(bc)) return true;
+  const cond = listing.cond || (listing.lwSku || listing.sku ? wmCond(listing.lwSku, listing.sku) : '');
+  return !cond || cond === bc;
+}
+function breakFor(breaks, listing, day) {
   for (const b of breaks || []) {
-    if (!((b.sku && b.sku === sku) || (id && b.itemId && b.itemId === id))) continue;
+    if (!breakHits(b, listing)) continue;
     if (!b.open && !b.start && !b.end) continue;
     if ((b.start && day < b.start) || (b.end && day > b.end)) continue;
     return b;
@@ -266,4 +287,4 @@ function lastSold(lines) {
   return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
 }
 
-module.exports = { marginRules, CB_TEMPLATE, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+module.exports = { marginRules, CB_TEMPLATE, wmCond, breakHits, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };

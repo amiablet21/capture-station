@@ -682,12 +682,27 @@ module.exports = async function run({ app, win, db, clipboard }) {
         at(749).pct === 2 && at(749).src === 'break' && at(790).pct === st.wmTablet && !!at(790).missed
           && P.wmCommission({ listing: { sku: 'A' }, price: 10, typed: 5, breaks: brk, st }).pct === 5,
         { a: at(749), b: at(790) });
-      const tpl = P.parseBreaks([P.CB_TEMPLATE, ['E2E-T1', '4%', '8', '219.99', '199.99', '', ''], ['E2E-T2', '2', '6', '', '', '2026-01-01', '2026-02-01']]).breaks;
+      // the app's own template of v1.32.236-262 still reads
+      const tpl = P.parseBreaks([['Walmart SKU', 'Commission break %', 'Normal commission %', 'Before price', 'Break price', 'Starts', 'Ends'], ['E2E-T1', '4%', '8', '219.99', '199.99', '', ''], ['E2E-T2', '2', '6', '', '', '2026-01-01', '2026-02-01']]).breaks;
       const wmUndated = P.parseBreaks([['Status', 'Walmart SKU', 'Regular Commission Rate', 'Incentive Start Date', 'Incentive End Date', 'Incentive Commission Rate'],
         ['Approved and Active', 'E2E-U1', '8', '', '', '4'], ['Ended', 'E2E-U2', '8', '', '', '4']]).breaks;
       check('pricing: the commission-break template reads like Walmart\'s file; undated rows run when active (or in the template), a past one does not',
         tpl.length === 2 && tpl[0].rate === 4 && tpl[0].regular === 8 && tpl[0].cap === 199.99 && tpl[0].before === 219.99 && !!P.breakFor(tpl, { sku: 'E2E-T1' }, '2026-12-16') && !P.breakFor(tpl, { sku: 'E2E-T2' }, '2026-12-16')
           && !!P.breakFor(wmUndated, { sku: 'E2E-U1' }, '2026-12-16') && !P.breakFor(wmUndated, { sku: 'E2E-U2' }, '2026-12-16'), { tpl, wmUndated });
+      // the template is the account managers' own file (owner 2026-12-18:
+      // "This is the real template for the Commission Breaks"): rows by Item
+      // ID and condition, no SKU; a break reaches the listing on that Item ID
+      // in that condition only (an item's new and open-box offers share it)
+      const wmf = P.parseBreaks([P.CB_TEMPLATE,
+        ['US', '19199350892', '19199350892', '1', '10001467995', '8', '', '949.00', '2026-11-05 00:00:00', '2026-12-05 23:59:59', '4', '', '899.99'],
+        ['US', '19199350892', '19199350892', '9', '10001467995', '8', '', '900.00', '2026-11-05 00:00:00', '2026-12-05 23:59:59', '2', '', '850.00']]).breaks;
+      const hit = (sku, lw, d) => P.breakFor(wmf, { sku, lwSku: lw, itemId: '19199350892' }, d || '2026-11-20');
+      check('pricing: Walmart\'s commission-break file is the template; a row reaches the listing on its Item ID in its condition (1 new, 9 open box)',
+        P.CB_TEMPLATE.length === 13 && P.CB_TEMPLATE[2] === 'Item ID' && P.CB_TEMPLATE[12] === 'Price During Incentive'
+          && wmf.length === 2 && wmf[0].itemId === '19199350892' && wmf[0].cond === '1' && wmf[0].rate === 4 && wmf[0].regular === 8 && wmf[0].cap === 899.99 && wmf[0].before === 949 && wmf[0].start === '2026-11-05' && wmf[0].end === '2026-12-05'
+          && hit('X230-256GB-GRAY-W1', 'X230-256GB-GRAY').rate === 4 && hit('OPEN-BOX-X230-256GB-GRAY-W1', 'OPEN-BOX-X230-256GB-GRAY').rate === 2
+          && !hit('USED-X230-256GB-GRAY-W1', 'USED-X230-256GB-GRAY') && !hit('X230-256GB-GRAY-W1', 'X230-256GB-GRAY', '2026-12-06')
+          && !P.breakFor(wmf, { sku: 'X230-256GB-GRAY-W1', lwSku: 'X230-256GB-GRAY', itemId: '555' }, '2026-11-20'), { wmf });
       // deal files are no longer imported (owner 2026-12-17: "The only thing
       // worth importing is the account manager approved commission break"):
       // a listing's leftover deal never changes its commission
@@ -5212,6 +5227,40 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing commission breaks: an end date typed for the file goes on every break, with the days left; past it the breaks stop',
         resCb && resCb.add && resCb.was === '2026-12-31' && resCb.e1 === '2099-01-15|2099-01-15' && resCb.run1 === 2 && resCb.left1
           && resCb.e2 === '2026-01-01|2026-01-01' && resCb.run2 === 0 && resCb.ended && resCb.del, resCb);
+      // Walmart's own file names Item IDs only: the window shows our SKU for
+      // each, found by Item ID and condition, and a name typed for the file
+      // (owner 2026-12-18: "i want to add a name for the entered file")
+      const idsF = require('node:path').join(app.getPath('userData'), 'walmart-itemids.json');
+      const idsKeep = fs.existsSync(idsF) ? fs.readFileSync(idsF, 'utf8') : null;
+      { let c = {}; try { c = JSON.parse(idsKeep || '{}'); } catch { c = {}; } c.map = { ...(c.map || {}), 'E2E-CBW-1': '777001', 'OPEN-BOX-E2E-CBW-1': '777001' }; fs.writeFileSync(idsF, JSON.stringify(c)); }
+      const resCbN = await exec(`(async () => {
+        const keep = { d: pr.data, iv: pr.iv, pl: window.prLoad };
+        try {
+          window.prLoad = async () => {};
+          if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] };
+          const add = await api.pricingBreaksAdd([{ sku: '', itemId: '777001', cond: '1', rate: 4, regular: 8, cap: 500, start: '2026-12-01', end: '2099-01-01' }, { sku: '', itemId: '777001', cond: '9', rate: 2, regular: 8, cap: 450, start: '2026-12-01', end: '2099-01-01' }], 'E2E Walmart CB.csv', 'E2E phones');
+          await prIvOpen('cb:E2E Walmart CB.csv');
+          const D = $('prIncDlg');
+          const list = D.querySelector('tr[data-ivpick="cb:E2E Walmart CB.csv"] .pr-rnm').textContent;
+          const nm = D.querySelector('input.pr-cbname[data-ivname]');
+          const nm0 = nm && nm.value;
+          const items = [...D.querySelectorAll('.pr-rbox:last-child .pr-rt tbody tr td:first-child')].map(td => td.textContent);
+          nm.value = 'December phones'; nm.dispatchEvent(new Event('change', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 500));
+          const L = await api.pricingIncList();
+          const c = L.cbs.find(x => x.src === 'E2E Walmart CB.csv');
+          const title = D.querySelector('.pr-rbox:last-child .pr-rbh').textContent;
+          D.close();
+          const del = await api.pricingCbDelete('E2E Walmart CB.csv');
+          return { add: add && add.ok, count: add && add.count, list, nm0, items, name: c && c.name, title, del: del && del.ok };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { window.prLoad = keep.pl; pr.data = keep.d; pr.iv = keep.iv; }
+      })()`);
+      if (idsKeep == null) fs.rmSync(idsF, { force: true }); else fs.writeFileSync(idsF, idsKeep);
+      check('pricing commission breaks: Item ID rows show our SKU by condition (new / open box); a name typed for the file replaces the file name',
+        resCbN && resCbN.add && resCbN.count === 2 && resCbN.list === 'E2E phones' && resCbN.nm0 === 'E2E phones'
+          && resCbN.items.length === 2 && /^E2E-CBW-1777001 · New$/.test(resCbN.items[0]) && /^OPEN-BOX-E2E-CBW-1777001 · Open box$/.test(resCbN.items[1])
+          && resCbN.name === 'December phones' && /December phones/.test(resCbN.title) && resCbN.del, resCbN);
       // the Sales sets in All ▾ (owner 2026-12-18): Fast movers (5+ sold in 7
       // days), Slow movers (in stock, no sale in 7+ days), Leftovers (1-2 left,
       // no sale in 30 days); units only, exact days, an Issue that opens the
@@ -5428,10 +5477,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await sleep(900);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-loading.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { prLoadHide(); $('prRows').innerHTML = window.__ldShot; })()`);
-        // ⋯ › Commission Breaks with a file picked: its end date and days left
-        await exec(`(async () => { window.__cbPl = window.prLoad; window.prLoad = async () => {}; window.__cbD = pr.data; if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] }; await api.pricingBreaksAdd([{ sku: 'X230-128GB-GRAY-1', itemId: '', rate: 2, regular: 6, cap: 129, start: '2026-12-01', end: '2026-12-31' }, { sku: 'X135-64GB-GRAY-1', itemId: '', rate: 4, regular: 8, cap: 89, start: '2026-12-01', end: '2026-12-31' }, { sku: 'S26-256GB-BLACK-INT', itemId: '', rate: 4, regular: 8, cap: 749, start: '2026-12-01', end: '2026-12-31' }], 'December CB Rhythm.xlsx'); await prIvOpen('cb:December CB Rhythm.xlsx'); })()`); await sleep(500);
+        // ⋯ › Commission Breaks with a file picked: Walmart's own layout (Item
+        // IDs, no SKUs), its name, end date and days left
+        const idsS = require('node:path').join(app.getPath('userData'), 'walmart-itemids.json');
+        const idsSKeep = fs.existsSync(idsS) ? fs.readFileSync(idsS, 'utf8') : null;
+        { let c = {}; try { c = JSON.parse(idsSKeep || '{}'); } catch { c = {}; } c.map = { ...(c.map || {}), 'X230-128GB-GRAY-1': '19199350892', 'OPEN-BOX-X230-128GB-GRAY-1': '19199350892', 'X135-64GB-GRAY-1': '19213265509', 'S26-256GB-BLACK-INT': '19707508982' }; fs.writeFileSync(idsS, JSON.stringify(c)); }
+        await exec(`(async () => { window.__cbPl = window.prLoad; window.prLoad = async () => {}; window.__cbD = pr.data; if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] }; await api.pricingBreaksAdd([{ sku: '', itemId: '19199350892', cond: '1', rate: 2, regular: 6, cap: 129, before: 139, start: '2026-12-01', end: '2026-12-31' }, { sku: '', itemId: '19199350892', cond: '9', rate: 2, regular: 6, cap: 115, start: '2026-12-01', end: '2026-12-31' }, { sku: '', itemId: '19213265509', cond: '1', rate: 4, regular: 8, cap: 89, start: '2026-12-01', end: '2026-12-31' }, { sku: '', itemId: '19707508982', cond: '1', rate: 4, regular: 8, cap: 749, start: '2026-12-01', end: '2026-12-31' }, { sku: '', itemId: '20387563004', cond: '1', rate: 4, regular: 8, cap: 1020, start: '2026-12-01', end: '2026-12-31' }], 'CB Submission December Phones - Item Partner Level Comm Break.csv', 'December phones'); await prIvOpen('cb:CB Submission December Phones - Item Partner Level Comm Break.csv'); })()`); await sleep(500);
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cb-end.png'), (await win.webContents.capturePage()).toPNG());
-        await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('December CB Rhythm.xlsx'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
+        await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('CB Submission December Phones - Item Partner Level Comm Break.csv'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
+        if (idsSKeep == null) fs.rmSync(idsS, { force: true }); else fs.writeFileSync(idsS, idsSKeep);
       }
       check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
         res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
