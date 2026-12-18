@@ -20065,6 +20065,7 @@ const PR_SALES = [
   ['sales:fast', 'Fast movers', '5+ sold in the last 7 days', 'is-fast'],
   ['sales:slow', 'Slow movers', 'Under 5 sold in the last 7 days', 'is-slow'],
   ['sales:left', 'Leftovers', '1–2 units left, no sale in 30 days', 'is-left'],
+  ['sales:out', 'Out of stock', 'Nothing on hand, under 5 sold in the last 7 days', 'is-out'],
 ];
 const prOnHand = (r) => (Number(r.wh) || 0) + (Number(r.wfs) || 0);
 const prSalesRead = (r) => r.sold7 != null;
@@ -20079,13 +20080,23 @@ const prNoSale = (r) => {
   return { days: Math.max(0, Math.floor((Date.now() - t) / 86400000)), none: by === 'none', by, since: prDayLbl(t) };
 };
 const prNoSaleWhen = (n) => (n.by === 'in' ? `stock in ${n.since}` : n.by === 'none' ? `none since ${n.since}` : `since ${n.since}`);
+// every item is in exactly one Sales set, so the four add up to All items
+// (owner 2026-12-18: "These should all add up to the all items amount"):
+// 5+ sold this week is Fast; else nothing on hand is Out of stock; else 1-2
+// left with no sale in 30 days is Leftovers; everything else is Slow. The
+// no-sale clock starts at the last stock in or link, so new stock reads
+// "3 days, stock in Dec 15", not months
+function prSalesKind(r) {
+  if (!prSalesRead(r)) return '';
+  if ((r.sold7 || 0) >= 5) return 'fast';
+  const oh = prOnHand(r);
+  if (oh <= 0) return 'out';
+  if (oh <= 2 && prNoSale(r).days >= 30) return 'left';
+  return 'slow';
+}
 function prSalesTest(k) {
-  if (k === 'sales:fast') return (r) => prSalesRead(r) && r.sold7 >= 5;
-  // owner 2026-12-18: Slow movers cover everything under 5 a week (X520 sold
-  // a few and was in neither set); stock in or linked this week isn't slow yet
-  if (k === 'sales:slow') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) > 0 && (r.sold7 || 0) < 5 && !(r.lastIn && Date.now() - Date.parse(r.lastIn) < 7 * 86400000);
-  if (k === 'sales:left') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) >= 1 && prOnHand(r) <= 2 && prNoSale(r).days >= 30;
-  return null;
+  const want = k.slice(6);
+  return ['fast', 'slow', 'left', 'out'].includes(want) ? (r) => prSalesKind(r) === want : null;
 }
 const prSalesMode = () => { const k = prSetPick(); return PR_SALES.some(x => x[0] === k) ? k.slice(6) : ''; };
 // the bar, the days in bold and the date in grey (owner: "put the specific

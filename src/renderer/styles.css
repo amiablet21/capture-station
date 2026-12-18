@@ -9232,9 +9232,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar { height: 10px; }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--canvas); }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-/* a drop-down open in a listing (status card, strategy menu) gets room below,
-   since the sliding column can't let it hang out */
-#prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-ldd:not([hidden])), #prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-lclkp:not([hidden])) { padding-bottom: 260px; }
+/* the listing drop-downs are position: fixed (prFloatDrops), so the sliding
+   column never clips them and needs no room below (owner 2026-12-18: the
+   Winning card stretched the pop-up, "I don't like this") */
 /* the Sales sets' dots (owner 2026-12-18: "Where are the colors", the mock-up's) */
 .pr-setmenu .pr-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--muted); }
 .pr-setmenu .pr-sdot.is-fast { background: var(--badge-green-text); }
@@ -9255,3 +9255,4 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sheet[data-prmode="slow"] col.c-ns, .pr-sheet[data-prmode="left"] col.c-ns { width: 190px; }
 .pr-sheet[data-prmode="slow"] col.c-iss, .pr-sheet[data-prmode="left"] col.c-iss { width: 155px; }
 .pr-sheet th.pr-soldh { overflow: visible; text-overflow: clip; }
+.pr-setmenu .pr-sdot.is-out { background: var(--badge-red-text); }
