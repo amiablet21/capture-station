@@ -9247,6 +9247,18 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Slow movers / Leftovers carry Sold too (owner 2026-12-18 "yes"): the table
    keeps room for a full SKU and slides sideways on a narrow window */
 .pr-sheet col.c-sold { width: 150px; }
+/* the Sales tables hold stock only (no marketplace columns, owner
+   2026-12-18): the SKU takes what the fixed columns leave */
+.pr-sheet[data-prmode="slow"] col.c-sku, .pr-sheet[data-prmode="left"] col.c-sku, .pr-sheet[data-prmode="out"] col.c-sku, .pr-sheet[data-prmode="fast"] col.c-sku { width: auto; }
+.pr-sheet[data-prmode="slow"] col.c-ns, .pr-sheet[data-prmode="left"] col.c-ns, .pr-sheet[data-prmode="out"] col.c-ns { width: 220px; }
+.pr-sheet[data-prmode="slow"] col.c-iss, .pr-sheet[data-prmode="left"] col.c-iss, .pr-sheet[data-prmode="out"] col.c-iss { width: 170px; }
+.pr-sheet th.pr-soldh { white-space: nowrap; }
+.pr-sdays { display: inline-flex; gap: 1px; margin-left: 8px; padding: 2px; border-radius: 7px; background: var(--surface-2); vertical-align: middle; }
+.pr-sdays button { font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); background: none; border: 0; border-radius: 5px; padding: 1px 6px; cursor: pointer; }
+.pr-sdays button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--bd-a-000000-060); }
+/* Slow movers / Leftovers carry Sold too (owner 2026-12-18 "yes"): the table
+   keeps room for a full SKU and slides sideways on a narrow window */
+.pr-sheet col.c-sold { width: 150px; }
 /* fixed widths in the Sales tables (a full SKU, Walmart's price + tags);
    a window narrower than their sum slides sideways */
 .pr-sheet[data-prmode="slow"] col.c-sku, .pr-sheet[data-prmode="left"] col.c-sku, .pr-sheet[data-prmode="fast"] col.c-sku { width: 240px; }
