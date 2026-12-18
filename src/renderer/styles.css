@@ -9072,6 +9072,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
 /* a break file's end date and the days left (owner 2026-12-18: "with a end timer") */
 #prIncDlg .pr-rin.pr-cbend { width: 150px; font-variant-numeric: tabular-nums; }
+#prIncDlg .pr-rin.pr-cbname { width: 280px; }
 #prIncDlg .pr-cbleft.is-run { color: var(--pos-text); }
 #prIncDlg .pr-radj .pr-cbleft { font-size: 12.5px; }
 
