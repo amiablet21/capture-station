@@ -5505,8 +5505,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('CB Submission December Phones - Item Partner Level Comm Break.csv'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
         if (idsSKeep == null) fs.rmSync(idsS, { force: true }); else fs.writeFileSync(idsS, idsSKeep);
       }
-      check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
-        res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
+      check('pricing pushes: another computer\'s send is one card bottom right ("MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
+        res7 && res7.n === 1 && /^MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
       if (process.env.CAPTURE_E2E_SHOT) {
         await exec(`(() => {
           window.__mgKeep = { d: pr.data };

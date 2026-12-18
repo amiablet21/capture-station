@@ -19593,7 +19593,8 @@ function prPushShow(list) {
     const mk = [...new Set(g.items.map(e => PR_PUSH_MK[e.where] || '').filter(Boolean))].join(', ');
     // each marketplace's logo after "on" (owner 2026-12-17: "add like the marketplace logo")
     const logos = [...new Set(g.items.map(e => PR_PUSH_LOGO[e.where]).filter(Boolean))].map(k => PR_MK[k]()).join(' ');
-    const who = `<b>${esc(g.by || g.station)}</b>${g.by ? ` <span class="pr-pushfaint">${esc(g.station)}</span>` : ''}`;
+    // the computer only (owner 2026-12-18): the Returns sheet's Received by name isn't a person's login
+    const who = `<b>${esc(g.station || g.by)}</b>`;
     const when = new Date(g.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
     const card = document.createElement('div');
     card.className = 'pr-push';
@@ -21969,7 +21970,8 @@ function prLogRender() {
   const rows = chip === 'all' ? inRange : inRange.filter(e => e.where === chip);
   const oneDay = days === 'today' || days === 'yesterday';
   const when = (at) => esc(new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', ...(oneDay ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' }));
-  const who = (e) => { const name = e.by || e.station || ''; return name ? `<span class="pr-hwho"><span class="pr-hav">${esc(name.trim()[0].toUpperCase())}</span><span>${esc(e.by || '')}${e.station ? `<small>${esc(e.station)}</small>` : ''}</span></span>` : ''; };
+  // By is the computer only (owner 2026-12-18: a Returns Received by name showed as "Codex - UPS record")
+  const who = (e) => { const name = e.station || e.by || ''; return name ? `<span class="pr-hwho"><span class="pr-hav">${esc(name.trim()[0].toUpperCase())}</span><span>${esc(name)}</span></span>` : ''; };
   const was = (e) => e.field === 'strategy' || e.field === 'repricer' ? (e.was ? `<span class="pr-hwas">${esc(e.was)}</span>` : '<span class="pr-faint">none</span>') : e.was == null ? '' : `<span class="pr-hwas">${prLogVal(e, e.was)}</span>`;
   const now = (e) => e.field === 'strategy' || e.field === 'repricer' ? (e.now ? esc(e.now) : '<span class="pr-faint">none</span>') : e.now == null ? '<span class="pr-faint">cleared</span>' : prLogVal(e, e.now);
   $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td class="pr-faint">${when(e.at)}</td><td>${prLogMk(e)}</td><td><span class="pr-mono">${esc(e.sku || e.listing || '')}</span>${e.listing && e.sku && e.listing !== e.sku ? `<small class="pr-hlst">${esc(e.listing)}</small>` : ''}</td><td>${prLogChange(e)}${e.dry ? ' <span class="pr-hdry">dry run</span>' : ''}</td><td class="num">${was(e)}</td><td class="num pr-hnow">${now(e)}</td><td class="num">${prLogDelta(e)}</td><td>${who(e)}</td></tr>`).join('')
