@@ -1612,6 +1612,22 @@ td.chmap-act, td.chmap-act2 { text-overflow: clip; text-align: center; }
 .bulk-g-after { font-size: 12.5px; }
 .bulk-g-x { border: none; background: none; color: var(--faint); font-size: 11px; cursor: pointer; padding: 2px; }
 .bulk-g-x:hover { color: var(--neg-text); }
+/* Stock › Actions › Create SKUs: the Bulk import grid, wider */
+.bsku-dlg { width: 900px; max-width: 94vw; }
+.bsku-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bsku-hint { margin: 2px 0 10px; }
+.bsku-grid { max-height: 380px; }
+.bsku-dlg.is-over .bsku-grid { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; }
+.bsku-row { display: grid; grid-template-columns: 210px 1fr 120px 72px 72px 118px 24px; gap: 6px; align-items: center; margin-bottom: 5px; }
+.bsku-head-row { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); padding: 0 2px 4px; position: sticky; top: 0; background: var(--surface); z-index: 1; margin-bottom: 0; }
+.bsku-row .input { font-size: 12.5px; padding: 7px 9px; min-width: 0; }
+.bsku-row .input.is-n { text-align: right; }
+.bsku-row .input.bulk-g-bad { border-color: var(--badge-yellow-text); background: var(--badge-yellow-bg); }
+.bsku-st { font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsku-st.is-bad { color: var(--badge-yellow-text); }
+.bsku-st.is-ok { color: var(--accent); font-weight: 600; }
+.bsku-st.is-fail { color: var(--neg-text); }
+.bsku-row.is-done .input { color: var(--muted); }
 .bulk-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .bulk-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; }
 .bulk-table td { padding: 5px 8px; border-bottom: 1px solid var(--border-soft); }

@@ -9760,6 +9760,78 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
+  // Stock › Actions › Create SKUs (owner 2026-12-18): many bare Linnworks
+  // items at once, typed or from a sheet. The same item as the New SKU sheet
+  // (no opening stock: units go in through Bulk import), one after another,
+  // each line answered on its own so one refusal never stops the rest.
+  ipcMain.handle('stock:skusFile', async (_e, dropped) => {
+    let file = '';
+    if (typeof dropped === 'string' && dropped) {
+      if (!/\.(xlsx|csv)$/i.test(dropped)) return { ok: false, error: 'Drop an Excel (.xlsx) or CSV file.' };
+      if (!fs.existsSync(dropped)) return { ok: false, error: 'Could not find that file.' };
+      file = dropped;
+    } else {
+      const pick = await dialog.showOpenDialog(win, { title: 'SKUs to create', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+      if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+      file = pick.filePaths[0];
+    }
+    try {
+      const sheets = require('./shipfile.js').fileSheets(file);
+      let lines = [];
+      for (const rows of sheets) { const l = require('./bulkskus.js').rowsFromSheet(rows); if (l.length > lines.length) lines = l; }
+      if (!lines.length) return { ok: false, error: 'No SKUs found in that file. Put the SKU in column A (or under a "SKU" heading) and the title beside it.' };
+      return { ok: true, file: path.basename(file), lines: lines.slice(0, 500) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  ipcMain.handle('stock:createSkus', async (_e, payload) => {
+    invCacheClear();
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    const { lineProblem } = require('./bulkskus.js');
+    const lines = (Array.isArray(payload && payload.lines) ? payload.lines : []).slice(0, 500).map(l => ({
+      sku: String((l && l.sku) || '').trim().toUpperCase(),
+      title: String((l && l.title) || '').trim().slice(0, 300),
+      barcode: String((l && l.barcode) || '').trim().slice(0, 60),
+      retail: Math.max(0, Math.round((Number(l && l.retail) || 0) * 100) / 100),
+      cost: Math.max(0, Math.round((Number(l && l.cost) || 0) * 100) / 100),
+    }));
+    if (!lines.length) return { ok: false, error: 'No SKUs to create.' };
+    try {
+      const client = new LinnworksClient(cfg.linnworks);
+      const existing = new Set((await getInventorySkus(cfg)).map(s => String(s).toUpperCase()));
+      const seen = new Set();
+      const results = [];
+      const costRows = [];
+      for (const l of lines) {
+        const why = lineProblem(l, existing, seen);
+        seen.add(l.sku);
+        if (why) { results.push({ sku: l.sku, ok: false, error: why }); continue; }
+        if (cfg.dryRun) { results.push({ sku: l.sku, ok: true, dryRun: true }); continue; }
+        try {
+          const { stockItemId } = await client.createInventoryItem({ sku: l.sku, title: l.title, barcode: l.barcode, retailPrice: l.retail, purchasePrice: 0 });
+          existing.add(l.sku);
+          results.push({ sku: l.sku, ok: true, stockItemId });
+          if (l.cost > 0 && cfg.pages && cfg.pages.cost) {
+            costPut(l.sku, l.cost);
+            costRows.push({
+              sku: l.sku, locationId: cfg.linnworks.locationId, delta: 0, levelAfter: null,
+              reason: 'cost', changeSource: 'Capture Station cost', ref: '', note: 'new SKU (Create SKUs)',
+              computer: stockLogComputer(), by: '', data: { from: 0, to: l.cost },
+            });
+          }
+        } catch (e) {
+          results.push({ sku: l.sku, ok: false, error: e.message });
+        }
+      }
+      if (costRows.length) recordStockRows(costRows);
+      if (results.some(r => r.ok && !r.dryRun)) skuImageCache = { at: 0, map: null, skus: null, promise: null };
+      return { ok: true, dryRun: !!cfg.dryRun, results };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   // Condition SKUs holding returned stock with no marketplace listing linked
   // yet: the employee's "go create the listing" list. Candidates = condition
   // naming (prefix or suffix) or saved mapping targets, with stock on hand;
