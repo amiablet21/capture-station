@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.257 highlights
+## v1.32.258 highlights
 
 - Stock › Actions › Create SKUs: a **Download template** button saves an Excel file with the SKU, Title, Barcode, Retail and Cost headings to fill in and bring back with Choose file (or drop it on the window).
 
