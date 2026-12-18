@@ -21521,8 +21521,8 @@ function prIvRender() {
   const D = V.data;
   const pill = (on) => (on ? '<span class="pr-rpill is-g">Running</span>' : '<span class="pr-rpill is-x">Ended</span>');
   const left = !D ? '<div class="pr-rempty pr-faint">Reading…</div>' : `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">Ends</th></tr></thead><tbody>
-    ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}<span class="pr-rsub pr-cbleft${c.running && c.end ? ' is-run' : ''}">${esc(prCbLeft(c.end, D.day))}</span></td></tr>`).join('')}
-    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New Commission Breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
+    ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}<span class="pr-rsub pr-cbleft${c.running && c.end ? ' is-run' : ''}">${esc(prCbLeft(c.end, D.day))}</span></td></tr>`).join('')}
+    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New Commission Breaks</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
     </tbody></table>`;
   const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
   const n = D ? D.cbs.length : 0;
