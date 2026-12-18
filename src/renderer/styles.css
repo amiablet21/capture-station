@@ -9174,6 +9174,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 26%; }
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s1 { width: 14%; }
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s5 { width: 8%; }
+/* Profit always has room for "$53.59 | 23.4%"; the Listing column gives way */
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 21%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s6 { width: 140px; }
 #prPopDlg:has(.pr-lb) .pr-lsug { gap: 6px; white-space: nowrap; }
 
 /* ----- Pricing: a Walmart listing on a promotion (owner 2026-12-17: "Greyed
@@ -9228,13 +9231,16 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    2026-12-18: "put a slider here, i can't see the rest"): the marketplace
    boxes keep their width and the right column scrolls as one */
 #prPopDlg:has(.pr-lb) .pr-lb-r { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-gutter: auto; }
-#prPopDlg:has(.pr-lb) .pr-lb-r > .pr-lbx { min-width: 1040px; }
+/* the boxes fit the pop-up (owner 2026-12-18: "I dont want to need to
+   slide"): the floor follows the columns shown, so only a very narrow
+   window still slides */
+#prPopDlg:has(.pr-lb) .pr-lb-r > .pr-lbx { min-width: calc(180px + var(--pr-slots, 7) * 88px); }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar { height: 10px; }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--canvas); }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-/* a drop-down open in a listing (status card, strategy menu) gets room below,
-   since the sliding column can't let it hang out */
-#prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-ldd:not([hidden])), #prPopDlg:has(.pr-lb) .pr-lb-r:has(.pr-lclkp:not([hidden])) { padding-bottom: 260px; }
+/* the listing drop-downs are position: fixed (prFloatDrops), so the sliding
+   column never clips them and needs no room below (owner 2026-12-18: the
+   Winning card stretched the pop-up, "I don't like this") */
 /* the Sales sets' dots (owner 2026-12-18: "Where are the colors", the mock-up's) */
 .pr-setmenu .pr-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--muted); }
 .pr-setmenu .pr-sdot.is-fast { background: var(--badge-green-text); }
@@ -9244,3 +9250,27 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-sdays { display: inline-flex; gap: 1px; margin-left: 8px; padding: 2px; border-radius: 7px; background: var(--surface-2); vertical-align: middle; }
 .pr-sdays button { font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); background: none; border: 0; border-radius: 5px; padding: 1px 6px; cursor: pointer; }
 .pr-sdays button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--bd-a-000000-060); }
+/* Slow movers / Leftovers carry Sold too (owner 2026-12-18 "yes"): the table
+   keeps room for a full SKU and slides sideways on a narrow window */
+.pr-sheet col.c-sold { width: 150px; }
+/* the Sales tables hold stock only (no marketplace columns, owner
+   2026-12-18): the SKU takes what the fixed columns leave */
+.pr-sheet[data-prmode="slow"] col.c-sku, .pr-sheet[data-prmode="left"] col.c-sku, .pr-sheet[data-prmode="out"] col.c-sku, .pr-sheet[data-prmode="fast"] col.c-sku { width: auto; }
+.pr-sheet[data-prmode="slow"] col.c-ns, .pr-sheet[data-prmode="left"] col.c-ns, .pr-sheet[data-prmode="out"] col.c-ns { width: 220px; }
+.pr-sheet[data-prmode="slow"] col.c-iss, .pr-sheet[data-prmode="left"] col.c-iss, .pr-sheet[data-prmode="out"] col.c-iss { width: 170px; }
+.pr-sheet th.pr-soldh { white-space: nowrap; }
+.pr-sdays { display: inline-flex; gap: 1px; margin-left: 8px; padding: 2px; border-radius: 7px; background: var(--surface-2); vertical-align: middle; }
+.pr-sdays button { font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); background: none; border: 0; border-radius: 5px; padding: 1px 6px; cursor: pointer; }
+.pr-sdays button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--bd-a-000000-060); }
+/* Slow movers / Leftovers carry Sold too (owner 2026-12-18 "yes"): the table
+   keeps room for a full SKU and slides sideways on a narrow window */
+.pr-sheet col.c-sold { width: 150px; }
+/* fixed widths in the Sales tables (a full SKU, Walmart's price + tags);
+   a window narrower than their sum slides sideways */
+.pr-sheet[data-prmode="slow"] col.c-sku, .pr-sheet[data-prmode="left"] col.c-sku, .pr-sheet[data-prmode="fast"] col.c-sku { width: 240px; }
+.pr-sheet[data-prmode="slow"] col.c-wm, .pr-sheet[data-prmode="left"] col.c-wm, .pr-sheet[data-prmode="fast"] col.c-wm { width: 290px; }
+.pr-sheet[data-prmode="slow"] col.c-ch, .pr-sheet[data-prmode="left"] col.c-ch, .pr-sheet[data-prmode="fast"] col.c-ch { width: 150px; }
+.pr-sheet[data-prmode="slow"] col.c-ns, .pr-sheet[data-prmode="left"] col.c-ns { width: 190px; }
+.pr-sheet[data-prmode="slow"] col.c-iss, .pr-sheet[data-prmode="left"] col.c-iss { width: 155px; }
+.pr-sheet th.pr-soldh { overflow: visible; text-overflow: clip; }
+.pr-setmenu .pr-sdot.is-out { background: var(--badge-red-text); }

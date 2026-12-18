@@ -5279,12 +5279,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
             { ...base, sku: 'E2E-SLOW', wh: 11, wfs: 3, sold7: 0, sold30: { all: 0 }, lastSale: ago(63), wm: [w('E2E-SLOW-W', { price: 229.99, buyBox: 204.99, min: 214.99 })], ebay: { listingSku: 'E2E-SLOW', price: 239.99, qty: 11, fee: null, ad: null }, temu: { listingSku: 'E2E-SLOW', price: 235, qty: 11, fee: null } },
             { ...base, sku: 'E2E-LEFT', wh: 2, wfs: 0, sold7: 0, sold30: { all: 0 }, lastSale: null, wm: [w('E2E-LEFT-W')], ebay: null, temu: null },
             { ...base, sku: 'E2E-NEW', wh: 4, wfs: 0, sold7: 1, sold30: { all: 2 }, lastSale: ago(2), wm: [w('E2E-NEW-W')], ebay: null, temu: null },
+            { ...base, sku: 'E2E-OUT', wh: 0, wfs: 0, sold7: 1, sold30: { all: 6 }, lastSale: ago(4), wm: [w('E2E-OUT-W')], ebay: null, temu: null },
             { ...base, sku: 'E2E-JUSTIN', wh: 20, wfs: 0, sold7: 0, sold30: { all: 0 }, lastSale: null, lastIn: ago(3), wm: [w('E2E-JUSTIN-W')], ebay: null, temu: null },
           ], settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [], incentives: [] };
           showPage('pricing');
           pr.chip = 'all'; pr.setOpen = true; prRender();
           const menu = [...document.querySelectorAll('#prSetMenu [data-prset^="sales:"]')].map(b => b.dataset.prset + ':' + b.querySelector('small').textContent + ':' + (b.querySelector('.pr-minfo') || {}).title).join('|');
-          const dots = document.querySelectorAll('#prSetMenu .pr-sdot.is-fast, #prSetMenu .pr-sdot.is-slow, #prSetMenu .pr-sdot.is-left').length;
+          const dots = document.querySelectorAll('#prSetMenu .pr-sdot.is-fast, #prSetMenu .pr-sdot.is-slow, #prSetMenu .pr-sdot.is-left, #prSetMenu .pr-sdot.is-out').length;
           const ids = () => [...document.querySelectorAll('#prRows .pr-skubtn')].map(b => b.textContent).join('|');
           const head = () => [...document.querySelectorAll('#prSecPrices thead th')].map(t => t.textContent).join('|');
           prSetChoose('sales:fast'); const fast = ids(), fastHead = head(), fastRow = document.querySelector('#prRows tr').textContent;
@@ -5326,10 +5327,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
       }
       await exec(`(() => { try { prPopClose(); } catch {} const k = window.__slKeep || {}; pr.data = k.d || null; pr.rules = k.r || []; pr.edits = k.e || { wm: {}, wmx: {}, ch: {}, wms: {}, wmp: {}, wmo: {} }; pr.chip = k.chip || 'all'; if (k.pl) window.prLoad = k.pl; pr.ck = null; prCkRender(); return 1; })()`);
       check('pricing sales sets: Fast / Slow movers / Leftovers in All ▾ with their rule behind an ⓘ; their own columns; Slow sorted longest unsold first; Issue opens the four checks and its fix fills the min',
-        resSl && !resSl.err && resSl.dots === 3 && resSl.menu === 'sales:fast:1:5+ sold in the last 7 days|sales:slow:3:Under 5 sold in the last 7 days|sales:left:1:1–2 units left, no sale in 30 days'
+        resSl && !resSl.err && resSl.dots === 4 && resSl.menu === 'sales:fast:1:5+ sold in the last 7 days|sales:slow:3:Under 5 sold in the last 7 days|sales:left:1:1–2 units left, no sale in 30 days|sales:out:1:Nothing on hand, under 5 sold in the last 7 days'
           && resSl.fast === 'E2E-FAST' && /On hand\|Sold 7D30D90D\|Stock lasts/.test(resSl.fastHead) && resSl.sw === '9|90' && /Running low/.test(resSl.fastRow)
-          && resSl.left === 'E2E-LEFT' && /Left\|No sale for\|Issue/.test(resSl.leftHead)
-          && resSl.slow === 'E2E-LEFT|E2E-SLOW|E2E-NEW' && /On hand\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
+          && resSl.left === 'E2E-LEFT' && /Left\|Sold 7D30D90D\|No sale for\|Issue/.test(resSl.leftHead)
+          && resSl.slow === 'E2E-SLOW|E2E-JUSTIN|E2E-NEW' && /On hand\|Sold 7D30D90D\|No sale for\|Issue/.test(resSl.slowHead) && !/\$|Cost/.test(resSl.slowHead)
           && resSl.issue === 'Min over Buy Box' && /Why it's stuck/.test(resSl.ckTxt) && /11 \+ 3 WFS/.test(resSl.ckTxt)
           && resSl.rows === 'pr-ckr:Listed|pr-ckr:Stock|pr-ckr is-bad:Price|pr-ckr:Demand'
           && resSl2 && resSl2.btn === 'Set min $204.99' && resSl2.set === 204.99 && resSl2.closed && /No sale for 63 days/.test(resSl2.tag) && !/Losing on price/.test(resSl2.fix), { resSl, resSl2 });
@@ -5504,8 +5505,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('CB Submission December Phones - Item Partner Level Comm Break.csv'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
         if (idsSKeep == null) fs.rmSync(idsS, { force: true }); else fs.writeFileSync(idsS, idsSKeep);
       }
-      check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
-        res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
+      check('pricing pushes: another computer\'s send is one card bottom right ("MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
+        res7 && res7.n === 1 && /^MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
       if (process.env.CAPTURE_E2E_SHOT) {
         await exec(`(() => {
           window.__mgKeep = { d: pr.data };

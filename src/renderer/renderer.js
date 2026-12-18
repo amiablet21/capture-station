@@ -19593,7 +19593,8 @@ function prPushShow(list) {
     const mk = [...new Set(g.items.map(e => PR_PUSH_MK[e.where] || '').filter(Boolean))].join(', ');
     // each marketplace's logo after "on" (owner 2026-12-17: "add like the marketplace logo")
     const logos = [...new Set(g.items.map(e => PR_PUSH_LOGO[e.where]).filter(Boolean))].map(k => PR_MK[k]()).join(' ');
-    const who = `<b>${esc(g.by || g.station)}</b>${g.by ? ` <span class="pr-pushfaint">${esc(g.station)}</span>` : ''}`;
+    // the computer only (owner 2026-12-18): the Returns sheet's Received by name isn't a person's login
+    const who = `<b>${esc(g.station || g.by)}</b>`;
     const when = new Date(g.at).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
     const card = document.createElement('div');
     card.className = 'pr-push';
@@ -20065,6 +20066,7 @@ const PR_SALES = [
   ['sales:fast', 'Fast movers', '5+ sold in the last 7 days', 'is-fast'],
   ['sales:slow', 'Slow movers', 'Under 5 sold in the last 7 days', 'is-slow'],
   ['sales:left', 'Leftovers', '1–2 units left, no sale in 30 days', 'is-left'],
+  ['sales:out', 'Out of stock', 'Nothing on hand, under 5 sold in the last 7 days', 'is-out'],
 ];
 const prOnHand = (r) => (Number(r.wh) || 0) + (Number(r.wfs) || 0);
 const prSalesRead = (r) => r.sold7 != null;
@@ -20079,13 +20081,23 @@ const prNoSale = (r) => {
   return { days: Math.max(0, Math.floor((Date.now() - t) / 86400000)), none: by === 'none', by, since: prDayLbl(t) };
 };
 const prNoSaleWhen = (n) => (n.by === 'in' ? `stock in ${n.since}` : n.by === 'none' ? `none since ${n.since}` : `since ${n.since}`);
+// every item is in exactly one Sales set, so the four add up to All items
+// (owner 2026-12-18: "These should all add up to the all items amount"):
+// 5+ sold this week is Fast; else nothing on hand is Out of stock; else 1-2
+// left with no sale in 30 days is Leftovers; everything else is Slow. The
+// no-sale clock starts at the last stock in or link, so new stock reads
+// "3 days, stock in Dec 15", not months
+function prSalesKind(r) {
+  if (!prSalesRead(r)) return '';
+  if ((r.sold7 || 0) >= 5) return 'fast';
+  const oh = prOnHand(r);
+  if (oh <= 0) return 'out';
+  if (oh <= 2 && prNoSale(r).days >= 30) return 'left';
+  return 'slow';
+}
 function prSalesTest(k) {
-  if (k === 'sales:fast') return (r) => prSalesRead(r) && r.sold7 >= 5;
-  // owner 2026-12-18: Slow movers cover everything under 5 a week (X520 sold
-  // a few and was in neither set); stock in or linked this week isn't slow yet
-  if (k === 'sales:slow') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) > 0 && (r.sold7 || 0) < 5 && !(r.lastIn && Date.now() - Date.parse(r.lastIn) < 7 * 86400000);
-  if (k === 'sales:left') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) >= 1 && prOnHand(r) <= 2 && prNoSale(r).days >= 30;
-  return null;
+  const want = k.slice(6);
+  return ['fast', 'slow', 'left', 'out'].includes(want) ? (r) => prSalesKind(r) === want : null;
 }
 const prSalesMode = () => { const k = prSetPick(); return PR_SALES.some(x => x[0] === k) ? k.slice(6) : ''; };
 // the bar, the days in bold and the date in grey (owner: "put the specific
@@ -20148,9 +20160,9 @@ function prSalesCells(r, mode, wm, mk) {
     const pace = (Number(r.sold30 && r.sold30.all) || 0) / 30;
     const days = pace > 0 ? Math.floor(oh / pace) : null;
     const lasts = !oh ? '<span class="pr-st lose">Out</span>' : days == null ? '—' : `${days >= 14 ? `${Math.round(days / 7)} wks` : `${days} day${days === 1 ? '' : 's'}`}${days < 14 ? ' <span class="pr-st lose">Running low</span>' : ''}`;
-    return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${lasts}</td>${wm}${mk('ebay')}${mk('temu')}`;
+    return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${lasts}</td>`;
   }
-  return `<td class="num">${oh}</td><td>${prNoSaleCell(r)}</td><td>${prIssueCell(r)}</td>${wm}${mk('ebay')}${mk('temu')}`;
+  return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${prNoSaleCell(r)}</td><td>${prIssueCell(r)}</td>`;
 }
 // one Sold column with a 7D / 30D / 90D switch in its head (owner
 // 2026-12-18: "we can make it one column no? And add a day filter"); the
@@ -20165,12 +20177,14 @@ function prHeadSet(mode) {
   if (tb.dataset.prhead === key) return;
   tb.dataset.prhead = key;
   tb.dataset.prmode = mode || 'std';
-  const mkh = '<th class="pr-mkh" data-prmk="wm">Walmart</th><th class="pr-mkh" data-prmk="ebay">eBay</th><th class="pr-mkh" data-prmk="temu">Temu</th>';
+  // the Sales sets show stock only, no marketplace columns (owner 2026-12-18:
+  // "I only need these 3 columns, remove the walmart ebay and temu")
+  const mkh = '';
   const [cg, tr] = !mode ? PR_HEAD_STD
-    : mode === 'fast' ? ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-lasts" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
+    : mode === 'fast' ? ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-lasts" /></colgroup>',
       `<tr><th></th><th>SKU</th><th class="num">On hand</th><th class="num pr-soldh">Sold ${prSoldSwitch()}</th><th>Stock lasts</th>${mkh}</tr>`]
-    : ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-ns" /><col class="c-iss" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
-      `<tr><th></th><th>SKU</th><th class="num">${mode === 'left' ? 'Left' : 'On hand'}</th><th>No sale for</th><th>Issue</th>${mkh}</tr>`];
+    : ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-ns" /><col class="c-iss" /></colgroup>',
+      `<tr><th></th><th>SKU</th><th class="num">${mode === 'left' ? 'Left' : 'On hand'}</th><th class="num pr-soldh">Sold ${prSoldSwitch()}</th><th>No sale for</th><th>Issue</th>${mkh}</tr>`];
   tb.querySelector('colgroup').outerHTML = cg;
   tb.querySelector('thead').innerHTML = tr;
 }
@@ -21159,7 +21173,7 @@ function prBxFrame(r, sub, boxes, kind, item = '') {
       <span class="pr-lb-sp"></span>${prColsHead()}${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-lb-body${col ? ' is-col' : ''}">${rail}<div class="pr-lb-l">${item}${prFixBox(fx)}</div>
-      <div class="pr-lb-r">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div>${prPushFoot(r)}</div>`;
+      <div class="pr-lb-r" style="--pr-slots:${prSlotsOn()}">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div>${prPushFoot(r)}</div>`;
 }
 // Push N changes sits at the pop-up's bottom right (owner 2026-12-16)
 const prPushFoot = (r) => { const b = prPushBtn(r); return b ? `<div class="pr-lb-foot">${b}</div>` : ''; };
@@ -21508,8 +21522,8 @@ function prIvRender() {
   const D = V.data;
   const pill = (on) => (on ? '<span class="pr-rpill is-g">Running</span>' : '<span class="pr-rpill is-x">Ended</span>');
   const left = !D ? '<div class="pr-rempty pr-faint">Reading…</div>' : `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">Ends</th></tr></thead><tbody>
-    ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span><span class="pr-rsub">from your account managers</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}<span class="pr-rsub pr-cbleft${c.running && c.end ? ' is-run' : ''}">${esc(prCbLeft(c.end, D.day))}</span></td></tr>`).join('')}
-    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New Commission Breaks</span><span class="pr-rsub">from your account managers</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
+    ${D.cbs.map(c => `<tr class="${V.sel === `cb:${c.src}` ? 'is-on' : ''}" data-ivpick="cb:${esc(c.src)}"><td><span class="pr-rnm">${esc(c.name)}</span></td><td class="num">${c.count}${pill(c.running > 0)}</td><td class="num${c.running ? '' : ' pr-faint'}">${esc(prDay(c.end)) || '—'}<span class="pr-rsub pr-cbleft${c.running && c.end ? ' is-run' : ''}">${esc(prCbLeft(c.end, D.day))}</span></td></tr>`).join('')}
+    ${V.sel === 'new-cb' ? '<tr class="is-on"><td><span class="pr-rnm">New Commission Breaks</span></td><td class="num"></td><td class="num"></td></tr>' : D.cbs.length ? '' : '<tr class="pr-rsec"><td colspan="3"><span class="pr-faint">None yet</span></td></tr>'}
     </tbody></table>`;
   const drop = (what, hint) => `<div class="pr-ldrop pr-ivdrop" data-ivdrop><b>Drop ${what} here</b><small>${hint}</small><button type="button" class="btn btn-ghost" data-ivchoose>Choose file</button></div>`;
   const n = D ? D.cbs.length : 0;
@@ -21956,7 +21970,8 @@ function prLogRender() {
   const rows = chip === 'all' ? inRange : inRange.filter(e => e.where === chip);
   const oneDay = days === 'today' || days === 'yesterday';
   const when = (at) => esc(new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', ...(oneDay ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' }));
-  const who = (e) => { const name = e.by || e.station || ''; return name ? `<span class="pr-hwho"><span class="pr-hav">${esc(name.trim()[0].toUpperCase())}</span><span>${esc(e.by || '')}${e.station ? `<small>${esc(e.station)}</small>` : ''}</span></span>` : ''; };
+  // By is the computer only (owner 2026-12-18: a Returns Received by name showed as "Codex - UPS record")
+  const who = (e) => { const name = e.station || e.by || ''; return name ? `<span class="pr-hwho"><span class="pr-hav">${esc(name.trim()[0].toUpperCase())}</span><span>${esc(name)}</span></span>` : ''; };
   const was = (e) => e.field === 'strategy' || e.field === 'repricer' ? (e.was ? `<span class="pr-hwas">${esc(e.was)}</span>` : '<span class="pr-faint">none</span>') : e.was == null ? '' : `<span class="pr-hwas">${prLogVal(e, e.was)}</span>`;
   const now = (e) => e.field === 'strategy' || e.field === 'repricer' ? (e.now ? esc(e.now) : '<span class="pr-faint">none</span>') : e.now == null ? '<span class="pr-faint">cleared</span>' : prLogVal(e, e.now);
   $('prLogRows').innerHTML = rows.length ? rows.map(e => `<tr><td class="pr-faint">${when(e.at)}</td><td>${prLogMk(e)}</td><td><span class="pr-mono">${esc(e.sku || e.listing || '')}</span>${e.listing && e.sku && e.listing !== e.sku ? `<small class="pr-hlst">${esc(e.listing)}</small>` : ''}</td><td>${prLogChange(e)}${e.dry ? ' <span class="pr-hdry">dry run</span>' : ''}</td><td class="num">${was(e)}</td><td class="num pr-hnow">${now(e)}</td><td class="num">${prLogDelta(e)}</td><td>${who(e)}</td></tr>`).join('')
