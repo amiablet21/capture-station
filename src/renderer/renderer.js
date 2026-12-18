@@ -19972,7 +19972,7 @@ function prSetMenu() {
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     // Sales (owner 2026-12-18): the rule sits behind an ⓘ, not under the name
     + '<div class="pr-msep"></div><div class="pr-msec">Sales</div>'
-    + PR_SALES.map(([k, l, tip]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`).replace(`<span>${esc(l)}</span>`, `<span>${esc(l)}<span class="pr-minfo" title="${esc(tip)}" aria-label="${esc(tip)}">i</span></span>`)).join('')
+    + PR_SALES.map(([k, l, tip, dot]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`).replace(`<span>${esc(l)}</span>`, `<span><span class="pr-sdot ${dot}" aria-hidden="true"></span>${esc(l)}<span class="pr-minfo" title="${esc(tip)}" aria-label="${esc(tip)}">i</span></span>`)).join('')
     // Incentives above his own lists (owner 2026-12-17, repricer/incentives/3-all-menu.png)
     + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Commission Breaks</div>' + incs.join('') : '')
     + (mine.length ? `<div class="pr-msep"></div>${incs.length ? '<div class="pr-msec">Your lists</div>' : ''}` + mine.join('') : '')
@@ -20062,20 +20062,28 @@ function prFxApply() {
 // know the stock"), the exact days with no sale, and an Issue tag that opens
 // a four-line "Why it's stuck" check (variants/slow-stock-check-4.html)
 const PR_SALES = [
-  ['sales:fast', 'Fast movers', '5+ sold in the last 7 days'],
-  ['sales:slow', 'Slow movers', 'No sales in 7+ days'],
-  ['sales:left', 'Leftovers', '1–2 units left, no sale in 30 days'],
+  ['sales:fast', 'Fast movers', '5+ sold in the last 7 days', 'is-fast'],
+  ['sales:slow', 'Slow movers', 'Under 5 sold in the last 7 days', 'is-slow'],
+  ['sales:left', 'Leftovers', '1–2 units left, no sale in 30 days', 'is-left'],
 ];
 const prOnHand = (r) => (Number(r.wh) || 0) + (Number(r.wfs) || 0);
 const prSalesRead = (r) => r.sold7 != null;
 // whole days since the newest sale; none in the sales read counts from its start
+// counted from the later of the last sale and the last time stock came in or a
+// listing was linked (owner 2026-12-18: "I literally just recently listed the
+// pixels, this doesnt make sense"): new stock isn't stuck stock
 const prNoSale = (r) => {
-  const t = r.lastSale ? Date.parse(r.lastSale) : (Number(r.histFrom) || Date.now() - 115 * 86400000);
-  return { days: Math.max(0, Math.floor((Date.now() - t) / 86400000)), none: !r.lastSale, since: prDayLbl(t) };
+  const sale = r.lastSale ? Date.parse(r.lastSale) : 0, inn = r.lastIn ? Date.parse(r.lastIn) : 0;
+  const by = inn > sale ? 'in' : sale ? 'sale' : 'none';
+  const t = by === 'in' ? inn : by === 'sale' ? sale : (Number(r.histFrom) || Date.now() - 115 * 86400000);
+  return { days: Math.max(0, Math.floor((Date.now() - t) / 86400000)), none: by === 'none', by, since: prDayLbl(t) };
 };
+const prNoSaleWhen = (n) => (n.by === 'in' ? `stock in ${n.since}` : n.by === 'none' ? `none since ${n.since}` : `since ${n.since}`);
 function prSalesTest(k) {
   if (k === 'sales:fast') return (r) => prSalesRead(r) && r.sold7 >= 5;
-  if (k === 'sales:slow') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) > 0 && prNoSale(r).days >= 7;
+  // owner 2026-12-18: Slow movers cover everything under 5 a week (X520 sold
+  // a few and was in neither set); stock in or linked this week isn't slow yet
+  if (k === 'sales:slow') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) > 0 && (r.sold7 || 0) < 5 && !(r.lastIn && Date.now() - Date.parse(r.lastIn) < 7 * 86400000);
   if (k === 'sales:left') return (r) => prSalesRead(r) && !r.notLinked && prOnHand(r) >= 1 && prOnHand(r) <= 2 && prNoSale(r).days >= 30;
   return null;
 }
@@ -20085,7 +20093,7 @@ const prSalesMode = () => { const k = prSetPick(); return PR_SALES.some(x => x[0
 function prNoSaleCell(r) {
   const n = prNoSale(r), d = n.days;
   const c = d >= 60 ? 'is-red' : d >= 14 ? 'is-amber' : '';
-  return `<span class="pr-ns ${c}"><span class="pr-nsbar"><i style="width:${Math.min(100, Math.round(d / 120 * 100))}%"></i></span><b>${d}${n.none ? '+' : ''} day${d === 1 ? '' : 's'}</b><span class="pr-faint">${n.none ? 'none since' : 'since'} ${esc(n.since)}</span></span>`;
+  return `<span class="pr-ns ${c}"><span class="pr-nsbar"><i style="width:${Math.min(100, Math.round(d / 120 * 100))}%"></i></span><b>${d}${n.none ? '+' : ''} day${d === 1 ? '' : 's'}</b><span class="pr-faint">${esc(prNoSaleWhen(n))}</span></span>`;
 }
 // the four checks (owner 2026-12-18 "can we simplify these options"): Listed,
 // Stock, Price, Demand; a failing one is red with its fix, which only fills
@@ -20140,20 +20148,27 @@ function prSalesCells(r, mode, wm, mk) {
     const pace = (Number(r.sold30 && r.sold30.all) || 0) / 30;
     const days = pace > 0 ? Math.floor(oh / pace) : null;
     const lasts = !oh ? '<span class="pr-st lose">Out</span>' : days == null ? '—' : `${days >= 14 ? `${Math.round(days / 7)} wks` : `${days} day${days === 1 ? '' : 's'}`}${days < 14 ? ' <span class="pr-st lose">Running low</span>' : ''}`;
-    return `<td class="num">${oh}</td><td class="num">${r.sold7}</td><td class="num">${(r.sold30 && r.sold30.all) || 0}</td><td>${lasts}</td>${wm}${mk('ebay')}${mk('temu')}`;
+    return `<td class="num">${oh}</td><td class="num">${prSoldN(r)}</td><td>${lasts}</td>${wm}${mk('ebay')}${mk('temu')}`;
   }
   return `<td class="num">${oh}</td><td>${prNoSaleCell(r)}</td><td>${prIssueCell(r)}</td>${wm}${mk('ebay')}${mk('temu')}`;
 }
+// one Sold column with a 7D / 30D / 90D switch in its head (owner
+// 2026-12-18: "we can make it one column no? And add a day filter"); the
+// same days as the pop-up's head, shared like the rest of View
+const prSoldN = (r) => { const d = prViewGet().days; return d === '7' ? (r.sold7 || 0) : d === '90' ? (r.sold90 || 0) : ((r.sold30 && r.sold30.all) || 0); };
+const prSoldSwitch = () => `<span class="pr-sdays">${PR_DAYS.map(d => `<button type="button" class="${prViewGet().days === d ? 'is-on' : ''}" data-prsdays="${d}" title="Sold over the last ${d} days">${d}D</button>`).join('')}</span>`;
 const PR_HEAD_STD = ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-n" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
   '<tr><th></th><th>SKU</th><th class="num">Cost</th><th class="pr-mkh" data-prmk="wm">Walmart</th><th class="pr-mkh" data-prmk="ebay">eBay</th><th class="pr-mkh" data-prmk="temu">Temu</th></tr>'];
 function prHeadSet(mode) {
   const tb = $('prRows').closest('table');
-  if (tb.dataset.prmode === (mode || 'std')) return;
+  const key = `${mode || 'std'}|${prViewGet().days}`;
+  if (tb.dataset.prhead === key) return;
+  tb.dataset.prhead = key;
   tb.dataset.prmode = mode || 'std';
   const mkh = '<th class="pr-mkh" data-prmk="wm">Walmart</th><th class="pr-mkh" data-prmk="ebay">eBay</th><th class="pr-mkh" data-prmk="temu">Temu</th>';
   const [cg, tr] = !mode ? PR_HEAD_STD
-    : mode === 'fast' ? ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-s" /><col class="c-s" /><col class="c-lasts" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
-      `<tr><th></th><th>SKU</th><th class="num">On hand</th><th class="num">Sold 7 days</th><th class="num">Sold 30 days</th><th>Stock lasts</th>${mkh}</tr>`]
+    : mode === 'fast' ? ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-sold" /><col class="c-lasts" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
+      `<tr><th></th><th>SKU</th><th class="num">On hand</th><th class="num pr-soldh">Sold ${prSoldSwitch()}</th><th>Stock lasts</th>${mkh}</tr>`]
     : ['<colgroup><col class="c-img" /><col class="c-sku" /><col class="c-s" /><col class="c-ns" /><col class="c-iss" /><col class="c-wm" /><col class="c-ch" /><col class="c-ch" /></colgroup>',
       `<tr><th></th><th>SKU</th><th class="num">${mode === 'left' ? 'Left' : 'On hand'}</th><th>No sale for</th><th>Issue</th>${mkh}</tr>`];
   tb.querySelector('colgroup').outerHTML = cg;
@@ -20162,7 +20177,7 @@ function prHeadSet(mode) {
 // longest without a sale first, then units (owner); fast movers by units this week
 function prSalesSort(rows, mode) {
   if (mode === 'fast') return rows.slice().sort((a, b) => b.sold7 - a.sold7 || prOnHand(a) - prOnHand(b));
-  return rows.slice().sort((a, b) => prNoSale(b).days - prNoSale(a).days || prOnHand(b) - prOnHand(a));
+  return rows.slice().sort((a, b) => prNoSale(b).days - prNoSale(a).days || (a.sold7 || 0) - (b.sold7 || 0) || prOnHand(b) - prOnHand(a));
 }
 // the rows the search, the All / Winning / Losing tab and the filters leave on screen
 function prShown() {
@@ -21140,7 +21155,7 @@ function prBxFrame(r, sub, boxes, kind, item = '') {
   const col = !!item && fold.item && (!fx.length || fold.fix);
   const rail = item ? `<div class="pr-lrail"><button type="button" class="pr-lrt" data-prunfold="item" title="Item">${PR_RAIL_ITEM}<span>Item</span></button>${fx.length ? `<button type="button" class="pr-lrt" data-prunfold="fix" title="To fix">${PR_RAIL_FIX}<span>To fix</span><b>${fx.length}</b></button>` : ''}</div>` : '';
   return `<div class="pr-pp pr-bxd pr-lb">
-    <div class="pr-lb-hd">${r.image ? `<img class="pr-img" src="${esc(r.image)}" alt="" />` : '<span class="pr-lb-pic"></span>'}<div class="pr-lb-sku">${esc(r.sku)}</div>${ns ? `<span class="pr-st lose pr-nstag">No sale for ${ns.days}${ns.none ? '+' : ''} days <span>${ns.none ? 'none since' : 'since'} ${esc(ns.since)}</span></span>` : ''}${sub ? `<span class="pr-faint">${sub}</span>` : ''}
+    <div class="pr-lb-hd">${r.image ? `<img class="pr-img" src="${esc(r.image)}" alt="" />` : '<span class="pr-lb-pic"></span>'}<div class="pr-lb-sku">${esc(r.sku)}</div>${ns ? `<span class="pr-st lose pr-nstag">No sale for ${ns.days}${ns.none ? '+' : ''} days <span>${esc(prNoSaleWhen(ns))}</span></span>` : ''}${sub ? `<span class="pr-faint">${sub}</span>` : ''}
       <span class="pr-lb-sp"></span>${prColsHead()}${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-lb-body${col ? ' is-col' : ''}">${rail}<div class="pr-lb-l">${item}${prFixBox(fx)}</div>
@@ -22210,6 +22225,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (pr.ck && !e.target.closest('#prCkPop, [data-prck]')) { pr.ck = null; prCkRender(); }
   const t = e.target.closest('button, [data-propen]');
   if (!t) return;
+  if (t.dataset.prsdays) { prViewSet('days', t.dataset.prsdays); prRender(); return; }
   if (t.dataset.prck) { pr.ck = pr.ck && pr.ck.sku === t.dataset.prck ? null : { sku: t.dataset.prck, at: true }; prCkRender(); return; }
   if ('prckclose' in t.dataset) { pr.ck = null; prCkRender(); return; }
   if ('prckfx' in t.dataset) {
