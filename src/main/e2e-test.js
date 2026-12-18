@@ -5155,13 +5155,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 { sku: 'E2E-PROMO-W2', itemId: '902', price: 349.99, buyBox: 340, strategy: '', min: null, max: null, typed: null, brk: null, promo: '' }], ebay: null, temu: null }],
             settings: { wmTablet: 6, wmPhone: 8, minMargin: 5, temu: 0 }, strategies: [{ id: 's1', name: 'IMRAN BUY BOX 2', enabled: true, type: 'Buy Box Price', unit: '$', value: 0.01, count: 1 }],
             incentives: [] };
-          const menu = !!document.querySelector('#prMoreMenu #prIncBtn');
+          const menu = !!document.querySelector('#prMoreMenu #prIncBtn') && document.querySelector('#prIncBtn').textContent.trim() === 'Commission Breaks';
           await prIvOpen();
           const D = document.getElementById('prIncDlg');
           const addBtns = [...D.querySelectorAll('[data-ivnew]')].map(b => b.dataset.ivnew).join('|');
-          const noDeals = !/Deal/.test(D.textContent);
+          const noDeals = !/Deal|Incentive/.test(D.textContent) && D.querySelector('.pr-rhd h3').textContent === 'Commission Breaks';
           D.querySelector('[data-ivnew]').click();
-          const newCb = /New commission breaks/.test(D.textContent) && !!D.querySelector('[data-ivdrop]');
+          const newCb = /New Commission Breaks/.test(D.textContent) && !!D.querySelector('[data-ivdrop]');
           D.close();
           const r0 = pr.data.rows[0];
           pr.promo = {};
@@ -5181,8 +5181,37 @@ module.exports = async function run({ app, win, db, clipboard }) {
             after: /data-prmin="E2E-PROMO-W1"/.test(after) && /data-prstradd="E2E-PROMO-W2"/.test(after) };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
-      check('pricing incentives: Incentive + CB adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
+      check('pricing incentives: ⋯ › Commission Breaks adds only commission-break files; a promotion locks price, min, max and strategy (commission stays), unlocked once it ends',
         res5 && res5.menu && res5.addBtns === 'cb' && res5.noDeals && res5.newCb && res5.before && res5.during && res5.assigned === false && res5.fixes === 0 && res5.after, res5);
+      // a break file's end date is typed once for the whole file, with the
+      // days left beside it (owner 2026-12-18: "a place to insert Commission
+      // Breaks only, with a end timer as well"); past it the breaks stop
+      const resCb = await exec(`(async () => {
+        const keep = { d: pr.data, iv: pr.iv, pl: window.prLoad };
+        try {
+          window.prLoad = async () => {};
+          if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] };
+          const add = await api.pricingBreaksAdd([{ sku: 'E2E-CB-1', itemId: '', rate: 4, regular: 8, cap: 300, start: '2026-12-01', end: '2026-12-31' }, { sku: 'E2E-CB-2', itemId: '', rate: 2, regular: 6, cap: null, start: '', end: '', open: true }], 'E2E breaks.xlsx');
+          await prIvOpen('cb:E2E breaks.xlsx');
+          const D = $('prIncDlg');
+          const inp = () => D.querySelector('input.pr-cbend[data-ivend]');
+          const was = inp() && inp().value;
+          const set = async (v) => { const i = inp(); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 500)); return (await api.pricingIncList()).cbs.find(x => x.src === 'E2E breaks.xlsx'); };
+          const c1 = await set('2099-01-15');
+          const t1 = D.textContent;
+          const day = (await api.pricingIncList()).day;
+          const c2 = await set('2026-01-01');
+          const t2 = D.querySelector('tr[data-ivpick="cb:E2E breaks.xlsx"]').textContent;
+          D.close();
+          const del = await api.pricingCbDelete('E2E breaks.xlsx');
+          return { add: add && add.ok, was, e1: c1.rows.map(x => x.end).join('|'), run1: c1.running, left1: t1.includes(prCbLeft('2099-01-15', day)) && /days left/.test(prCbLeft('2099-01-15', day)),
+            e2: c2.rows.map(x => x.end).join('|'), run2: c2.running, ended: /Ended/.test(t2), del: del && del.ok };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { window.prLoad = keep.pl; pr.data = keep.d; pr.iv = keep.iv; }
+      })()`);
+      check('pricing commission breaks: an end date typed for the file goes on every break, with the days left; past it the breaks stop',
+        resCb && resCb.add && resCb.was === '2026-12-31' && resCb.e1 === '2099-01-15|2099-01-15' && resCb.run1 === 2 && resCb.left1
+          && resCb.e2 === '2026-01-01|2026-01-01' && resCb.run2 === 0 && resCb.ended && resCb.del, resCb);
       // Profit is at our own price, losing too (owner 2026-12-17: "You should do
       // it based on our price"); a Buy Box under the margin is a To fix line;
       // eBay / Temu Suggested never goes under their margin, even when Walmart
@@ -5204,6 +5233,19 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: Walmart Profit at our price while losing; Buy Box under the margin is a To fix line; Suggested keeps the margin when Walmart loses money',
         resP && resP.at === 949.99 && Math.abs(resP.p - 130.49) < 0.02 && resP.fx.some(t => /^Buy Box under 5% margin \| Matching the Buy Box makes -0\.9% at \$799\.99/.test(t))
           && resP.w2 < 0 && resP.e2.m >= 0.0499 && resP.t2.m >= 0.0499 && /\.99$/.test(String(resP.e2.sg)) && resP.e1.sg > resP.e2.sg, resP);
+      // the first read shows the four sources in a small card, no GIFs
+      // (owner 2026-12-17: "NO MORE GIFS, give me something more
+      // professional"; he picked A, Steps, on 2026-12-18): each waits, reads
+      // with a spinner, then a tick, a count in the head and a line under it
+      const ld0 = await exec(`(() => { window.__ldKeep = $('prRows').innerHTML; prLoadShow(); return { steps: [...document.querySelectorAll('#prLoad .pr-lstep')].map(e => e.dataset.prstep + ':' + e.className.replace('pr-lstep ', '')), video: document.querySelectorAll('#prLoad video').length, shown: !$('prLoad').hidden, table: getComputedStyle(document.querySelector('#prSecPrices .pr-grid')).display }; })()`);
+      win.webContents.send('pricing:progress', { step: 'lw', state: 'done' });
+      win.webContents.send('pricing:progress', { step: 'wm', state: 'on' });
+      await sleep(150);
+      const ld1 = await exec(`(() => { const q = (k) => document.querySelector('#prLoad [data-prstep="' + k + '"]'); const o = { cnt: document.querySelector('#prLoad .pr-lcnt').textContent, msg: document.querySelector('#prLoad .pr-lmsg').textContent, lw: q('lw').className + '|' + q('lw').textContent + '|' + !!q('lw').querySelector('.pr-lok'), wm: q('wm').className + '|' + q('wm').textContent + '|' + !!q('wm').querySelector('.pr-lspin'), eb: q('ebay').className }; prLoadHide(); $('prRows').innerHTML = window.__ldKeep; return { ...o, hidden: $('prLoad').hidden, empty: $('prLoad').innerHTML === '', table: getComputedStyle(document.querySelector('#prSecPrices .pr-grid')).display }; })()`);
+      check('pricing loading: a card with Linnworks, eBay, Temu, Walmart (waiting, spinner, tick), a count and what is read, no GIFs; gone when the read ends',
+        ld0 && ld0.steps.join() === 'lw:is-wait,ebay:is-wait,temu:is-wait,wm:is-wait' && ld0.video === 0 && ld0.shown && ld0.table === 'none'
+          && ld1 && ld1.cnt === '1 / 4' && /Walmart prices and Buy Box/.test(ld1.msg) && ld1.lw === 'pr-lstep is-done|LinnworksDone|true'
+          && ld1.wm === 'pr-lstep is-on|WalmartReading…|true' && ld1.eb === 'pr-lstep is-wait' && ld1.hidden && ld1.empty && ld1.table !== 'none', { ld0, ld1 });
       // ⋯ › Margins (owner 2026-12-17): All items 10%, Open box 20%, typed
       // SKUs 30% on Walmart only; the lower rule wins, a blank falls through,
       // a margin typed on the item wins over every rule
@@ -5319,6 +5361,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
         fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-promo-lock.png'), (await win.webContents.capturePage()).toPNG());
         await exec(`(() => { pr.promo = window.__promoKeep; })()`);
         await exec(`(async () => { prPopClose(); await new Promise(r => setTimeout(r, 300)); pr.data = window.__npKeep; })()`);
+        await exec(`(() => { window.__ldShot = $('prRows').innerHTML; prLoadShow(); })()`);
+        win.webContents.send('pricing:progress', { step: 'lw', state: 'on' }); win.webContents.send('pricing:progress', { step: 'ebay', state: 'done' }); win.webContents.send('pricing:progress', { step: 'temu', state: 'done' }); win.webContents.send('pricing:progress', { step: 'lw', state: 'done' }); win.webContents.send('pricing:progress', { step: 'wm', state: 'on' });
+        await sleep(900);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-loading.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(() => { prLoadHide(); $('prRows').innerHTML = window.__ldShot; })()`);
+        // ⋯ › Commission Breaks with a file picked: its end date and days left
+        await exec(`(async () => { window.__cbPl = window.prLoad; window.prLoad = async () => {}; window.__cbD = pr.data; if (!pr.data) pr.data = { rows: [], settings: {}, incentives: [] }; await api.pricingBreaksAdd([{ sku: 'X230-128GB-GRAY-1', itemId: '', rate: 2, regular: 6, cap: 129, start: '2026-12-01', end: '2026-12-31' }, { sku: 'X135-64GB-GRAY-1', itemId: '', rate: 4, regular: 8, cap: 89, start: '2026-12-01', end: '2026-12-31' }, { sku: 'S26-256GB-BLACK-INT', itemId: '', rate: 4, regular: 8, cap: 749, start: '2026-12-01', end: '2026-12-31' }], 'December CB Rhythm.xlsx'); await prIvOpen('cb:December CB Rhythm.xlsx'); })()`); await sleep(500);
+        fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-cb-end.png'), (await win.webContents.capturePage()).toPNG());
+        await exec(`(async () => { $('prIncDlg').close(); await api.pricingCbDelete('December CB Rhythm.xlsx'); window.prLoad = window.__cbPl; pr.data = window.__cbD; })()`);
       }
       check('pricing pushes: another computer\'s send is one card bottom right ("Imran MACBOOK pushed $599.99 for X230-128GB-BLACK on Walmart and 1 more"); its SKU opens the item',
         res7 && res7.n === 1 && /^Imran MACBOOK pushed \$599\.99 for X230-128GB-BLACK on Walmart and 1 more/.test(res7.text) && res7b && res7b.open && res7b.sku === 'X230-128GB-BLACK' && res7b.left === 0, { res7, res7b });
