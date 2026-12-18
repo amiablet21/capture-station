@@ -20925,7 +20925,13 @@ api.on('wmsite:state', (st) => {
 // Review → Send as the page's foot
 function prPushBtn(r) {
   const n = pr.data ? prNEditsIn(prScopeOf(prRow(r.sku) || r)) : 0;
-  return n ? `<button type="button" class="btn btn-primary pr-lb-push" data-prpush="${esc(r.sku)}">Push ${n} change${n === 1 ? '' : 's'}</button>` : '';
+  return n ? `<button type="button" class="btn btn-ghost pr-lb-clear" data-prpopclear="${esc(r.sku)}">Clear</button><button type="button" class="btn btn-primary pr-lb-push" data-prpush="${esc(r.sku)}">Push ${n} change${n === 1 ? '' : 's'}</button>` : '';
+}
+// Clear beside Push (owner 2026-12-18: "Why can't I clear changes within the
+// container?"): drops this item's waiting changes only, like the foot's Clear
+function prClearIn(sc) {
+  for (const t of ['wm', 'wmx', 'wms', 'wmp', 'wmo']) for (const k of Object.keys(pr.edits[t])) if (prInScope(sc, 'wm', k)) delete pr.edits[t][k];
+  for (const k of Object.keys(pr.edits.ch)) if (prInScope(sc, 'ch', k)) delete pr.edits.ch[k];
 }
 function prBxFrame(r, sub, boxes, kind, item = '') {
   const kinds = prPopKinds(kind);
@@ -22066,6 +22072,7 @@ $('prPopDlg').addEventListener('click', async (e) => {
   if (!t) return;
   if ('prpopclose' in t.dataset) prPopClose();
   else if (t.dataset.prpush) { const r = prRow(t.dataset.prpush); if (r) prReview(prScopeOf(r)); }
+  else if (t.dataset.prpopclear) { const r = prRow(t.dataset.prpopclear); if (r) { prClearIn(prScopeOf(r)); prRender(); prPopRender(); } }
   else if (t.dataset.prmgsame) {
     // the first marketplace's margin for all three
     const K = t.dataset.prmgsame;
