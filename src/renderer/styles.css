@@ -7688,29 +7688,40 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* the tab's first read (owner 2026-12-17 asked for something more professional
    than the GIFs: B of variants/pricing-loading-3.html): a hairline that fills,
    one status line, and grey shimmer rows in the table */
-.pr-load { position: relative; background: var(--surface); border-bottom: 1px solid var(--border); animation: prFadeIn .2s ease; }
+/* Pricing's first read: the four sources in a small card (A of
+   variants/pricing-loading-3.html, owner 2026-12-18); the table hides until
+   the read ends */
+.pr-load { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 20px 56px; animation: prFadeIn .2s ease; }
 .pr-load[hidden] { display: none; }
-.pr-lbar { position: absolute; left: 0; right: 0; top: 0; height: 2px; overflow: hidden; }
-.pr-lbar i { display: block; height: 100%; width: 3%; background: var(--accent); transition: width .6s ease; }
-.pr-lbar.is-on i { width: 12%; }
-.pr-lbar[data-n="1"] i { width: 25%; } .pr-lbar[data-n="1"].is-on i { width: 37%; }
-.pr-lbar[data-n="2"] i { width: 50%; } .pr-lbar[data-n="2"].is-on i { width: 62%; }
-.pr-lbar[data-n="3"] i { width: 75%; } .pr-lbar[data-n="3"].is-on i { width: 87%; }
-.pr-lbar[data-n="4"] i { width: 100%; }
-.pr-lnote { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 12.5px; color: var(--muted); }
+#prSecPrices.is-loading .pr-grid { display: none; }
+.pr-lsteps { width: 360px; max-width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.pr-lsh { display: flex; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pr-lcnt { margin-left: auto; font-family: var(--mono); letter-spacing: 0; }
+.pr-lstep { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); transition: opacity .25s; }
+.pr-lstep:last-child { border-bottom: 0; }
+.pr-lstep.is-wait { opacity: .45; }
+.pr-lstep .pr-mk { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; white-space: nowrap; }
+.pr-lstep .pr-mk b { font-size: 14px; letter-spacing: -.01em; }
+.pr-lstep .pr-mk-wm svg { width: 17px; height: 17px; color: var(--mk-wm-yellow); }
+.pr-lstep .pr-mk-wm b { color: var(--mk-wm-blue); }
+.pr-lstep .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.pr-lstep .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); }
+.pr-lstep .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); }
+.pr-lstep .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); }
+.pr-lstep .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-lstep .pr-mk-tm img { width: 22px; height: 22px; display: block; border-radius: 5px; }
+.pr-lstep .pr-mk-tm b { color: var(--mk-tm); }
+.pr-lstep .pr-mk-lw svg { width: 16px; height: 16px; color: var(--accent); }
+.pr-lstep .pr-mk-lw b { color: var(--accent); }
+.pr-lst { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.pr-lstep.is-done .pr-lst { color: var(--pos-text); }
 .pr-lspin { width: 13px; height: 13px; flex: none; border-radius: 50%; border: 1.6px solid var(--border); border-top-color: var(--accent); animation: prLspin .8s linear infinite; }
 @keyframes prLspin { to { transform: rotate(360deg); } }
-.pr-lcnt { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
-.pr-skrow td { pointer-events: none; }
-.pr-skrow:hover td { background: none; }
-.pr-sk, .pr-skpic { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--canvas) 40%, var(--surface-2) 80%); background-size: 300% 100%; animation: prShim 1.4s ease-in-out infinite; }
-.pr-skpic { width: 22px; height: 22px; border-radius: 6px; margin: 0 auto; }
-@keyframes prShim { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.pr-skrow td:nth-child(2) .pr-sk { width: 150px; } .pr-skrow:nth-child(3n+2) td:nth-child(2) .pr-sk { width: 190px; } .pr-skrow:nth-child(3n) td:nth-child(2) .pr-sk { width: 120px; }
-.pr-skrow td:nth-child(3) .pr-sk { width: 52px; margin-left: auto; }
-.pr-skrow td:nth-child(4) .pr-sk { width: 110px; }
-.pr-skrow td:nth-child(5) .pr-sk, .pr-skrow td:nth-child(6) .pr-sk { width: 60px; }
-@media (prefers-reduced-motion: reduce) { .pr-sk, .pr-skpic, .pr-lspin { animation: none; } }
+.pr-lok { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--pos-text); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; animation: prLok .25s ease; }
+.pr-lok svg { width: 10px; height: 10px; }
+@keyframes prLok { from { transform: scale(.4); opacity: 0; } }
+.pr-lmsg { min-height: 18px; font-size: 13px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .pr-lspin, .pr-lok, .pr-load { animation: none; } }
 .pr-rowsin tr { animation: prRowIn .35s ease both; }
 .pr-rowsin tr:nth-child(2) { animation-delay: .03s; } .pr-rowsin tr:nth-child(3) { animation-delay: .06s; } .pr-rowsin tr:nth-child(4) { animation-delay: .09s; } .pr-rowsin tr:nth-child(5) { animation-delay: .12s; } .pr-rowsin tr:nth-child(n+6) { animation-delay: .15s; }
 @keyframes prRowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -9025,6 +9036,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-st.promo { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); margin-left: 4px; }
 .pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
+/* a break file's end date and the days left (owner 2026-12-18: "with a end timer") */
+#prIncDlg .pr-rin.pr-cbend { width: 150px; font-variant-numeric: tabular-nums; }
+#prIncDlg .pr-cbleft.is-run { color: var(--pos-text); }
+#prIncDlg .pr-radj .pr-cbleft { font-size: 12.5px; }
 
 /* not-listed eBay / Temu: the Suggested price is a what-if box (2026-12-17);
    grey while it holds the suggestion, normal once a price is typed */
