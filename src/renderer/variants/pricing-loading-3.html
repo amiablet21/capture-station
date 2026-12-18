@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<!-- Pricing tab loading, round 4 (owner 2026-12-17: "REVERT THE PRICING LOAD
+     START UP THING, NO MORE GIFS, give me something more professional",
+     "SHOW ME 3 MOCK UPS"). Each look plays the real order of 'pricing:progress',
+     then the rows arrive, and loops.
+     ?v=A Steps: a small card listing the four sources, spinner then tick (the pre-GIF look, tidied)
+     ?v=B Skeleton table: grey shimmer rows, a hairline filling on top, one line saying what is read
+     ?v=C Progress bar: one bar in four parts with the logos under it, a percentage -->
+<html><head><meta charset="utf-8"><title>Pricing loading, round 4 (no GIFs)</title><style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root{color-scheme:only light;--canvas:#F7F6F3;--surface:#fff;--soft:#F9F9F8;--border:#EAEAEA;--border2:#DEDCD6;--text:#2F3437;--muted:#787774;--faint:#A5A29C;--accent:#1E3A66;--accent-soft:#E4EAF4;--green:#346538;--greenbg:#EDF3EC;--orange:#FF7A1A;--laser:#E5484D;
+  --wm-blue:#0071dc;--wm-yellow:#ffc220;--eb-r:#e53238;--eb-b:#0064d2;--eb-y:#f5af02;--eb-g:#86b817;
+  --board:#141B28;--flap:#232D3F;--flap2:#1C2534;--flapink:#F3EFE6;--flapgreen:#7FD08A;--flapamber:#FFC66B;
+  --font:'Geist','Segoe UI',sans-serif;--mono:'Geist Mono','Cascadia Mono',monospace}
+*{box-sizing:border-box;margin:0}
+body{background:var(--canvas);color:var(--text);font:13px/1.4 var(--font);padding:22px}
+.pick{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:16px}
+.pick a{white-space:nowrap;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-weight:500}
+.pick a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{max-width:1060px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.hd h1{font-size:17px;font-weight:650;letter-spacing:-.01em}
+.seg{display:flex;background:#EFEEEA;border-radius:8px;padding:3px}.seg b,.seg span{padding:4px 12px;border-radius:6px;font-size:12.5px}.seg b{background:#fff;font-weight:600}.seg span{color:var(--muted)}
+.sp{flex:1}
+.search{width:240px;border:1px solid var(--border);border-radius:8px;padding:6px 11px;color:var(--faint)}
+.bb{background:var(--accent);color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;display:flex;gap:6px;align-items:center}.bb svg{width:14px;color:var(--wm-yellow)}
+.ic{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.body{min-height:430px;position:relative}
+.msg{min-height:18px;color:var(--muted);font-size:13px;text-align:center;transition:opacity .2s}
+.stage{padding:40px 20px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;animation:fade .3s ease}
+.stage.out{animation:out .45s ease forwards}
+@keyframes fade{from{opacity:0}}
+@keyframes out{to{opacity:0;transform:translateY(-8px)}}
+/* logos */
+.mk{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.mk-wm svg{width:17px;height:17px;color:var(--wm-yellow)}.mk-wm b{color:var(--wm-blue);font-size:14px;letter-spacing:-.01em}
+.mk-eb svg{height:20px;width:auto;display:block}
+.mk-eb .s1{stop-color:var(--eb-r)}.mk-eb .s2{stop-color:var(--eb-b)}.mk-eb .s3{stop-color:var(--eb-y)}.mk-eb .s4{stop-color:var(--eb-g)}
+.mk-tm img{width:22px;height:22px;border-radius:5px;display:block}.mk-tm b{color:#F96F1F;font-size:14px}
+.mk-lw svg{width:16px;height:16px;color:var(--accent)}.mk-lw b{color:var(--accent);font-size:14px;letter-spacing:-.01em}
+/* the rows that arrive */
+table{width:100%;border-collapse:collapse}
+th{background:var(--soft);text-align:left;font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:9px 14px;border-bottom:1px solid var(--border);text-transform:uppercase}
+th.n,td.n{text-align:right}
+td{padding:0 14px;height:40px;border-bottom:1px solid var(--border)}
+td.sku{font-family:var(--mono);font-size:12px;font-weight:600}
+.pic{width:24px;height:24px;border-radius:6px;background:#F1F0EC;border:1px solid var(--border)}
+.win{color:var(--green);background:var(--greenbg);border-radius:20px;padding:2px 8px;font-size:11.5px;font-weight:600}
+.lose{color:#9F2F2D;background:#FDEBEC;border-radius:20px;padding:2px 8px;font-size:11.5px;font-weight:600}
+tbody tr{animation:rowin .35s ease both}
+tbody tr:nth-child(2){animation-delay:.04s}tbody tr:nth-child(3){animation-delay:.08s}tbody tr:nth-child(4){animation-delay:.12s}tbody tr:nth-child(5){animation-delay:.16s}tbody tr:nth-child(n+6){animation-delay:.2s}
+@keyframes rowin{from{opacity:0;transform:translateY(4px)}}
+
+
+/* ---------- A: steps ---------- */
+.steps{width:360px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.steps .h{padding:12px 16px;border-bottom:1px solid var(--border);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex}
+.steps .h span:last-child{margin-left:auto;font-family:var(--mono);letter-spacing:0}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--border);transition:opacity .25s}
+.srow:last-child{border-bottom:0}
+.srow.wait{opacity:.45}
+.srow .mk{min-width:0}
+.srow .st{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.spin{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--border2);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ok{width:16px;height:16px;border-radius:50%;background:var(--green);display:inline-flex;align-items:center;justify-content:center;animation:pop .25s ease}
+.ok svg{width:10px;height:10px;color:#fff}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.srow.done .st{color:var(--green)}
+
+/* ---------- B: skeleton table ---------- */
+.skel{position:relative}
+.skel .bar{position:absolute;left:0;top:0;height:2px;background:var(--accent);width:0;transition:width .6s ease}
+.skel .note{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.skel .note b{color:var(--text);font-weight:600}
+.skel .note .cnt{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.sk{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#F1F0EC 0%,#F8F7F4 40%,#F1F0EC 80%);background-size:300% 100%;animation:shim 1.4s ease-in-out infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+.skel td{height:40px}
+.skel .pic{animation:shim 1.4s ease-in-out infinite;background:linear-gradient(90deg,#F1F0EC 0%,#F8F7F4 40%,#F1F0EC 80%);background-size:300% 100%}
+.skel tbody tr{animation:none}
+.skel.out{animation:out .35s ease forwards}
+
+/* ---------- C: one bar, four parts ---------- */
+.prog{width:440px;display:flex;flex-direction:column;gap:12px}
+.prog .t{display:flex;align-items:baseline;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.prog .t span{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:500}
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg4{height:6px;border-radius:3px;background:#EFEEEA;overflow:hidden;position:relative}
+.seg4 i{position:absolute;inset:0;width:0;background:var(--accent);border-radius:3px}
+.seg4.on i{width:70%;transition:width 2.2s cubic-bezier(.2,.6,.3,1)}
+.seg4.done i{width:100%;background:var(--green);transition:width .25s ease,background .25s}
+.labs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lab{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);transition:color .2s}
+.lab .mk b{font-size:12.5px}
+.lab .mk{opacity:.4;filter:grayscale(1);transition:opacity .25s,filter .25s}
+.lab.on .mk,.lab.done .mk{opacity:1;filter:none}
+.lab .ok{width:13px;height:13px}.lab .ok svg{width:8px;height:8px}
+.prog .msg{text-align:left}
+</style></head><body>
+<nav class="pick" id="pick"></nav>
+<div class="card">
+  <div class="hd"><h1>Pricing</h1><div class="seg"><b>All ▾</b><span>Winning</span><span>Losing</span></div><div class="sp"></div><div class="search">Search SKU…</div><div class="bb"><svg viewBox="0 0 24 24" fill="currentColor"><path id="sp" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/><use href="#sp" transform="rotate(60 12 12)"/><use href="#sp" transform="rotate(120 12 12)"/><use href="#sp" transform="rotate(180 12 12)"/><use href="#sp" transform="rotate(240 12 12)"/><use href="#sp" transform="rotate(300 12 12)"/></svg>Check Buy Box</div><div class="ic">−</div><div class="ic">+</div><div class="ic">⋯</div></div>
+  <div class="body" id="body"></div>
+</div>
+<script>
+const EBAY_PATH = 'M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z';
+const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor"><path id="spk" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4 Z"/>' + [60,120,180,240,300].map(a => `<use href="#spk" transform="rotate(${a} 12 12)"/>`).join('') + '</svg>';
+let ebSeq = 0;
+const MK = {
+  lw: () => `<span class="mk mk-lw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><b>Linnworks</b></span>`,
+  ebay: () => { const id = 'eb' + (++ebSeq); return `<span class="mk mk-eb"><svg viewBox="0 4.6 24 13"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="24" y1="0" y2="0"><stop offset=".252" class="s1"/><stop offset=".252" class="s2"/><stop offset=".5" class="s2"/><stop offset=".5" class="s3"/><stop offset=".742" class="s3"/><stop offset=".742" class="s4"/></linearGradient></defs><path fill="url(#${id})" d="${EBAY_PATH}"/></svg></span>`; },
+  temu: () => `<span class="mk mk-tm"><img src="../temu-logo.png" alt=""><b>Temu</b></span>`,
+  wm: () => `<span class="mk mk-wm">${SPARK}<b>Walmart</b></span>`,
+};
+const DWS = `<svg viewBox="0 0 256 256"><defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34436C"/><stop offset="1" stop-color="#0D1837"/></linearGradient></defs><rect x="25" y="25" width="206" height="206" rx="46" fill="url(#tile)"/><text x="40" y="154" font-size="81" font-weight="700" letter-spacing="-3" fill="#fff" font-family="Geist">dws</text><circle cx="209.5" cy="145" r="7.5" fill="#FF7A1A"/></svg>`;
+
+// same steps and words as PR_STEPS in renderer.js
+const STEPS = [['lw', 'Linnworks', 'Reading stock and costs…'], ['ebay', 'eBay', 'Reading eBay prices…'], ['temu', 'Temu', 'Reading Temu prices…'], ['wm', 'Walmart', 'Reading Walmart prices and Buy Box…']];
+// the order main.js sends 'pricing:progress' in, with believable gaps
+const TL = [[300, 'lw', 'on'], [500, 'ebay', 'on'], [1900, 'ebay', 'done'], [2000, 'temu', 'on'], [3200, 'temu', 'done'], [3900, 'lw', 'done'], [4000, 'wm', 'on'], [6800, 'wm', 'done']];
+const END = (new URLSearchParams(location.search).get('long') ? 11000 : 7600), HOLD = 2600;
+
+const ROWS = [['X135-64GB-GRAY', 14, '$84.00', 'win'], ['X230-256GB-GRAY', 21, '$129.00', 'lose'], ['OPEN-BOX-X135-64GB-BLUE', 3, '$76.50', 'win'], ['X610-128GB-BLACK', 9, '$112.00', 'win'], ['T50-32GB-SILVER', 6, '$58.99', 'lose'], ['X230-128GB-BLUE', 17, '$118.00', 'win'], ['USED-X135-64GB-GRAY', 2, '$61.00', 'win']];
+function table() {
+  return `<table><thead><tr><th></th><th>SKU</th><th class="n">Stock</th><th class="n">Cost</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead><tbody>${ROWS.map(([s, q, p, w]) => `<tr><td style="width:40px"><div class="pic"></div></td><td class="sku">${s}</td><td class="n">${q}</td><td class="n">$${(parseFloat(p.slice(1)) * .7).toFixed(2)}</td><td>${p} <span class="${w}">${w === 'win' ? 'Winning' : 'Losing'}</span></td><td>${p}</td><td>$${(parseFloat(p.slice(1)) - 3).toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+
+const CHECK = '<span class="ok"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.6 9.5 3.6"/></svg></span>';
+const LOOKS = {};
+/* A: steps. One small card listing the four sources; each waits grey, reads
+   with a small spinner and its own words, then a green tick. The look the tab
+   had before the GIFs (v1.32.193), tidied. */
+LOOKS.A = {
+  name: 'A · Steps',
+  build(el) {
+    el.innerHTML = `<div class="stage"><div class="steps"><div class="h"><span>Loading prices</span><span class="n">0 / 4</span></div>${STEPS.map(([k]) => `<div class="srow wait" data-r="${k}">${MK[k]()}<span class="st">Waiting</span></div>`).join('')}</div><div class="msg"></div></div>`;
+  },
+  set(el, k, s, state) {
+    const r = el.querySelector(`[data-r="${k}"]`);
+    r.className = `srow ${s}`;
+    r.querySelector('.st').innerHTML = s === 'on' ? '<span class="spin"></span>Reading…' : `${CHECK}Done`;
+    el.querySelector('.n').textContent = `${STEPS.filter(([x]) => state[x] === 'done').length} / 4`;
+  },
+};
+/* B: skeleton. The table is there at once in grey shimmer rows, a hairline
+   fills across its top, and one line above says what is being read. The rows
+   fill in when the read ends. */
+LOOKS.B = {
+  name: 'B · Skeleton table',
+  build(el) {
+    const w = [150, 190, 120, 170, 140, 180, 130];
+    el.innerHTML = `<div class="skel"><div class="bar"></div><div class="note"><span class="spin"></span><span class="msg"></span><span class="cnt">0 of 4</span></div><table><thead><tr><th></th><th>SKU</th><th class="n">Stock</th><th class="n">Cost</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead><tbody>${w.map(x => `<tr><td style="width:40px"><div class="pic"></div></td><td><span class="sk" style="width:${x}px"></span></td><td class="n"><span class="sk" style="width:24px;margin-left:auto"></span></td><td class="n"><span class="sk" style="width:52px;margin-left:auto"></span></td><td><span class="sk" style="width:110px"></span></td><td><span class="sk" style="width:60px"></span></td><td><span class="sk" style="width:60px"></span></td></tr>`).join('')}</tbody></table></div>`;
+  },
+  set(el, k, s, state) {
+    const n = STEPS.filter(([x]) => state[x] === 'done').length;
+    el.querySelector('.cnt').textContent = `${n} of 4`;
+    el.querySelector('.bar').style.width = `${Math.max(6, n * 25 - (s === 'on' ? 12 : 0))}%`;
+  },
+  finish(el) { el.querySelector('.bar').style.width = '100%'; },
+  leave(el) { el.querySelector('.skel').classList.add('out'); return 350; },
+};
+/* C: one bar in four parts, one per source, the logo under each part lights
+   when it is read and ticks when done; a plain line says what is read now. */
+LOOKS.C = {
+  name: 'C · Progress bar',
+  build(el) {
+    el.innerHTML = `<div class="stage" style="padding-top:110px"><div class="prog"><div class="t">Loading prices<span class="pc">0%</span></div><div class="segs">${STEPS.map(([k]) => `<div class="seg4" data-g="${k}"><i></i></div>`).join('')}</div><div class="labs">${STEPS.map(([k]) => `<div class="lab" data-l="${k}">${MK[k]()}</div>`).join('')}</div><div class="msg"></div></div></div>`;
+  },
+  set(el, k, s, state) {
+    el.querySelector(`[data-g="${k}"]`).className = `seg4 ${s}`;
+    const l = el.querySelector(`[data-l="${k}"]`);
+    l.className = `lab ${s}`;
+    if (s === 'done' && !l.querySelector('.ok')) l.insertAdjacentHTML('beforeend', CHECK);
+    const n = STEPS.filter(([x]) => state[x] === 'done').length;
+    el.querySelector('.pc').textContent = `${n * 25}%`;
+  },
+};
+const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+document.getElementById('pick').innerHTML = Object.entries(LOOKS).map(([k, l]) => `<a href="?v=${k}" class="${k === v ? 'on' : ''}">${l.name}</a>`).join('');
+const look = LOOKS[v] || LOOKS.A;
+const body = document.getElementById('body');
+function play() {
+  look.build(body);
+  const state = {};
+  const msg = () => {
+    const on = STEPS.filter(([k]) => state[k] === 'on').pop();
+    const m = body.querySelector('.msg');
+    if (m) m.textContent = on ? on[2] : STEPS.every(([k]) => state[k] === 'done') ? 'Putting it together…' : 'Connecting…';
+  };
+  msg();
+  for (const [t, k, s] of TL) setTimeout(() => { state[k] = s; look.set(body, k, s, state); msg(); }, t);
+  setTimeout(() => look.finish && look.finish(body), END - 600);
+  setTimeout(() => {
+    const wait = look.leave ? look.leave(body) : (body.querySelector('.stage').classList.add('out'), 450);
+    setTimeout(() => { body.innerHTML = table(); setTimeout(play, HOLD); }, wait);
+  }, END + 700);
+}
+play();
+</script></body></html>
