@@ -57,6 +57,7 @@
       <!-- wholesale (owner 2026-09-30): only on stations with the Settings tick -->
       <button class="tab-menu-item" data-act="wholesale" id="stockActWholesale" hidden title="Wholesale invoices — units leave the warehouse when an invoice is saved; price and shipping optional">Wholesale invoices</button>
       <div class="tab-menu-sep"></div>
+      <button class="tab-menu-item" data-act="skus" title="Make many new Linnworks SKUs at once: type them, paste them from a spreadsheet, or pick an Excel / CSV file">Create SKUs</button>
       <button class="tab-menu-item" data-act="bulk" title="Import a SKU + Qty sheet — add newly received units or set corrected counts, with a history of every import">Bulk import</button>
       <button class="tab-menu-item" data-act="export:linnworks" title="Every Linnworks inventory item with its channel mappings — a SKUs sheet (one row per item, the mapped Walmart / eBay / Temu SKUs beside it) and a Mappings sheet (one row per link). Excel, or two CSVs">Export Linnworks SKUs</button>
       <button class="tab-menu-item" data-act="export:sales" title="Every Linnworks SKU with its last 30 days of sales — stock, units sold (30 / 14 / 7 days, per channel), pace, days left and a suggested order, worst first; a Daily sheet and an About sheet explaining each figure. Excel, or three CSVs. Hand it to Claude to plan purchasing">Export SKUs + 30-day sales</button>
@@ -1971,6 +1972,27 @@
       <div class="dlg-actions">
         <button id="bulkCancel" class="btn btn-ghost" type="button">Close</button>
         <button id="bulkApply" class="btn btn-primary" type="button" disabled>Import</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Stock › Actions › Create SKUs (owner 2026-12-18): new Linnworks SKUs
+       in bulk, typed, pasted from a spreadsheet, or from an Excel / CSV file -->
+  <dialog id="bskuDialog" class="dlg bsku-dlg">
+    <div class="dlg-body">
+      <div class="bsku-head">
+        <h2 class="dlg-title">Create SKUs</h2>
+        <button id="bskuFile" class="btn btn-ghost" type="button" title="Excel or CSV: SKU in column A (or under a SKU heading), title beside it; Barcode, Retail and Cost columns are read when they have headings">Choose file</button>
+      </div>
+      <p class="dlg-note bsku-hint">Type one SKU per line, or paste columns from a spreadsheet (SKU, Title, Barcode, Retail, Cost), or drop a file here. Name each SKU exactly as the marketplace listing will be.</p>
+      <div class="bulk-grid bsku-grid" id="bskuGrid">
+        <div class="bsku-head-row bsku-row"><span>SKU</span><span>Title</span><span>Barcode</span><span class="bulk-g-r">Retail</span><span class="bulk-g-r">Cost</span><span></span><span></span></div>
+        <div id="bskuRows"></div>
+      </div>
+      <p class="dlg-note test-result" id="bskuMsg" hidden></p>
+      <div class="dlg-actions">
+        <button id="bskuCancel" class="btn btn-ghost" type="button">Close</button>
+        <button id="bskuCreate" class="btn btn-primary" type="button" disabled>Create SKUs</button>
       </div>
     </div>
   </dialog>

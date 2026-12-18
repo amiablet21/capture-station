@@ -95,6 +95,8 @@ if (!window.api) {
     getHistoryRange: async () => [],
     getChannelSkus: async () => ({ ok: false, error: 'Preview mode' }),
     createSku: async () => ({ ok: false, error: 'Preview mode' }),
+    createSkus: async () => ({ ok: false, error: 'Preview mode' }),
+    skusFile: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImage: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImageUrl: async () => ({ ok: false, error: 'Preview mode' }),
     cancelStockImage: async () => ({ ok: true }),
@@ -6234,6 +6236,7 @@ $('stockActionsDlg').addEventListener('click', (e) => {
   else if (act === 'wfs') openWfs();
   else if (act === 'wholesale') openWsList();
   else if (act === 'bulk') bulkOpen();
+  else if (act === 'skus') bskuOpen();
   else if (act === 'export:linnworks') stockExportLinnworks();
   else if (act === 'export:sales') stockExportSales();
   else if (act.startsWith('export:')) stockExportChannel(act.slice(7));
@@ -10755,6 +10758,242 @@ $('bulkApply').addEventListener('click', async () => {
   $('bulkNote').value = '';
   loadStock();
 });
+
+/* ---------- Stock › Actions › Create SKUs (owner 2026-12-18: "my employee
+   wants to make listings in bulk (linnworks SKUS in bulk via spreadsheet or
+   just writing it down") ---------- */
+// The Bulk import grid with the New SKU sheet's fields: SKU, Title, Barcode,
+// Retail, Cost. Typed, pasted from a spreadsheet, or read from an Excel / CSV
+// file (stock:skusFile). Each line is checked live (format, title, already in
+// Linnworks, twice in the list); Create asks once more, then stock:createSkus
+// makes them one after another and each line shows how it went. No opening
+// stock here: units go in through Bulk import.
+const BSKU_F = ['sku', 'title', 'barcode', 'retail', 'cost'];
+let bskuConfirm = false;
+function bskuExisting() {
+  const items = recvItems || (stockCache && stockCache.items) || null;
+  return items ? new Set(items.map(i => String(i.sku || '').toUpperCase())) : null;
+}
+function bskuAddRow(v = {}) {
+  const row = document.createElement('div');
+  row.className = 'bsku-row';
+  row.innerHTML = `
+    <input class="input mono" data-bk="sku" placeholder="SKU" autocomplete="off" spellcheck="false" />
+    <input class="input" data-bk="title" placeholder="Title" autocomplete="off" />
+    <input class="input mono" data-bk="barcode" placeholder="optional" autocomplete="off" spellcheck="false" />
+    <input class="input mono is-n" data-bk="retail" placeholder="0.00" autocomplete="off" inputmode="decimal" />
+    <input class="input mono is-n" data-bk="cost" placeholder="0.00" autocomplete="off" inputmode="decimal" />
+    <span class="bsku-st"></span>
+    <button type="button" class="bulk-g-x" title="Remove this line" tabindex="-1">✕</button>`;
+  for (const k of BSKU_F) row.querySelector(`[data-bk="${k}"]`).value = v[k] ? String(v[k]) : '';
+  $('bskuRows').appendChild(row);
+  return row;
+}
+const bskuVal = (row, k) => row.querySelector(`[data-bk="${k}"]`).value.trim();
+const bskuEmpty = (row) => BSKU_F.every(k => !bskuVal(row, k));
+const bskuMoney = (s) => { const n = Number(String(s || '').replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+// '' = ready; mirrors bulkskus.js lineProblem in the main process
+function bskuProblem(l, existing, seen) {
+  if (!l.sku) return 'SKU is required';
+  if (l.sku.length > 80) return 'SKU is too long';
+  if (!/^[A-Z0-9][A-Z0-9\-_./]*$/.test(l.sku)) return 'Letters, numbers, - _ . / only';
+  if (!l.title) return 'Title is required';
+  if (existing && existing.has(l.sku)) return 'Already in Linnworks';
+  if (seen.has(l.sku)) return 'Twice in this list';
+  for (const k of ['retail', 'cost']) if (l[k + 'Raw'] && !(Number(String(l[k + 'Raw']).replace(/[$,\s]/g, '')) >= 0)) return `${k === 'retail' ? 'Retail' : 'Cost'} is not a number`;
+  return '';
+}
+function bskuLines() {
+  const existing = bskuExisting();
+  const seen = new Set();
+  const out = [];
+  for (const row of document.querySelectorAll('#bskuRows .bsku-row')) {
+    if (row.classList.contains('is-done')) continue;
+    if (bskuEmpty(row)) continue;
+    const l = { row, sku: bskuVal(row, 'sku').toUpperCase(), title: bskuVal(row, 'title'), barcode: bskuVal(row, 'barcode'), retailRaw: bskuVal(row, 'retail'), costRaw: bskuVal(row, 'cost') };
+    l.retail = bskuMoney(l.retailRaw); l.cost = bskuMoney(l.costRaw);
+    l.problem = bskuProblem(l, existing, seen);
+    seen.add(l.sku);
+    out.push(l);
+  }
+  return out;
+}
+function bskuRefresh() {
+  const lines = bskuLines();
+  for (const row of document.querySelectorAll('#bskuRows .bsku-row')) {
+    if (row.classList.contains('is-done') || row.dataset.fail) continue;
+    const st = row.querySelector('.bsku-st');
+    const l = lines.find(x => x.row === row);
+    const skuIn = row.querySelector('[data-bk="sku"]');
+    const bad = l && l.problem;
+    // a line still being typed (SKU but no title yet) isn't shouted at
+    const quiet = l && l.problem === 'Title is required' && document.activeElement && row.contains(document.activeElement);
+    skuIn.classList.toggle('bulk-g-bad', !!bad && !quiet && /SKU|Linnworks|list|Letters/.test(l.problem));
+    st.textContent = !l ? '' : bad ? (quiet ? '' : l.problem) : 'Ready';
+    st.className = `bsku-st${bad && !quiet ? ' is-bad' : ''}`;
+  }
+  const rows = $('bskuRows');
+  const last = rows.lastElementChild;
+  if (!last || !bskuEmpty(last) || last.classList.contains('is-done')) bskuAddRow();
+  const ready = lines.filter(l => !l.problem).length;
+  const held = lines.length - ready;
+  if (bskuConfirm) return; // waiting on the second press: keep its words
+  $('bskuCreate').disabled = !ready;
+  $('bskuCreate').textContent = ready ? `Create ${ready} SKU${ready === 1 ? '' : 's'}` : 'Create SKUs';
+  bskuMsg(held && ready ? `${held} line${held === 1 ? '' : 's'} with a problem will be left out.` : '', 'warn');
+}
+function bskuMsg(text, kind) {
+  const el = $('bskuMsg');
+  el.textContent = text || '';
+  el.hidden = !text;
+  el.className = `dlg-note test-result${!text ? '' : kind === 'ok' ? ' is-ok' : kind === 'fail' ? ' is-fail' : ''}`;
+}
+function bskuFill(list) {
+  bskuConfirm = false;
+  // empty typed lines make room for what came in
+  for (const row of [...document.querySelectorAll('#bskuRows .bsku-row')]) if (bskuEmpty(row) && !row.classList.contains('is-done')) row.remove();
+  for (const v of list) bskuAddRow(v.sku && !v.title ? { ...v, title: skuTitleSuggestion(v.sku) } : v);
+  bskuRefresh();
+}
+function bskuOpen() {
+  ensureInventory().then(() => bskuRefresh()).catch(() => {}); // the "already in Linnworks" check
+  $('bskuRows').innerHTML = '';
+  bskuConfirm = false;
+  bskuAddRow();
+  bskuMsg('');
+  bskuRefresh();
+  $('bskuDialog').showModal();
+  const first = document.querySelector('#bskuRows [data-bk="sku"]');
+  if (first) first.focus();
+}
+async function bskuLoadFile(path) {
+  const res = await api.skusFile(path || null);
+  if (!res || res.canceled) return;
+  if (!res.ok) { bskuMsg(res.error || 'Could not read that file.', 'fail'); return; }
+  bskuFill(res.lines.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail || '', cost: l.cost || '' })));
+  toast(`${res.lines.length} line${res.lines.length === 1 ? '' : 's'} from ${res.file}`);
+}
+$('bskuFile').addEventListener('click', () => bskuLoadFile());
+$('bskuCancel').addEventListener('click', () => $('bskuDialog').close());
+$('bskuRows').addEventListener('input', (e) => {
+  const row = e.target.closest('.bsku-row');
+  if (row) delete row.dataset.fail;
+  bskuConfirm = false; // a change asks again
+  if (e.target.dataset.bk === 'sku') {
+    const el = e.target, pos = el.selectionStart;
+    el.value = el.value.toUpperCase();
+    el.setSelectionRange(pos, pos);
+  }
+  bskuRefresh();
+});
+// leaving a SKU with no title fills one in, as the New SKU sheet does
+$('bskuRows').addEventListener('focusout', (e) => {
+  const row = e.target.closest('.bsku-row');
+  if (row && e.target.dataset.bk === 'sku' && e.target.value.trim() && !bskuVal(row, 'title')) {
+    row.querySelector('[data-bk="title"]').value = skuTitleSuggestion(e.target.value);
+  }
+  setTimeout(bskuRefresh, 0);
+});
+$('bskuRows').addEventListener('click', (e) => {
+  const x = e.target.closest('.bulk-g-x');
+  if (!x) return;
+  x.closest('.bsku-row').remove();
+  bskuConfirm = false;
+  bskuRefresh();
+});
+// pasted spreadsheet columns, starting at the cell pasted into: one line
+// per row; a heading row (SKU, Title...) is skipped
+$('bskuRows').addEventListener('paste', (e) => {
+  const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+  if (!text || (!text.includes('\n') && !text.includes('\t'))) return;
+  e.preventDefault();
+  const at = Math.max(0, BSKU_F.indexOf(e.target.dataset.bk || 'sku'));
+  const list = [];
+  for (const ln of text.split(/\r?\n/)) {
+    if (!ln.trim()) continue;
+    const parts = ln.split('\t').map(s => s.trim());
+    if (/^(linnworks\s*)?sku$/i.test(parts[0] || '') && list.length === 0) continue;
+    const v = {};
+    parts.forEach((p, i) => { const k = BSKU_F[at + i]; if (k) v[k] = k === 'sku' ? p.toUpperCase() : p; });
+    list.push(v);
+  }
+  const row = e.target.closest('.bsku-row');
+  if (row && list.length && at > 0) {
+    // pasted into Title / Barcode / ... of a line: fill down from there
+    bskuConfirm = false;
+    let r = row;
+    for (const v of list) {
+      if (!r || r.classList.contains('is-done')) r = bskuAddRow();
+      for (const k of Object.keys(v)) r.querySelector(`[data-bk="${k}"]`).value = v[k];
+      r = r.nextElementSibling;
+    }
+    bskuRefresh();
+    return;
+  }
+  bskuFill(list);
+});
+{
+  const d = $('bskuDialog');
+  d.addEventListener('dragover', (e) => { if ([...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); d.classList.add('is-over'); } });
+  d.addEventListener('dragleave', (e) => { if (e.target === d || !d.contains(e.relatedTarget)) d.classList.remove('is-over'); });
+  d.addEventListener('drop', (e) => {
+    d.classList.remove('is-over');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    e.preventDefault();
+    let p = ''; try { p = api.getDroppedFilePath(f); } catch { p = ''; }
+    if (!p) { bskuMsg('Could not read that file. Use Choose file.', 'fail'); return; }
+    bskuLoadFile(p);
+  });
+}
+$('bskuCreate').addEventListener('click', async () => {
+  const ready = bskuLines().filter(l => !l.problem);
+  if (!ready.length) return;
+  // one more press: these go straight into Linnworks
+  if (!bskuConfirm) {
+    bskuConfirm = true;
+    $('bskuCreate').textContent = `Yes, create ${ready.length} in Linnworks`;
+    bskuMsg(`This makes ${ready.length} new item${ready.length === 1 ? '' : 's'} in Linnworks with no stock: ${ready.slice(0, 6).map(l => l.sku).join(', ')}${ready.length > 6 ? ` and ${ready.length - 6} more` : ''}. Press again to go ahead.`, 'warn');
+    return;
+  }
+  bskuConfirm = false;
+  $('bskuCreate').disabled = true;
+  $('bskuCreate').textContent = `Creating ${ready.length}…`;
+  for (const l of ready) { const st = l.row.querySelector('.bsku-st'); st.textContent = 'Creating…'; st.className = 'bsku-st'; }
+  const res = await api.createSkus(ready.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail, cost: l.cost })));
+  if (!res || !res.ok) { bskuRefresh(); bskuMsg((res && res.error) || 'Could not create the SKUs.', 'fail'); return; }
+  let made = 0, failed = 0;
+  for (const r of res.results || []) {
+    const l = ready.find(x => x.sku === r.sku);
+    if (!l) continue;
+    const st = l.row.querySelector('.bsku-st');
+    if (r.ok) {
+      made++;
+      st.textContent = r.dryRun ? 'Dry run: not made' : '✓ Created';
+      st.className = 'bsku-st is-ok';
+      l.row.classList.add('is-done');
+      l.row.querySelectorAll('input').forEach(i => { i.disabled = true; });
+      if (!r.dryRun && recvItems) {
+        const item = { sku: r.sku, title: l.title, barcode: l.barcode, stockItemId: r.stockItemId, retailPrice: l.retail, purchasePrice: 0, cost: l.cost, image: '', category: '', levels: [] };
+        recvItems.push(item);
+        if (recvBySku) recvBySku.set(r.sku.toLowerCase(), item);
+        if (recvByBarcode && l.barcode) recvByBarcode.set(l.barcode.toLowerCase(), item);
+      }
+    } else {
+      failed++;
+      st.textContent = r.error || 'Not created';
+      st.title = r.error || '';
+      st.className = 'bsku-st is-fail';
+      l.row.dataset.fail = '1';
+    }
+  }
+  bskuRefresh();
+  // after bskuRefresh, which clears the note
+  if (res.dryRun) bskuMsg(`Dry run is on, so nothing was made in Linnworks. ${made} line${made === 1 ? '' : 's'} would have been.`, 'warn');
+  else bskuMsg(`${made} SKU${made === 1 ? '' : 's'} created in Linnworks${failed ? `, ${failed} not created (see the line)` : ''}.`, failed ? 'fail' : 'ok');
+  if (made && !res.dryRun) { toast(`Created ${made} SKU${made === 1 ? '' : 's'}`); if (activePage === 'stock') loadStock(); }
+});
+$('bskuDialog').addEventListener('close', () => focusScan());
 
 // (the popup's own history list left 2026-09-23: every import, edit,
 // revert and fix now shows in the History dialog's Stock tab, where a line
