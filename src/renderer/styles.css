@@ -4820,6 +4820,20 @@ th:last-child > .col-grip { right: 0; }
 .sh-strip .sales-stat .s { font-size: 10.5px; }
 .sh-strip .v.is-pos { color: var(--pos-text); }
 .sh-strip .v.is-neg { color: var(--neg-text); }
+/* Return rate · 30 days: hover for the split by marketplace and grade
+   (owner 2026-12-18, look C of variants/stock-history-return-rate.html) */
+.sh-strip:has(.sh-rr) { position: relative; z-index: 5; }
+.sh-rr { position: relative; cursor: default; }
+.sh-rr-caret { color: var(--faint); margin-left: 2px; }
+.sh-rr-pop { display: none; position: absolute; z-index: 5; top: calc(100% + 4px); left: 6px; width: 290px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-ctl); box-shadow: 0 8px 24px var(--sh-a-2f3437-080); padding: 6px 0; font-size: 12px; }
+.sh-rr:hover .sh-rr-pop { display: block; }
+.sh-rr-pop table { width: 100%; border-collapse: collapse; }
+.sh-rr-pop th { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); text-align: right; padding: 3px 12px; }
+.sh-rr-pop td { padding: 4px 12px; text-align: right; font-family: var(--mono); }
+.sh-rr-pop th:first-child, .sh-rr-pop td:first-child { text-align: left; }
+.sh-rr-pop td:first-child { font-family: var(--font); font-weight: 600; font-size: 11.5px; }
+.sh-rr-pop tr.is-tot td { border-top: 1px solid var(--border-soft); color: var(--muted); }
+.sh-rr-foot { padding: 6px 12px 2px; margin-top: 4px; border-top: 1px solid var(--border-soft); color: var(--muted); font-size: 11px; }
 /* a name, not a number: one line as tall as the numbers beside it */
 .sh-strip .sales-stat .v.is-name { font-family: var(--font); font-size: 12.5px; letter-spacing: 0; line-height: 1.87; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

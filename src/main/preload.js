@@ -103,6 +103,7 @@ const API = {
   salesCached: (from, to) => ipcRenderer.invoke('sales:cached', { from, to }),
   salesForItem: (args) => ipcRenderer.invoke('sales:forItem', args),
   stockHistory: (sku) => ipcRenderer.invoke('stock:history', { sku }),
+  stockReturns: (sku, since) => ipcRenderer.invoke('stock:returns', { sku, since }),
   stockHistoryToday: () => ipcRenderer.invoke('stock:historyToday'),
   stockHistoryRange: (from, to) => ipcRenderer.invoke('stock:historyRange', { from, to }),
   stockHistoryPlan: (args) => ipcRenderer.invoke('stock:historyPlan', args),
