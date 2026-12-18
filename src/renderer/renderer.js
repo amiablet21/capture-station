@@ -21550,8 +21550,8 @@ function prIvRender() {
         <label>File</label><div class="pr-radj"><span>${esc(c.src)} <span class="pr-faint">· ${c.count} breaks, ${c.running} running</span></span><button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${endRow(c.end, 'data-ivend')}
       </div>
-      <div class="pr-rbh">Items · ${c.count}</div>
-      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}">${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="pr-rbh">Items · ${c.count}<span class="pr-headsp"></span><input type="search" class="pr-ivq" data-ivq placeholder="Search SKU" value="${esc(V.q || '')}" /></div>
+      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}" data-ivrow="${esc([...(x.skus || []), x.sku, x.itemId].filter(Boolean).join(' ').toUpperCase())}"${prIvHit(x, V.q) ? '' : ' hidden'}>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
   } else if (D && V.sel === 'new-cb' && d) {
@@ -21572,6 +21572,16 @@ function prIvRender() {
       ${right}
     </div>`;
 }
+// the Items search (owner 2026-12-18: "I want to search up the SKU on here"):
+// filters the rows in place, so typing keeps the box's focus
+const prIvHit = (x, q) => { q = String(q || '').trim().toUpperCase(); return !q || [...(x.skus || []), x.sku, x.itemId].some(k => k && String(k).toUpperCase().includes(q)); };
+$('prIncDlg').addEventListener('input', (e) => {
+  const t = e.target;
+  if (!t || !('ivq' in t.dataset) || !pr.iv) return;
+  pr.iv.q = t.value;
+  const q = t.value.trim().toUpperCase();
+  for (const tr of $('prIncDlg').querySelectorAll('tr[data-ivrow]')) tr.hidden = !!q && !tr.dataset.ivrow.includes(q);
+});
 async function prIvFile(dropped) {
   const V = pr.iv;
   if (!V || !V.d) return;
