@@ -9174,6 +9174,9 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 26%; }
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s1 { width: 14%; }
 #prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s5 { width: 8%; }
+/* Profit always has room for "$53.59 | 23.4%"; the Listing column gives way */
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-sku { width: 21%; }
+#prPopDlg:has(.pr-lb) .pr-ltab col.pr-lc-s6 { width: 140px; }
 #prPopDlg:has(.pr-lb) .pr-lsug { gap: 6px; white-space: nowrap; }
 
 /* ----- Pricing: a Walmart listing on a promotion (owner 2026-12-17: "Greyed
@@ -9228,7 +9231,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    2026-12-18: "put a slider here, i can't see the rest"): the marketplace
    boxes keep their width and the right column scrolls as one */
 #prPopDlg:has(.pr-lb) .pr-lb-r { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-gutter: auto; }
-#prPopDlg:has(.pr-lb) .pr-lb-r > .pr-lbx { min-width: 1040px; }
+/* the boxes fit the pop-up (owner 2026-12-18: "I dont want to need to
+   slide"): the floor follows the columns shown, so only a very narrow
+   window still slides */
+#prPopDlg:has(.pr-lb) .pr-lb-r > .pr-lbx { min-width: calc(180px + var(--pr-slots, 7) * 88px); }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar { height: 10px; }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--canvas); }
 #prPopDlg:has(.pr-lb) .pr-lb-r::-webkit-scrollbar-thumb:hover { background: var(--muted); }

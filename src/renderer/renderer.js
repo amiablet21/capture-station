@@ -21172,7 +21172,7 @@ function prBxFrame(r, sub, boxes, kind, item = '') {
       <span class="pr-lb-sp"></span>${prColsHead()}${r.wm.length ? `<button type="button" class="pr-lb-bb" data-prbbone="${esc(r.sku)}">${pr.bbBusy ? 'Checking…' : 'Check Buy Box'}</button>` : ''}
       <button type="button" class="pr-x" data-prpopclose aria-label="Close">×</button></div>
     <div class="pr-lb-body${col ? ' is-col' : ''}">${rail}<div class="pr-lb-l">${item}${prFixBox(fx)}</div>
-      <div class="pr-lb-r">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div>${prPushFoot(r)}</div>`;
+      <div class="pr-lb-r" style="--pr-slots:${prSlotsOn()}">${prCbList() && kinds.includes('wm') ? `<div class="pr-cbnote">${PR_LOCK}<span>CBs locked to <b>${esc(prCbList().name)}</b></span></div>` : ''}${boxes}</div>${pr.live && kinds.includes('wm') ? prLivePane() : ''}</div>${prPushFoot(r)}</div>`;
 }
 // Push N changes sits at the pop-up's bottom right (owner 2026-12-16)
 const prPushFoot = (r) => { const b = prPushBtn(r); return b ? `<div class="pr-lb-foot">${b}</div>` : ''; };

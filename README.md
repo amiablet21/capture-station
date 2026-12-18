@@ -4,6 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.264 highlights
 
+- Pricing pop-up: the marketplace boxes fit the pop-up without sliding; Profit keeps room for its margin, and hiding columns makes the boxes narrower. Only a very narrow window still slides.
 - Pricing › ⋯ › Commission Breaks: the grey "from your account managers" line under each file name is gone.
 - Pricing › All ▾ › Sales: Fast movers, Slow movers, Leftovers and Out of stock show stock only. The Walmart, eBay and Temu columns are gone there; click a SKU for the marketplaces.
 - Pricing › All ▾ › Sales now splits every item into exactly one set, so Fast movers + Slow movers + Leftovers + the new **Out of stock** add up to All items. Leftovers no longer also count as Slow movers, and new stock is a Slow mover with its clock starting at the day it came in.
