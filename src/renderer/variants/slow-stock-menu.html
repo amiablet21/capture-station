@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Pricing All ▾ with clearer selling filters plus Fast movers (owner 2026-12-18:
+     "I need these to be more clear. In addition, is there a way I can sort by fast movers").
+     A: plain names with a grey line under each · B: names that carry the rule, no line. Sample counts. -->
+<html><head><meta charset="utf-8"><title>Selling filters in All ▾</title>
+<style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --s2:#f7f7f5; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #f5f4f1; font: 13px/1.4 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 28px; display: flex; gap: 40px; align-items: flex-start; width: 900px; }
+.col h2 { font-size: 15px; font-weight: 650; margin-bottom: 4px; } .col p { color: var(--muted); margin-bottom: 12px; width: 380px; }
+.menu { width: 380px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 28px rgba(20,30,50,.12); padding: 6px; }
+.h { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 9px 10px 4px; }
+.i { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 6px; min-height: 32px; }
+.i.on { background: var(--asoft); } .i.on .t { color: var(--accent); font-weight: 600; }
+.i .t { display: flex; align-items: center; } .i b { font-weight: 500; color: var(--muted); font-size: 12px; }
+.sub { color: var(--muted); font-size: 11.5px; margin: 1px 0 0 16px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; flex: none; }
+hr { border: none; border-top: 1px solid var(--line); margin: 5px 0; }
+.hot { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #fde3cf; color: #a4400e; margin-left: 6px; }
+</style></head><body>
+<div class="col"><h2>A · Plain name, rule underneath</h2><p>Recommended. Anyone can read what each one means without asking.</p>
+<div class="menu">
+  <div class="i"><span class="t">All items</span><b>412</b></div><div class="i"><span class="t">New</span><b>288</b></div><div class="i"><span class="t">Open box</span><b>71</b></div><div class="i"><span class="t">Used</span><b>39</b></div><div class="i"><span class="t">Scrap</span><b>14</b></div>
+  <hr><div class="h">Selling well</div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:#2f6b3a"></span>Fast movers</span><div class="sub">Sold 5+ in the last 7 days. Fastest first.</div></div><b>24</b></div>
+  <hr><div class="h">Not selling well</div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:#a8322d"></span>Stopped selling</span><div class="sub">Used to sell every week, nearly nothing in 14 days.</div></div><b>9</b></div>
+  <div class="i on"><div><span class="t"><span class="dot" style="background:#8a5a00"></span>No sales</span><div class="sub">In stock, no sale for 7+ days. Longest first.</div></div><b>38</b></div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:#5b3fa0"></span>Slow movers</span><div class="sub">Selling, but stock lasts 12+ weeks.</div></div><b>12</b></div>
+  <div class="i"><div><span class="t"><span class="dot" style="background:#8a8884"></span>Leftovers</span><div class="sub">Only 1 or 2 left, no sale in 30 days.</div></div><b>23</b></div>
+  <hr><div class="h">Lists</div><div class="i"><span class="t">incentive-list-2026-12-15</span><b>111</b></div>
+</div></div>
+<div class="col"><h2>B · The name says it all</h2><p>Shorter menu. The names are longer instead.</p>
+<div class="menu">
+  <div class="i"><span class="t">All items</span><b>412</b></div><div class="i"><span class="t">New</span><b>288</b></div><div class="i"><span class="t">Open box</span><b>71</b></div><div class="i"><span class="t">Used</span><b>39</b></div><div class="i"><span class="t">Scrap</span><b>14</b></div>
+  <hr><div class="h">Selling</div>
+  <div class="i"><span class="t"><span class="dot" style="background:#2f6b3a"></span>Fast: 5+ sold this week</span><b>24</b></div>
+  <div class="i"><span class="t"><span class="dot" style="background:#a8322d"></span>Stopped: was selling, quiet 14 days</span><b>9</b></div>
+  <div class="i on"><span class="t"><span class="dot" style="background:#8a5a00"></span>No sale in 7+ days</span><b>38</b></div>
+  <div class="i"><span class="t"><span class="dot" style="background:#5b3fa0"></span>Slow: 12+ weeks of stock</span><b>12</b></div>
+  <div class="i"><span class="t"><span class="dot" style="background:#8a8884"></span>Leftovers: 1–2 units, 30 days</span><b>23</b></div>
+  <hr><div class="h">Lists</div><div class="i"><span class="t">incentive-list-2026-12-15</span><b>111</b></div>
+</div></div>
+</body></html>

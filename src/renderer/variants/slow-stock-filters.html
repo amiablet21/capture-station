@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<!-- Slow stock as four filters in Pricing's All ▾, played as a walk-through (owner 2026-12-18: "I would prefer filters like this ... make a video showing how this would work out"). Sample data. ?record = no autoplay; render(t) draws second t. -->
+<html><head><meta charset="utf-8"><title>Slow stock filters, walk-through</title>
+<style>
+@font-face { font-family: 'Geist'; src: url('../fonts/Geist-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../fonts/GeistMono-Variable.woff2') format('woff2-variations'); font-weight: 100 900; }
+:root { --bg:#f5f4f1; --surface:#fff; --s2:#f7f7f5; --s3:#f1f1ef; --line:#e7e6e3; --line2:#dcdbd7; --text:#2F3437; --muted:#8a8884; --faint:#a9a7a1; --accent:#1E3A66; --asoft:#e8edf5; --green:#2f6b3a; --gbg:#e6f2e8; --red:#a8322d; --rbg:#fbe6e4; --amber:#8a5a00; --abg:#fbf0dc; --violet:#5b3fa0; --vbg:#efe9fb; --wm:#0071dc; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); font: 13px/1.45 Geist, 'Segoe UI', sans-serif; color: var(--text); padding: 24px; }
+.v { display: none; } body[data-v="1"] .v1, body[data-v="2"] .v2, body[data-v="3"] .v3, body[data-v="4"] .v4, body[data-v="5"] .v5, body[data-v="6"] .v6 { display: block; }
+.card { width: 1280px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.cap { width: 1280px; margin: 0 auto 12px; display: flex; align-items: baseline; gap: 12px; }
+.cap b { font-size: 18px; font-weight: 650; } .cap span { color: var(--muted); font-size: 13.5px; }
+.mono, .s { font-family: 'Geist Mono', monospace; font-weight: 500; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.p-red { background: var(--rbg); color: var(--red); } .p-amb { background: var(--abg); color: var(--amber); } .p-grn { background: var(--gbg); color: var(--green); } .p-blu { background: var(--asoft); color: var(--accent); } .p-vio { background: var(--vbg); color: var(--violet); } .p-gry { background: var(--s3); color: var(--muted); }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; }
+td, th { padding: 0 12px; height: 44px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: left; }
+tr > :first-child { border-left: none; } thead tr:first-child > * { border-top: none; }
+th { background: var(--s2); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); height: 34px; }
+.r { text-align: right; }
+
+/* 1: groups */
+.clock { display: flex; align-items: center; gap: 0; margin: 4px 0 26px; }
+.clock .seg { flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12.5px; border-right: 2px solid #fff; }
+.clock .seg:first-child { border-radius: 8px 0 0 8px; } .clock .seg:last-child { border-radius: 0 8px 8px 0; border-right: none; }
+.c0 { background: var(--gbg); color: var(--green); } .c1 { background: #f6f0d8; color: var(--amber); } .c2 { background: var(--abg); color: var(--amber); } .c3 { background: #f9dccc; color: #9a4a1c; } .c4 { background: var(--rbg); color: var(--red); } .c5 { background: #f1c9c6; color: #8a1f1a; }
+.clockh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.clockh b { font-size: 14px; } .clockh span { color: var(--muted); }
+.groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.g { border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.g h3 { font-size: 14.5px; font-weight: 650; padding: 12px 14px 2px; display: flex; align-items: center; gap: 8px; }
+.g h3 .n { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+.g .rule { padding: 2px 14px 12px; color: var(--muted); font-size: 12.5px; min-height: 58px; }
+.g .ex { border-top: 1px solid var(--line); background: var(--s2); padding: 10px 14px; flex: 1; }
+.g .ex .row { display: flex; justify-content: space-between; align-items: center; height: 28px; font-size: 12.5px; }
+.g .ex .row .s { font-size: 12px; }
+.spk { display: inline-flex; align-items: flex-end; gap: 2px; height: 22px; margin-right: 8px; vertical-align: middle; }
+.spk i { width: 6px; background: var(--accent); border-radius: 1.5px; opacity: .75; } .spk i.lo { background: var(--red); opacity: 1; }
+.g .foot { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.order { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: var(--asoft); color: var(--accent); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+
+/* 2: Pricing with sets */
+.top { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; position: relative; }
+.top h1 { font-size: 17px; font-weight: 650; }
+.tabs { display: flex; gap: 20px; color: var(--muted); font-size: 14px; }
+.tabs .on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 8px; margin-bottom: -10px; }
+.tabs b { font-weight: 500; color: var(--faint); margin-left: 4px; }
+.sp { flex: 1; }
+.search { width: 230px; height: 34px; border: 1px solid var(--line2); border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: var(--faint); }
+.btn { height: 34px; border-radius: 8px; border: 1px solid var(--line2); display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; font-weight: 600; background: #fff; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.menu { position: absolute; left: 92px; top: 34px; width: 300px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px rgba(20,30,50,.16); padding: 6px; z-index: 3; }
+.menu .h { font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 4px; }
+.menu .i { display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; }
+.menu .i.on { background: var(--asoft); color: var(--accent); font-weight: 600; }
+.menu .i b { font-weight: 500; color: var(--muted); font-size: 12px; } .menu .i.on b { color: var(--accent); }
+.menu hr { border: none; border-top: 1px solid var(--line); margin: 5px 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+.img { display: inline-block; width: 28px; height: 28px; border-radius: 7px; vertical-align: middle; background: linear-gradient(135deg,#5e7fa8,#a9c7e0); }
+.img.k1 { background: linear-gradient(135deg,#3a3d42,#6b6f75); } .img.k2 { background: linear-gradient(135deg,#8a7bc4,#c9bfeb); } .img.k3 { background: linear-gradient(135deg,#c9b79a,#7a6a52); }
+.stuck { display: inline-flex; align-items: center; gap: 8px; }
+.bar { width: 60px; height: 6px; border-radius: 3px; background: var(--s3); overflow: hidden; } .bar i { display: block; height: 100%; }
+.why { display: flex; gap: 5px; flex-wrap: nowrap; }
+.sum { display: flex; gap: 26px; padding: 10px 2px 14px; font-size: 13px; color: var(--muted); }
+.sum b { color: var(--text); font-size: 15px; font-weight: 650; margin-right: 4px; }
+.newcol { background: #fffbea !important; }
+th.newcol { color: var(--amber); }
+.legend { margin-top: 12px; font-size: 12px; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; background: #fffbea; border: 1px solid #efe2b0; border-radius: 3px; }
+
+/* 3: pop-up */
+.pop { display: grid; grid-template-columns: 330px 1fr; gap: 16px; }
+.box { border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; }
+.box .bh { background: var(--s2); padding: 10px 14px; font-weight: 650; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.box .bl { display: flex; justify-content: space-between; align-items: center; padding: 0 14px; height: 40px; border-top: 1px solid var(--line); }
+.box .bl:first-of-type { border-top: none; }
+.chk { padding: 4px 0; }
+.chk .c { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--line); }
+.chk .c:first-child { border-top: none; }
+.ic { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.ic.ok { background: var(--gbg); color: var(--green); } .ic.bad { background: var(--rbg); color: var(--red); } .ic.ask { background: var(--s3); color: var(--muted); }
+.chk .t { font-weight: 600; } .chk .d { color: var(--muted); font-size: 12px; }
+.chk .c.hit { background: #fff7f6; }
+.mini { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line2); background: #fff; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; }
+.mini.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+.mkt td { height: 40px; }
+.band { background: var(--s2); font-weight: 650; }
+
+/* 4: ladder */
+.ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; align-items: end; margin-top: 8px; }
+.step { margin-right: 10px; border-radius: 12px 12px 0 0; padding: 14px; color: var(--text); position: relative; display: flex; flex-direction: column; }
+.step .when { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.step .what { font-size: 13px; margin-top: 8px; line-height: 1.5; }
+.step ul.what { padding-left: 16px; } .step .what li { margin-bottom: 4px; }
+.step .who .pill { background: #fff; }
+.step .who { margin-top: auto; padding-top: 12px; }
+.s1 { height: 200px; background: var(--gbg); } .s1 .when { color: var(--green); }
+.s2 { height: 245px; background: #f6f0d8; } .s2 .when { color: var(--amber); }
+.s3 { height: 290px; background: var(--abg); } .s3 .when { color: var(--amber); }
+.s4 { height: 335px; background: #f9dccc; } .s4 .when { color: #9a4a1c; }
+.s5 { height: 380px; background: var(--rbg); } .s5 .when { color: var(--red); }
+.floor { position: relative; margin: 0 10px 0 0; border-top: 3px dashed var(--red); }
+.floor span { position: absolute; left: 40%; top: -13px; background: #fff; padding: 0 10px; color: var(--red); font-weight: 650; font-size: 12.5px; }
+.ground { height: 10px; background: var(--line2); border-radius: 0 0 6px 6px; margin-right: 10px; }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.side .x { border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+.ladder-wrap { position: relative; }
+.ladder-wrap .arrow { position: absolute; left: 0; right: 10px; bottom: 395px; height: 0; }
+
+/* 5: window */
+.win { border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 18px 48px rgba(20,30,50,.18); overflow: hidden; }
+.win .wh { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.win .wh h2 { font-size: 16px; font-weight: 650; }
+.win .wtabs { display: flex; gap: 4px; padding: 10px 18px 0; border-bottom: 1px solid var(--line); }
+.win .wtabs span { padding: 8px 14px; border-radius: 8px 8px 0 0; color: var(--muted); font-weight: 500; }
+.win .wtabs span.on { color: var(--text); font-weight: 650; box-shadow: inset 0 -2px 0 var(--accent); }
+.win .wtabs b { font-weight: 500; color: var(--faint); margin-left: 5px; }
+.win .wb { padding: 14px 18px 18px; }
+.note { color: var(--muted); font-size: 12px; }
+.chkbtn { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line2); background: #fff; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.chkbtn.done { background: var(--gbg); border-color: #cfe5d3; color: var(--green); }
+tr.done td { color: var(--muted); }
+.inlnote { position: absolute; width: 340px; background: #fff; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px rgba(20,30,50,.16); padding: 12px; }
+.fld { border: 1px solid var(--line2); border-radius: 7px; height: 32px; display: flex; align-items: center; padding: 0 10px; margin-top: 6px; justify-content: space-between; }
+
+/* 6: routine */
+.week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.day { border: 1px solid var(--line2); border-radius: 12px; padding: 12px; min-height: 190px; }
+.day .dn { font-weight: 650; display: flex; justify-content: space-between; }
+.task { margin-top: 10px; border-radius: 8px; padding: 9px 10px; font-size: 12.5px; }
+.task b { display: block; font-size: 12.5px; } .task span { color: var(--muted); font-size: 12px; }
+.t-d { background: var(--rbg); } .t-d b { color: var(--red); }
+.t-w { background: var(--abg); } .t-w b { color: var(--amber); }
+.t-m { background: var(--asoft); } .t-m b { color: var(--accent); }
+.score { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; margin-top: 18px; }
+.tile { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; }
+.tile .lab { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tile .big { font-size: 26px; font-weight: 650; margin-top: 4px; }
+.tile .chg { font-size: 12.5px; color: var(--green); font-weight: 600; }
+.cols { display: flex; align-items: flex-end; gap: 14px; height: 90px; margin-top: 12px; }
+.cols div { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+.cols div i { display: block; background: var(--accent); border-radius: 4px 4px 0 0; margin-bottom: 5px; opacity: .8; }
+.cols div:last-child i { opacity: 1; }
+.hb { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; height: 26px; font-size: 12.5px; }
+.hb .tr { height: 10px; background: var(--s3); border-radius: 5px; overflow: hidden; } .hb .tr i { display: block; height: 100%; background: var(--green); }
+</style>
+</head><body>
+<style>
+body { padding: 0; width: 1400px; height: 900px; overflow: hidden; }
+.stage { position: relative; width: 1400px; height: 900px; padding: 22px 30px; }
+.app { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; height: 790px; position: relative; overflow: hidden; }
+.tabs .on { cursor: default; }
+.chips { display: flex; gap: 8px; margin: 0 0 12px; align-items: center; }
+.chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 550; background: #fff; }
+.chip b { font-weight: 500; color: var(--faint); }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); } .chip.on b { color: #cdd7e8; }
+.chips .lab { color: var(--muted); font-size: 12.5px; margin-right: 4px; }
+.more-rows { color: var(--muted); font-size: 12.5px; padding: 10px 2px; }
+.fixed { background: var(--s3); color: var(--muted); }
+.wn { color: var(--accent); font-weight: 650; }
+.modal-bg { position: absolute; inset: 0; background: rgba(30,40,55,.28); border-radius: 14px; }
+.modal { position: absolute; left: 60px; right: 60px; top: 48px; background: #fff; border-radius: 14px; box-shadow: 0 24px 60px rgba(20,30,50,.3); padding: 18px 20px; }
+.push { height: 32px; padding: 0 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 650; display: inline-flex; align-items: center; }
+.xbtn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.ic.wait { background: var(--abg); color: var(--amber); }
+.edited { color: var(--accent) !important; background: var(--asoft) !important; font-weight: 650; }
+.toast { position: absolute; right: 30px; bottom: 26px; background: #fff; border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 32px rgba(20,30,50,.18); padding: 12px 16px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.toast .d { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+.cursor { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 50; pointer-events: none; }
+.ripple { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(30,58,102,.25); z-index: 49; pointer-events: none; }
+.caption { position: absolute; left: 50%; bottom: 0px; transform: translateX(-50%); background: #1d2430; color: #fff; padding: 11px 20px; border-radius: 12px; font-size: 15px; display: flex; gap: 12px; align-items: center; white-space: nowrap; z-index: 40; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.caption .n { background: #f0a33a; color: #1d2430; font-weight: 750; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+.endcard { position: absolute; inset: 0; background: rgba(245,244,241,.97); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 45; }
+.endcard h2 { font-size: 26px; font-weight: 650; }
+.endcard .gs { display: grid; grid-template-columns: repeat(4, 250px); gap: 14px; }
+.endcard .gs div { background: #fff; border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; font-size: 13px; color: var(--muted); }
+.endcard .gs b { display: flex; align-items: center; color: var(--text); font-size: 14.5px; margin-bottom: 4px; }
+.menu { left: 82px; top: 40px; } .menu .i.hv { background: var(--s2); }
+</style>
+<div class="stage"><div class="app" id="app"></div><div id="cap"></div><div id="rip"></div>
+<svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M4 2 L4 19 L8.5 15 L11.5 22 L14.5 20.8 L11.6 14 L18 14 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<div id="end"></div></div>
+<script>
+const MENU_SETS = [['all','All items','412'],['new','New','288'],['open','Open box','71'],['used','Used','39'],['scrap','Scrap','14']];
+const SLOW = [['stop','Stopped or slowing','9','var(--red)'],['nm','Not moving','38','var(--amber)'],['much','Too much for the pace','12','var(--violet)'],['left','Leftovers','23','var(--muted)']];
+const SUM = { stop: ['9','116','$28,940'], nm: ['38','412','$41,260'], much: ['12','174','$58,700'], left: ['23','31','$4,890'] };
+const SORT = { stop: 'units a week lost', nm: 'longest stuck, then money tied up', much: 'weeks of stock', left: 'money tied up' };
+const COL3 = { stop: 'Was → now', nm: 'Stuck', much: 'Weeks of stock', left: 'Stuck' };
+const BANDC = { '1 week': '#b9a33a', '2 weeks': '#c9962e', '1 month': '#d0763f', '2 months': '#c4453f', '3 months +': '#8a1f1a' };
+const BANDW = { '1 week': 20, '2 weeks': 40, '1 month': 60, '2 months': 80, '3 months +': 100 };
+const WY = (t, c) => `<span class="pill ${c}">${t}</span>`;
+const ROWS = {
+  nm: [
+    ['S23-128GB-LAVENDER', 3, '3 months +', 'Sep 2', '$1,260', [WY('Not on Temu', 'p-amb')], '$389.99', 'Winning', 'k2'],
+    ['X135-64GB-GRAY', 14, '2 months', 'Oct 16', '$2,730', [WY('Min above Buy Box', 'p-red')], '$214.99', 'Losing', 'k1'],
+    ['X230-128GB-BLUE', 7, '2 months', 'Oct 20', '$1,365', [WY('Losing $11.00', 'p-red')], '$229.99', 'Losing', ''],
+    ['X930-256GB-GRAY', 3, '1 month', 'Nov 12', '$2,910', [WY('Not on eBay', 'p-amb'), WY('Not on Temu', 'p-amb')], '$1,208.49', 'Winning', ''],
+    ['S25-ULTRA-256GB-GRAY', 4, '1 month', 'Nov 9', '$2,820', [WY('All at WFS', 'p-blu')], '$829.99', 'Losing', 'k2'],
+    ['X620-128GB-SILVER', 5, '2 weeks', 'Nov 30', '$2,125', [WY('Promotion', 'p-gry')], '$559.99', 'Winning', 'k1'],
+    ['A35-128GB-BLUE', 6, '2 weeks', 'Dec 2', '$1,020', [WY('Losing $6.50', 'p-red')], '$189.99', 'Losing', 'k3'],
+    ['S24-FE-128GB-MINT', 9, '1 week', 'Dec 9', '$2,880', ['<span class="faint">nothing found: check by hand</span>'], '$379.99', 'Winning', 'k2'],
+  ],
+  stop: [
+    ['X230-256GB-GRAY', 31, ['9 a week → 0', 'Stopped'], 'Dec 3', '$6,045', [WY('Losing $14.00', 'p-red')], '$249.99', 'Losing', 'k1'],
+    ['PIXEL-9-128GB-OBSIDIAN', 12, ['3 a week → 0', 'Stopped'], 'Dec 1', '$4,560', [WY('Listing unpublished', 'p-red')], '$449.99', '—', ''],
+    ['S25-FE-128GB-NAVY', 18, ['6 a week → 2', 'Slowing'], 'Dec 17', '$5,310', [WY('Min above Buy Box', 'p-red')], '$399.99', 'Losing', 'k2'],
+    ['A16-128GB-BLACK', 22, ['5 a week → 1', 'Slowing'], 'Dec 16', '$2,640', [WY('Not on Temu', 'p-amb')], '$139.99', 'Winning', 'k1'],
+    ['S24-256GB-VIOLET', 8, ['4 a week → 1', 'Slowing'], 'Dec 15', '$3,520', [WY('All at WFS', 'p-blu')], '$499.99', 'Winning', 'k2'],
+  ],
+  much: [
+    ['S24-128GB-BLACK', 60, ['30 weeks', 'sells 2 a week'], 'Dec 18', '$25,800', [WY('Losing $3.00', 'p-red')], '$459.99', 'Losing', 'k1'],
+    ['S23-FE-128GB-MINT', 26, ['17 weeks', 'sells 1.5 a week'], 'Dec 14', '$7,540', [WY('Min above Buy Box', 'p-red')], '$319.99', 'Losing', 'k2'],
+    ['X520-256GB-GRAY', 48, ['16 weeks', 'sells 3 a week'], 'Dec 18', '$18,960', [WY('Not on eBay', 'p-amb')], '$514.99', 'Winning', ''],
+    ['A25-128GB-BLACK', 40, ['16 weeks', 'sells 2.5 a week'], 'Dec 17', '$6,400', ['<span class="faint">nothing found: check by hand</span>'], '$179.99', 'Winning', 'k3'],
+  ],
+  left: [
+    ['OPEN-BOX-S23-256GB-CREAM', 1, '1 month', 'Nov 7', '$455', [WY('Min above Buy Box', 'p-red')], '$409.99', 'Losing', 'k3'],
+    ['OPEN-BOX-X620-128GB-SILVER', 1, '2 months', 'Oct 5', '$425', [WY('Not on eBay', 'p-amb')], '$489.99', 'Winning', 'k1'],
+    ['USED-S22-256GB-PINK', 2, '3 months +', 'Aug 30', '$380', [WY('No live listing anywhere', 'p-red')], '—', '', 'k2'],
+    ['X100-32GB-RED', 1, '3 months +', 'Sep 14', '$110', [WY('Losing $4.00', 'p-red')], '$129.99', 'Losing', ''],
+    ['SCRAP-A13-64GB-BLACK', 2, '3 months +', 'Aug 2', '$60', [WY('No live listing anywhere', 'p-red')], '—', '', 'k1'],
+  ],
+};
+const ALLROWS = [
+  ['X520-256GB-GRAY', '$395.00', '$514.99', 'Winning', ''], ['X620-128GB-SILVER', '$425.00', '$559.99', 'Winning', 'k1'], ['X135-64GB-GRAY', '$195.00', '$214.99', 'Losing', 'k1'],
+  ['X930-256GB-GRAY', '$970.00', '$1,208.49', 'Winning', ''], ['S25-ULTRA-256GB-GRAY', '$705.00', '$829.99', 'Losing', 'k2'], ['S25-FE-128GB-JETBLACK', '$385.00', '$479.50', 'Losing', 'k1'],
+  ['S26-256GB-VIOLET', '$670.00', '$721.00', 'Winning', 'k2'], ['A35-128GB-BLUE', '$170.00', '$189.99', 'Losing', 'k3'], ['S24-FE-128GB-MINT', '$320.00', '$379.99', 'Winning', 'k2'], ['A16-128GB-BLACK', '$120.00', '$139.99', 'Winning', 'k1'],
+];
+const BANDS = [['any', 'Any', '38'], ['1 week', '1 week', '11'], ['2 weeks', '2 weeks', '9'], ['1 month', '1 month', '8'], ['2 months', '2 months', '6'], ['3 months +', '3 months +', '4']];
+const st = (b) => `<span class="pill" style="background:${b === 'Losing' ? 'var(--rbg)' : 'var(--gbg)'};color:${b === 'Losing' ? 'var(--red)' : 'var(--green)'}">${b}</span>`;
+
+function topBar(s) {
+  const label = s.set === 'all' ? 'All items' : SLOW.find(x => x[0] === s.set)[1];
+  const n = s.set === 'all' ? '412' : SUM[s.set][0];
+  const win = { all: [287, 125], stop: [3, 6], nm: [15, 23], much: [5, 7], left: [8, 9] }[s.set];
+  let menu = '';
+  if (s.menu) {
+    menu = `<div class="menu" style="opacity:${s.menuOp}">` + MENU_SETS.map(m => `<div class="i ${s.set === m[0] ? 'on' : ''}" data-k="m-${m[0]}">${m[1]} <b>${m[2]}</b></div>`).join('')
+      + `<hr><div class="h">Slow stock</div>` + SLOW.map(m => `<div class="i ${s.set === m[0] ? 'on' : ''} ${s.hover === m[0] ? 'hv' : ''}" data-k="m-${m[0]}"><span><span class="dot" style="background:${m[3]}"></span>${m[1]}</span><b>${m[2]}</b></div>`).join('')
+      + `<hr><div class="h">Lists</div><div class="i">incentive-list-2026-12-15 <b>111</b></div></div>`;
+  }
+  return `<div class="top"><h1>Pricing</h1><div class="tabs"><span class="on" data-k="allbtn">${label}<b>${n}</b> ▾</span><span>Winning<b>${win[0]}</b></span><span>Losing<b>${win[1]}</b></span></div>
+    <span class="sp"></span><div class="search">⌕&nbsp; Search SKU</div><div class="btn pri">Check Buy Box</div><div class="btn">⋯</div>${menu}</div>`;
+}
+function allTable() {
+  return `<table><thead><tr><th style="width:52px"></th><th>SKU</th><th class="r">Cost</th><th>Walmart</th><th>eBay</th><th>Temu</th></tr></thead><tbody>`
+    + ALLROWS.map(r => `<tr><td><span class="img ${r[4]}"></span></td><td><span class="s">${r[0]}</span></td><td class="r" style="color:var(--accent)">${r[1]}</td><td><span class="wn">${r[2]}</span> ${st(r[3])}</td><td class="muted">no price</td><td class="muted">no price</td></tr>`).join('')
+    + `</tbody></table><div class="more-rows">+ 402 more</div>`;
+}
+function slowTable(s) {
+  const sm = SUM[s.set];
+  let rows = ROWS[s.set];
+  if (s.set === 'nm' && s.band !== 'any') rows = rows.filter(r => r[2] === s.band);
+  const shownTotal = s.set === 'nm' && s.band !== 'any' ? Number(BANDS.find(b => b[0] === s.band)[2]) : Number(sm[0]);
+  let chips = '';
+  if (s.set === 'nm') chips = `<div class="chips"><span class="lab">No sale for</span>` + BANDS.map(b => `<span class="chip ${s.band === b[0] ? 'on' : ''}" data-k="band-${b[0]}">${b[1]} <b>${b[2]}</b></span>`).join('') + `</div>`;
+  const c3 = (r) => {
+    if (s.set === 'stop') return `${r[2][0]} ${WY(r[2][1], r[2][1] === 'Stopped' ? 'p-red' : 'p-amb')}`;
+    if (s.set === 'much') return `<b>${r[2][0]}</b> <span class="muted">· ${r[2][1]}</span>`;
+    return `<span class="stuck"><span class="bar"><i style="width:${BANDW[r[2]]}%;background:${BANDC[r[2]]}"></i></span>${r[2]}</span>`;
+  };
+  const why = (r) => (s.fixed && r[0] === 'X135-64GB-GRAY') ? `<span class="pill fixed">✓ min lowered Dec 18 · check again Jan 1</span>` : r[5].join(' ');
+  return `<div class="sum"><span><b>${sm[0]}</b>SKUs</span><span><b>${sm[1]}</b>units</span><span><b>${sm[2]}</b>tied up</span><span>sorted by ${SORT[s.set]}</span></div>${chips}
+    <table><thead><tr><th style="width:52px"></th><th>SKU</th><th class="r">On hand</th><th>${COL3[s.set]}</th><th>Last sold</th><th class="r">Tied up</th><th>Why (found by the app)</th><th>Walmart</th></tr></thead><tbody>`
+    + rows.map(r => `<tr data-k="row-${r[0]}"><td><span class="img ${r[8]}"></span></td><td><span class="s">${r[0]}</span></td><td class="r">${r[1]}</td><td>${c3(r)}</td><td class="muted">${r[3]}</td><td class="r"><b>${r[4]}</b></td><td><div class="why">${why(r)}</div></td><td>${r[6] === '—' ? '<span class="faint">not listed</span>' : `<span class="wn">${r[6]}</span> ${r[7] && r[7] !== '—' ? st(r[7]) : ''}`}</td></tr>`).join('')
+    + `</tbody></table>${shownTotal > rows.length ? `<div class="more-rows">+ ${shownTotal - rows.length} more</div>` : ''}`;
+}
+function popup(s) {
+  const set = s.minSet, sent = s.sent;
+  const line = (ic, t, d, btn, hit) => `<div class="c ${hit ? 'hit' : ''}"><span class="ic ${ic}">${{ ok: '✓', bad: '!', ask: '?', wait: '…' }[ic]}</span><div><div class="t">${t}</div><div class="d">${d}</div></div>${btn || '<span></span>'}</div>`;
+  const rep = sent ? line('ok', 'Repricer can move', 'Min $204.99 is under the Buy Box $209.00')
+    : set ? line('wait', 'Repricer can\'t move', 'Min $204.99 waits for Push', '', false)
+    : line('bad', 'Repricer can\'t move', 'Min $229.99 is above the Buy Box $209.00', '<span class="mini pri" data-k="setmin">Set min</span>', true);
+  return `<div class="modal-bg" style="opacity:${s.popOp}"></div><div class="modal" style="opacity:${s.popOp};transform:translateY(${(1 - s.popOp) * 12}px)">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><span class="img k1" style="width:38px;height:38px"></span><div><div class="s" style="font-size:15px">X135-64GB-GRAY</div><div class="muted">14 on hand (11 warehouse, 3 WFS) · cost $195 · $2,730 tied up</div></div><span class="sp" style="flex:1"></span>
+    <span class="pill c4" style="font-size:12.5px;padding:4px 12px">Stuck 2 months · last sold Oct 16</span>${set && !sent ? '<span class="push" data-k="push">Push 1 change</span>' : ''}<span class="xbtn" data-k="close">✕</span></div>
+    <div class="pop"><div class="box"><div class="bh">Why it's stuck ${sent ? '<span class="pill p-grn">fixed</span>' : '<span class="pill p-red">1 found</span>'}</div><div class="chk">
+      ${line('ok', 'Listed and linked', 'Walmart, eBay and Temu')}${line('ok', 'Stock in the right place', '11 warehouse, 3 WFS')}${rep}${line('ok', 'Listing live', 'Published on Walmart')}
+      ${line('ask', 'Condition match', 'Check sellers to see', '<span class="mini">Sellers</span>')}${line(sent ? 'ok' : 'bad', 'Losing on price', sent ? 'Repricer can now match' : '$5.99 over the Buy Box')}${line('ask', 'Demand dropped', 'You judge: newer model out?')}
+    </div></div><div>
+    <table class="mkt"><thead><tr><th>Listing</th><th class="r">Our price</th><th class="r">Buy Box</th><th class="r">Min</th><th class="r">Max</th><th class="r">Profit</th><th class="r">Sold 90D</th></tr></thead><tbody>
+      <tr><td colspan="7" class="band" style="color:var(--wm)">Walmart</td></tr>
+      <tr><td><span class="s">X135-64GB-GRAY</span> ${st('Losing')}</td><td class="r"><b>$214.99</b></td><td class="r">$209.00</td><td class="r ${set ? 'edited' : ''}" style="${set ? '' : 'background:#fff7f6;color:var(--red);font-weight:650'}">${set ? '$204.99' : '$229.99'}</td><td class="r">$259.99</td><td class="r">$4.11</td><td class="r">3</td></tr>
+      <tr><td colspan="7" class="band">eBay</td></tr><tr><td><span class="s">X135-64GB-GRAY</span></td><td class="r"><b>$224.99</b></td><td class="r faint">—</td><td class="r faint">—</td><td class="r faint">—</td><td class="r">$9.80</td><td class="r">1</td></tr>
+      <tr><td colspan="7" class="band">Temu</td></tr><tr><td><span class="s">X135-64GB-GRAY</span></td><td class="r"><b>$219.99</b></td><td class="r faint">—</td><td class="r faint">—</td><td class="r faint">—</td><td class="r">$12.40</td><td class="r">0</td></tr>
+    </tbody></table>
+    <div class="box" style="margin-top:16px"><div class="bh">What was done <span class="muted" style="font-weight:500;font-size:12px">saved on every computer</span></div>
+      ${sent ? `<div class="bl"><span><b>Dec 18</b> · Repricer can't move · lowered min to $204.99</span><span class="muted">RETURNS-ROOM-PC</span></div><div class="bl"><span><b>Jan 1</b> · check again</span><span class="pill p-blu">in 14 days</span></div>`
+        : `<div class="bl"><span class="faint">Nothing yet</span></div>`}
+    </div></div></div></div>`;
+}
+// ---- the script: [time s, event] ----
+const EV = [];
+const at = (t, f) => EV.push([t, f]);
+const CAPS = [];
+const cap = (t0, t1, n, text) => CAPS.push([t0, t1, n, text]);
+const MOVES = []; // [t0, t1, target key]
+const mv = (t0, t1, k) => MOVES.push([t0, t1, k]);
+const CLICKS = [];
+const click = (t, f) => { CLICKS.push(t); at(t, f); };
+// 0 – all items
+cap(0.3, 3.6, '1', 'Pricing today shows every item. Open the All ▾ menu.');
+mv(0.8, 2.0, 'allbtn'); click(2.2, s => { s.menu = true; s.menuAt = 2.2; });
+mv(2.6, 3.6, 'm-nm'); click(3.9, s => { s.set = 'nm'; s.menu = false; });
+cap(4.1, 9.3, '2', 'Not moving: items with stock and no sale for 7+ days, with the app\'s reason on each.');
+mv(9.0, 10.2, 'band-2 months'); click(10.4, s => { s.band = '2 months'; });
+cap(10.6, 13.2, '3', 'Narrow it by how long: 1 week, 2 weeks, 1 month, 2 months, 3 months +.');
+mv(13.2, 14.0, 'band-any'); click(14.2, s => { s.band = 'any'; });
+mv(14.6, 15.8, 'row-X135-64GB-GRAY'); click(16.0, s => { s.pop = true; s.popAt = 16.0; });
+cap(16.2, 20.2, '4', 'Click a SKU. The pop-up runs the checklist: here the min is above the Buy Box.');
+mv(19.0, 20.0, 'setmin'); click(20.2, s => { s.minSet = true; });
+cap(20.4, 23.0, '5', 'Set min puts it at the margin floor. Nothing is sent until Push.');
+mv(21.6, 22.6, 'push'); click(22.9, s => { s.sent = true; s.toastAt = 22.9; });
+cap(23.1, 26.3, '6', 'Pushed. The fix is logged on every computer, with a date to check it again.');
+mv(25.0, 25.9, 'close'); click(26.1, s => { s.pop = false; s.fixed = true; });
+cap(26.3, 29.0, '7', 'Back in the list, the item shows what was done until it sells or the date comes.');
+mv(28.2, 29.0, 'allbtn'); click(29.2, s => { s.menu = true; s.menuAt = 29.2; });
+mv(29.5, 30.3, 'm-stop'); click(30.5, s => { s.set = 'stop'; s.menu = false; });
+cap(30.7, 35.0, '8', 'Stopped or slowing: good sellers that went quiet. Check this one every day.');
+mv(34.2, 35.0, 'allbtn'); click(35.2, s => { s.menu = true; s.menuAt = 35.2; });
+mv(35.5, 36.3, 'm-much'); click(36.5, s => { s.set = 'much'; s.menu = false; });
+cap(36.7, 41.0, '9', 'Too much for the pace: still selling, but far too slowly for what is on hand.');
+mv(40.2, 41.0, 'allbtn'); click(41.2, s => { s.menu = true; s.menuAt = 41.2; });
+mv(41.5, 42.3, 'm-left'); click(42.5, s => { s.set = 'left'; s.menu = false; });
+cap(42.7, 47.0, '10', 'Leftovers: 1 or 2 units nobody has sold in 30 days. One decision each.');
+at(47.2, s => { s.end = true; s.endAt = 47.2; });
+const DURATION = 52;
+
+function stateAt(t) {
+  const s = { set: 'all', menu: false, band: 'any', pop: false, minSet: false, sent: false, fixed: false, end: false };
+  for (const [et, f] of EV) if (et <= t) f(s);
+  s.menuOp = s.menu ? Math.min(1, (t - s.menuAt) / 0.15) : 0;
+  s.popOp = s.pop ? Math.min(1, (t - s.popAt) / 0.25) : 0;
+  // hover in menu = target of the current move
+  const m = MOVES.find(m => t >= m[0] && t <= m[1] + 0.6 && m[2].startsWith('m-'));
+  s.hover = m && t >= m[1] ? m[2].slice(2) : '';
+  return s;
+}
+const posCache = {};
+function posOf(k) {
+  const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`);
+  if (el) { const r = el.getBoundingClientRect(); posCache[k] = [r.left + Math.min(r.width / 2, 60), r.top + r.height / 2]; }
+  return posCache[k];
+}
+let lastKey = '';
+let curPos = [700, 600];
+const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+window.render = function (t) {
+  const s = stateAt(t);
+  const key = JSON.stringify(s);
+  if (key !== lastKey) {
+    lastKey = key;
+    $app.innerHTML = topBar(s) + (s.set === 'all' ? allTable() : slowTable(s)) + (s.pop ? popup(s) : '')
+      + (s.toastAt && t - s.toastAt < 4 ? `<div class="toast"><span class="d"></span><span><b>Sent</b> min $204.99 for <span class="s">X135-64GB-GRAY</span> on Walmart</span></div>` : '');
+  }
+  // toast lifetime is not part of state; re-render when it ends
+  if (s.toastAt && t - s.toastAt >= 4 && $app.querySelector('.toast')) $app.querySelector('.toast').remove();
+  // cursor
+  let p = null; let prevEnd = null;
+  for (const m of MOVES) {
+    if (t >= m[0] && t <= m[1]) {
+      const from = prevEnd ? posOf(prevEnd) || curPos : [700, 600];
+      const to = posOf(m[2]) || from;
+      const k = ease((t - m[0]) / (m[1] - m[0]));
+      p = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+    }
+    if (m[1] < t) prevEnd = m[2];
+  }
+  if (!p) p = prevEnd ? (posCache[prevEnd] || curPos) : [700, 600];
+  curPos = p;
+  $cur.style.transform = `translate(${p[0] - 4}px, ${p[1] - 2}px)`;
+  const ck = CLICKS.find(c => t >= c && t < c + 0.35);
+  $rip.innerHTML = ck != null ? `<div class="ripple" style="left:${p[0]}px;top:${p[1]}px;opacity:${1 - (t - ck) / 0.35};transform:scale(${0.6 + (t - ck) * 1.6})"></div>` : '';
+  const c = CAPS.find(c => t >= c[0] && t <= c[1]);
+  const cop = c ? Math.min(1, (t - c[0]) / 0.2, (c[1] - t) / 0.2) : 0;
+  $cap.innerHTML = c ? `<div class="caption" style="opacity:${cop}"><span class="n">${c[2]}</span>${c[3]}</div>` : '';
+  if (s.end) {
+    const o = Math.min(1, (t - s.endAt) / 0.4);
+    $end.innerHTML = `<div class="endcard" style="opacity:${o}"><h2>Four filters in Pricing's All ▾</h2><div class="gs">
+      <div><b><span class="dot" style="background:var(--red)"></span>Stopped or slowing</b>Every day. Something changed.</div>
+      <div><b><span class="dot" style="background:var(--amber)"></span>Not moving</b>Mondays. 1 week to 3 months +.</div>
+      <div><b><span class="dot" style="background:var(--violet)"></span>Too much for the pace</b>Mondays. Over 12 weeks of stock.</div>
+      <div><b><span class="dot" style="background:var(--muted)"></span>Leftovers</b>First Monday. 1 or 2 units.</div></div>
+      <div class="muted" style="font-size:14px">Click a SKU, fix what the checklist found, Push. The item drops off once it sells.</div></div>`;
+    $cur.style.opacity = 1 - o;
+  } else { $end.innerHTML = ''; $cur.style.opacity = 1; }
+};
+const $app = document.getElementById('app'), $cur = document.getElementById('cur'), $rip = document.getElementById('rip'), $cap = document.getElementById('cap'), $end = document.getElementById('end');
+window.DURATION = DURATION;
+if (!/record/.test(location.search)) { const t0 = performance.now(); const loop = () => { const t = ((performance.now() - t0) / 1000) % DURATION; window.render(t); requestAnimationFrame(loop); }; loop(); }
+</script>
+
+</body></html>

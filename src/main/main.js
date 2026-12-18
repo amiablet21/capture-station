@@ -6154,6 +6154,13 @@ exit 1
         const wmBy = {};
         for (const l of (sl && sl.wm) || []) { const c = String(l.channelSku || '').toUpperCase(); if (c) (wmBy[c] = wmBy[c] || []).push(l); }
         r.soldL = { wm: Object.fromEntries(Object.entries(wmBy).map(([c, ls]) => [c, n3(ls)])), ebay: n3(sl && sl.ebay), temu: n3(sl && sl.temu) };
+        // the Sales sets in All ▾ (owner 2026-12-18: Fast movers, Slow movers,
+        // Leftovers): units sold over the last 7 days on every channel and the
+        // newest sale; none since histFrom leaves lastSale null
+        const every = [...(sl && sl.wm) || [], ...(sl && sl.ebay) || [], ...(sl && sl.temu) || [], ...(sl && sl.other) || []];
+        r.sold7 = nd(every, 7);
+        const last = every.reduce((a, l) => Math.max(a, Date.parse(l.processedOn) || 0), 0);
+        r.lastSale = last ? new Date(last).toISOString() : null;
       }
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));

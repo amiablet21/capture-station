@@ -9183,3 +9183,42 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg:has(.pr-lb) .pr-ltab .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
 #prRepDlg .pr-wlock { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 84px; color: var(--muted); cursor: help; font-variant-numeric: tabular-nums; }
 #prRepDlg .pr-wlock svg { width: 11px; height: 11px; color: var(--faint); flex: none; }
+
+/* Sales sets in All ▾ (owner 2026-12-18: Fast movers, Slow movers,
+   Leftovers; variants/slow-stock-views.html, slow-stock-check-4.html) */
+.pr-setmenu .pr-minfo { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--border); color: var(--muted); font-size: 9.5px; font-weight: 700; font-style: italic; vertical-align: 1px; cursor: help; }
+.pr-sheet col.c-s { width: 84px; }
+.pr-sheet col.c-ns { width: 230px; }
+.pr-sheet col.c-iss { width: 150px; }
+.pr-sheet col.c-lasts { width: 150px; }
+.pr-ns { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pr-ns .pr-nsbar { width: 46px; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; flex: none; }
+.pr-ns .pr-nsbar i { display: block; height: 100%; border-radius: 999px; background: var(--muted); }
+.pr-ns.is-amber .pr-nsbar i { background: var(--badge-yellow-text); }
+.pr-ns.is-red .pr-nsbar i { background: var(--badge-red-text); }
+.pr-ns b { font-weight: 600; }
+.pr-ns .pr-faint { font-size: .92em; }
+.pr-iss { font: inherit; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pr-iss.is-bad { background: var(--badge-red-bg); color: var(--badge-red-text); border-color: transparent; }
+.pr-iss:hover { filter: brightness(.97); }
+.pr-ckpop { position: fixed; z-index: 60; width: 330px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px var(--bd-a-1e3a66-120); padding: 6px 0 8px; font-size: 12.5px; }
+.pr-ckhd { display: flex; align-items: center; gap: 8px; padding: 6px 12px 8px; font-weight: 600; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.pr-ckhd .pr-x { margin-left: auto; position: static; }
+.pr-ckn { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.pr-ckn.is-bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
+.pr-ckr { display: grid; grid-template-columns: 20px 62px 1fr auto; align-items: center; gap: 6px; padding: 5px 12px; }
+.pr-ckr.is-bad .pr-ckv { color: var(--badge-red-text); font-weight: 600; }
+.pr-cki { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700; }
+.pr-cki.ok { background: var(--badge-green-bg); color: var(--badge-green-text); }
+.pr-cki.bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
+.pr-cki.q { background: var(--surface-2); color: var(--muted); }
+.pr-ckl { font-weight: 600; }
+.pr-ckv { color: var(--muted); }
+.pr-ckgo { font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-soft-text); cursor: pointer; white-space: nowrap; }
+#prPopDlg .pr-nstag span { font-weight: 400; opacity: .8; margin-left: 4px; }
+#prPopDlg:has(.pr-bxd) .pr-lb-hd .pr-st.pr-nstag { order: 0; margin-left: 0; padding: 2px 9px !important; border-radius: 999px !important; font-size: 11.5px !important; }
+.pr-sheet[data-prmode="slow"] col.c-wm, .pr-sheet[data-prmode="left"] col.c-wm, .pr-sheet[data-prmode="fast"] col.c-wm { width: 17%; }
+.pr-sheet[data-prmode="slow"] col.c-ch, .pr-sheet[data-prmode="left"] col.c-ch, .pr-sheet[data-prmode="fast"] col.c-ch { width: 11%; }
+.pr-sheet col.c-sku { min-width: 170px; }
+.pr-ckpop { width: 360px; }
+.pr-ckr .pr-ckv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
