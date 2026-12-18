@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Stock history: return rate, three looks</title>
+<!-- Owner 2026-12-18: "In the stock history, i want it to calculate my
+     return rate based on the amount of returns recorded and the sales
+     (past 30 days)". Returns = units logged on the Returns sheet for this
+     SKU as the ordered SKU (every computer, through returns-sync), whatever
+     they were graded; sales = the SOLD lines the dialog already reads.
+     ?v=A|B|C shows one look; no v shows all three. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--canvas); color: var(--text); font-family: var(--font); padding: 26px 30px 34px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 20px; max-width: 860px; }
+  .opt { margin-bottom: 34px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .opt-h b { font-size: 14px; }
+  .opt-h span { font-size: 12px; color: var(--muted); }
+  .mock { position: static; display: block; margin: 0; width: 860px; max-width: none; box-shadow: 0 8px 30px var(--bg-a-000000-080, rgba(0,0,0,.08)); }
+  .mock .dlg-body { overflow: visible; }
+  .mock #stockHistBody > .sh-list { height: auto; }
+  .sh-strip.is-5 { grid-template-columns: repeat(5, 1fr); }
+  .rr-v { display: flex; align-items: baseline; gap: 6px; }
+  .rr-v .of { font-family: var(--font); font-size: 11px; color: var(--muted); letter-spacing: 0; font-weight: 400; }
+  /* C: a marketplace split under the tile */
+  .sh-strip:has(.rr-pop) { position: relative; z-index: 10; }
+  .rr-tile { position: relative; cursor: default; }
+  .rr-tile .rr-caret { display: inline-block; margin-left: 3px; color: var(--faint); }
+  .rr-pop { position: absolute; z-index: 5; top: calc(100% + 4px); left: 6px; width: 290px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.12); padding: 6px 0; font-size: 12px; }
+  .rr-pop table { width: 100%; border-collapse: collapse; }
+  .rr-pop th { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); text-align: right; padding: 3px 12px; }
+  .rr-pop th:first-child, .rr-pop td:first-child { text-align: left; }
+  .rr-pop td { padding: 4px 12px; text-align: right; font-family: var(--mono); }
+  .rr-pop td:first-child { font-family: var(--font); font-weight: 600; font-size: 11.5px; }
+  .rr-pop tr.tot td { border-top: 1px solid var(--border-soft); color: var(--muted); }
+  .rr-pop .foot { padding: 6px 12px 2px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border-soft); margin-top: 4px; }
+  .sh-sub-rr b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Return rate in Stock history</h1>
+<p class="lede">T290-32GB-GRAY with made-up returns: 240 sold and 9 units returned in the last 30 days = 3.8%. Returns count from the Returns sheet on every computer, under the SKU the customer ordered, whatever it was graded (so an Open box or Scrap grade still counts here).</p>
+<div id="out"></div>
+<script>
+const CART = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87Z"/></svg>';
+const MON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,36H48A28,28,0,0,0,20,64V168a28,28,0,0,0,28,28h68v20H88a12,12,0,0,0,0,24h80a12,12,0,0,0,0-24H140V196h68a28,28,0,0,0,28-28V64A28,28,0,0,0,208,36Zm4,132a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V64a4,4,0,0,1,4-4H208a4,4,0,0,1,4,4Z"/></svg>';
+const caret = '<span class="ret-dd-caret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>';
+const line = (act, cls, text, day, time, who, ext) => `<div class="history-item sh-line">
+  <button type="button" class="sh-act ${cls} is-static">${act}</button>
+  <span class="sh-text">${text}</span>
+  <span class="sh-when mono">${day} <span class="sh-dim">${time}</span></span>
+  <span class="sh-pc ${ext ? 'is-ext' : ''}">${ext ? CART : MON}${who}</span></div>`;
+const rows = [
+  line('SOLD', 'act-sold', '1 unit <span class="sh-dim">(Order#: 129135348955789)</span>', '12/18/2026', '15:21', 'WALMART', 1),
+  line('SOLD', 'act-sold', '1 unit <span class="sh-dim">(Order#: 129135348953951)</span>', '12/18/2026', '15:21', 'WALMART', 1),
+  line('RETURNED', 'act-returned', '+1 OPEN-BOX-T290-32GB-GRAY <span class="sh-dim">(Order#: 200013772510)</span>', '12/18/2026', '11:41', 'RETURNS-ROOM-PC <span class="sh-ini">MA</span>', 0),
+  line('SOLD', 'act-sold', '1 unit <span class="sh-dim">(Order#: 129135348771142)</span>', '12/18/2026', '15:21', 'WALMART', 1),
+  line('SOLD', 'act-sold', '2 units <span class="sh-dim">(Order#: 129135348536169)</span>', '12/18/2026', '14:02', 'WALMART', 1),
+  line('SOLD', 'act-sold', '1 unit <span class="sh-dim">(Order#: 2245781190)</span>', '12/18/2026', '13:40', 'EBAY', 1),
+].join('');
+const tile = (l, v, s, extra = '') => `<div class="sales-stat ${extra}"><div class="l">${l}</div>${v}<div class="s">${s}</div></div>`;
+const T = {
+  stock: tile('In stock', '<div class="v">1741</div>', '1733 available · 8 in orders'),
+  cost: tile('Cost now', '<div class="v is-cost">$68.00</div>', 'was no cost · 11/30/2026'),
+  out: tile('Out · 7 days', '<div class="v is-neg">−109</div>', 'units removed'),
+  last: tile('Last touched', '<div class="v is-name">RETURNS-ROOM-PC · MA</div>', '12/18/2026 11:41'),
+  rr: tile('Return rate · 30 days', '<div class="v rr-v">3.8%</div>', '9 returned of 240 sold'),
+};
+const pop = `<div class="rr-pop"><table>
+  <tr><th>Marketplace</th><th>Sold</th><th>Returned</th><th>Rate</th></tr>
+  <tr><td>Walmart</td><td>204</td><td>8</td><td>3.9%</td></tr>
+  <tr><td>eBay</td><td>28</td><td>1</td><td>3.6%</td></tr>
+  <tr><td>Temu</td><td>8</td><td>0</td><td>0%</td></tr>
+  <tr class="tot"><td>All</td><td>240</td><td>9</td><td>3.8%</td></tr></table>
+  <div class="foot">Graded: 5 Open box · 3 Used · 1 Scrap</div></div>`;
+const LOOKS = {
+  A: { name: 'A · a fifth box', note: 'Return rate joins the four boxes; nothing else moves.',
+    sub: '12 changes logged by DWS Stock · 240 sold in the last 30 days',
+    strip: `<div class="sales-strip sh-strip is-5">${T.stock}${T.cost}${T.out}${T.rr}${T.last}</div>` },
+  B: { name: 'B · in place of Out · 7 days', note: 'Keeps four boxes. Out · 7 days goes (the SOLD lines already show it).',
+    sub: '12 changes logged by DWS Stock · 240 sold in the last 30 days',
+    strip: `<div class="sales-strip sh-strip">${T.stock}${T.cost}${T.rr}${T.last}</div>` },
+  C: { name: 'C · B with a marketplace split', note: 'Same box as B; hovering it shows the rate per marketplace and how the returns were graded (shown open here).',
+    sub: '12 changes logged by DWS Stock · 240 sold in the last 30 days',
+    strip: `<div class="sales-strip sh-strip" style="overflow:visible">${T.stock}${T.cost}<div class="sales-stat rr-tile"><div class="l">Return rate · 30 days <span class="rr-caret">▾</span></div><div class="v rr-v">3.8%</div><div class="s">9 returned of 240 sold</div>${pop}</div>${T.last}</div>` },
+};
+const want = new URLSearchParams(location.search).get('v');
+document.getElementById('out').innerHTML = Object.entries(LOOKS).filter(([k]) => !want || k === want).map(([k, L]) => `
+<div class="opt"><div class="opt-h"><b>${L.name}</b><span>${L.note}</span></div>
+<div class="dlg dlg-sales dlg-sh mock"><div class="dlg-body">
+  <div class="sales-head"><h2 class="dlg-title">Stock history</h2><span class="mono sales-sku">T290-32GB-GRAY</span><button class="dlg-x sh-x" type="button">✕</button></div>
+  <div class="sales-sub">${L.sub}</div>
+  <div class="sh-filters"><div class="sh-dd"><button class="ret-cond-btn sh-dd-btn" type="button"><span class="sh-dd-label">Everyone</span>${caret}</button></div>
+  <div class="sh-dd"><button class="ret-cond-btn sh-dd-btn" type="button"><span class="sh-dd-label">All actions</span>${caret}</button></div></div>
+  <div id="stockHistBody">${L.strip}<div class="history-list sh-list"><div class="history-day">${rows}</div></div></div>
+</div></div></div>`).join('');
+</script>
+</body>
+</html>
