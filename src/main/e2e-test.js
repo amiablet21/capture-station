@@ -1019,6 +1019,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
     // 27. New SKU: capture-only refusal + offline dialog validation
     res = await exec(`api.createSku({ sku: 'TEST-1', title: 'Test', qty: 0 })`);
     check('stock:createSku refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
+    res = await exec(`api.createSkus([{ sku: 'TEST-1', title: 'Test' }])`);
+    check('stock:createSkus refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
+    const bsk = await exec(`(() => { bskuOpen(); bskuFill([{ sku: 'NEW-ONE', title: 'New one' }, { sku: 'BAD SKU', title: 'x' }, { sku: 'NEW-ONE', title: 'again' }, { sku: 'NO-TITLE' }]);
+      const st = [...document.querySelectorAll('#bskuRows .bsku-st')].map(e => e.textContent);
+      const titled = document.querySelectorAll('#bskuRows [data-bk="title"]')[3].value;
+      const btn = $('bskuCreate').textContent; $('bskuDialog').close(); return { st, titled, btn }; })()`);
+    check('Create SKUs: lines checked live, a missing title filled from the SKU',
+      bsk && bsk.st[0] === 'Ready' && /Letters/.test(bsk.st[1]) && /Twice/.test(bsk.st[2]) && bsk.st[3] === 'Ready' && /No Title/i.test(bsk.titled) && bsk.btn === 'Create 2 SKUs', bsk);
     const invList = JSON.stringify([{ sku: 'S25-128GB-NAVY' }]);
     const v = await exec(`[
       validateNewSku({ sku: '', title: 'T', qty: 0 }, ${invList}),
