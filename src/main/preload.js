@@ -333,6 +333,7 @@ const API = {
   pricingBreaksAdd: (breaks, file) => ipcRenderer.invoke('pricing:breaksAdd', { breaks, file }),
   pricingCbTemplate: () => ipcRenderer.invoke('pricing:cbTemplate'),
   pricingIncList: () => ipcRenderer.invoke('pricing:incList'),
+  pricingCbEnd: (src, end) => ipcRenderer.invoke('pricing:cbEnd', { src, end }),
   pricingCbFile: (dropped) => ipcRenderer.invoke('pricing:cbFile', dropped || ''),
   pricingCbDelete: (src) => ipcRenderer.invoke('pricing:cbDelete', { src }),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),

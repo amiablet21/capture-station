@@ -7702,37 +7702,43 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 #prPopDlg.is-out::backdrop { opacity: 0; transition: opacity .16s ease; }
 .pr-skel { height: 124px; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: prSkel 1.2s linear infinite; }
 @keyframes prSkel { from { background-position: 200% 0; } to { background-position: 0 0; } }
-/* the tab's first read (owner picked B of variants/pricing-loading.html): the marketplaces tick off */
-.pr-load { padding: 64px 20px 80px; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: prFadeIn .3s ease; }
+/* the tab's first read (owner 2026-12-17 asked for something more professional
+   than the GIFs: B of variants/pricing-loading-3.html): a hairline that fills,
+   one status line, and grey shimmer rows in the table */
+/* Pricing's first read: the four sources in a small card (A of
+   variants/pricing-loading-3.html, owner 2026-12-18); the table hides until
+   the read ends */
+.pr-load { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 20px 56px; animation: prFadeIn .2s ease; }
 .pr-load[hidden] { display: none; }
-/* the first read's ring (owner 2026-12-16 picked P of variants/pricing-loading-2.html) */
-.pr-lring { position: relative; width: 190px; height: 190px; flex: none; display: flex; align-items: center; justify-content: center; }
-.pr-lring > svg { position: absolute; inset: 0; overflow: visible; }
-.pr-larc-bg { fill: none; stroke: var(--border); stroke-width: 5; stroke-linecap: round; }
-.pr-larc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke .3s; }
-.pr-larc.is-on { animation: prArcGrow 2.4s ease-out forwards; }
-.pr-larc.is-done { stroke: var(--badge-green-text); stroke-dasharray: 21 100; animation: none; }
-@keyframes prArcGrow { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 15 100; } }
-.pr-lface { width: 132px; height: 132px; border-radius: 50%; overflow: hidden; position: relative; background: var(--pr-lface-bg); box-shadow: 0 8px 22px var(--pr-lshadow); }
-.pr-lface video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; opacity: 0; }
-.pr-lface video.is-on { opacity: 1; }
-.pr-lsrc { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px var(--pr-lshadow), inset 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.85); filter: grayscale(1); opacity: .5; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .35s, filter .35s, box-shadow .35s; }
-/* the logos on the ring at 45° between the arcs (r 84 round the 190px ring's middle) */
-.pr-lsrc[data-prstep="lw"] { left: 154.4px; top: 35.6px; } .pr-lsrc[data-prstep="ebay"] { left: 154.4px; top: 154.4px; }
-.pr-lsrc[data-prstep="temu"] { left: 35.6px; top: 154.4px; } .pr-lsrc[data-prstep="wm"] { left: 35.6px; top: 35.6px; }
-.pr-lsrc.is-on, .pr-lsrc.is-done { filter: none; opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.pr-lsrc.is-done { box-shadow: 0 0 0 2px var(--badge-green-text), 0 2px 8px var(--pr-lshadow); }
-.pr-lsrc .pr-mk { display: flex; }
-.pr-lsrc .pr-mk b { display: none; }
-.pr-lsrc .pr-mk-lw svg { width: 18px; height: 18px; color: var(--accent); }
-.pr-lsrc .pr-mk-wm svg { width: 18px; height: 18px; color: var(--mk-wm-yellow); }
-.pr-lsrc .pr-mk-tm img { width: 18px; height: 18px; border-radius: 4px; display: block; }
-.pr-lsrc .pr-mk-eb svg { width: 26px; height: auto; display: block; }
-.pr-lsrc .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); } .pr-lsrc .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); } .pr-lsrc .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); } .pr-lsrc .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
-.pr-lmsg { min-height: 20px; font-size: 14px; font-weight: 550; background: linear-gradient(100deg, var(--muted) 0%, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%, var(--muted) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: prShine 1.8s linear infinite; }
-.pr-lmsg b { font-weight: 650; }
-@keyframes prShine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-@media (prefers-reduced-motion: reduce) { .pr-larc.is-on, .pr-lmsg { animation: none; } .pr-larc.is-on { stroke-dasharray: 15 100; } .pr-lmsg { color: var(--muted); } }
+#prSecPrices.is-loading .pr-grid { display: none; }
+.pr-lsteps { width: 360px; max-width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.pr-lsh { display: flex; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pr-lcnt { margin-left: auto; font-family: var(--mono); letter-spacing: 0; }
+.pr-lstep { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); transition: opacity .25s; }
+.pr-lstep:last-child { border-bottom: 0; }
+.pr-lstep.is-wait { opacity: .45; }
+.pr-lstep .pr-mk { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; white-space: nowrap; }
+.pr-lstep .pr-mk b { font-size: 14px; letter-spacing: -.01em; }
+.pr-lstep .pr-mk-wm svg { width: 17px; height: 17px; color: var(--mk-wm-yellow); }
+.pr-lstep .pr-mk-wm b { color: var(--mk-wm-blue); }
+.pr-lstep .pr-mk-eb svg { height: 20px; width: auto; display: block; }
+.pr-lstep .pr-mk-eb .s1 { stop-color: var(--mk-eb-r); }
+.pr-lstep .pr-mk-eb .s2 { stop-color: var(--mk-eb-b); }
+.pr-lstep .pr-mk-eb .s3 { stop-color: var(--mk-eb-y); }
+.pr-lstep .pr-mk-eb .s4 { stop-color: var(--mk-eb-g); }
+.pr-lstep .pr-mk-tm img { width: 22px; height: 22px; display: block; border-radius: 5px; }
+.pr-lstep .pr-mk-tm b { color: var(--mk-tm); }
+.pr-lstep .pr-mk-lw svg { width: 16px; height: 16px; color: var(--accent); }
+.pr-lstep .pr-mk-lw b { color: var(--accent); }
+.pr-lst { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.pr-lstep.is-done .pr-lst { color: var(--pos-text); }
+.pr-lspin { width: 13px; height: 13px; flex: none; border-radius: 50%; border: 1.6px solid var(--border); border-top-color: var(--accent); animation: prLspin .8s linear infinite; }
+@keyframes prLspin { to { transform: rotate(360deg); } }
+.pr-lok { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--pos-text); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; animation: prLok .25s ease; }
+.pr-lok svg { width: 10px; height: 10px; }
+@keyframes prLok { from { transform: scale(.4); opacity: 0; } }
+.pr-lmsg { min-height: 18px; font-size: 13px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .pr-lspin, .pr-lok, .pr-load { animation: none; } }
 .pr-rowsin tr { animation: prRowIn .35s ease both; }
 .pr-rowsin tr:nth-child(2) { animation-delay: .03s; } .pr-rowsin tr:nth-child(3) { animation-delay: .06s; } .pr-rowsin tr:nth-child(4) { animation-delay: .09s; } .pr-rowsin tr:nth-child(5) { animation-delay: .12s; } .pr-rowsin tr:nth-child(n+6) { animation-delay: .15s; }
 @keyframes prRowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -9047,6 +9053,10 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .pr-st.promo { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); margin-left: 4px; }
 .pr-setmenu .pr-msec { padding: 8px 14px 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 #prIncDlg .pr-rt td.num { white-space: nowrap; }
+/* a break file's end date and the days left (owner 2026-12-18: "with a end timer") */
+#prIncDlg .pr-rin.pr-cbend { width: 150px; font-variant-numeric: tabular-nums; }
+#prIncDlg .pr-cbleft.is-run { color: var(--pos-text); }
+#prIncDlg .pr-radj .pr-cbleft { font-size: 12.5px; }
 
 /* not-listed eBay / Temu: the Suggested price is a what-if box (2026-12-17);
    grey while it holds the suggestion, normal once a price is typed */

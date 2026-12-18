@@ -6703,7 +6703,7 @@ exit 1
     }
     return g;
   };
-  // the sets All ▾ offers under Incentive + CB: one per break file
+  // the sets All ▾ offers under Commission breaks: one per break file
   function prIncSets(day) {
     const bk = prBreaks();
     const out = [];
@@ -6740,6 +6740,27 @@ exit 1
     } catch (e) {
       return { ok: false, error: e.message };
     }
+  });
+  // the end date typed for one break file (owner 2026-12-18: "a place to
+  // insert Commission Breaks only, with a end timer as well"): every break in
+  // that file ends that day, then its listings go back to the normal
+  // commission (breakFor). A blank date leaves them running until the file
+  // is deleted.
+  ipcMain.handle('pricing:cbEnd', (_e, { src, end } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const day = String(end || '');
+    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: 'Pick a date.' };
+    const bk = prBreaks();
+    if (!prCbGroups(bk).has(src)) return { ok: false, error: 'That file is gone.' };
+    const all = (bk.breaks || []).map((b) => {
+      const s0 = b.src || bk.file || 'Commission breaks';
+      if (s0 !== src) return b.src ? b : { ...b, src: s0 };
+      const { open, ...rest } = b;
+      return { ...rest, src: s0, end: day, ...(day ? {} : { open: true }) };
+    });
+    prsPut([{ t: 'breaks', breaks: all, file: [...new Set(all.map(b => b.src))].join(' + '), count: all.length }]);
+    return { ok: true };
   });
   // takes one file's breaks out of the break list
   ipcMain.handle('pricing:cbDelete', (_e, { src } = {}) => {
