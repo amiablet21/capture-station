@@ -21863,7 +21863,7 @@ function prReview(sc = null) {
   const n = lines.length;
   pr.reviewN = n;
   $('prReviewTitle').textContent = `Send ${n} change${n === 1 ? '' : 's'}?`;
-  $('prReviewP').textContent = 'Walmart mins and maxes go to the strategy each listing is on, as one repricer feed; a listing added to a strategy goes in the same feed. A Walmart price off the repricer goes straight to Walmart. eBay and Temu prices go to Linnworks, which sends them on within a few minutes (Temu reviews price changes about once a day).';
+  $('prReviewP').textContent = 'Walmart changes go straight to Walmart; eBay and Temu go through Linnworks within a few minutes.';
   $('prReviewRows').innerHTML = lines.join('');
   $('prReviewRes').hidden = true;
   $('prReviewSend').hidden = false;
