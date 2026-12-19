@@ -9242,7 +9242,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
    column never clips them and needs no room below (owner 2026-12-18: the
    Winning card stretched the pop-up, "I don't like this") */
 /* the Sales sets' dots (owner 2026-12-18: "Where are the colors", the mock-up's) */
-.pr-setmenu .pr-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--muted); }
+.pr-setmenu .pr-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 1px; background: var(--muted); }
 .pr-setmenu .pr-sdot.is-fast { background: var(--badge-green-text); }
 .pr-setmenu .pr-sdot.is-slow { background: var(--badge-yellow-text); }
 .pr-sheet col.c-sold { width: 190px; }

@@ -19973,7 +19973,10 @@ function prSetMenu() {
     + PR_SETS.map(([k, l]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`)).join('')
     // Sales (owner 2026-12-18): the rule sits behind an ⓘ, not under the name
     + '<div class="pr-msep"></div><div class="pr-msec">Sales</div>'
-    + PR_SALES.map(([k, l, tip, dot]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`).replace(`<span>${esc(l)}</span>`, `<span><span class="pr-sdot ${dot}" aria-hidden="true"></span>${esc(l)}<span class="pr-minfo" title="${esc(tip)}" aria-label="${esc(tip)}">i</span></span>`)).join('')
+    // the dot sits in the tick column so the names line up with New / Used
+    // above (owner 2026-12-18: "Can you align this better"); a picked set
+    // shows its dot too, the row's band and bold say it is on
+    + PR_SALES.map(([k, l, tip, dot]) => it(k, l, cnt([{ op: 'in', k }]), `data-prset="${k}"`).replace(/<span class="pr-tick">[^<]*<\/span>/, `<span class="pr-tick"><span class="pr-sdot ${dot}" aria-hidden="true"></span></span>`).replace(`<span>${esc(l)}</span>`, `<span>${esc(l)}<span class="pr-minfo" title="${esc(tip)}" aria-label="${esc(tip)}">i</span></span>`)).join('')
     // Incentives above his own lists (owner 2026-12-17, repricer/incentives/3-all-menu.png)
     + (incs.length ? '<div class="pr-msep"></div><div class="pr-msec">Commission Breaks</div>' + incs.join('') : '')
     + (mine.length ? `<div class="pr-msep"></div>${incs.length ? '<div class="pr-msec">Your lists</div>' : ''}` + mine.join('') : '')
