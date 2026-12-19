@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.268 highlights
+
+- Stock › Actions › Mappings: a SKU typed with Link “SKU” now and not linked yet has a **Remove** button, so one typed by mistake can be taken off the list. Nothing is sent to Linnworks.
+- Stock › Channel SKUs pop-up: each listing has an **Unlink** button (press twice) that removes its mapping in Linnworks, the same as Unlink under Mappings.
+
 ## v1.32.267 highlights
 
 - Pricing: the Send changes pop-up's note is one short sentence.

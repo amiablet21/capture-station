@@ -8205,7 +8205,8 @@ function renderChmap() {
         <td>${w.linked
           ? `<span class="mono chmap-grn${linkedSku && linkedSku !== '(linked)' ? ' chmap-copy' : ''}"${linkedSku && linkedSku !== '(linked)' ? ` data-copy="${esc(linkedSku)}" title="Click to copy ${esc(linkedSku)}"` : ''}>${esc(linkedSku)}</span>`
           : '<span class="chmap-lk">not linked</span>'}</td>
-        <td class="chmap-act">${w.linked && (w.rowId || w.ahead) ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>' : ''}</td>
+        <td class="chmap-act">${w.linked && (w.rowId || w.ahead) ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>'
+          : w.temp ? '<button class="pillbtn chmap-unlink chmap-drop" type="button" title="Take this typed SKU off the list. Nothing was sent to Linnworks.">Remove</button>' : ''}</td>
       </tr>`;
   }).join('');
   $('chmapWmBody').innerHTML = chmap.busy
@@ -8297,6 +8298,15 @@ $('chmapWmBody').addEventListener('click', async (e) => {
   if (!tr) return;
   const item = chmap.items.find(x => x.sku === tr.dataset.wm);
   if (!item) return;
+  // a typed SKU not linked yet lives only in this window: Remove just drops it
+  // (owner 2026-12-19: a Temu SKU typed by mistake could not be taken off)
+  if (e.target.closest('.chmap-drop')) {
+    chmap.items = chmap.items.filter(x => x !== item);
+    if (chmap.sel === item.sku) chmap.sel = null;
+    toast(`${item.sku} removed`);
+    renderChmap();
+    return;
+  }
   // a link typed for a listing no list holds: unlinked, nothing is left to show
   const dropTyped = () => { if (item.ahead === 'typed') chmap.items = chmap.items.filter(x => x !== item); };
   if (e.target.closest('.chmap-unlink')) {
@@ -10558,7 +10568,9 @@ function chsMk(src, name) {
   if (k.startsWith('temu')) return PR_MK.temu();
   return esc(name);
 }
+let chsItem = { sku: '', stockItemId: '' }; // the item the pop-up is open on, for Unlink
 async function openChannelSkus(sku, stockItemId) {
+  chsItem = { sku, stockItemId };
   // design B (owner 2026-10-30): one table - marketplace, channel SKU,
   // price, the quantity the listing is told. No stock-sync column — but a
   // sync-off pill on NON-WFS rows only (owner 2026-11-25: a seller-fulfilled
@@ -10583,9 +10595,9 @@ async function openChannelSkus(sku, stockItemId) {
   $('chsList').innerHTML = res.channels.length === 0
     ? '<p class="dlg-note">Nothing links here yet - no channel SKU is mapped to this item.</p>'
     : `<table class="chs-table">
-      <thead><tr><th>Marketplace</th><th>Channel SKU</th><th class="r">Price</th><th class="r">Listed</th></tr></thead>
+      <thead><tr><th>Marketplace</th><th>Channel SKU</th><th class="r">Price</th><th class="r">Listed</th><th class="chs-act"></th></tr></thead>
       <tbody>${res.channels.map(c => `
-        <tr class="chs-row" data-sku="${esc(c.sku)}" data-src="${esc(c.source)}" data-sub="${esc(c.subSource)}">
+        <tr class="chs-row" data-sku="${esc(c.sku)}" data-src="${esc(c.source)}" data-sub="${esc(c.subSource)}" data-row="${esc(c.rowId || '')}">
           <td class="chs-ch" title="${esc(chName(c.source))}${c.subSource ? ' · ' + esc(c.subSource) : ''}">${chsMk(c.source, chName(c.source))}</td>
           <td><button class="mono chs-sku chs-sku-link" data-lsku="${esc(c.sku)}" data-lch="${esc((c.source || '').toLowerCase())}"
             data-lref="${esc(c.refId || '')}"
@@ -10596,6 +10608,7 @@ async function openChannelSkus(sku, stockItemId) {
           <td class="r mono">${c.ignoreSync && !c.wfs
             ? '<span class="chs-syncoff" title="Linnworks is not pushing stock to this listing — Ignore Sync is ticked on its Channel Mapping row">sync off</span>'
             : ''}${c.listedQuantity != null ? esc(String(c.listedQuantity)) : '<span class="chs-none">—</span>'}</td>
+          <td class="chs-act"><button class="pillbtn chs-unlink" type="button" title="Unlink ${esc(c.sku)} from ${esc(chsItem.sku)}: Linnworks stops sending this listing stock">Unlink</button></td>
         </tr>`).join('')}</tbody></table>`;
   chsSummary();
   // A SKU renamed or ended ON the channel leaves its old link record behind
@@ -10625,6 +10638,36 @@ async function openChannelSkus(sku, stockItemId) {
 // click a channel SKU -> that listing opens on its marketplace (pane if
 // open, external browser otherwise); no template = copy the SKU instead
 $('chsList').addEventListener('click', async (e) => {
+  // Unlink straight from the pop-up (owner 2026-12-19): a first press asks,
+  // a second press within 4 s unlinks, through Mappings' own mapping:unlink
+  const u = e.target.closest('.chs-unlink');
+  if (u) {
+    if (u.disabled) return;
+    const tr = u.closest('tr.chs-row');
+    if (!u.classList.contains('is-confirm')) {
+      u.classList.add('is-confirm');
+      u.textContent = 'Unlink?';
+      setTimeout(() => { if (u.isConnected && u.classList.contains('is-confirm')) { u.classList.remove('is-confirm'); u.textContent = 'Unlink'; } }, 4000);
+      return;
+    }
+    u.disabled = true;
+    u.textContent = 'Unlinking…';
+    const res = await api.mappingUnlink(tr.dataset.row || '', {
+      sku: chsItem.sku, channelSku: tr.dataset.sku, source: tr.dataset.src, subSource: tr.dataset.sub, stockItemId: chsItem.stockItemId,
+    });
+    if (!res || !res.ok) {
+      u.disabled = false; u.classList.remove('is-confirm'); u.textContent = 'Unlink';
+      toast((res && res.error) || 'Could not unlink.');
+      return;
+    }
+    tr.remove();
+    chsSummary();
+    if (!document.querySelector('#chsList .chs-row')) {
+      $('chsList').innerHTML = '<p class="dlg-note">Nothing links here yet - no channel SKU is mapped to this item.</p>';
+    }
+    toast(`${tr.dataset.sku} unlinked from ${chsItem.sku}`);
+    return;
+  }
   const b = e.target.closest('.chs-sku-link');
   if (!b) return;
   const external = $('bDock').hidden;
