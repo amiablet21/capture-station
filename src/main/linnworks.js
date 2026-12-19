@@ -119,8 +119,9 @@ function labelOrder(o, status, ref) {
     sku: it.SKU || it.ItemNumber || '',
     title: it.Title || '',
     quantity: it.Quantity || 1,
-    // what the line sold for (the Ship drawer shows it beside the item)
-    lineTotal: Math.round((Number(it.CostIncTax) > 0 ? Number(it.CostIncTax) : (Number(it.PricePerUnit) || 0) * (it.Quantity || 1)) * 100) / 100,
+    // what the line sold for before sales tax (the Ship drawer shows it
+    // beside the item; owner 2026-12-19: "the sales price, not the one with tax")
+    lineTotal: lineExTax(it, it.Quantity || 1),
   }));
   return {
     reference: o.GeneralInfo ? t(o.GeneralInfo.ReferenceNum) || ref : ref,
@@ -473,12 +474,10 @@ class LinnworksClient {
             channelSku: it.ChannelSKU || '',
             title: it.Title || '',
             quantity: it.Quantity || 1,
-            // what the line sold for: the channel's line total (inc tax)
-            // when present, else unit price x qty - same rule as the sales
-            // lines; the Capture list's item "i" shows it
-            lineTotal: Math.round((Number(it.CostIncTax) > 0
-              ? Number(it.CostIncTax)
-              : (Number(it.PricePerUnit) || 0) * (it.Quantity || 1)) * 100) / 100,
+            // what the line sold for before sales tax, the same rule as
+            // the sales lines (lineExTax); the Orders list's item "i" shows
+            // it (owner 2026-12-19: "the sales price, not the one with tax")
+            lineTotal: lineExTax(it, it.Quantity || 1),
             isService: !!it.IsService,
             unlinked: !!it.IsUnlinked,
             // composite/bundle lines carry their children (recursive OrderItem
