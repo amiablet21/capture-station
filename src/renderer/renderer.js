@@ -8205,7 +8205,8 @@ function renderChmap() {
         <td>${w.linked
           ? `<span class="mono chmap-grn${linkedSku && linkedSku !== '(linked)' ? ' chmap-copy' : ''}"${linkedSku && linkedSku !== '(linked)' ? ` data-copy="${esc(linkedSku)}" title="Click to copy ${esc(linkedSku)}"` : ''}>${esc(linkedSku)}</span>`
           : '<span class="chmap-lk">not linked</span>'}</td>
-        <td class="chmap-act">${w.linked && (w.rowId || w.ahead) ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>' : ''}</td>
+        <td class="chmap-act">${w.linked && (w.rowId || w.ahead) ? '<button class="pillbtn chmap-unlink" type="button">Unlink</button>'
+          : w.temp ? '<button class="pillbtn chmap-unlink chmap-drop" type="button" title="Take this typed SKU off the list. Nothing was sent to Linnworks.">Remove</button>' : ''}</td>
       </tr>`;
   }).join('');
   $('chmapWmBody').innerHTML = chmap.busy
@@ -8297,6 +8298,15 @@ $('chmapWmBody').addEventListener('click', async (e) => {
   if (!tr) return;
   const item = chmap.items.find(x => x.sku === tr.dataset.wm);
   if (!item) return;
+  // a typed SKU not linked yet lives only in this window: Remove just drops it
+  // (owner 2026-12-19: a Temu SKU typed by mistake could not be taken off)
+  if (e.target.closest('.chmap-drop')) {
+    chmap.items = chmap.items.filter(x => x !== item);
+    if (chmap.sel === item.sku) chmap.sel = null;
+    toast(`${item.sku} removed`);
+    renderChmap();
+    return;
+  }
   // a link typed for a listing no list holds: unlinked, nothing is left to show
   const dropTyped = () => { if (item.ahead === 'typed') chmap.items = chmap.items.filter(x => x !== item); };
   if (e.target.closest('.chmap-unlink')) {
