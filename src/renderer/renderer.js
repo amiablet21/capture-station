@@ -16726,7 +16726,8 @@ function ovsRender() {
   const split = OVS_MK.map(([k]) => `<i data-ovsflex="${Math.max(0.0001, (cur.c[k] || {}).s || 0)}" class="is-${k}${ovs.only && ovs.only !== k ? ' is-dim' : ''}"></i>`).join('');
   const legend = OVS_MK.map(([k, nm, col]) => {
     const x = cur.c[k] || { s: 0, u: 0 };
-    return `<button type="button" data-ovsonly="${k}" class="${ovs.only && ovs.only !== k ? 'is-off' : ''}${ovs.only === k ? ' is-sel' : ''}" title="${ovs.only === k ? 'Show every marketplace' : `Show only ${nm}`}"><span class="nm"><i class="ovs-dot is-${k}"></i>${nm} <small>${Math.round(x.s / tot * 100)}%</small></span><b>${ovs.metric === 'units' && unitsOk ? `${ovN(x.u)} units` : ovsUsd(x.s)}</b><small>${ovs.metric === 'units' || !unitsOk ? (ovs.metric === 'units' ? ovsUsd(x.s) : '&nbsp;') : `${ovN(x.u)} units`}</small></button>`;
+    const est = k === 'temu' && (d.days || []).some(y => y.c && y.c.temu && y.c.temu.est);
+    return `<button type="button" data-ovsonly="${k}" class="${ovs.only && ovs.only !== k ? 'is-off' : ''}${ovs.only === k ? ' is-sel' : ''}" title="${est ? 'Temu orders reach Linnworks without prices: Temu units are valued at the Temu price Linnworks holds for each item' : ovs.only === k ? 'Show every marketplace' : `Show only ${nm}`}"><span class="nm"><i class="ovs-dot is-${k}"></i>${nm} <small>${Math.round(x.s / tot * 100)}%${est ? ' · est.' : ''}</small></span><b>${ovs.metric === 'units' && unitsOk ? `${ovN(x.u)} units` : ovsUsd(x.s)}</b><small>${ovs.metric === 'units' || !unitsOk ? (ovs.metric === 'units' ? ovsUsd(x.s) : '&nbsp;') : `${ovN(x.u)} units`}</small></button>`;
   }).join('');
   const avg = unitsOk && c.u ? c.s / c.u : 0, pAvg = pUnitsOk && p.u ? p.s / p.u : 0;
   const top = d.top && !ovs.only ? `<b class="sku mono" data-ovsku="${esc(d.top.sku)}" title="${ovN(d.top.units)} sold · open in Stock">${esc(d.top.sku)}</b>` : '<b>—</b>';
