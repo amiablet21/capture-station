@@ -10677,6 +10677,7 @@ $('chsList').addEventListener('click', async (e) => {
     toast(`${res.error || 'No listing link for this channel.'} SKU copied instead.`);
     return;
   }
+  if (res.copy) { copyFromApp(res.copy); toast(res.note || `${res.copy} copied`, 6000); return; }
   if (!res.external) {
     $('chsDialog').close(); // the pane is behind the dialog — reveal it
     bShowLoading(`Opening ${b.dataset.lsku}`);
@@ -22903,7 +22904,7 @@ document.addEventListener('contextmenu', (e) => {
   const dlg = $('prChCtx');
   const kind = t.dataset.prchkind;
   dlg.dataset.sku = t.dataset.prchsku; dlg.dataset.kind = kind; dlg.dataset.ref = t.dataset.prchref || '';
-  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
+  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${kind === 'temu' ? 'Temu Seller Center' : prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
   dlg.showModal();
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
@@ -22918,6 +22919,7 @@ $('prChCtx').addEventListener('click', async (e) => {
   if (site && !dlg.dataset.ref) { toast(`Linnworks has no ${prChName(dlg.dataset.kind)} item number for ${dlg.dataset.sku}.`, 5000); return; }
   const res = await api.listingOpen(dlg.dataset.sku, dlg.dataset.kind, true, site ? dlg.dataset.ref : '').catch(err => ({ ok: false, error: err.message }));
   if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
+  else if (res.copy) { copyFromApp(res.copy); toast(res.note || `${res.copy} copied`, 6000); }
 });
 $('snCtx').addEventListener('click', (e) => {
   const dlg = $('snCtx');

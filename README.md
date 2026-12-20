@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.270 highlights
+
+- Temu listing links (Stock › Channel SKUs, Pricing's right-click): they no longer open a "This item is sold out" page. Linnworks keeps Temu's SKU ID, not the product's Goods ID that a temu.com page needs, so a click now opens Temu Seller Center and copies the SKU ID to paste in Manage products.
+
 ## v1.32.269 highlights
 
 - Left menu (Settings › General › Appearance › Menu on the left side): a button beside the DWS Stock logo folds the menu to a thin strip of page icons, and pressing it again opens it. Hovering an icon shows the page's name, and Orders keeps its open-orders count on its icon. Each computer remembers whether it's folded.

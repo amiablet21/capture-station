@@ -2729,7 +2729,12 @@ function registerIpc() {
     } else if (key === 'walmart' && /^\d{5,15}$/.test(ref)) {
       url = `https://www.walmart.com/ip/${ref}`;
     } else if (key === 'temu' && /^\d{6,20}$/.test(ref)) {
-      url = `https://www.temu.com/goods.html?goods_id=${ref}`;
+      // Linnworks holds Temu's SKU ID (variation), not the Goods ID a
+      // temu.com page needs (owner 2026-12-20: goods_id=<SKU ID> shows
+      // "sold out", sku_id= alone opens nothing). Open Seller Center and
+      // hand the SKU ID back for the clipboard, to paste in Manage products.
+      shell.openExternal('https://seller.temu.com/');
+      return { ok: true, external: true, copy: ref, note: `Temu SKU ID ${ref} copied. Paste it in Seller Center's Manage products search.` };
     } else {
       const tpl = String((cfg.listingUrlTemplates || {})[key] || '').trim();
       if (!tpl || !/^https:\/\//i.test(tpl)) return { ok: false, error: 'No listing link set for this channel.' };
