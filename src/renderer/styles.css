@@ -9457,3 +9457,19 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 
 .ov-menuhead .rc-h1.is-back { cursor: pointer; }
 .ov-menuhead .rc-h1.is-back:hover { color: var(--accent); }
+
+/* Overview sales card: the Custom date picker's animation (owner 2026-12-20 picked look 1, Glide) */
+.ovs-dp { transform-origin: top right; }
+.ovs-dp.is-closing { pointer-events: none; }
+.ovs-dp-cals > .ovs-cal { position: relative; }
+
+.ovs-dp:not(.is-still) { animation: ovsA1In .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes ovsA1In { from { opacity: 0; transform: translateY(-10px) scale(.98); } }
+.ovs-dp.is-closing { animation: ovsA1Out .18s ease-in forwards; }
+@keyframes ovsA1Out { to { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.ovs-cal-g .d.is-new { animation: ovsA1Day .25s ease-out both; }
+@keyframes ovsA1Day { from { background-color: transparent; color: inherit; } }
+.ovs-dp-cals.go-l .ovs-cal { animation: ovsA1L .25s cubic-bezier(.2, .8, .2, 1); }
+.ovs-dp-cals.go-r .ovs-cal { animation: ovsA1R .25s cubic-bezier(.2, .8, .2, 1); }
+@keyframes ovsA1L { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes ovsA1R { from { opacity: 0; transform: translateX(24px); } }

@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, screen } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, screen, nativeTheme } = require('electron');
 // every IPC handler is also kept here, so the browser version of the app
 // (webserve.js, owner 2026-10-20) runs the very same code as this window
 const ipcHandlers = new Map();
@@ -7394,7 +7394,7 @@ exit 1
   // 2026-08-17). A year of headers, per-local-day counts, refreshed twice a
   // day, persisted so boots answer instantly.
   const OVERVIEW_HISTORY_TTL_MS = 12 * 3600 * 1000;
-  const OVERVIEW_HISTORY_V = 6; // v2: bucketed by RECEIVED date · v3: + gross sales per day · v4: + per-channel split · v5: $ before sales tax · v6: + by the hour (h)
+  const OVERVIEW_HISTORY_V = 7; // v2: bucketed by RECEIVED date · v3: + gross sales per day · v4: + per-channel split · v5: $ before sales tax · v6: + by the hour (h) · v7: cancelled ($0, not Temu) left out
   const ovChanOf = (src) => /walmart/i.test(src) ? 'walmart' : /ebay/i.test(src) ? 'ebay' : /temu/i.test(src) ? 'temu' : 'other';
   let overviewHistory = { at: 0, days: null, promise: null };
   const overviewHistoryPath = () => path.join(app.getPath('userData'), 'overview-history.json');
@@ -7431,7 +7431,8 @@ exit 1
         const xc = x.c[ovChanOf(src || '')] = x.c[ovChanOf(src || '')] || { n: 0, s: 0 };
         xc.n += 1; xc.s += Number(charge) || 0;
       };
-      for (const h of heads) bump(Date.parse(h.receivedOn || h.processedOn), h.netCharge, h.source);
+      // a processed order at $0 outside Temu is a cancelled one, not a sale (owner 2026-12-20)
+      for (const h of heads) if (Number(h.netCharge) > 0 || ovChanOf(h.source || '') === 'temu') bump(Date.parse(h.receivedOn || h.processedOn), h.netCharge, h.source);
       try {
         for (const o of await getOpenOrdersCached(cfg)) bump(Date.parse(o.receivedDate), o.netCharge, o.source);
       } catch { /* open book unavailable: processed-only still beats captures */ }
@@ -7563,6 +7564,7 @@ exit 1
       const ts = Date.parse(h.receivedOn || h.processedOn);
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(h.orderId)) continue;
       seen.add(h.orderId);
+      if (!(Number(h.netCharge) > 0) && chan(h.source) !== 'temu') continue; // a cancelled order: not a sale
       orders.push({ ts, source: h.source, charge: h.netCharge, id: h.orderId });
       soldHeads.push(h);
     }
@@ -7589,7 +7591,7 @@ exit 1
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(o.orderId)) continue;
       seen.add(o.orderId);
       // Temu's orders reach Linnworks with no total (owner 2026-12-20: Temu $0 beside 75 units): the lines' worth stands in
-      orders.push({ ts, source: o.source, charge: Number(o.netCharge) > 0 ? o.netCharge : (o.items || []).reduce((a, it) => a + (it.isService ? 0 : Number(it.lineTotal) || 0), 0) });
+      orders.push({ ts, source: o.source, charge: Number(o.netCharge) > 0 || chan(o.source) !== 'temu' ? o.netCharge : (o.items || []).reduce((a, it) => a + (it.isService ? 0 : Number(it.lineTotal) || 0), 0) });
       for (const it of o.items || []) {
         if (it.isService) continue;
         const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
@@ -7603,7 +7605,8 @@ exit 1
       for (const h of missing) soldLines.byOrder.set(h.orderId, []);
       for (const l of lines) soldLines.byOrder.get(l.orderId)?.push(l);
     }
-    const zeroCharge = new Map(soldHeads.filter(h => !(Number(h.netCharge) > 0)).map(h => [h.orderId, h]));
+    // only Temu: a Walmart or eBay order at $0 is a cancelled one (owner 2026-12-20: two orders cancelled at 4:24 AM put $27k on Today)
+    const zeroCharge = new Map(soldHeads.filter(h => !(Number(h.netCharge) > 0) && chan(h.source) === 'temu').map(h => [h.orderId, h]));
     for (const o of orders) if (!(Number(o.charge) > 0) && o.id && zeroCharge.has(o.id)) o.charge = (soldLines.byOrder.get(o.id) || []).reduce((a, l) => a + (Number(l.revenue) || 0), 0);
     for (const h of soldHeads) {
       const hts = Date.parse(h.receivedOn || h.processedOn);
@@ -8086,7 +8089,7 @@ exit 1
       // a marketplace whose order totals came in at $0 (Temu) takes its lines' worth
       for (const [c, v] of Object.entries(k === todayK ? ((lineRev[k] || {}).temu ? { temu: lineRev[k].temu } : {}) : lineRev[k] || {})) {
         const x = out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 };
-        if (x.s < v * 0.5) { out.s += v - x.s; x.s = Math.round(v * 100) / 100; }
+        if (c === 'temu' && x.s < v * 0.5) { out.s += v - x.s; x.s = Math.round(v * 100) / 100; }
       }
       out.s = Math.round(out.s * 100) / 100;
       if (temuEst.has(k) && out.c.temu) out.c.temu.est = true;
@@ -8129,7 +8132,7 @@ exit 1
         let tot = x.s || 0;
         if (out.days[0] && out.days[0].c) for (const [k, v] of Object.entries(hourRev[h] || {})) {
           const dayHdr = (days[from] && days[from].c && days[from].c[k] && days[from].c[k].s) || 0;
-          if (dayHdr < ((lineRev[from] || {})[k] || 0) * 0.5) { const y = c[k] = c[k] || { n: 0, s: 0, u: 0 }; tot += v - y.s; y.s = Math.round(v * 100) / 100; }
+          if (k === 'temu' && dayHdr < ((lineRev[from] || {})[k] || 0) * 0.5) { const y = c[k] = c[k] || { n: 0, s: 0, u: 0 }; tot += v - y.s; y.s = Math.round(v * 100) / 100; }
         }
         return { n: x.n || 0, s: Math.round(tot * 100) / 100, u: u.u, c };
       }) : [];
@@ -11200,12 +11203,29 @@ function lastUiTheme() {
   try { uiThemeLast = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')).theme === 'dark' ? 'dark' : 'light'; } catch { uiThemeLast = 'light'; }
   return uiThemeLast;
 }
-ipcMain.on('ui:theme', (_e, t) => {
+// the window's own frame follows the theme too (owner 2026-12-20: "make this
+// container black as well"): Windows draws a dark title bar while the app's
+// native theme is dark, and the File / Edit / View bar, which Windows never
+// darkens, folds away in dark mode until Alt is pressed
+// (System keeps 'system', so the page's own light / dark still follows the computer)
+let uiThemeMode = null;
+function uiFrameTheme(theme, mode) {
+  try { nativeTheme.themeSource = mode === 'system' ? 'system' : theme; } catch { /* cosmetic */ }
+  if (process.platform === 'darwin' || !win || win.isDestroyed()) return;
+  try { win.setAutoHideMenuBar(theme === 'dark'); win.setMenuBarVisibility(theme !== 'dark'); } catch { /* cosmetic */ }
+}
+app.whenReady().then(() => {
+  try { const j = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')); uiThemeMode = j.mode || null; nativeTheme.themeSource = j.mode === 'system' ? 'system' : lastUiTheme(); } catch { /* light, as before */ }
+});
+ipcMain.on('ui:theme', (e, t, m) => {
   const theme = t === 'dark' ? 'dark' : 'light';
+  const mode = m === 'system' || m === 'dark' || m === 'light' ? m : theme;
   if (win && !win.isDestroyed()) { try { win.setBackgroundColor(WINDOW_BG[theme]); } catch { /* cosmetic */ } }
+  if (win && !win.isDestroyed() && e.sender === win.webContents) uiFrameTheme(theme, mode);
+  if (mode !== uiThemeMode) { uiThemeMode = mode; try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme, mode })); } catch { /* cosmetic */ } }
   if (theme === lastUiTheme()) return;
   uiThemeLast = theme;
-  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme })); } catch { /* cosmetic */ }
+  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme, mode })); } catch { /* cosmetic */ }
 });
 
 // Start-up splash (owner 2026-12-02: "whenever I load the software, why does
@@ -11325,6 +11345,7 @@ function createWindow() {
     minHeight: 640,
     show: false, // revealWindow puts it on screen once its first frame is drawn
     backgroundColor: WINDOW_BG[lastUiTheme()],
+    autoHideMenuBar: lastUiTheme() === 'dark', // dark: File / Edit / View fold away until Alt
     title: 'DWS Stock',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
