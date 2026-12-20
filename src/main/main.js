@@ -7563,7 +7563,7 @@ exit 1
       const ts = Date.parse(h.receivedOn || h.processedOn);
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(h.orderId)) continue;
       seen.add(h.orderId);
-      orders.push({ ts, source: h.source, charge: h.netCharge });
+      orders.push({ ts, source: h.source, charge: h.netCharge, id: h.orderId });
       soldHeads.push(h);
     }
     // units sold today per SKU: open orders that arrived today plus the
@@ -7588,7 +7588,8 @@ exit 1
       const ts = Date.parse(o.receivedDate);
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(o.orderId)) continue;
       seen.add(o.orderId);
-      orders.push({ ts, source: o.source, charge: o.netCharge });
+      // Temu's orders reach Linnworks with no total (owner 2026-12-20: Temu $0 beside 75 units): the lines' worth stands in
+      orders.push({ ts, source: o.source, charge: Number(o.netCharge) > 0 ? o.netCharge : (o.items || []).reduce((a, it) => a + (it.isService ? 0 : Number(it.lineTotal) || 0), 0) });
       for (const it of o.items || []) {
         if (it.isService) continue;
         const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
@@ -7602,6 +7603,8 @@ exit 1
       for (const h of missing) soldLines.byOrder.set(h.orderId, []);
       for (const l of lines) soldLines.byOrder.get(l.orderId)?.push(l);
     }
+    const zeroCharge = new Map(soldHeads.filter(h => !(Number(h.netCharge) > 0)).map(h => [h.orderId, h]));
+    for (const o of orders) if (!(Number(o.charge) > 0) && o.id && zeroCharge.has(o.id)) o.charge = (soldLines.byOrder.get(o.id) || []).reduce((a, l) => a + (Number(l.revenue) || 0), 0);
     for (const h of soldHeads) {
       const hts = Date.parse(h.receivedOn || h.processedOn);
       for (const l of soldLines.byOrder.get(h.orderId) || []) {
@@ -7977,6 +7980,13 @@ exit 1
     const skuUnits = {}; // k -> { sku: u }
     const oneDay = from === to && from !== todayK;
     const hourU = []; // a single past day: units by hour, [h] -> { u, c }
+    const lineRev = {}; // k -> { chan: $ } from the item lines, for orders whose total Linnworks left at 0
+    const hourRev = []; // one past day: [h] -> { chan: $ }
+    const addR = (k, c, v, ts) => {
+      if (!(v > 0)) return;
+      const d = lineRev[k] = lineRev[k] || {}; d[c] = (d[c] || 0) + v;
+      if (oneDay && k === from) { const hr = new Date(ts).getHours(); const x = hourRev[hr] = hourRev[hr] || {}; x[c] = (x[c] || 0) + v; }
+    };
     const addU = (k, c, q, sku, unmapped, ts) => {
       if (oneDay && k === from) { const hr = new Date(ts).getHours(); const x = hourU[hr] = hourU[hr] || { u: 0, c: {} }; x.u += q; x.c[c] = (x.c[c] || 0) + q; }
       const d = units[k] = units[k] || { u: 0, c: {} };
@@ -7989,6 +7999,7 @@ exit 1
       const k = ovSlDay(ts);
       if (k === todayK) continue; // today comes from the live read
       addU(k, ovChanOf(l.source || ''), Number(l.qty) || 0, l.sku, l.unmapped, ts);
+      addR(k, ovChanOf(l.source || ''), Number(l.revenue) || 0, ts);
     }
     try {
       for (const o of await getOpenOrdersCached(cfg)) {
@@ -8000,6 +8011,7 @@ exit 1
           if (it.isService) continue;
           const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
           addU(k, ovChanOf(o.source || ''), Number(it.quantity) || 0, it.sku, um, ts);
+          addR(k, ovChanOf(o.source || ''), Number(it.lineTotal) || 0, ts);
         }
       }
     } catch { /* the open book is optional: processed lines still count */ }
@@ -8019,6 +8031,12 @@ exit 1
         out.n = src.n || 0; out.s = Math.round((src.s || 0) * 100) / 100;
         for (const [c, v] of Object.entries(src.c || {})) if (v.n || v.s) out.c[c] = { n: v.n || 0, s: Math.round((v.s || 0) * 100) / 100, u: 0 };
       }
+      // a marketplace whose order totals came in at $0 (Temu) takes its lines' worth
+      for (const [c, v] of Object.entries(k === todayK ? {} : lineRev[k] || {})) {
+        const x = out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 };
+        if (x.s < v * 0.5) { out.s += v - x.s; x.s = Math.round(v * 100) / 100; }
+      }
+      out.s = Math.round(out.s * 100) / 100;
       const u = units[k];
       if (u) { out.u = u.u; for (const [c, q] of Object.entries(u.c)) (out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 }).u = q; }
       return out;
@@ -8055,7 +8073,12 @@ exit 1
         const c = {};
         for (const [k, v] of Object.entries(x.c || {})) c[k] = { n: v.n || 0, s: Math.round((v.s || 0) * 100) / 100, u: 0 };
         for (const [k, q] of Object.entries(u.c)) (c[k] = c[k] || { n: 0, s: 0, u: 0 }).u = q;
-        return { n: x.n || 0, s: Math.round((x.s || 0) * 100) / 100, u: u.u, c };
+        let tot = x.s || 0;
+        if (out.days[0] && out.days[0].c) for (const [k, v] of Object.entries(hourRev[h] || {})) {
+          const dayHdr = (days[from] && days[from].c && days[from].c[k] && days[from].c[k].s) || 0;
+          if (dayHdr < ((lineRev[from] || {})[k] || 0) * 0.5) { const y = c[k] = c[k] || { n: 0, s: 0, u: 0 }; tot += v - y.s; y.s = Math.round(v * 100) / 100; }
+        }
+        return { n: x.n || 0, s: Math.round(tot * 100) / 100, u: u.u, c };
       }) : [];
     }
     return out;
