@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.275 highlights
+
+- Cancelled orders no longer count on the Overview's sales card. A cancelled Walmart or eBay order sits in Linnworks as a processed order at $0, and since v1.32.273 the card valued such orders at their items' prices: two orders cancelled at 4:24 AM put about $27k on Today. Only Temu (whose orders really do come in without prices) is valued from its items now, and a $0 Walmart or eBay order is left out of revenue, orders and the chart. The year of orders is read again once to drop the cancelled ones.
+
+Tried: the app's checks. Not yet tried: a station with real cancelled orders.
+
 ## v1.32.274 highlights
 
 - Temu on the Overview's sales card no longer reads $0. Temu's orders reach Linnworks with no prices on the order or its lines, so each Temu unit is valued at the Temu price Linnworks holds for that item (the same price the Pricing tab shows) and marked **est.** beside Temu. A first read fetches those prices in the background; the card fills them in a few seconds later.
