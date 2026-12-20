@@ -16705,7 +16705,7 @@ function ovsRender() {
   const r = ovsRange(), d = ovs.data, today = ovs.mode === 'today';
   const seg = `<span class="ovs-seg" role="group" aria-label="Range"><button type="button" class="${today ? 'is-on' : ''}" data-ovsmode="today">Today</button><button type="button" class="ovs-cus${today ? '' : ' is-on'}" data-ovsmode="custom">${OVS_CAL}${esc(today ? 'Custom' : ovsRangeLabel(r).replace(/^./, c => c.toUpperCase()))}</button></span>`;
   const mseg = `<span class="ovs-seg is-sm" role="group" aria-label="Show"><button type="button" class="${ovs.metric === 'rev' ? 'is-on' : ''}" data-ovsmetric="rev">Revenue</button><button type="button" class="${ovs.metric === 'units' ? 'is-on' : ''}" data-ovsmetric="units">Units</button></span>`;
-  // no "▲ 15% vs the 30 days before" under the total (owner 2026-12-20: "can you remove this")
+  // the compared-to line is back under the total, naming the dates (owner 2026-12-20: "i still want the compared to", look A)
   const ctl = `<div class="ovs-ctl">${seg}${mseg}<div class="ovs-dp-slot"></div></div>`;
   if (!d) {
     box.innerHTML = `<div class="ovs-top"><div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'} · ${esc(ovsRangeLabel(r))}</span><b class="ovs-ghost"></b><div class="ovs-sub">${ovs.error ? esc(ovs.error) : 'Reading sales…'}</div></div>${ctl}</div><div class="ovs-chart is-loading"></div>`;
@@ -16736,35 +16736,23 @@ function ovsRender() {
     <div><span>Avg price</span><b class="mono">${avg ? ovsUsd(avg) : '—'}</b>${ovsChg(avg, pAvg, !!(avg && pAvg))}</div>
     <div><span>Top seller</span>${top}</div></div>`;
   box.innerHTML = `<div class="ovs-top">
-      <div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'}${onlyName ? ` · ${onlyName}` : ''} · ${esc(ovsRangeLabel(r))}</span><b class="mono">${main}${cmp.badge || ''}</b>${cmp.html}</div>
+      <div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'}${onlyName ? ` · ${onlyName}` : ''} · ${esc(ovsRangeLabel(r))}</span><b class="mono">${main}</b>${cmp.html}</div>
       <div class="ovs-split"><span class="ovs-lbl">By marketplace</span><div class="ovs-splitbar">${split}</div><div class="ovs-legend">${legend}</div></div>
       ${ctl}</div>
     <div class="ovs-chart${ovs.drawn === ovs.key + ovs.metric + ovs.only ? ' is-still' : ''}">${ovsChartHtml()}</div>${foot}`;
   // the page's CSP refuses style attributes in markup: the split's widths go through the CSSOM
   for (const i of box.querySelectorAll('[data-ovsflex]')) i.style.flex = i.dataset.ovsflex;
-  for (const i of box.querySelectorAll('[data-ovsw]')) i.style.width = `${Math.max(2, Number(i.dataset.ovsw) * 100)}%`;
   ovsDpPaint(true);
   ovs.drawn = ovs.key + ovs.metric + ovs.only; // the line draws itself in once per change, not every minute
 }
-// the compared-to line under the total (owner 2026-12-20: "i still want the compared to")
+// the compared-to line under the total (owner 2026-12-20: "i still want the compared to"; picked look A, the pill and the dates)
 function ovsCmpHtml(d, today, c, p, unitsOk, pUnitsOk) {
-  const look = (() => { try { return localStorage.getItem('ovsCmp') || 'A'; } catch { return 'A'; } })();
   const units = ovs.metric === 'units';
   const now = units ? c.u : c.s, was = units ? p.u : p.s, ok = units ? pUnitsOk : d.prevOk;
   const pk = (d.prev || []).map(x => x.k);
   const when = today ? 'yesterday' : pk.length ? ovsRangeLabel({ from: pk[0], to: pk[pk.length - 1] }) : `the ${d.days.length} days before`;
   if (!ok) return { html: `<div class="ovs-sub"><span>No figures for ${esc(when)}</span></div>` };
-  const val = (v) => units ? `${ovN(v)} units` : ovsUsd(v);
-  const chg = ovsChg(now, was, true), up = now >= was, diff = Math.abs(now - was);
-  const dTxt = units ? `${ovN(diff)} unit${diff === 1 ? '' : 's'}` : ovsUsd(diff);
-  if (look === 'B') return { badge: chg.replace('ovs-chg', 'ovs-chg is-big'), html: `<div class="ovs-sub">vs ${esc(when)} · <span class="mono">${val(was)}</span></div>` };
-  if (look === 'C') return { html: `<div class="ovs-cmp-c"><span>${today ? 'Yesterday' : 'Before'}</span><b class="mono">${val(was)}</b>${chg}<small>${esc(today ? '' : when)}</small></div>` };
-  if (look === 'D') return { html: `<div class="ovs-sub ovs-cmp-d ${up ? 'up' : 'dn'}"><b class="mono">${up ? '+' : '−'}${dTxt}</b> ${up ? 'more' : 'less'} than ${esc(when)}</div>` };
-  if (look === 'E') {
-    const m = Math.max(now, was, 1);
-    return { html: `<div class="ovs-cmp-e"><div><span>${today ? 'Today' : 'Now'}</span><i class="is-now" data-ovsw="${now / m}"></i><b class="mono">${val(now)}</b></div><div><span>${today ? 'Yest.' : 'Before'}</span><i data-ovsw="${was / m}"></i><b class="mono">${val(was)}</b></div><small>${chg} vs ${esc(when)}</small></div>` };
-  }
-  return { html: `<div class="ovs-sub">${chg} vs ${esc(when)}</div>` };
+  return { html: `<div class="ovs-sub">${ovsChg(now, was, true)} vs ${esc(when)}</div>` };
 }
 function ovsHover(e) {
   const P = ovsPts, ch = $('ovSales').querySelector('.ovs-chart');
