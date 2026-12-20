@@ -39,4 +39,13 @@
     set(v) { try { localStorage.setItem(MKEY, v === 'left' ? 'left' : 'top'); } catch { /* private mode: this window only */ } applyMenu(); },
   };
   applyMenu();
+  // the left menu folded to icons (owner 2026-12-20), per computer; set here
+  // too so the window never paints the wide menu first. styles.css keys on html[data-snfold]
+  const FKEY = 'snFold';
+  const applyFold = (on) => { if (on) document.documentElement.dataset.snfold = '1'; else delete document.documentElement.dataset.snfold; };
+  window.uiMenuFold = {
+    get: () => { try { return localStorage.getItem(FKEY) === '1'; } catch { return false; } },
+    set(on) { try { localStorage.setItem(FKEY, on ? '1' : '0'); } catch { /* private mode: this window only */ } applyFold(on); },
+  };
+  applyFold(window.uiMenuFold.get());
 })();

@@ -19344,6 +19344,8 @@ function snBuild() {
     head.dataset.solo = g.tab;
     head.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SN_ICON[g.icon]}</svg><span>${g.label}</span>${g.subs.length ? '<span class="sn-car" title="Show or hide this page\'s screens">›</span>' : ''}`;
     head.addEventListener('click', (e) => {
+      // folded to icons the screens aren't shown: an icon only goes to its page
+      if (snFolded()) { if (!g.pages.includes(activePage)) { $(g.tab).click(); snSync(); } return; }
       // the arrow opens or closes the list and leaves the page alone
       if (e.target.closest('.sn-car')) { snToggle(g, !snOpen.has(g.tab)); return; }
       // the name on the page you are on opens or closes its list too (owner
@@ -19372,9 +19374,41 @@ function snBuild() {
       s.el = it;
       inner.appendChild(it);
     }
+    // folded, the page's count rides on its icon (Orders' open orders)
+    const bd = document.createElement('i');
+    bd.className = 'sn-badge';
+    bd.hidden = true;
+    head.appendChild(bd);
+    g.badge = bd;
+    head.addEventListener('mouseenter', () => snTipShow(head, g.label));
+    head.addEventListener('mouseleave', snTipHide);
     box.append(head, sub);
   }
 }
+// the left menu folded to a strip of icons (owner 2026-12-20: look A of
+// project files sidebar-collapse/), per computer through theme.js
+const snFolded = () => document.documentElement.dataset.snfold === '1';
+function snTipShow(el, text) {
+  if (!snFolded()) return;
+  const t = $('snTip'), r = el.getBoundingClientRect();
+  t.textContent = text;
+  t.style.left = `${Math.round(r.right + 10)}px`;
+  t.style.top = `${Math.round(r.top + r.height / 2)}px`;
+  t.hidden = false;
+}
+function snTipHide() { $('snTip').hidden = true; }
+function snFoldSync() {
+  const on = snFolded(), b = $('snFold');
+  b.title = on ? 'Show menu' : 'Hide menu';
+  b.setAttribute('aria-label', b.title);
+  if (!on) snTipHide();
+}
+$('snFold').addEventListener('click', () => { window.uiMenuFold.set(!snFolded()); snFoldSync(); });
+for (const id of ['snHistory', 'snSettings', 'snFold']) {
+  $(id).addEventListener('mouseenter', (e) => snTipShow(e.currentTarget, e.currentTarget.title));
+  $(id).addEventListener('mouseleave', snTipHide);
+}
+snFoldSync();
 function snSync() {
   if (!$('snGroups').firstChild) snBuild();
   $('snGroups').hidden = $('pageTabs').hidden;
@@ -19409,6 +19443,10 @@ function snSync() {
       }
       if (s.dot) s.el.querySelector('.sn-dot').hidden = $(s.dot).hidden;
     }
+    const cs = g.subs.find(s => s.count);
+    const cn = cs && !(cs.hide && cs.hide()) ? cs.count() : null;
+    g.badge.hidden = !cn;
+    g.badge.textContent = cn ? String(cn) : '';
   }
 }
 let snQueued = false;
