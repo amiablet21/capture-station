@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.271 highlights
+
+- Overview › What to buy has a sales card above the buy list: revenue for the range with the change on the period before, a bar splitting it by Walmart, eBay and Temu, and a chart of each day with last period dashed behind it. Hover a day for its total, marketplaces, units and orders. **Today** charts the hours so far against yesterday; **Custom** opens a calendar with shortcuts (Last 30 days to start, Last month, Black Friday week, This year…). Revenue / Units switches what is drawn, and clicking a marketplace shows only it. Units sold, Orders, Avg price and Top seller run along the foot. Revenue is before sales tax by the day the order came in, Walmart missed orders count as Walmart, and units reach back as far as the sales the app has read (about 120 days).
+- The buy list's Download Excel is now a round download icon; hover it for its name.
+
 ## v1.32.270 highlights
 
 - Temu listing links (Stock › Channel SKUs, Pricing's right-click Open on Temu) open the real product page instead of "This item is sold out". Linnworks keeps Temu's SKU ID, not the product's Goods ID, so the app learns Goods IDs from Temu's own export: **Stock › Actions › Import Temu products**, then pick the file from Seller Center › Manage products › Export. Every computer gets them. A listing not in the file opens Temu Seller Center and copies its SKU ID instead.

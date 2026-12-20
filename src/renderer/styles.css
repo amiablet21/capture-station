@@ -9314,3 +9314,129 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Commission Breaks › Items search (owner 2026-12-18) */
 .pr-rbh .pr-ivq { width: 200px; height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; letter-spacing: 0; text-transform: none; }
 .pr-rbh .pr-ivq:focus { outline: none; border-color: var(--accent); }
+
+/* ---------- the Overview's sales card (v1.32.271; owner 2026-12-20 picked E2
+   of variants/overview-redesign-e2.html) ---------- */
+.ovq-body.is-buy { display: block; overflow: hidden auto; overscroll-behavior: contain; }
+.ovq-body.is-buy #ovList { max-height: none; overflow: visible; }
+.ovs-card { position: relative; z-index: 2; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.ovs-top { display: flex; align-items: flex-start; gap: 40px; padding: 20px 24px 6px; }
+.ovs-lbl { font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.ovs-total { min-width: 230px; }
+.ovs-total > b { display: block; font: 600 34px/1.1 var(--mono); letter-spacing: -.03em; margin: 6px 0; font-variant-numeric: tabular-nums; color: var(--text); }
+.ovs-total > b sup { font-size: 18px; color: var(--muted); vertical-align: 12px; margin-right: 2px; font-weight: 500; }
+.ovs-total > b em { font-style: normal; font-size: 20px; color: var(--faint); }
+.ovs-total > b.ovs-ghost { height: 37px; width: 200px; border-radius: 8px; background: var(--surface-2); animation: ovsPulse 1.2s ease-in-out infinite alternate; }
+@keyframes ovsPulse { from { opacity: .5; } to { opacity: 1; } }
+.ovs-sub { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--faint); min-height: 20px; }
+.ovs-chg { font: 500 12px var(--mono); border-radius: 5px; padding: 2px 7px; white-space: nowrap; }
+.ovs-chg.up { color: var(--pos-text); background: var(--pos-bg); }
+.ovs-chg.dn { color: var(--neg-text); background: var(--neg-bg); }
+.ovs-split { flex: 1; max-width: 540px; padding-top: 4px; min-width: 0; }
+.ovs-splitbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 10px 0 12px; background: var(--surface-2); }
+.ovs-splitbar i { display: block; transition: opacity .2s, flex .4s; }
+.ovs-splitbar i.is-dim { opacity: .25; }
+.ovs-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ovs-legend button { all: unset; cursor: pointer; border-radius: 8px; padding: 4px 8px; margin: 0 -8px; font-size: 12.5px; color: var(--muted); transition: opacity .2s, background .15s; }
+.ovs-legend button:hover { background: var(--surface-2); }
+.ovs-legend button:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.ovs-legend button.is-off { opacity: .4; }
+.ovs-legend button.is-sel { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.ovs-legend .nm small { font: 11.5px var(--mono); color: var(--faint); margin-left: 4px; }
+.ovs-legend b { display: block; font: 600 15px var(--mono); color: var(--text); margin-top: 3px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.ovs-legend button > small { font: 11.5px var(--mono); color: var(--faint); }
+.ovs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+.ovs-ctl { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; position: relative; }
+.ovs-seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+.ovs-seg button { all: unset; cursor: pointer; font-size: 12.5px; padding: 4px 11px; color: var(--muted); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .15s, color .15s; }
+.ovs-seg button:hover { color: var(--text); }
+.ovs-seg button:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.ovs-seg button.is-on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--shadow-soft, rgba(0, 0, 0, .08)), 0 0 0 1px var(--border); }
+.ovs-seg button svg { width: 12px; height: 12px; }
+.ovs-seg.is-sm button { font-size: 12px; padding: 3px 9px; }
+
+.ovs-chart { position: relative; padding: 0 12px 0 0; min-height: 190px; }
+.ovs-chart.is-loading { margin: 8px 24px 20px; min-height: 160px; border-radius: 8px; background: var(--surface-2); animation: ovsPulse 1.2s ease-in-out infinite alternate; }
+.ovs-chart svg { display: block; width: 100%; height: 190px; }
+.ovs-chart text { font: 11px var(--mono); fill: var(--faint); }
+.ovs-chart .ovs-grid { stroke: var(--border-soft); }
+.ovs-chart .ovs-grid.is-dash { stroke-dasharray: 2 5; }
+.ovs-chart .ovs-sun { fill: var(--surface-2); opacity: .8; }
+.ovs-chart .ovs-prev { fill: none; stroke: var(--faint); stroke-width: 1.4; stroke-dasharray: 3 5; }
+.ovs-chart .ovs-glow { fill: none; stroke-width: 6; opacity: .18; }
+.ovs-chart .ovs-line { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.ovs-chart .ovs-hl { stroke: var(--muted); stroke-dasharray: 3 3; }
+.ovs-chart .ovs-hp { fill: var(--surface); stroke: var(--faint); stroke-width: 1.5; }
+.ovs-chart .ovs-hh { opacity: .16; }
+.ovs-chart .ovs-hc { fill: var(--surface); stroke-width: 2.5; }
+.ovs-chart .ovs-hit { fill: transparent; cursor: crosshair; }
+/* the line draws itself in when the range or what is drawn changes */
+.ovs-chart:not(.is-still) .ovs-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ovsDraw .7s cubic-bezier(.3, .7, .2, 1) forwards; }
+.ovs-chart:not(.is-still) .ovs-area, .ovs-chart:not(.is-still) .ovs-prev { opacity: 0; animation: ovsFade .5s .25s forwards; }
+.ovs-chart:not(.is-still) .ovs-glow { opacity: 0; animation: ovsGlowIn .5s .25s forwards; }
+@keyframes ovsDraw { to { stroke-dashoffset: 0; } }
+@keyframes ovsFade { to { opacity: 1; } }
+@keyframes ovsGlowIn { to { opacity: .18; } }
+@media (prefers-reduced-motion: reduce) { .ovs-chart * { animation: none !important; opacity: revert; stroke-dasharray: revert; } }
+.ovs-empty { display: flex; align-items: center; justify-content: center; height: 190px; color: var(--faint); font-size: 13px; padding: 0 24px; text-align: center; }
+.ovs-tip { position: absolute; top: 10px; background: var(--text); color: var(--surface); border-radius: 8px; padding: 9px 12px; font-size: 12px; min-width: 168px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; z-index: 3; }
+.ovs-tip .d { opacity: .7; font-size: 11.5px; }
+.ovs-tip .t { font-weight: 600; font-size: 16px; margin: 2px 0 7px; letter-spacing: -.01em; }
+.ovs-tip .t small { font-weight: 500; font-size: 11px; margin-left: 6px; opacity: .75; }
+.ovs-tip .ln { display: flex; align-items: center; font-size: 11.5px; line-height: 1.7; }
+.ovs-tip .ln > span:last-child { margin-left: auto; padding-left: 14px; }
+.ovs-tip .ln.is-dim { opacity: .45; }
+.ovs-tip .ln.is-foot { opacity: .7; margin-top: 3px; }
+.ovs-foot { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border-soft); }
+.ovs-foot > div { padding: 13px 24px; border-right: 1px solid var(--border-soft); display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ovs-foot > div:last-child { border-right: 0; }
+.ovs-foot span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.ovs-foot b { font-weight: 600; font-size: 16px; margin-left: auto; letter-spacing: -.01em; color: var(--text); }
+.ovs-foot b.sku { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.ovs-foot b.sku:hover { text-decoration: underline; }
+.ovs-foot .ovs-chg { font-size: 11px; padding: 1px 5px; }
+
+/* the custom range pop-over */
+.ovs-dp { position: absolute; right: 0; top: 40px; z-index: 6; width: 640px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); display: grid; grid-template-columns: 150px 1fr; overflow: hidden; text-align: left; animation: ovsDpIn .16s ease-out; }
+@keyframes ovsDpIn { from { opacity: 0; transform: translateY(-4px); } }
+.ovs-dp-pre { border-right: 1px solid var(--border-soft); padding: 10px 6px; display: flex; flex-direction: column; gap: 1px; background: var(--surface-2); }
+.ovs-dp-pre button { all: unset; cursor: pointer; font-size: 13px; color: var(--muted); padding: 6px 10px; border-radius: 6px; }
+.ovs-dp-pre button:hover { color: var(--text); background: var(--surface); }
+.ovs-dp-pre button.is-on { color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.ovs-dp-main { padding: 14px 16px 12px; }
+.ovs-dp-in { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ovs-dp-in > span { flex: 1; border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; font: 13px var(--mono); color: var(--text); }
+.ovs-dp-in > span small { display: block; font: 10.5px var(--font); color: var(--faint); letter-spacing: .04em; text-transform: uppercase; }
+.ovs-dp-in > span.is-on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ovs-dp-in i { color: var(--faint); font-style: normal; }
+.ovs-dp-cals { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; position: relative; }
+.ovs-dp-nav { all: unset; cursor: pointer; position: absolute; top: -2px; width: 22px; height: 22px; border-radius: 6px; text-align: center; line-height: 21px; color: var(--muted); font-size: 15px; }
+.ovs-dp-nav:hover { background: var(--surface-2); color: var(--text); }
+.ovs-dp-nav[disabled] { opacity: .3; cursor: default; background: none; }
+.ovs-dp-nav[data-ovsnav="-1"] { left: 0; } .ovs-dp-nav[data-ovsnav="1"] { right: 0; }
+.ovs-cal h4 { font-size: 13px; font-weight: 600; text-align: center; margin: 0 0 6px; line-height: 20px; color: var(--text); }
+.ovs-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.ovs-cal-g .w { font-size: 10.5px; color: var(--faint); text-align: center; padding: 3px 0; }
+.ovs-cal-g .d { all: unset; font: 12px var(--mono); text-align: center; height: 28px; line-height: 28px; color: var(--text); }
+.ovs-cal-g button.d { cursor: pointer; border-radius: 7px; }
+.ovs-cal-g button.d:hover { background: var(--surface-2); }
+.ovs-cal-g .d.is-x { color: var(--faint); opacity: .5; }
+.ovs-cal-g .d.is-in { background: var(--accent-soft); border-radius: 0; }
+.ovs-cal-g .d.is-s, .ovs-cal-g .d.is-e { background: var(--accent-fill); color: #fff; font-weight: 600; }
+.ovs-cal-g .d.is-s { border-radius: 7px 0 0 7px; } .ovs-cal-g .d.is-e { border-radius: 0 7px 7px 0; }
+.ovs-cal-g .d.is-s.is-e { border-radius: 7px; }
+.ovs-cal-g .d.is-t { box-shadow: inset 0 -2px 0 var(--accent); }
+.ovs-dp-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+.ovs-dp-foot .n { font-size: 12.5px; color: var(--muted); margin-right: auto; }
+.ovs-dp-foot .btn { padding: 5px 12px; font-size: 13px; }
+
+/* the buy list's Excel download as a round icon (owner 2026-12-20, look 2) */
+.ovb-xlsx.ov-refresh { margin-left: auto; position: relative; width: 32px; height: 32px; padding: 0; }
+.ovb-xlsx.ov-refresh svg { width: 15px; height: 15px; }
+.ovb-xlsx[data-tip]:hover::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); white-space: nowrap; background: var(--text); color: var(--surface); font: 12px var(--font); padding: 5px 9px; border-radius: 6px; pointer-events: none; z-index: 4; }
+
+@media (max-width: 1100px) { .ovs-top { flex-wrap: wrap; gap: 18px 28px; } .ovs-split { order: 3; flex-basis: 100%; max-width: none; } .ovs-foot { grid-template-columns: repeat(2, 1fr); } .ovs-foot > div:nth-child(2) { border-right: 0; } .ovs-foot > div:nth-child(-n+2) { border-bottom: 1px solid var(--border-soft); } }
+@media (max-width: 720px) { .ovs-dp { width: min(640px, 92vw); grid-template-columns: 1fr; } .ovs-dp-pre { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border-soft); } }
+.ovs-dot.is-walmart, .ovs-splitbar i.is-walmart { background: var(--mk-wm-blue); }
+.ovs-dot.is-ebay, .ovs-splitbar i.is-ebay { background: var(--mk-eb-g); }
+.ovs-dot.is-temu, .ovs-splitbar i.is-temu { background: var(--mk-tm); }
