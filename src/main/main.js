@@ -252,6 +252,18 @@ function pushState() {
   if (win && !win.isDestroyed()) win.webContents.send('state:changed', buildState());
 }
 
+// "Captured today" is counted when the state is pushed, and nothing pushed it
+// at midnight: a station left open overnight kept showing the evening's count
+// into the next day (owner 2026-12-20 at 1:57 AM: "6 captured today ... I
+// haven't captured anything yet"). A new local day pushes the state once.
+let stateDay = db.localDay();
+setInterval(() => {
+  const d = db.localDay();
+  if (d === stateDay) return;
+  stateDay = d;
+  try { pushState(); } catch { /* the next capture pushes it anyway */ }
+}, 30 * 1000);
+
 /* ---------- continuous daily CSV mirror ---------- */
 
 let lastCsv = null; // { path, at, error }

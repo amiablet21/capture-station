@@ -68,7 +68,8 @@
       <button class="tab-menu-item" data-act="export:temu" title="Every mapped Temu listing as a CSV (the active condition chip narrows it)">Export Temu SKUs</button>
     </dialog>
     <div class="topbar-right">
-      <div class="daycount" id="dayCountBox">
+      <!-- hidden (owner 2026-12-20: "can you remove it actually, its kind of dumb"); its elements stay for the code that fills them -->
+      <div class="daycount" id="dayCountBox" hidden>
         <span id="orderCount" class="daycount-num">0</span>
         <span class="daycount-label" id="dayCountLabel">Captured today</span>
         <span id="dueHeader" class="due-header" hidden></span>
