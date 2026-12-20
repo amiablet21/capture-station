@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, screen } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, WebContentsView, session, screen, nativeTheme } = require('electron');
 // every IPC handler is also kept here, so the browser version of the app
 // (webserve.js, owner 2026-10-20) runs the very same code as this window
 const ipcHandlers = new Map();
@@ -11203,12 +11203,29 @@ function lastUiTheme() {
   try { uiThemeLast = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')).theme === 'dark' ? 'dark' : 'light'; } catch { uiThemeLast = 'light'; }
   return uiThemeLast;
 }
-ipcMain.on('ui:theme', (_e, t) => {
+// the window's own frame follows the theme too (owner 2026-12-20: "make this
+// container black as well"): Windows draws a dark title bar while the app's
+// native theme is dark, and the File / Edit / View bar, which Windows never
+// darkens, folds away in dark mode until Alt is pressed
+// (System keeps 'system', so the page's own light / dark still follows the computer)
+let uiThemeMode = null;
+function uiFrameTheme(theme, mode) {
+  try { nativeTheme.themeSource = mode === 'system' ? 'system' : theme; } catch { /* cosmetic */ }
+  if (process.platform === 'darwin' || !win || win.isDestroyed()) return;
+  try { win.setAutoHideMenuBar(theme === 'dark'); win.setMenuBarVisibility(theme !== 'dark'); } catch { /* cosmetic */ }
+}
+app.whenReady().then(() => {
+  try { const j = JSON.parse(fs.readFileSync(uiThemePath(), 'utf8')); uiThemeMode = j.mode || null; nativeTheme.themeSource = j.mode === 'system' ? 'system' : lastUiTheme(); } catch { /* light, as before */ }
+});
+ipcMain.on('ui:theme', (e, t, m) => {
   const theme = t === 'dark' ? 'dark' : 'light';
+  const mode = m === 'system' || m === 'dark' || m === 'light' ? m : theme;
   if (win && !win.isDestroyed()) { try { win.setBackgroundColor(WINDOW_BG[theme]); } catch { /* cosmetic */ } }
+  if (win && !win.isDestroyed() && e.sender === win.webContents) uiFrameTheme(theme, mode);
+  if (mode !== uiThemeMode) { uiThemeMode = mode; try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme, mode })); } catch { /* cosmetic */ } }
   if (theme === lastUiTheme()) return;
   uiThemeLast = theme;
-  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme })); } catch { /* cosmetic */ }
+  try { fs.writeFileSync(uiThemePath(), JSON.stringify({ theme, mode })); } catch { /* cosmetic */ }
 });
 
 // Start-up splash (owner 2026-12-02: "whenever I load the software, why does
@@ -11328,6 +11345,7 @@ function createWindow() {
     minHeight: 640,
     show: false, // revealWindow puts it on screen once its first frame is drawn
     backgroundColor: WINDOW_BG[lastUiTheme()],
+    autoHideMenuBar: lastUiTheme() === 'dark', // dark: File / Edit / View fold away until Alt
     title: 'DWS Stock',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

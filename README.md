@@ -6,7 +6,10 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 - Cancelled orders no longer count on the Overview's sales card. A cancelled Walmart or eBay order sits in Linnworks as a processed order at $0, and since v1.32.273 the card valued such orders at their items' prices: two orders cancelled at 4:24 AM put about $27k on Today. Only Temu (whose orders really do come in without prices) is valued from its items now, and a $0 Walmart or eBay order is left out of revenue, orders and the chart. The year of orders is read again once to drop the cancelled ones.
 
-Tried: the app's checks. Not yet tried: a station with real cancelled orders.
+- The sales card's Custom date picker has an animation (the owner picked look 1, Glide): it drops in and out softly, picked days fade in, and the months slide sideways as you step through them.
+- In dark mode the window's title bar on Windows is dark too, and the File / Edit / View bar folds away (press Alt to show it); Windows never draws that bar dark. System follows the computer as before.
+
+Tried: the app's checks and the picker in preview. Not yet tried: a station with real cancelled orders, and the dark title bar on Windows.
 
 ## v1.32.274 highlights
 

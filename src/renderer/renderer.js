@@ -16817,7 +16817,7 @@ function ovsDpHtml() {
 function ovsDpPaint(still) {
   const slot = $('ovSales').querySelector('.ovs-dp-slot');
   if (!slot) return;
-  if (!ovs.dp) { slot.innerHTML = ''; return; }
+  if (!ovs.dp) { slot.innerHTML = ''; if (ovs.closingEl) slot.appendChild(ovs.closingEl); return; }
   let el = slot.querySelector('.ovs-dp');
   if (!el) {
     el = document.createElement('div');
@@ -16827,16 +16827,36 @@ function ovsDpPaint(still) {
     slot.appendChild(el);
   }
   ovs.dp.fresh = false;
+  el.classList.remove('is-closing');
   el.innerHTML = ovsDpHtml();
+  // the animation (owner 2026-12-20: "add an animation when you press custom and pick like the dates"; picked look 1, Glide)
+  const sel = new Set(), prev = ovs.dpSel || new Set();
+  let i = 0;
+  for (const d of el.querySelectorAll('.ovs-cal-g .d[data-ovsday]')) {
+    if (!/is-(s|e|in)\b/.test(d.className)) continue;
+    sel.add(d.dataset.ovsday);
+    if (!prev.has(d.dataset.ovsday)) { d.classList.add('is-new'); d.style.setProperty('--i', String(i++)); }
+  }
+  ovs.dpSel = sel;
+  if (ovs.dp.dir) { const c = el.querySelector('.ovs-dp-cals'); if (c) c.classList.add(ovs.dp.dir < 0 ? 'go-l' : 'go-r'); ovs.dp.dir = 0; }
 }
 const ovsSlKeysN = (a, b) => Math.round((ovsDate(b) - ovsDate(a)) / 86400000) + 1;
 function ovsDpOpen() {
   const r = ovs.mode === 'custom' ? ovsRange() : (() => { const l = ovsPresets().find(x => x[0] === 'last30'); return { from: l[2], to: l[3] }; })();
   const e = ovsDate(r.to);
   ovs.dp = { from: r.from, to: r.to, preset: ovs.mode === 'custom' ? ovs.preset : '', y: e.getFullYear(), m: e.getMonth(), fresh: true };
+  ovs.dpSel = null;
   ovsDpPaint(false);
+  ovs.dpSel = ovs.dpSel || new Set();
 }
-function ovsDpClose() { ovs.dp = null; ovsDpPaint(); }
+function ovsDpClose() {
+  ovs.dp = null; ovs.dpSel = null;
+  const el = $('ovSales').querySelector('.ovs-dp');
+  if (!el) return;
+  el.classList.add('is-closing');
+  ovs.closingEl = el;
+  setTimeout(() => { if (ovs.closingEl === el) ovs.closingEl = null; if (!ovs.dp) el.remove(); }, 220);
+}
 $('ovSales').addEventListener('mousemove', (e) => { if (e.target.closest('.ovs-hit')) ovsHover(e); });
 $('ovSales').addEventListener('mouseout', (e) => { if (e.target.closest('.ovs-hit') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.ovs-hit'))) ovsHoverEnd(); });
 $('ovSales').addEventListener('click', (e) => {
@@ -16853,7 +16873,7 @@ $('ovSales').addEventListener('click', (e) => {
   if (sku && e.target.closest('.ovs-foot')) { ovOpenStock(sku.dataset.ovsku); return; }
   if (!ovs.dp) return;
   const pre = e.target.closest('[data-ovspre]');
-  if (pre) { const p = ovsPresets().find(x => x[0] === pre.dataset.ovspre); if (p) { const end = ovsDate(p[3]); ovs.dp = { from: p[2], to: p[3], preset: p[0], y: end.getFullYear(), m: end.getMonth() }; ovsDpPaint(); } return; }
+  if (pre) { const p = ovsPresets().find(x => x[0] === pre.dataset.ovspre); if (p) { const end = ovsDate(p[3]); ovs.dp = { from: p[2], to: p[3], preset: p[0], y: end.getFullYear(), m: end.getMonth() }; ovs.dpSel = new Set(); ovsDpPaint(); } return; }
   const day = e.target.closest('[data-ovsday]');
   if (day) {
     const k = day.dataset.ovsday, dp = ovs.dp;
@@ -16862,11 +16882,11 @@ $('ovSales').addEventListener('click', (e) => {
     ovsDpPaint(); return;
   }
   const nav = e.target.closest('[data-ovsnav]');
-  if (nav) { const d = new Date(ovs.dp.y, ovs.dp.m + Number(nav.dataset.ovsnav), 1); ovs.dp.y = d.getFullYear(); ovs.dp.m = d.getMonth(); ovsDpPaint(); return; }
+  if (nav) { const d = new Date(ovs.dp.y, ovs.dp.m + Number(nav.dataset.ovsnav), 1); ovs.dp.y = d.getFullYear(); ovs.dp.m = d.getMonth(); ovs.dp.dir = Number(nav.dataset.ovsnav); ovs.dpSel = new Set(); ovsDpPaint(); return; }
   const act = e.target.closest('[data-ovsdp]');
   if (act) {
     if (act.dataset.ovsdp === 'apply' && ovs.dp.from && ovs.dp.to) {
-      ovs.mode = 'custom'; ovs.preset = ovs.dp.preset || ''; ovs.from = ovs.dp.from; ovs.to = ovs.dp.to; ovs.only = null; ovs.dp = null; ovsSave(); ovSlFetch(); return;
+      ovs.mode = 'custom'; ovs.preset = ovs.dp.preset || ''; ovs.from = ovs.dp.from; ovs.to = ovs.dp.to; ovs.only = null; ovsDpClose(); ovsSave(); ovSlFetch(); return;
     }
     ovsDpClose();
   }
