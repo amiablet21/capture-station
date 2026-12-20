@@ -4,7 +4,8 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.272 highlights
 
-- Captured today starts again at 0 at midnight. A station left open overnight kept the evening's count into the new day until the next capture.
+- The Captured today count is gone from the top bar and from under the logo in the left menu. The Orders list's own Captured today heading now starts again at 0 at midnight; a station left open overnight kept the evening's count.
+- Overview › What to buy no longer has the long explanation under the buy list.
 
 ## v1.32.271 highlights
 

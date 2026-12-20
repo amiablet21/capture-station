@@ -16089,11 +16089,8 @@ function ovBuyHtml(p) {
   const list = !bp.skus && ovBuyTab !== 'slow'
     ? `<div class="ovq-note">Nothing to buy: every SKU selling ${st.minWeek}+ a week has enough left and due in${st.peakOn ? ` to get through ${esc(st.peakName)} week` : ` for ${st.targetDays} days`}.</div>`
     : cur && cur.rows.length ? ovBuyTable(cur.rows, cur.why) : `<div class="ovq-note">Nothing in this group.${cur ? ` (${esc(cur.why)})` : ''}</div>`;
-  const buyRule = st.peakOn
-    ? `enough to sell at the normal pace ${st.normalDays ? `until ${esc(st.peakStartLabel)}` : 'now'}, then ${st.peakMultiplier}× that pace through ${esc(st.peakEndLabel)} (${esc(st.peakName)} week)`
-    : `enough for ${st.targetDays} days at today's pace`;
-  const how = `<p class="ovb-how">Sold / week: the best of the last 14, 30 and 60 days' averages. Left: the warehouse + WFS (dropship pad not counted). Buy: ${buyRule}, less what's left and due in on purchase orders, rounded up to 5. A SKU leaves this list as soon as it's stocked enough. Only brand-new SKUs selling ${st.minWeek}+ a week${st.exclude ? `, leaving out ${esc(st.exclude)}` : ''} (Settings › Stock); slower ones that are out of stock are under Slow sellers. Hot: the last 7 days sold at least ${st.minWeek} and at least as many as are left. All ${ovN(bp.skus)} SKUs: ${ovN(bp.units)} units.</p>`;
-  return `${bar}<div class="ovb">${list}</div>${how}`;
+  // no explanation under the list (owner 2026-12-20: "Can you remove this as well")
+  return `${bar}<div class="ovb">${list}</div>`;
 }
 
 function ovRenderList() {
@@ -19733,8 +19730,8 @@ snFoldSync();
 function snSync() {
   if (!$('snGroups').firstChild) snBuild();
   $('snGroups').hidden = $('pageTabs').hidden;
-  const num = $('orderCount').textContent.trim();
-  $('snToday').textContent = num ? `${num} ${$('dayCountLabel').textContent.trim().toLowerCase()}` : '';
+  // the "N captured today" line under the logo is gone (owner 2026-12-20: "its kind of dumb")
+  $('snToday').textContent = '';
   if (snPending && snPending.g.pages.includes(activePage)) { const p = snPending; snPending = null; snRun(p.s); }
   for (const g of SN_GROUPS) {
     const tab = $(g.tab);
