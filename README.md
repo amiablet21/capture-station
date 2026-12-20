@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.272 highlights
+
+- Captured today starts again at 0 at midnight. A station left open overnight kept the evening's count into the new day until the next capture.
+
 ## v1.32.271 highlights
 
 - Overview › What to buy has a sales card above the buy list: revenue for the range with the change on the period before, a bar splitting it by Walmart, eBay and Temu, and a chart of each day with last period dashed behind it. Hover a day for its total, marketplaces, units and orders. **Today** charts the hours so far against yesterday; **Custom** opens a calendar with shortcuts (Last 30 days to start, Last month, Black Friday week, This year…). Revenue / Units switches what is drawn, and clicking a marketplace shows only it. Units sold, Orders, Avg price and Top seller run along the foot. Revenue is before sales tax by the day the order came in, Walmart missed orders count as Walmart, and units reach back as far as the sales the app has read (about 120 days).
