@@ -119,6 +119,7 @@ const API = {
   createSkus: (lines) => ipcRenderer.invoke('stock:createSkus', { lines }),
   skusTemplate: () => ipcRenderer.invoke('stock:skusTemplate'),
   skusFile: (dropped) => ipcRenderer.invoke('stock:skusFile', dropped || null),
+  temuGoodsFile: () => ipcRenderer.invoke('temu:goodsFile', null),
   addStockImage: (sku, stockItemId) => ipcRenderer.invoke('stock:addImage', { sku, stockItemId }),
   addStockImageUrl: (sku, stockItemId, url) => ipcRenderer.invoke('stock:addImageUrl', { sku, stockItemId, url }),
   cancelStockImage: () => ipcRenderer.invoke('stock:cancelImage'),

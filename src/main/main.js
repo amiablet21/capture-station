@@ -404,6 +404,8 @@ function cuFromOrder(o, tag) {
 // bigOrderUnits or more units, looked at once (customers-scan.json), makes
 // its buyer a customer with the details Linnworks holds. Runs after each
 // sales read, in the same queue, so it never walks Linnworks beside one.
+let temuGoodsStore = null;
+const temuGoods = () => temuGoodsStore || (temuGoodsStore = require('./temugoods.js').create(app.getPath('userData'), retsync));
 const cuScanPath = () => path.join(app.getPath('userData'), 'customers-scan.json');
 let cuScanned = null;
 function cuScanSave() { try { fs.writeFileSync(cuScanPath(), JSON.stringify([...cuScanned].slice(-20000))); } catch { /* next run looks again */ } }
@@ -2712,6 +2714,28 @@ function registerIpc() {
     }
   });
 
+  // Stock › Actions › Import Temu products: Seller Center's Manage products
+  // export, for each listing's Goods ID (owner 2026-12-20)
+  ipcMain.handle('temu:goodsFile', async (_e, dropped) => {
+    let file = typeof dropped === 'string' ? dropped : '';
+    if (!file) {
+      const pick = await dialog.showOpenDialog(win, { title: 'Temu product export', properties: ['openFile'], filters: [{ name: 'Excel or CSV', extensions: ['xlsx', 'csv'] }] });
+      if (pick.canceled || !pick.filePaths[0]) return { ok: false, canceled: true };
+      file = pick.filePaths[0];
+    }
+    if (!/\.(xlsx|csv)$/i.test(file) || !fs.existsSync(file)) return { ok: false, error: 'Pick an Excel (.xlsx) or CSV file.' };
+    try {
+      const tg = require('./temugoods.js');
+      let lines = [];
+      for (const rows of require('./shipfile.js').fileSheets(file)) { const l = tg.rowsFromSheet(rows); if (l.length > lines.length) lines = l; }
+      if (!lines.length) return { ok: false, error: 'No Goods ID and SKU ID columns in that file. Use Seller Center › Manage products › Export.' };
+      const changed = temuGoods().save(lines);
+      return { ok: true, listings: lines.length, products: new Set(lines.map(l => l.goodsId)).size, changed };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
   // A listing page for a channel SKU, in the pane or externally. With an
   // eBay item number (ChannelReferenceId) the exact product page opens;
   // otherwise the channel's SKU-search template.
@@ -2731,10 +2755,17 @@ function registerIpc() {
     } else if (key === 'temu' && /^\d{6,20}$/.test(ref)) {
       // Linnworks holds Temu's SKU ID (variation), not the Goods ID a
       // temu.com page needs (owner 2026-12-20: goods_id=<SKU ID> shows
-      // "sold out", sku_id= alone opens nothing). Open Seller Center and
-      // hand the SKU ID back for the clipboard, to paste in Manage products.
-      shell.openExternal('https://seller.temu.com/');
-      return { ok: true, external: true, copy: ref, note: `Temu SKU ID ${ref} copied. Paste it in Seller Center's Manage products search.` };
+      // "sold out", sku_id= alone opens nothing). The Goods ID comes from
+      // Seller Center's product export (Stock › Actions › Import Temu
+      // products, temugoods.js); without one, open Seller Center and hand
+      // the SKU ID back for the clipboard, to paste in Manage products.
+      const goods = temuGoods().goodsFor(ref, sku);
+      if (goods) {
+        url = `https://www.temu.com/goods.html?goods_id=${goods}`;
+      } else {
+        shell.openExternal('https://seller.temu.com/');
+        return { ok: true, external: true, copy: ref, note: `Temu SKU ID ${ref} copied. Paste it in Seller Center's Manage products search, or import Temu's product export under Stock › Actions so this opens the product page.` };
+      }
     } else {
       const tpl = String((cfg.listingUrlTemplates || {})[key] || '').trim();
       if (!tpl || !/^https:\/\//i.test(tpl)) return { ok: false, error: 'No listing link set for this channel.' };

@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.270 highlights
 
-- Temu listing links (Stock › Channel SKUs, Pricing's right-click): they no longer open a "This item is sold out" page. Linnworks keeps Temu's SKU ID, not the product's Goods ID that a temu.com page needs, so a click now opens Temu Seller Center and copies the SKU ID to paste in Manage products.
+- Temu listing links (Stock › Channel SKUs, Pricing's right-click Open on Temu) open the real product page instead of "This item is sold out". Linnworks keeps Temu's SKU ID, not the product's Goods ID, so the app learns Goods IDs from Temu's own export: **Stock › Actions › Import Temu products**, then pick the file from Seller Center › Manage products › Export. Every computer gets them. A listing not in the file opens Temu Seller Center and copies its SKU ID instead.
 
 ## v1.32.269 highlights
 

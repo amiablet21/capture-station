@@ -97,6 +97,7 @@ if (!window.api) {
     createSku: async () => ({ ok: false, error: 'Preview mode' }),
     createSkus: async () => ({ ok: false, error: 'Preview mode' }),
     skusFile: async () => ({ ok: false, error: 'Preview mode' }),
+    temuGoodsFile: async () => ({ ok: false, error: 'Preview mode' }),
     skusTemplate: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImage: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImageUrl: async () => ({ ok: false, error: 'Preview mode' }),
@@ -6238,6 +6239,13 @@ $('stockActionsDlg').addEventListener('click', (e) => {
   else if (act === 'wholesale') openWsList();
   else if (act === 'bulk') bulkOpen();
   else if (act === 'skus') bskuOpen();
+  else if (act === 'temugoods') {
+    api.temuGoodsFile().then((res) => {
+      if (!res || res.canceled) return;
+      if (!res.ok) { toast(res.error || 'Could not read that file.', 6000); return; }
+      toast(`${res.listings} Temu listings (${res.products} products) now open their Temu page.`, 6000);
+    }).catch(err => toast(err.message, 6000));
+  }
   else if (act === 'export:linnworks') stockExportLinnworks();
   else if (act === 'export:sales') stockExportSales();
   else if (act.startsWith('export:')) stockExportChannel(act.slice(7));
@@ -22904,7 +22912,7 @@ document.addEventListener('contextmenu', (e) => {
   const dlg = $('prChCtx');
   const kind = t.dataset.prchkind;
   dlg.dataset.sku = t.dataset.prchsku; dlg.dataset.kind = kind; dlg.dataset.ref = t.dataset.prchref || '';
-  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${kind === 'temu' ? 'Temu Seller Center' : prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
+  dlg.innerHTML = `<button type="button" class="tab-menu-item" data-prcopy>Copy SKU</button><button type="button" class="tab-menu-item" data-prchopen="site">Open on ${prChName(kind)}</button>${kind === 'ebay' ? '<button type="button" class="tab-menu-item" data-prchopen="hub">Open on Seller Hub</button>' : ''}`;
   dlg.showModal();
   dlg.style.left = `${Math.round(Math.min(e.clientX, window.innerWidth - dlg.offsetWidth - 8))}px`;
   dlg.style.top = `${Math.round(Math.min(e.clientY, window.innerHeight - dlg.offsetHeight - 8))}px`;
