@@ -7554,7 +7554,10 @@ exit 1
     // unmapped lines key by their channel SKU and carry the flag, so the
     // grid shows the listing with the capture page's warning triangle
     // instead of Linnworks' placeholder item number (owner 2026-09-25: "1")
-    const addSold = (sku, qty, source, unmapped) => {
+    // units per hour for the sales card's Today chart (owner 2026-12-20)
+    const unitsAt = [];
+    const addSold = (sku, qty, source, unmapped, ts) => {
+      if (ts) unitsAt.push({ ts, qty: Number(qty) || 0, c: chan(source) });
       const k = `${unmapped ? '!' : ''}${String(sku || '').toUpperCase()}`;
       if (k === '!' || !k) return;
       const r = sold.get(k) || { sku: String(sku), units: 0, channels: {}, unmapped: !!unmapped };
@@ -7571,7 +7574,7 @@ exit 1
       for (const it of o.items || []) {
         if (it.isService) continue;
         const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
-        addSold(um ? (it.channelSku || it.title || it.sku) : (it.sku || it.channelSku), it.quantity, o.source, um);
+        addSold(um ? (it.channelSku || it.title || it.sku) : (it.sku || it.channelSku), it.quantity, o.source, um, ts);
       }
     }
     if (soldLines.day !== today) soldLines = { day: today, byOrder: new Map() };
@@ -7582,8 +7585,9 @@ exit 1
       for (const l of lines) soldLines.byOrder.get(l.orderId)?.push(l);
     }
     for (const h of soldHeads) {
+      const hts = Date.parse(h.receivedOn || h.processedOn);
       for (const l of soldLines.byOrder.get(h.orderId) || []) {
-        addSold(l.unmapped ? (l.channelSku || l.title || l.sku) : (l.sku || l.channelSku), l.qty, l.source, l.unmapped);
+        addSold(l.unmapped ? (l.channelSku || l.title || l.sku) : (l.sku || l.channelSku), l.qty, l.source, l.unmapped, hts);
       }
     }
     const byChannel = {};
@@ -7610,7 +7614,17 @@ exit 1
     const soldList = [...sold.values()].sort((a, b) => b.units - a.units || a.sku.localeCompare(b.sku));
     const unitsByChannel = {};
     for (const r of soldList) for (const [c, n] of Object.entries(r.channels)) unitsByChannel[c] = (unitsByChannel[c] || 0) + n;
+    // the sales card's Today: each hour so far on its own (not cumulative)
+    const hours = [];
+    for (let h = 0; h <= nowH; h++) hours.push({ n: 0, s: 0, u: 0, c: {} });
+    const hc = (h, c) => (hours[h].c[c] = hours[h].c[c] || { n: 0, s: 0, u: 0 });
+    for (const o of orders) {
+      const h = Math.min(nowH, new Date(o.ts).getHours()), c = chan(o.source), ch = Number(o.charge) || 0;
+      hours[h].n += 1; hours[h].s += ch; hc(h, c).n += 1; hc(h, c).s += ch;
+    }
+    for (const u of unitsAt) { const h = Math.min(nowH, new Date(u.ts).getHours()); hours[h].u += u.qty; hc(h, u.c).u += u.qty; }
     const data = {
+      hours,
       series: { vals, sales, tips },
       today: { total: orders.length, byChannel, totalSales: Math.round(totalSales), byChannelSales },
       sold: { rows: soldList, units: soldList.reduce((a, r) => a + r.units, 0), byChannel: unitsByChannel },
@@ -7900,6 +7914,120 @@ exit 1
   // numbers get a short budget before the SQLite captures stand in — the
   // page polls again right away while either is still on its way.
   const OVERVIEW_LIVE_BUDGET_MS = 8000;
+  /* ---------- the Overview's sales card (v1.32.271; owner 2026-12-20 picked
+     E2 of variants/overview-redesign-e2.html) ----------
+     Revenue and orders per day come from the year of processed-order
+     headers the Overview already keeps (overviewHistory: by the day the
+     order came in, before sales tax, open orders included), today from the
+     live read. Units come from the shared sales cache's item lines (120
+     days) plus the open orders, so they reach back only as far as that
+     cache does. Never starts a sales walk of its own. */
+  const ovSlDay = (ms) => db.localDay(new Date(ms));
+  function ovSlKeys(from, to) {
+    const out = [];
+    const d = new Date(`${from}T12:00:00`), end = new Date(`${to}T12:00:00`);
+    for (; d <= end && out.length < 400; d.setDate(d.getDate() + 1)) out.push(db.localDay(d));
+    return out;
+  }
+  const OV_SL_CHANS = ['walmart', 'ebay', 'temu', 'other'];
+  async function overviewSalesPayload(req) {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!cfg.linnworks || !cfg.linnworks.applicationId) return { ok: false, error: 'Linnworks is not connected on this station (Settings).' };
+    const todayK = db.localDay();
+    const re = /^\d{4}-\d{2}-\d{2}$/;
+    let from = String((req && req.from) || ''), to = String((req && req.to) || '');
+    if (!re.test(from) || !re.test(to)) return { ok: false, error: 'Pick a valid date range.' };
+    if (from > to) [from, to] = [to, from];
+    if (to > todayK) to = todayK;
+    const wait = (ms) => new Promise(res => setTimeout(() => res(null), ms));
+    // the history must hold yesterday whole: re-read it once a day has
+    // passed since it was read (12 hours otherwise)
+    const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    let pending = false;
+    if (!overviewHistory.days || overviewHistory.at < dayStart.getTime()) {
+      const r = await Promise.race([refreshOverviewHistory(cfg).catch(() => null), wait(15000)]);
+      if (!r && !overviewHistory.days) pending = true;
+    }
+    let live = null;
+    try { live = await Promise.race([overviewLiveTodayShared(cfg), wait(10000)]); } catch { live = null; }
+    const days = overviewHistory.days || {};
+    // units by day and channel, top sellers by units, from the cache's lines
+    salesCacheLoad();
+    const unitsFromK = salesCache.at && salesCache.from ? ovSlDay(salesCache.from + 86400000) : '9999-99-99';
+    const units = {}; // k -> { u, c: { chan: u } }
+    const skuUnits = {}; // k -> { sku: u }
+    const addU = (k, c, q, sku, unmapped) => {
+      const d = units[k] = units[k] || { u: 0, c: {} };
+      d.u += q; d.c[c] = (d.c[c] || 0) + q;
+      if (sku && !unmapped) { const m = skuUnits[k] = skuUnits[k] || {}; const key = String(sku).toUpperCase(); m[key] = (m[key] || 0) + q; }
+    };
+    for (const l of salesCache.lines || []) {
+      const ts = Date.parse(l.receivedOn || l.processedOn);
+      if (Number.isNaN(ts)) continue;
+      const k = ovSlDay(ts);
+      if (k === todayK) continue; // today comes from the live read
+      addU(k, ovChanOf(l.source || ''), Number(l.qty) || 0, l.sku, l.unmapped);
+    }
+    try {
+      for (const o of await getOpenOrdersCached(cfg)) {
+        const ts = Date.parse(o.receivedDate);
+        if (Number.isNaN(ts)) continue;
+        const k = ovSlDay(ts);
+        if (k === todayK) continue;
+        for (const it of o.items || []) {
+          if (it.isService) continue;
+          const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
+          addU(k, ovChanOf(o.source || ''), Number(it.quantity) || 0, it.sku, um);
+        }
+      }
+    } catch { /* the open book is optional: processed lines still count */ }
+    if (live) {
+      const u = units[todayK] = { u: 0, c: {} };
+      for (const r of (live.sold && live.sold.rows) || []) {
+        for (const [c, q] of Object.entries(r.channels || {})) { u.u += q; u.c[c] = (u.c[c] || 0) + q; }
+        if (!r.unmapped) { const m = skuUnits[todayK] = skuUnits[todayK] || {}; const key = String(r.sku).toUpperCase(); m[key] = (m[key] || 0) + r.units; }
+      }
+    }
+    const dayOf = (k) => {
+      const out = { k, n: 0, s: 0, u: 0, c: {} };
+      const src = k === todayK && live
+        ? { n: live.today.total, s: live.today.totalSales, c: Object.fromEntries(OV_SL_CHANS.map(c => [c, { n: (live.today.byChannel || {})[c] || 0, s: (live.today.byChannelSales || {})[c] || 0 }])) }
+        : days[k];
+      if (src) {
+        out.n = src.n || 0; out.s = Math.round((src.s || 0) * 100) / 100;
+        for (const [c, v] of Object.entries(src.c || {})) if (v.n || v.s) out.c[c] = { n: v.n || 0, s: Math.round((v.s || 0) * 100) / 100, u: 0 };
+      }
+      const u = units[k];
+      if (u) { out.u = u.u; for (const [c, q] of Object.entries(u.c)) (out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 }).u = q; }
+      return out;
+    };
+    const keys = ovSlKeys(from, to);
+    const span = keys.length;
+    const pFrom = new Date(`${from}T12:00:00`); pFrom.setDate(pFrom.getDate() - span);
+    const pTo = new Date(`${from}T12:00:00`); pTo.setDate(pTo.getDate() - 1);
+    const pKeys = ovSlKeys(db.localDay(pFrom), db.localDay(pTo));
+    const histFromK = ovSlDay(Date.now() - 365 * 86400000);
+    const top = {};
+    for (const k of keys) for (const [sku, q] of Object.entries(skuUnits[k] || {})) top[sku] = (top[sku] || 0) + q;
+    const topSku = Object.entries(top).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || null;
+    const out = {
+      ok: true, from, to, today: todayK, pending,
+      days: keys.map(dayOf),
+      prev: pKeys.map(dayOf),
+      unitsOk: from >= unitsFromK,
+      prevUnitsOk: pKeys[0] >= unitsFromK,
+      prevOk: pKeys[0] >= histFromK,
+      histFrom: histFromK,
+      unitsFrom: salesCache.at ? unitsFromK : '',
+      top: topSku ? { sku: topSku[0], units: topSku[1] } : null,
+      at: Date.now(),
+    };
+    // Today: its hours, against yesterday's whole day
+    if (from === to && from === todayK) out.hours = live && live.hours ? live.hours.map(h => ({ ...h, s: Math.round(h.s * 100) / 100 })) : [];
+    return out;
+  }
+
   async function overviewDataPayload() {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
@@ -8138,6 +8266,9 @@ exit 1
   }
   ipcMain.handle('overview:data', async () => {
     try { return await overviewDataPayload(); } catch (e) { return { ok: false, error: e.message || String(e) }; }
+  });
+  ipcMain.handle('overview:sales', async (_e, req) => {
+    try { return await overviewSalesPayload(req || {}); } catch (e) { return { ok: false, error: e.message || String(e) }; }
   });
 
   /* ---------- phone dashboard: the Overview served over LAN ---------- */

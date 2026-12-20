@@ -177,6 +177,18 @@ if (!window.api) {
     lowIgnore: async () => ({ ok: false, error: 'Preview mode' }),
     lowUnignore: async () => ({ ok: false, error: 'Preview mode' }),
     overviewData: async () => ({ ok: false, error: 'Preview mode' }),
+    // the sales card's demo figures (made up)
+    overviewSales: async (from, to) => {
+      const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const day = (k, i) => { const w = [0.82, 1, 1.04, 1.08, 1.14, 1.22, 0.9][new Date(`${k}T12:00:00`).getDay()], r = (Math.sin(i * 12.9898) * 43758.5453) % 1, f = w * (0.85 + Math.abs(r) * 0.35);
+        const c = { walmart: { s: 4200 * f, u: Math.round(16 * f), n: Math.round(15 * f) }, ebay: { s: 1500 * f, u: Math.round(6 * f), n: Math.round(6 * f) }, temu: { s: 700 * f, u: Math.round(3 * f), n: Math.round(3 * f) } };
+        return { k, n: c.walmart.n + c.ebay.n + c.temu.n, s: c.walmart.s + c.ebay.s + c.temu.s, u: c.walmart.u + c.ebay.u + c.temu.u, c }; };
+      const keys = (a, b) => { const o = []; for (const d = new Date(`${a}T12:00:00`); ymd(d) <= b; d.setDate(d.getDate() + 1)) o.push(ymd(d)); return o; };
+      const ks = keys(from, to), p0 = new Date(`${from}T12:00:00`); p0.setDate(p0.getDate() - ks.length); const p1 = new Date(`${from}T12:00:00`); p1.setDate(p1.getDate() - 1);
+      const out = { ok: true, from, to, today: ymd(new Date()), days: ks.map((k, i) => day(k, i + 3)), prev: keys(ymd(p0), ymd(p1)).map((k, i) => { const d = day(k, i + 50); d.s *= 0.88; for (const c of Object.values(d.c)) c.s *= 0.88; return d; }), unitsOk: true, prevUnitsOk: true, prevOk: true, top: { sku: 'X236-128GB-SILVER', units: 41 } };
+      if (from === to && from === out.today) out.hours = Array.from({ length: new Date().getHours() + 1 }, (_, h) => { const d = day(out.today, h); const f = h < 7 ? 0.02 : h < 11 ? 0.05 : 0.07; d.s *= f; d.n = Math.round(d.n * f); d.u = Math.round(d.u * f); for (const c of Object.values(d.c)) { c.s *= f; c.u = Math.round(c.u * f); c.n = Math.round(c.n * f); } return d; });
+      return out;
+    },
     receivingFinish: async () => ({ ok: false, error: 'Preview mode' }),
     receivingList: async () => ({ ok: true, folder: '', sessions: [] }),
     chooseReceivingFolder: async () => ({ ok: false, folder: '' }),
@@ -15838,6 +15850,7 @@ function enterOverview() {
   ovApplyTab();
   ovRenderAll();
   ovFetch();
+  ovSlFetch();
   // warm the Sent to WFS tab (and its count) from the 10-minute cache
   ovWfsFetch();
 }
@@ -15876,7 +15889,7 @@ async function ovFetch() {
 }
 
 // refresh every minute on the page, and right after a capture lands
-setInterval(() => { if (activePage === 'overview') ovFetch(); }, 60000);
+setInterval(() => { if (activePage === 'overview') { ovFetch(); ovSlFetch(); } }, 60000);
 api.on('order:detected', () => { if (activePage === 'overview') setTimeout(ovFetch, 800); });
 api.on('orders:imported', () => { if (activePage === 'overview') ovFetch(); });
 
@@ -16055,6 +16068,9 @@ let ovBuyTab = 'now';
 // (owner 2026-12-14: the 🔥 emoji was "ugly" on Windows; picked D of
 // variants/flame-icon.html)
 const OVB_FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.6c.6 3.4 3.6 5.2 5.2 8.3 1.9 3.8.6 9.1-5.2 10.6-5.8-1.5-7-6.6-5.3-10 .7-1.4 1.7-2.3 2.2-3.7.8 1.5 1 2.8.8 4.2 2-1.9 2.9-5.4 2.3-9.4z M12.1 12.6c.9 1.8 2.6 2.7 2.4 4.9-.2 1.9-1.4 2.9-2.5 3.1-1.2-.2-2.4-1.2-2.5-2.9-.1-1.5.9-2.2 1.6-3.1.5-.6.9-1.2 1-2z"/></svg>';
+// the buy list's Excel download as a round icon, its name on hover
+// (owner 2026-12-20 picked look 2 of the Download Excel mock-ups)
+const OVB_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 function ovBuyTable(rows, why) {
   const body = rows.map(r => `<tr><td class="rank mono">${r.rank || ''}</td><td class="l sku mono"><span data-ovsku="${esc(r.sku)}" title="Open in Stock">${esc(r.sku)}</span>${r.dropship ? '<span class="ovb-ds">Dropship</span>' : ''}${r.hot ? `<span class="ovb-hot" title="Selling quickly: ${ovN(r.hot.d7)} sold in the last 7 days, ${ovN(r.left)} left">${OVB_FLAME}Hot</span>` : ''}</td><td class="mono">${r.week}</td><td class="mono${r.left <= 0 ? ' is-zero' : ''}" title="${r.due ? `${ovN(r.due)} more due in on purchase orders` : ''}">${ovN(r.left)}</td><td class="buy mono">${ovN(r.buy)}</td></tr>`).join('');
   const foot = `<tfoot><tr><td></td><td class="l">${esc(why || 'Total')}</td><td></td><td></td><td class="buy mono">${ovN(rows.reduce((t, r) => t + r.buy, 0))}</td></tr></tfoot>`;
@@ -16069,7 +16085,7 @@ function ovBuyHtml(p) {
   if (!tabs.some(t => t.key === ovBuyTab)) ovBuyTab = (tabs[0] && tabs[0].key) || 'now';
   const cur = tabs.find(t => t.key === ovBuyTab);
   const bar = `<div class="ovb-bar"><div class="ovb-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" class="ovb-tab${t.key === ovBuyTab ? ' is-on' : ''}" data-ovbuytab="${esc(t.key)}"${t.key === 'slow' ? ` title="Out of stock, but selling under ${st.minWeek} a week, so they're kept off the main lists"` : ''}>${esc(t.title)}<small class="mono">${ovN(t.rows.length)}</small></button>`).join('')}</div>
-    ${bp.skus ? '<button type="button" class="btn btn-ghost ovb-xlsx" data-ovbuyxlsx>Download Excel</button>' : ''}</div>`;
+    ${bp.skus ? `<button type="button" class="ov-refresh ovb-xlsx" data-ovbuyxlsx aria-label="Download Excel" data-tip="Download Excel">${OVB_DOWNLOAD}</button>` : ''}</div>`;
   const list = !bp.skus && ovBuyTab !== 'slow'
     ? `<div class="ovq-note">Nothing to buy: every SKU selling ${st.minWeek}+ a week has enough left and due in${st.peakOn ? ` to get through ${esc(st.peakName)} week` : ` for ${st.targetDays} days`}.</div>`
     : cur && cur.rows.length ? ovBuyTable(cur.rows, cur.why) : `<div class="ovq-note">Nothing in this group.${cur ? ` (${esc(cur.why)})` : ''}</div>`;
@@ -16294,6 +16310,8 @@ function ovApplyTab() {
   document.querySelectorAll('.ov-menuhead [data-ovtab]').forEach(b => b.classList.toggle('is-active', b.dataset.ovtab === ovTab));
   $('ovTop').hidden = ovTab !== 'attn';
   $('ovList').hidden = ovTab !== 'attn' && ovTab !== 'buy';
+  $('ovSales').hidden = ovTab !== 'buy';
+  $('ovBody').classList.toggle('is-buy', ovTab === 'buy');
   $('ovSold').hidden = ovTab !== 'sold';
   $('ovWfs').hidden = ovTab !== 'wfs';
   $('ovBody').classList.toggle('is-sold', ovTab === 'sold');
@@ -16531,12 +16549,306 @@ function ovWfsOpen(url, label) {
   });
 }
 
+/* ----- the Overview's sales card (v1.32.271; owner 2026-12-20 picked E2
+   of variants/overview-redesign-e2.html: "Right above here I want to make
+   like a revenue/sales thing", "just do today and custom"). Revenue and
+   orders by the day the order came in, before sales tax, from
+   overview:sales; units only as far back as the sales cache reaches. The
+   chart answers the mouse, a marketplace in the legend shows only it, and
+   Revenue / Units switch what is drawn. ----- */
+const OVS_MK = [['walmart', 'Walmart', 'var(--mk-wm-blue)'], ['ebay', 'eBay', 'var(--mk-eb-g)'], ['temu', 'Temu', 'var(--mk-tm)']];
+const OVS_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const ovsYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ovsDate = (k) => new Date(`${k}T12:00:00`);
+const ovsAdd = (k, n) => { const d = ovsDate(k); d.setDate(d.getDate() + n); return ovsYmd(d); };
+const ovsShort = (k) => ovsDate(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const ovsUsd = (n) => '$' + Math.round(n || 0).toLocaleString();
+// the range: Today, or a custom one (owner: "just do today and custom");
+// a custom range opens as the last 30 days, kept per computer
+let ovs = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('ovSales') || '{}') || {}; } catch { /* fresh */ }
+  return { mode: saved.mode === 'today' ? 'today' : 'custom', from: saved.from || '', to: saved.to || '', preset: saved.preset || 'last30', metric: saved.metric === 'units' ? 'units' : 'rev', only: null, data: null, error: '', fetching: false, at: 0, key: '', dp: null };
+})();
+// a preset range follows the calendar (Last 30 days moves with today)
+function ovsPresets() {
+  const t = ovsYmd(new Date()), d = new Date();
+  const wk = ovsAdd(t, -d.getDay());
+  const m0 = ovsYmd(new Date(d.getFullYear(), d.getMonth(), 1));
+  const lm0 = ovsYmd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), lm1 = ovsYmd(new Date(d.getFullYear(), d.getMonth(), 0));
+  // Black Friday week, as the buy list counts the peak: the Friday before
+  // Thanksgiving week through Cyber Monday (this year's, or last year's
+  // before it comes round)
+  const bf = (y) => { const n1 = new Date(y, 10, 1); const tg = new Date(y, 10, 1 + ((4 - n1.getDay() + 7) % 7) + 21); return [ovsAdd(ovsYmd(tg), -6), ovsAdd(ovsYmd(tg), 4)]; };
+  let [bf0, bf1] = bf(d.getFullYear());
+  if (bf0 > t) [bf0, bf1] = bf(d.getFullYear() - 1);
+  return [
+    ['yesterday', 'Yesterday', ovsAdd(t, -1), ovsAdd(t, -1)],
+    ['week', 'This week', wk, t],
+    ['lastweek', 'Last week', ovsAdd(wk, -7), ovsAdd(wk, -1)],
+    ['month', 'This month', m0, t],
+    ['lastmonth', 'Last month', lm0, lm1],
+    ['last30', 'Last 30 days', ovsAdd(t, -29), t],
+    ['last90', 'Last 90 days', ovsAdd(t, -89), t],
+    ['bf', 'Black Friday week', bf0, bf1 > t ? t : bf1],
+    ['last6m', 'Last 6 months', ovsYmd(new Date(d.getFullYear(), d.getMonth() - 6, d.getDate() + 1)), t],
+    ['year', 'This year', ovsYmd(new Date(d.getFullYear(), 0, 1)), t],
+  ];
+}
+function ovsRange() {
+  const t = ovsYmd(new Date());
+  if (ovs.mode === 'today') return { from: t, to: t };
+  const p = ovs.preset && ovsPresets().find(x => x[0] === ovs.preset);
+  if (p) return { from: p[2], to: p[3], label: p[1] };
+  if (ovs.from && ovs.to) return { from: ovs.from, to: ovs.to > t ? t : ovs.to };
+  const l = ovsPresets().find(x => x[0] === 'last30');
+  return { from: l[2], to: l[3], label: l[1] };
+}
+function ovsRangeLabel(r) {
+  if (ovs.mode === 'today') return 'today';
+  if (r.label) return r.label.toLowerCase();
+  const y0 = r.from.slice(0, 4), y1 = r.to.slice(0, 4), now = String(new Date().getFullYear());
+  return r.from === r.to ? ovsShort(r.from) : `${ovsShort(r.from)}${y0 !== y1 ? `, ${y0}` : ''} – ${ovsShort(r.to)}${y1 !== now || y0 !== y1 ? `, ${y1}` : ''}`;
+}
+function ovsSave() {
+  try { localStorage.setItem('ovSales', JSON.stringify({ mode: ovs.mode, from: ovs.from, to: ovs.to, preset: ovs.preset, metric: ovs.metric })); } catch { /* fine */ }
+}
+async function ovSlFetch(force) {
+  const r = ovsRange(), key = `${r.from}|${r.to}`;
+  if (ovs.fetching) return;
+  if (!force && ovs.key === key && ovs.data && Date.now() - ovs.at < 55000) { ovsRender(); return; }
+  ovs.fetching = true;
+  if (ovs.key !== key) { ovs.data = null; ovs.key = key; ovsRender(); }
+  try {
+    const d = await api.overviewSales(r.from, r.to).catch(e => ({ ok: false, error: e.message }));
+    if (ovs.key !== key) return; // the range moved on while it read
+    if (d && d.ok) { ovs.data = d; ovs.error = ''; ovs.at = Date.now(); } else ovs.error = (d && d.error) || 'Could not read sales.';
+  } finally { ovs.fetching = false; }
+  if (activePage === 'overview') ovsRender();
+  if (ovs.data && ovs.data.pending && activePage === 'overview') setTimeout(() => ovSlFetch(true), 8000);
+}
+// a day's figure for what is drawn: Revenue or Units, all or one marketplace
+function ovsVal(d) {
+  const c = ovs.only ? (d.c || {})[ovs.only] || { n: 0, s: 0, u: 0 } : d;
+  return ovs.metric === 'units' ? c.u || 0 : c.s || 0;
+}
+function ovsSum(list) {
+  const t = { n: 0, s: 0, u: 0, c: {} };
+  for (const d of list || []) {
+    t.n += d.n || 0; t.s += d.s || 0; t.u += d.u || 0;
+    for (const [k, v] of Object.entries(d.c || {})) { const c = t.c[k] = t.c[k] || { n: 0, s: 0, u: 0 }; c.n += v.n || 0; c.s += v.s || 0; c.u += v.u || 0; }
+  }
+  return t;
+}
+function ovsChg(now, was, ok) {
+  if (!ok || !was) return '';
+  const p = (now / was - 1) * 100;
+  return `<span class="ovs-chg ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p) >= 10 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%</span>`;
+}
+// Catmull-Rom through the points, the curve of the mock-up
+function ovsSmooth(pts) {
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = 0.18;
+    // keep the curve off the floor: a control point under zero dips below the axis
+    const c1y = Math.min(OVS_H - OVS_B, p1[1] + (p2[1] - p0[1]) * t), c2y = Math.min(OVS_H - OVS_B, p2[1] - (p3[1] - p1[1]) * t);
+    d += ` C${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)},${c1y.toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+const OVS_W = 1400, OVS_H = 190, OVS_L = 64, OVS_R = 14, OVS_T = 18, OVS_B = 30;
+let ovsPts = null; // what the hover reads: { cur, prev, xs, ys, lab, full }
+function ovsChartHtml() {
+  const d = ovs.data, today = ovs.mode === 'today';
+  const cur = today ? d.hours || [] : d.days, prev = today ? [] : d.prev;
+  const n = cur.length;
+  if (n < 2) return `<div class="ovs-empty">${today ? 'The chart starts once the day has its second hour.' : 'Pick two days or more.'}</div>`;
+  const unitsGone = ovs.metric === 'units' && !d.unitsOk;
+  if (unitsGone) return `<div class="ovs-empty">Units go back to ${esc(ovsShort(d.unitsFrom || d.from))}, as far as the sales the app has read. Revenue covers the whole year.</div>`;
+  const vals = cur.map(ovsVal), pv = prev.length === n && d.prevOk && (ovs.metric !== 'units' || d.prevUnitsOk) ? prev.map(ovsVal) : null;
+  const col = ovs.only ? OVS_MK.find(m => m[0] === ovs.only)[2] : 'var(--accent)';
+  const top = Math.max(1, ...vals, ...(pv || []));
+  const steps = ovs.metric === 'units' ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000] : [100, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 250000];
+  const step = steps.find(s => s * 4 >= top) || steps[steps.length - 1];
+  const max = step * 4;
+  const W = OVS_W, H = OVS_H, L = OVS_L, R = OVS_R, T = OVS_T, B = OVS_B;
+  const xs = (i) => L + i * (W - L - R) / (n - 1), ys = (v) => T + (H - T - B) * (1 - v / max);
+  const fmt = (v) => ovs.metric === 'units' ? String(v) : v >= 1000 ? `$${v / 1000}k` : `$${v}`;
+  const hourLab = (h) => `${(h % 12) || 12} ${h < 12 ? 'AM' : 'PM'}`;
+  const lab = today ? hourLab : (i) => ovsShort(cur[i].k);
+  const full = today ? (i) => `Today, ${hourLab(i)}` : (i) => ovsDate(cur[i].k).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', ...(cur[i].k.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) });
+  let g = `<defs><linearGradient id="ovsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset=".7" stop-color="${col}" stop-opacity=".04"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>
+    <filter id="ovsGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
+  // Sundays shaded on a daily chart of up to 120 days
+  if (!today && n <= 120) for (let i = 0; i < n; i++) if (ovsDate(cur[i].k).getDay() === 0) g += `<rect x="${(xs(i) - (W - L - R) / (n - 1) / 2).toFixed(1)}" y="${T}" width="${((W - L - R) / (n - 1)).toFixed(1)}" height="${H - T - B}" class="ovs-sun"/>`;
+  for (let k = 0; k <= 4; k++) { const v = step * k, y = ys(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="ovs-grid${k ? ' is-dash' : ''}"/><text x="${L - 12}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  const every = Math.max(1, Math.ceil(n / 7));
+  // the last label (Today / Now) stands alone: one too close to it is left out
+  for (let i = 0; i < n - 1; i += every) if (xs(n - 1) - xs(i) > 90) g += `<text x="${xs(i)}" y="${H - 8}" text-anchor="${i ? 'middle' : 'start'}">${esc(lab(i))}</text>`;
+  g += `<text x="${xs(n - 1)}" y="${H - 8}" text-anchor="end">${today ? 'Now' : cur[n - 1].k === d.today ? 'Today' : esc(lab(n - 1))}</text>`;
+  const pts = vals.map((v, i) => [xs(i), ys(v)]), line = ovsSmooth(pts);
+  if (pv) g += `<path class="ovs-prev" d="${ovsSmooth(pv.map((v, i) => [xs(i), ys(v)]))}"/>`;
+  g += `<path class="ovs-area" d="${line} L${xs(n - 1)},${ys(0)} L${xs(0)},${ys(0)} Z" fill="url(#ovsFill)"/>
+    <path class="ovs-glow" d="${line}" stroke="${col}" filter="url(#ovsGlow)"/>
+    <path class="ovs-line" d="${line}" stroke="${col}" pathLength="1"/>
+    <circle cx="${xs(n - 1)}" cy="${ys(vals[n - 1])}" r="4" fill="${col}"/>
+    <g class="ovs-hov" hidden><line class="ovs-hl" y1="${T}" y2="${H - B}"/>${pv ? '<circle class="ovs-hp" r="3"/>' : ''}<circle class="ovs-hh" r="9" fill="${col}"/><circle class="ovs-hc" r="4.5" stroke="${col}"/></g>
+    <rect class="ovs-hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/>`;
+  ovsPts = { cur, vals, pv, xs, ys, full, n };
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Sales chart">${g}</svg><div class="ovs-tip" hidden></div>`;
+}
+function ovsRender() {
+  const box = $('ovSales');
+  if (!box || box.hidden) return;
+  const r = ovsRange(), d = ovs.data, today = ovs.mode === 'today';
+  const seg = `<span class="ovs-seg" role="group" aria-label="Range"><button type="button" class="${today ? 'is-on' : ''}" data-ovsmode="today">Today</button><button type="button" class="ovs-cus${today ? '' : ' is-on'}" data-ovsmode="custom">${OVS_CAL}${esc(today ? 'Custom' : ovsRangeLabel(r).replace(/^./, c => c.toUpperCase()))}</button></span>`;
+  const mseg = `<span class="ovs-seg is-sm" role="group" aria-label="Show"><button type="button" class="${ovs.metric === 'rev' ? 'is-on' : ''}" data-ovsmetric="rev">Revenue</button><button type="button" class="${ovs.metric === 'units' ? 'is-on' : ''}" data-ovsmetric="units">Units</button></span>`;
+  const ctl = `<div class="ovs-ctl">${seg}${mseg}${ovs.dp ? ovsDpHtml() : ''}</div>`;
+  if (!d) {
+    box.innerHTML = `<div class="ovs-top"><div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'} · ${esc(ovsRangeLabel(r))}</span><b class="ovs-ghost"></b><div class="ovs-sub">${ovs.error ? esc(ovs.error) : 'Reading sales…'}</div></div>${ctl}</div><div class="ovs-chart is-loading"></div>`;
+    return;
+  }
+  const cur = ovsSum(d.days);
+  const prev = ovsSum(today ? (d.prev || []).slice(-1) : d.prev);
+  const pick = (t) => ovs.only ? (t.c[ovs.only] || { n: 0, s: 0, u: 0 }) : t;
+  const c = pick(cur), p = pick(prev);
+  const unitsOk = d.unitsOk, pUnitsOk = d.unitsOk && d.prevUnitsOk;
+  const main = ovs.metric === 'units'
+    ? (unitsOk ? `${ovN(c.u)}<em> units</em>` : '—')
+    : `<sup>$</sup>${Math.floor(c.s).toLocaleString()}<em>.${String(Math.round(c.s * 100) % 100).padStart(2, '0')}</em>`;
+  const mainChg = ovs.metric === 'units' ? ovsChg(c.u, p.u, pUnitsOk) : ovsChg(c.s, p.s, d.prevOk);
+  const vs = today ? 'vs yesterday' : `vs the ${d.days.length} days before`;
+  const sub = mainChg ? `${mainChg} ${vs}` : d.prevOk ? '' : `<span>no figures for the ${d.days.length} days before</span>`;
+  const onlyName = ovs.only ? OVS_MK.find(m => m[0] === ovs.only)[1] : '';
+  const tot = Math.max(1, OVS_MK.reduce((a, [k]) => a + ((cur.c[k] || {}).s || 0), 0));
+  const split = OVS_MK.map(([k]) => `<i data-ovsflex="${Math.max(0.0001, (cur.c[k] || {}).s || 0)}" class="is-${k}${ovs.only && ovs.only !== k ? ' is-dim' : ''}"></i>`).join('');
+  const legend = OVS_MK.map(([k, nm, col]) => {
+    const x = cur.c[k] || { s: 0, u: 0 };
+    return `<button type="button" data-ovsonly="${k}" class="${ovs.only && ovs.only !== k ? 'is-off' : ''}${ovs.only === k ? ' is-sel' : ''}" title="${ovs.only === k ? 'Show every marketplace' : `Show only ${nm}`}"><span class="nm"><i class="ovs-dot is-${k}"></i>${nm} <small>${Math.round(x.s / tot * 100)}%</small></span><b>${ovs.metric === 'units' && unitsOk ? `${ovN(x.u)} units` : ovsUsd(x.s)}</b><small>${ovs.metric === 'units' || !unitsOk ? (ovs.metric === 'units' ? ovsUsd(x.s) : '&nbsp;') : `${ovN(x.u)} units`}</small></button>`;
+  }).join('');
+  const avg = unitsOk && c.u ? c.s / c.u : 0, pAvg = pUnitsOk && p.u ? p.s / p.u : 0;
+  const top = d.top && !ovs.only ? `<b class="sku mono" data-ovsku="${esc(d.top.sku)}" title="${ovN(d.top.units)} sold · open in Stock">${esc(d.top.sku)}</b>` : '<b>—</b>';
+  const foot = `<div class="ovs-foot">
+    <div><span>Units sold</span><b class="mono">${unitsOk ? ovN(c.u) : '—'}</b>${ovsChg(c.u, p.u, pUnitsOk)}</div>
+    <div><span>Orders</span><b class="mono">${ovN(c.n)}</b>${ovsChg(c.n, p.n, d.prevOk)}</div>
+    <div><span>Avg price</span><b class="mono">${avg ? ovsUsd(avg) : '—'}</b>${ovsChg(avg, pAvg, !!(avg && pAvg))}</div>
+    <div><span>Top seller</span>${top}</div></div>`;
+  box.innerHTML = `<div class="ovs-top">
+      <div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'}${onlyName ? ` · ${onlyName}` : ''} · ${esc(ovsRangeLabel(r))}</span><b class="mono">${main}</b><div class="ovs-sub">${sub}</div></div>
+      <div class="ovs-split"><span class="ovs-lbl">By marketplace</span><div class="ovs-splitbar">${split}</div><div class="ovs-legend">${legend}</div></div>
+      ${ctl}</div>
+    <div class="ovs-chart${ovs.drawn === ovs.key + ovs.metric + ovs.only ? ' is-still' : ''}">${ovsChartHtml()}</div>${foot}`;
+  // the page's CSP refuses style attributes in markup: the split's widths go through the CSSOM
+  for (const i of box.querySelectorAll('[data-ovsflex]')) i.style.flex = i.dataset.ovsflex;
+  ovs.drawn = ovs.key + ovs.metric + ovs.only; // the line draws itself in once per change, not every minute
+}
+function ovsHover(e) {
+  const P = ovsPts, ch = $('ovSales').querySelector('.ovs-chart');
+  if (!P || !ch) return;
+  const box = ch.getBoundingClientRect(), sx = box.width / OVS_W, px = (e.clientX - box.left) / sx;
+  const i = Math.max(0, Math.min(P.n - 1, Math.round((px - OVS_L) / ((OVS_W - OVS_L - OVS_R) / (P.n - 1)))));
+  const hv = ch.querySelector('.ovs-hov'), X = P.xs(i);
+  hv.removeAttribute('hidden');
+  const hl = hv.querySelector('.ovs-hl'); hl.setAttribute('x1', X); hl.setAttribute('x2', X);
+  for (const c of hv.querySelectorAll('.ovs-hh, .ovs-hc')) { c.setAttribute('cx', X); c.setAttribute('cy', P.ys(P.vals[i])); }
+  const hp = hv.querySelector('.ovs-hp'); if (hp && P.pv) { hp.setAttribute('cx', X); hp.setAttribute('cy', P.ys(P.pv[i])); }
+  const d = P.cur[i], units = ovs.metric === 'units';
+  const chg = P.pv && P.pv[i] ? (P.vals[i] / P.pv[i] - 1) * 100 : null;
+  const tip = ch.querySelector('.ovs-tip');
+  tip.innerHTML = `<div class="d">${esc(P.full(i))}</div>
+    <div class="t mono">${units ? `${ovN(P.vals[i])} units` : ovsUsd(P.vals[i])}${chg !== null ? `<small>${chg >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(chg))}%</small>` : ''}</div>
+    ${OVS_MK.map(([k, nm, col]) => { const c = (d.c || {})[k] || { s: 0, u: 0 }; return `<div class="ln${ovs.only && ovs.only !== k ? ' is-dim' : ''}"><i class="ovs-dot is-${k}"></i><span>${nm}</span><span class="mono">${units ? ovN(c.u) : ovsUsd(c.s)}</span></div>`; }).join('')}
+    <div class="ln is-foot"><span class="mono">${ovs.data.unitsOk ? `${ovN(d.u)} units · ` : ''}${ovN(d.n)} order${d.n === 1 ? '' : 's'}</span></div>`;
+  tip.hidden = false;
+  const left = X * sx + 18, w = tip.offsetWidth;
+  tip.style.left = `${left + w > box.width - 8 ? X * sx - w - 18 : left}px`;
+}
+function ovsHoverEnd() {
+  const ch = $('ovSales').querySelector('.ovs-chart');
+  if (!ch) return;
+  const hv = ch.querySelector('.ovs-hov'); if (hv) hv.setAttribute('hidden', '');
+  const tip = ch.querySelector('.ovs-tip'); if (tip) tip.hidden = true;
+}
+/* the custom range pop-over: shortcuts, From / To, two months */
+function ovsDpHtml() {
+  const dp = ovs.dp, t = ovsYmd(new Date());
+  const cal = (y, m) => {
+    const first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), prevN = new Date(y, m, 0).getDate();
+    let h = 'SMTWTFS'.split('').map(c => `<span class="w">${c}</span>`).join('');
+    for (let i = first - 1; i >= 0; i--) h += `<span class="d is-x">${prevN - i}</span>`;
+    const a = dp.from, b = dp.to || dp.from;
+    for (let day = 1; day <= n; day++) {
+      const k = ovsYmd(new Date(y, m, day));
+      const cls = (a && k === a ? ' is-s' : '') + (b && k === b ? ' is-e' : '') + (a && b && k > a && k < b ? ' is-in' : '') + (k === t ? ' is-t' : '') + (k > t ? ' is-x' : '');
+      h += k > t ? `<span class="d${cls}">${day}</span>` : `<button type="button" class="d${cls}" data-ovsday="${k}">${day}</button>`;
+    }
+    return `<div class="ovs-cal"><h4>${new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h4><div class="ovs-cal-g">${h}</div></div>`;
+  };
+  const m1 = new Date(dp.y, dp.m, 1), m0 = new Date(dp.y, dp.m - 1, 1);
+  const n = dp.from && dp.to ? ovsSlKeysN(dp.from, dp.to) : 0;
+  const nowM = new Date(); const atEnd = dp.y > nowM.getFullYear() || (dp.y === nowM.getFullYear() && dp.m >= nowM.getMonth());
+  const fmtIn = (k) => k ? ovsDate(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Pick a day';
+  const note = !dp.from ? 'Pick the first day' : !dp.to ? 'Now pick the last day' : n > 366 ? 'One year at most' : `${n} day${n === 1 ? '' : 's'} · compared with the ${n} days before`;
+  const ok = dp.from && dp.to && n >= 1 && n <= 366;
+  return `<div class="ovs-dp" role="dialog" aria-label="Pick dates">
+    <div class="ovs-dp-pre">${ovsPresets().map(([k, nm]) => `<button type="button" data-ovspre="${k}" class="${dp.preset === k ? 'is-on' : ''}">${nm}</button>`).join('')}</div>
+    <div class="ovs-dp-main">
+      <div class="ovs-dp-in"><span class="${dp.from && !dp.to ? '' : 'is-on'}"><small>From</small>${fmtIn(dp.from)}</span><i>→</i><span class="${dp.from && !dp.to ? 'is-on' : ''}"><small>To</small>${fmtIn(dp.to)}</span></div>
+      <div class="ovs-dp-cals"><button type="button" class="ovs-dp-nav" data-ovsnav="-1" aria-label="Earlier month">‹</button>${cal(m0.getFullYear(), m0.getMonth())}${cal(m1.getFullYear(), m1.getMonth())}<button type="button" class="ovs-dp-nav" data-ovsnav="1" aria-label="Later month"${atEnd ? ' disabled' : ''}>›</button></div>
+      <div class="ovs-dp-foot"><span class="n">${esc(note)}</span><button type="button" class="btn btn-ghost" data-ovsdp="cancel">Cancel</button><button type="button" class="btn btn-primary" data-ovsdp="apply"${ok ? '' : ' disabled'}>Apply</button></div>
+    </div></div>`;
+}
+const ovsSlKeysN = (a, b) => Math.round((ovsDate(b) - ovsDate(a)) / 86400000) + 1;
+function ovsDpOpen() {
+  const r = ovs.mode === 'custom' ? ovsRange() : (() => { const l = ovsPresets().find(x => x[0] === 'last30'); return { from: l[2], to: l[3] }; })();
+  const e = ovsDate(r.to);
+  ovs.dp = { from: r.from, to: r.to, preset: ovs.mode === 'custom' ? ovs.preset : '', y: e.getFullYear(), m: e.getMonth() };
+  ovsRender();
+}
+function ovsDpClose() { ovs.dp = null; ovsRender(); }
+$('ovSales').addEventListener('mousemove', (e) => { if (e.target.closest('.ovs-hit')) ovsHover(e); });
+$('ovSales').addEventListener('mouseout', (e) => { if (e.target.closest('.ovs-hit') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.ovs-hit'))) ovsHoverEnd(); });
+$('ovSales').addEventListener('click', (e) => {
+  const mode = e.target.closest('[data-ovsmode]');
+  if (mode) {
+    if (mode.dataset.ovsmode === 'custom') { if (ovs.dp) ovsDpClose(); else ovsDpOpen(); return; }
+    ovs.dp = null; ovs.mode = 'today'; ovs.only = null; ovsSave(); ovSlFetch(); return;
+  }
+  const met = e.target.closest('[data-ovsmetric]');
+  if (met) { ovs.metric = met.dataset.ovsmetric === 'units' ? 'units' : 'rev'; ovsSave(); ovsRender(); return; }
+  const only = e.target.closest('[data-ovsonly]');
+  if (only) { ovs.only = ovs.only === only.dataset.ovsonly ? null : only.dataset.ovsonly; ovsRender(); return; }
+  const sku = e.target.closest('[data-ovsku]');
+  if (sku && e.target.closest('.ovs-foot')) { ovOpenStock(sku.dataset.ovsku); return; }
+  if (!ovs.dp) return;
+  const pre = e.target.closest('[data-ovspre]');
+  if (pre) { const p = ovsPresets().find(x => x[0] === pre.dataset.ovspre); if (p) { const end = ovsDate(p[3]); ovs.dp = { from: p[2], to: p[3], preset: p[0], y: end.getFullYear(), m: end.getMonth() }; ovsRender(); } return; }
+  const day = e.target.closest('[data-ovsday]');
+  if (day) {
+    const k = day.dataset.ovsday, dp = ovs.dp;
+    dp.preset = '';
+    if (!dp.from || dp.to) { dp.from = k; dp.to = ''; } else if (k < dp.from) { dp.to = dp.from; dp.from = k; } else dp.to = k;
+    ovsRender(); return;
+  }
+  const nav = e.target.closest('[data-ovsnav]');
+  if (nav) { const d = new Date(ovs.dp.y, ovs.dp.m + Number(nav.dataset.ovsnav), 1); ovs.dp.y = d.getFullYear(); ovs.dp.m = d.getMonth(); ovsRender(); return; }
+  const act = e.target.closest('[data-ovsdp]');
+  if (act) {
+    if (act.dataset.ovsdp === 'apply' && ovs.dp.from && ovs.dp.to) {
+      ovs.mode = 'custom'; ovs.preset = ovs.dp.preset || ''; ovs.from = ovs.dp.from; ovs.to = ovs.dp.to; ovs.only = null; ovs.dp = null; ovsSave(); ovSlFetch(); return;
+    }
+    ovsDpClose();
+  }
+});
+// a click outside the pop-over, or Escape, closes it
+document.addEventListener('mousedown', (e) => { if (ovs.dp && !e.target.closest('.ovs-ctl')) ovsDpClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ovs.dp) ovsDpClose(); });
 $('ovRefreshBtn').addEventListener('click', async () => {
   const b = $('ovRefreshBtn');
   if (b.classList.contains('is-spinning')) return;
   b.classList.add('is-spinning');
   const started = Date.now();
-  await (ovTab === 'wfs' ? ovWfsFetch(true) : ovFetch());
+  await (ovTab === 'wfs' ? ovWfsFetch(true) : Promise.all([ovFetch(), ovSlFetch(true)]));
   setTimeout(() => b.classList.remove('is-spinning'), Math.max(0, 700 - (Date.now() - started)));
 });
 // (the Phone button left the Overview 2026-09-25; the phone dashboard itself still runs)

@@ -273,6 +273,7 @@ const API = {
   browserZoom: (dir) => ipcRenderer.invoke('browser:zoom', { dir }),
   browserPrint: () => ipcRenderer.invoke('browser:print'),
   overviewData: () => ipcRenderer.invoke('overview:data'),
+  overviewSales: (from, to) => ipcRenderer.invoke('overview:sales', { from, to }),
   wfsPlans: (opts) => ipcRenderer.invoke('wfs:plans', opts || {}),
   // Send to WFS from a Stock row (owner 2026-11-07)
   wfsxInfo: (sku, stockItemId) => ipcRenderer.invoke('wfsx:info', { sku, stockItemId }),
