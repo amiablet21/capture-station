@@ -9440,3 +9440,16 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .ovs-dot.is-walmart, .ovs-splitbar i.is-walmart { background: var(--mk-wm-blue); }
 .ovs-dot.is-ebay, .ovs-splitbar i.is-ebay { background: var(--mk-eb-g); }
 .ovs-dot.is-temu, .ovs-splitbar i.is-temu { background: var(--mk-tm); }
+/* more room in the sales card's top (owner 2026-12-20: "this is super cramed") */
+.ovs-top { gap: 64px; padding: 26px 30px 18px; }
+.ovs-total { min-width: 260px; }
+.ovs-total > b { margin: 10px 0 10px; }
+.ovs-split { max-width: 640px; padding-top: 2px; }
+.ovs-splitbar { height: 10px; border-radius: 5px; margin: 14px 0 18px; gap: 3px; }
+.ovs-legend { gap: 28px; }
+.ovs-legend button { padding: 6px 10px; margin: -6px -10px; }
+.ovs-legend b { font-size: 16px; margin: 6px 0 2px; }
+.ovs-ctl { gap: 12px; }
+.ovs-chart { margin-top: 8px; padding-bottom: 6px; }
+.ovs-foot > div { padding: 16px 30px; }
+@media (max-width: 1100px) { .ovs-top { gap: 22px 36px; } }

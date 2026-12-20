@@ -5,7 +5,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 ## v1.32.272 highlights
 
 - The Captured today count is gone from the top bar and from under the logo in the left menu. The Orders list's own Captured today heading now starts again at 0 at midnight; a station left open overnight kept the evening's count.
-- Overview › What to buy no longer has the long explanation under the buy list.
+- Overview › What to buy no longer has the long explanation under the buy list, and the sales card has more room between the total, the marketplaces and the chart.
 
 ## v1.32.271 highlights
 
