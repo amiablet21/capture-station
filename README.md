@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.274 highlights
+
+- Temu on the Overview's sales card no longer reads $0. Temu's orders reach Linnworks with no prices on the order or its lines, so each Temu unit is valued at the Temu price Linnworks holds for that item (the same price the Pricing tab shows) and marked **est.** beside Temu. A first read fetches those prices in the background; the card fills them in a few seconds later.
+
+Tried: the app's checks. Not yet tried: real Temu orders.
+
 ## v1.32.273 highlights
 
 - Overview: the change under the sales card's total is back, and it now names the dates it compares with ("▲ 15% vs Oct 22 – Nov 20", "vs yesterday") instead of "the 1 days before".

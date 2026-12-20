@@ -7951,6 +7951,40 @@ exit 1
     return out;
   }
   const OV_SL_CHANS = ['walmart', 'ebay', 'temu', 'other'];
+  // Temu's order lines reach Linnworks with no price at all (owner 2026-12-20:
+  // Temu still $0 in v1.32.273): a Temu unit is valued at the Temu price
+  // Linnworks holds for the item (its channel price rows, the Pricing tab's
+  // pricing-lwprices.json), else the item's retail. An estimate, marked so.
+  let ovTemuIds = { at: 0, map: new Map() };
+  async function ovTemuPrices(cfg, skus) {
+    const out = new Map();
+    const want = [...new Set(skus.map(x => String(x).toUpperCase()).filter(Boolean))];
+    if (!want.length) return out;
+    const client = new LinnworksClient(cfg.linnworks);
+    if (Date.now() - ovTemuIds.at > 6 * 3600000) ovTemuIds = { at: Date.now(), map: new Map() };
+    const miss = want.filter(k => !ovTemuIds.map.has(k));
+    for (let i = 0; i < miss.length; i += 200) {
+      try {
+        const got = await client.getStockItemIdsBySkus(miss.slice(i, i + 200));
+        for (const k of miss.slice(i, i + 200)) ovTemuIds.map.set(k, got.get(k) || null);
+      } catch { break; }
+    }
+    const lwp = prRead('pricing-lwprices.json', {});
+    const need = [];
+    for (const k of want) {
+      const id = ovTemuIds.map.get(k);
+      if (!id) continue;
+      const c = lwp[id];
+      if (!c || Date.now() - c.at > 24 * 3600000) need.push(id);
+      if (!c) continue;
+      const t = (c.prices || []).filter(x => /temu/i.test(x.source) && x.price > 0);
+      const hit = t.find(x => !String(x.subSource || '').trim()) || t[0];
+      if (hit) out.set(k, hit.price);
+    }
+    if (need.length) prFillPrices(client, need).catch(() => {}); // filled for the next read
+    out.filling = need.length > 0;
+    return out;
+  }
   async function overviewSalesPayload(req) {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
@@ -7982,7 +8016,9 @@ exit 1
     const hourU = []; // a single past day: units by hour, [h] -> { u, c }
     const lineRev = {}; // k -> { chan: $ } from the item lines, for orders whose total Linnworks left at 0
     const hourRev = []; // one past day: [h] -> { chan: $ }
-    const addR = (k, c, v, ts) => {
+    const temuZero = []; // [k, sku, qty, ts]: Temu lines Linnworks holds no price for
+    const addR = (k, c, v, ts, sku, q) => {
+      if (!(v > 0) && c === 'temu' && sku && q) temuZero.push([k, sku, q, ts]);
       if (!(v > 0)) return;
       const d = lineRev[k] = lineRev[k] || {}; d[c] = (d[c] || 0) + v;
       if (oneDay && k === from) { const hr = new Date(ts).getHours(); const x = hourRev[hr] = hourRev[hr] || {}; x[c] = (x[c] || 0) + v; }
@@ -7999,7 +8035,8 @@ exit 1
       const k = ovSlDay(ts);
       if (k === todayK) continue; // today comes from the live read
       addU(k, ovChanOf(l.source || ''), Number(l.qty) || 0, l.sku, l.unmapped, ts);
-      addR(k, ovChanOf(l.source || ''), Number(l.revenue) || 0, ts);
+      if (!l.unmapped) addR(k, ovChanOf(l.source || ''), Number(l.revenue) || 0, ts, l.sku, Number(l.qty) || 0);
+      else addR(k, ovChanOf(l.source || ''), Number(l.revenue) || 0, ts);
     }
     try {
       for (const o of await getOpenOrdersCached(cfg)) {
@@ -8011,7 +8048,7 @@ exit 1
           if (it.isService) continue;
           const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
           addU(k, ovChanOf(o.source || ''), Number(it.quantity) || 0, it.sku, um, ts);
-          addR(k, ovChanOf(o.source || ''), Number(it.lineTotal) || 0, ts);
+          addR(k, ovChanOf(o.source || ''), Number(it.lineTotal) || 0, ts, um ? '' : it.sku, Number(it.quantity) || 0);
         }
       }
     } catch { /* the open book is optional: processed lines still count */ }
@@ -8022,6 +8059,21 @@ exit 1
         if (!r.unmapped) { const m = skuUnits[todayK] = skuUnits[todayK] || {}; const key = String(r.sku).toUpperCase(); m[key] = (m[key] || 0) + r.units; }
       }
     }
+    const todayTemu = [];
+    if (live) for (const r of (live.sold && live.sold.rows) || []) if (!r.unmapped && (r.channels || {}).temu) todayTemu.push([r.sku, r.channels.temu]);
+    const temuEst = new Set(); // days whose Temu $ is an estimate
+    try {
+      const tp = await Promise.race([ovTemuPrices(cfg, [...temuZero.map(x => x[1]), ...todayTemu.map(x => x[0])]), wait(8000)]) || new Map();
+      if (tp.filling) pending = true;
+      for (const [k, sku, q, ts] of temuZero) {
+        const p = tp.get(String(sku).toUpperCase());
+        if (p) { addR(k, 'temu', p * q, ts); temuEst.add(k); }
+      }
+      for (const [sku, q] of todayTemu) {
+        const p = tp.get(String(sku).toUpperCase());
+        if (p) { const d = lineRev[todayK] = lineRev[todayK] || {}; d.temu = (d.temu || 0) + p * q; temuEst.add(todayK); }
+      }
+    } catch { /* Temu stays as Linnworks has it */ }
     const dayOf = (k) => {
       const out = { k, n: 0, s: 0, u: 0, c: {} };
       const src = k === todayK && live
@@ -8032,11 +8084,12 @@ exit 1
         for (const [c, v] of Object.entries(src.c || {})) if (v.n || v.s) out.c[c] = { n: v.n || 0, s: Math.round((v.s || 0) * 100) / 100, u: 0 };
       }
       // a marketplace whose order totals came in at $0 (Temu) takes its lines' worth
-      for (const [c, v] of Object.entries(k === todayK ? {} : lineRev[k] || {})) {
+      for (const [c, v] of Object.entries(k === todayK ? ((lineRev[k] || {}).temu ? { temu: lineRev[k].temu } : {}) : lineRev[k] || {})) {
         const x = out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 };
         if (x.s < v * 0.5) { out.s += v - x.s; x.s = Math.round(v * 100) / 100; }
       }
       out.s = Math.round(out.s * 100) / 100;
+      if (temuEst.has(k) && out.c.temu) out.c.temu.est = true;
       const u = units[k];
       if (u) { out.u = u.u; for (const [c, q] of Object.entries(u.c)) (out.c[c] = out.c[c] || { n: 0, s: 0, u: 0 }).u = q; }
       return out;
