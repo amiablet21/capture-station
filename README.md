@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.269 highlights
+
+- Left menu (Settings › General › Appearance › Menu on the left side): a button beside the DWS Stock logo folds the menu to a thin strip of page icons, and pressing it again opens it. Hovering an icon shows the page's name, and Orders keeps its open-orders count on its icon. Each computer remembers whether it's folded.
+
 ## v1.32.268 highlights
 
 - Stock › Actions › Mappings: a SKU typed with Link “SKU” now and not linked yet has a **Remove** button, so one typed by mistake can be taken off the list. Nothing is sent to Linnworks.

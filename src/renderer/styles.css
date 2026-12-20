@@ -7154,6 +7154,38 @@ html[data-menu="left"] .footbar-right #historyBtn { display: none; }
 .sn-set:hover { color: var(--text); background: var(--bg-efeeea); }
 .sn-set svg { width: 16px; height: 16px; }
 
+/* the fold button beside the logo folds the menu to a 64px strip of icons
+   (owner 2026-12-20, look A of project files sidebar-collapse/; html[data-snfold],
+   theme.js / snFold…): names show on hover (#snTip), Orders keeps its count on its icon */
+.sn-brand-t { min-width: 0; }
+.sn-fold { margin-left: auto; }
+.sn-fold-ar { transform-origin: 14.5px 12px; }
+.sn-badge { display: none; }
+.sn-tip { position: fixed; z-index: 60; transform: translateY(-50%); background: var(--text); color: var(--canvas); font: 600 12px var(--font); padding: 5px 9px; border-radius: 6px; box-shadow: 0 4px 14px var(--sh-a-2f3437-080); white-space: nowrap; pointer-events: none; }
+.sn-tip::before { content: ''; position: absolute; left: -4px; top: 50%; margin-top: -4px; width: 8px; height: 8px; background: inherit; transform: rotate(45deg); }
+.sn-tip[hidden] { display: none; }
+html[data-menu="left"] .sidenav { transition: width 200ms var(--ease); }
+html[data-menu="left"] body:has(> #sideNav) { transition: padding-left 200ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { html[data-menu="left"] .sidenav, html[data-menu="left"] body:has(> #sideNav) { transition: none; } }
+html[data-menu="left"][data-snfold="1"] body:has(> #sideNav) { padding-left: 64px; }
+html[data-menu="left"][data-snfold="1"] .sidenav { width: 64px; padding: 16px 10px 12px; overflow-x: hidden; }
+html[data-snfold="1"] .sn-brand { flex-direction: column; gap: 12px; padding: 0 0 14px; }
+html[data-snfold="1"] .sn-brand-t,
+html[data-snfold="1"] .sn-grp > span,
+html[data-snfold="1"] .sn-sub,
+html[data-snfold="1"] .sn-sync,
+html[data-snfold="1"] .upd-side-t { display: none !important; }
+html[data-snfold="1"] .sn-fold { margin: 0; }
+html[data-snfold="1"] .sn-fold-ar { transform: scaleX(-1); }
+html[data-snfold="1"] .sn-grp { position: relative; justify-content: center; padding: 0; height: 40px; margin-bottom: 2px; }
+html[data-snfold="1"] .sn-grp.is-on,
+html[data-snfold="1"] .sn-grp.is-on:hover { background: var(--surface); box-shadow: 0 1px 3px var(--sh-a-2f3437-080); }
+html[data-snfold="1"] .sn-badge { display: grid; place-items: center; position: absolute; top: 3px; right: 5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent-fill); color: #fff; font: normal 700 9.5px var(--mono); }
+html[data-snfold="1"] .sn-badge[hidden] { display: none; }
+html[data-snfold="1"] .sn-foot { align-items: center; }
+html[data-snfold="1"] .sn-frow { flex-direction: column; gap: 4px; }
+html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; padding: 6px 0; }
+
 /* ---------- Pricing (design B of variants/pricing-tab-options.html) ---------- */
 .pr-headsp { flex: 1; }
 .pr-hbtn { padding: 5px 12px; }
