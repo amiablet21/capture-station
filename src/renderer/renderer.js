@@ -97,6 +97,7 @@ if (!window.api) {
     createSku: async () => ({ ok: false, error: 'Preview mode' }),
     createSkus: async () => ({ ok: false, error: 'Preview mode' }),
     skusFile: async () => ({ ok: false, error: 'Preview mode' }),
+    temuGoodsFile: async () => ({ ok: false, error: 'Preview mode' }),
     skusTemplate: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImage: async () => ({ ok: false, error: 'Preview mode' }),
     addStockImageUrl: async () => ({ ok: false, error: 'Preview mode' }),
@@ -6238,6 +6239,13 @@ $('stockActionsDlg').addEventListener('click', (e) => {
   else if (act === 'wholesale') openWsList();
   else if (act === 'bulk') bulkOpen();
   else if (act === 'skus') bskuOpen();
+  else if (act === 'temugoods') {
+    api.temuGoodsFile().then((res) => {
+      if (!res || res.canceled) return;
+      if (!res.ok) { toast(res.error || 'Could not read that file.', 6000); return; }
+      toast(`${res.listings} Temu listings (${res.products} products) now open their Temu page.`, 6000);
+    }).catch(err => toast(err.message, 6000));
+  }
   else if (act === 'export:linnworks') stockExportLinnworks();
   else if (act === 'export:sales') stockExportSales();
   else if (act.startsWith('export:')) stockExportChannel(act.slice(7));
@@ -10677,6 +10685,7 @@ $('chsList').addEventListener('click', async (e) => {
     toast(`${res.error || 'No listing link for this channel.'} SKU copied instead.`);
     return;
   }
+  if (res.copy) { copyFromApp(res.copy); toast(res.note || `${res.copy} copied`, 6000); return; }
   if (!res.external) {
     $('chsDialog').close(); // the pane is behind the dialog — reveal it
     bShowLoading(`Opening ${b.dataset.lsku}`);
@@ -22918,6 +22927,7 @@ $('prChCtx').addEventListener('click', async (e) => {
   if (site && !dlg.dataset.ref) { toast(`Linnworks has no ${prChName(dlg.dataset.kind)} item number for ${dlg.dataset.sku}.`, 5000); return; }
   const res = await api.listingOpen(dlg.dataset.sku, dlg.dataset.kind, true, site ? dlg.dataset.ref : '').catch(err => ({ ok: false, error: err.message }));
   if (!res || !res.ok) toast((res && res.error) || 'Could not open it.', 5000);
+  else if (res.copy) { copyFromApp(res.copy); toast(res.note || `${res.copy} copied`, 6000); }
 });
 $('snCtx').addEventListener('click', (e) => {
   const dlg = $('snCtx');
