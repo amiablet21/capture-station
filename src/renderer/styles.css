@@ -9454,3 +9454,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .ovs-foot > div { padding: 16px 30px; }
 @media (max-width: 1100px) { .ovs-top { gap: 22px 36px; } }
 .ovs-dp.is-still { animation: none; }
+
+.ov-menuhead .rc-h1.is-back { cursor: pointer; }
+.ov-menuhead .rc-h1.is-back:hover { color: var(--accent); }

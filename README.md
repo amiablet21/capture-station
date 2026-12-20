@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.273 highlights
+
+- Overview: the change under the sales card's total is back, and it now names the dates it compares with ("▲ 15% vs Oct 22 – Nov 20", "vs yesterday") instead of "the 1 days before".
+- Picking a single day under Custom (Yesterday, or one day on the calendar) charts that day hour by hour, like Today, instead of "Pick two days or more".
+- Temu's revenue on the sales card comes from its items' prices: Linnworks keeps Temu orders with a $0 total, so Temu read $0 beside its units.
+- The What to buy tab is gone from the Overview's header and the left menu: Overview is that screen. Sent to WFS stays; clicking Overview goes back.
+
+Tried: the app's checks (all pass) and the card in preview with sample figures. Not yet tried: real Temu orders and a station's first start (it re-reads a year of order headers once, to keep their hours).
+
 ## v1.32.272 highlights
 
 - The Captured today count is gone from the top bar and from under the logo in the left menu. The Orders list's own Captured today heading now starts again at 0 at midnight; a station left open overnight kept the evening's count.
