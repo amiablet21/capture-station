@@ -9454,3 +9454,20 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .ovs-foot > div { padding: 16px 30px; }
 @media (max-width: 1100px) { .ovs-top { gap: 22px 36px; } }
 .ovs-dp.is-still { animation: none; }
+
+/* Overview sales card: compared-to line under the total (owner 2026-12-20) */
+.ovs-total > b .ovs-chg.is-big { font-size: 13px; padding: 3px 8px; margin-left: 12px; vertical-align: 8px; letter-spacing: 0; }
+.ovs-cmp-c { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 2px 10px; font-size: 12.5px; color: var(--faint); justify-content: start; }
+.ovs-cmp-c b { font: 500 13px var(--mono); color: var(--muted); }
+.ovs-cmp-c small { grid-column: 1 / -1; font-size: 11.5px; }
+.ovs-cmp-d b { font: 600 13px var(--mono); }
+.ovs-cmp-d.up b { color: var(--pos-text); }
+.ovs-cmp-d.dn b { color: var(--neg-text); }
+.ovs-cmp-e { display: grid; gap: 5px; font-size: 12px; color: var(--faint); max-width: 260px; }
+.ovs-cmp-e > div { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; }
+.ovs-cmp-e > div > i { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--faint); opacity: .45; }
+.ovs-cmp-e > div > i.is-now { background: var(--accent); opacity: 1; }
+.ovs-cmp-e b { font: 500 12px var(--mono); color: var(--muted); text-align: right; min-width: 74px; }
+.ovs-cmp-e small { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.ov-menuhead .rc-h1.is-back { cursor: pointer; }
+.ov-menuhead .rc-h1.is-back:hover { color: var(--accent); }
