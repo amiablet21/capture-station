@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Overview: sales summary (three ways)</title>
+<!--
+  Owner 2026-12-20, pointing above the Buy now / Buy next / Slow sellers card:
+  "Right above here I want to make like a revenue/sales thing ... Like a graph
+  or something, but I want to have mock ups first". Light theme, the app's
+  tokens. Sample numbers only. Open with ?v=A, ?v=B or ?v=C.
+  Revenue = ex-tax selling price before fees and shipping (CLAUDE.md), WALMART
+  MISSED counted as Walmart, $0 Temu lines left out.
+-->
+<style>
+  @font-face { font-family: Geist; src: url(../fonts/Geist-Variable.woff2) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Geist Mono'; src: url(../fonts/GeistMono-Variable.woff2) format('woff2'); font-weight: 100 900; }
+  :root {
+    --canvas: #F7F6F3; --surface: #FFFFFF; --surface-2: #F9F9F8; --border: #EAEAEA; --border-soft: rgba(0,0,0,.06);
+    --text: #2F3437; --muted: #787774; --faint: #A5A29C; --accent: #1E3A66;
+    --pos-bg: #EDF3EC; --pos-text: #346538; --neg-bg: #FDEBEC; --neg-text: #9F2F2D;
+    --flame-bg: #FBEDE4; --flame-text: #C4551C; --blue-bg: #E7F0FB; --blue-text: #2D6BB5;
+    --wm: #0071dc; --eb: #86b817; --tm: #fb7701;
+    --font: Geist, 'Segoe UI', sans-serif; --mono: 'Geist Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--canvas); color: var(--text); font: 14px/1.4 var(--font); }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 14px 24px 22px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .head { display: flex; align-items: center; padding: 16px 14px 14px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+  .head h1 { font-size: 21px; font-weight: 600; }
+  .head .r { margin-left: auto; color: var(--faint); font-size: 13.5px; display: flex; align-items: center; gap: 12px; }
+  .rf { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+
+  /* the buy card below, as it is now */
+  .bar { display: flex; align-items: center; gap: 4px; padding: 18px 22px 10px; }
+  .tab { font-size: 15px; color: var(--muted); padding: 6px 14px; border-radius: 7px; border: 1px solid transparent; }
+  .tab.on { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+  .tab small { font: 11.5px var(--mono); color: var(--faint); margin-left: 6px; }
+  .btn { margin-left: auto; border: 1px solid var(--border); border-radius: 7px; padding: 7px 16px; font-size: 15px; background: var(--surface); }
+  table { width: calc(100% - 44px); margin: 0 22px 10px; border-collapse: collapse; font-size: 15px; }
+  th { font-size: 14px; font-weight: 400; color: var(--muted); text-align: right; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  th.l, td.l { text-align: left; }
+  td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--border-soft); }
+  td.rk { color: var(--faint); width: 60px; text-align: center; } th.rk { width: 60px; text-align: center; }
+  td.z { color: var(--flame-text); }
+  .hot { font: 12px var(--font); color: var(--flame-text); background: var(--flame-bg); border-radius: 4px; padding: 2px 6px; margin-left: 8px; }
+  .ds { font: 12px var(--font); color: var(--blue-text); background: var(--blue-bg); border-radius: 4px; padding: 2px 6px; margin-left: 8px; }
+
+  .v { display: none; } body.A .vA, body.B .vB, body.C .vC { display: block; }
+  .sales { margin-bottom: 16px; }
+  .lbl { font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .seg span { font-size: 12.5px; padding: 4px 11px; color: var(--muted); }
+  .seg span.on { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .chg { font-size: 12px; border-radius: 4px; padding: 1px 6px; }
+  .chg.up { color: var(--pos-text); background: var(--pos-bg); }
+  .chg.dn { color: var(--neg-text); background: var(--neg-bg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+  svg text { font: 11px var(--mono); fill: var(--faint); }
+
+  /* A: four numbers and one line */
+  .vA .top { display: flex; align-items: center; padding: 16px 22px 0; }
+  .vA .top .seg { margin-left: auto; }
+  .vA .grid { display: grid; grid-template-columns: 300px 1fr; gap: 10px; padding: 12px 22px 18px; }
+  .vA .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; align-content: center; }
+  .vA .k b { display: block; font: 600 24px var(--mono); letter-spacing: -.02em; margin: 4px 0 3px; }
+  .vA .k .s { font-size: 12px; color: var(--faint); }
+
+  /* B: bars by marketplace */
+  .vB .top { display: flex; align-items: baseline; gap: 26px; padding: 16px 22px 4px; }
+  .vB .tot b { font: 600 26px var(--mono); letter-spacing: -.02em; }
+  .vB .tot span { color: var(--muted); font-size: 13px; margin-left: 8px; }
+  .vB .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+  .vB .legend b { font: 500 13px var(--mono); color: var(--text); margin-left: 6px; }
+  .vB .top .seg { margin-left: auto; align-self: center; }
+  .vB .chart { padding: 4px 22px 14px; }
+
+  /* C: one slim strip */
+  .vC .strip { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr auto; align-items: stretch; }
+  .vC .cell { padding: 14px 20px; border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 3px; }
+  .vC .cell:last-child { border-right: 0; justify-content: center; }
+  .vC .cell .row { display: flex; align-items: baseline; gap: 8px; }
+  .vC .cell b { font: 600 20px var(--mono); letter-spacing: -.02em; }
+  .vC .cell .s { font-size: 12px; color: var(--faint); }
+  .vC .cell svg { margin-top: 2px; }
+  .vC .first b { font-size: 24px; }
+
+  .pick { position: fixed; right: 16px; bottom: 16px; background: var(--text); color: #fff; font-size: 13px; padding: 8px 12px; border-radius: 8px; }
+  .pick a { color: #fff; margin: 0 4px; }
+</style></head>
+<body>
+<div class="wrap">
+  <div class="head"><h1>Overview</h1><div class="r">Updated 11:46 PM <span class="rf"></span></div></div>
+
+  <!-- A -->
+  <div class="v vA sales card">
+    <div class="top"><span class="lbl">Sales</span><span class="seg"><span>Today</span><span class="on">7D</span><span>30D</span><span>90D</span></span></div>
+    <div class="grid">
+      <div class="kpis">
+        <div class="k"><span class="lbl">Revenue</span><b>$48,210</b><span class="chg up">▲ 12%</span> <span class="s">vs last 7 days</span></div>
+        <div class="k"><span class="lbl">Units sold</span><b>186</b><span class="chg up">▲ 8%</span></div>
+        <div class="k"><span class="lbl">Orders</span><b>171</b><span class="chg up">▲ 6%</span></div>
+        <div class="k"><span class="lbl">Avg price</span><b>$259</b><span class="chg dn">▼ 3%</span></div>
+      </div>
+      <div id="chartA"></div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="v vB sales card">
+    <div class="top">
+      <div class="tot"><span class="lbl">Revenue</span><br><b>$201,480</b><span>782 units · last 30 days · <span class="chg up">▲ 12%</span></span></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--wm)"></i>Walmart<b>$132,900</b></span>
+        <span><i class="dot" style="background:var(--eb)"></i>eBay<b>$47,300</b></span>
+        <span><i class="dot" style="background:var(--tm)"></i>Temu<b>$21,280</b></span>
+      </div>
+      <span class="seg"><span>7D</span><span class="on">30D</span><span>90D</span></span>
+    </div>
+    <div class="chart" id="chartB"></div>
+  </div>
+
+  <!-- C -->
+  <div class="v vC sales card">
+    <div class="strip">
+      <div class="cell first"><span class="lbl">Revenue · last 7 days</span><div class="row"><b>$48,210</b><span class="chg up">▲ 12%</span></div><div id="spT"></div></div>
+      <div class="cell"><span class="lbl"><i class="dot" style="background:var(--wm)"></i>Walmart</span><div class="row"><b>$31,840</b><span class="s">121 units</span></div><div id="spW"></div></div>
+      <div class="cell"><span class="lbl"><i class="dot" style="background:var(--eb)"></i>eBay</span><div class="row"><b>$11,260</b><span class="s">44 units</span></div><div id="spE"></div></div>
+      <div class="cell"><span class="lbl"><i class="dot" style="background:var(--tm)"></i>Temu</span><div class="row"><b>$5,110</b><span class="s">21 units</span></div><div id="spM"></div></div>
+      <div class="cell"><span class="seg"><span>Today</span><span class="on">7D</span><span>30D</span></span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar"><span class="tab on">Buy now<small>18</small></span><span class="tab">Buy next<small>11</small></span><span class="tab">Slow sellers<small>11</small></span><span class="btn">Download Excel</span></div>
+    <table>
+      <thead><tr><th class="rk">#</th><th class="l">SKU</th><th>Sold / week</th><th>Left</th><th>Buy</th></tr></thead>
+      <tbody>
+        <tr><td class="rk">1</td><td class="l mono">X236-128GB-SILVER</td><td class="mono">13</td><td class="mono z">0</td><td class="mono">55</td></tr>
+        <tr><td class="rk">2</td><td class="l mono">IPAD-11-128GB-SILVER<span class="hot">Hot</span></td><td class="mono">9.5</td><td class="mono z">0</td><td class="mono">40</td></tr>
+        <tr><td class="rk">3</td><td class="l mono">S26-ULTRA-256GB-VIOLET<span class="ds">Dropship</span><span class="hot">Hot</span></td><td class="mono">11</td><td class="mono">1</td><td class="mono">45</td></tr>
+        <tr><td class="rk">4</td><td class="l mono">X230-256GB-GRAY<span class="hot">Hot</span></td><td class="mono">5</td><td class="mono">1</td><td class="mono">20</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="pick">Look <a href="?v=A">A</a><a href="?v=B">B</a><a href="?v=C">C</a></div>
+<script>
+const v = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+document.body.classList.add(v);
+// sample days: Walmart, eBay, Temu revenue
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const days30 = Array.from({ length: 30 }, (_, i) => {
+  const wk = [0.8, 1, 1.05, 1.1, 1.15, 1.2, 0.9][i % 7];
+  return { wm: (3600 + rnd() * 1800) * wk, eb: (1200 + rnd() * 700) * wk, tm: (500 + rnd() * 400) * wk };
+});
+const day = i => { const d = new Date(2026, 11, 19 - (29 - i)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const money = n => '$' + Math.round(n / 1000) + 'k';
+
+function area(el, vals, prev, w, h, labels) {
+  const max = Math.max(...vals, ...(prev || [])) * 1.1, pad = 34, bh = h - 22;
+  const x = i => pad + i * (w - pad - 8) / (vals.length - 1), y = n => 8 + bh - 8 - n / max * (bh - 8);
+  const line = a => a.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join('');
+  let g = '';
+  for (let k = 0; k <= 3; k++) { const n = max / 1.1 * k / 3, yy = y(n); g += `<line x1="${pad}" x2="${w - 8}" y1="${yy}" y2="${yy}" stroke="var(--border-soft)"/><text x="${pad - 6}" y="${yy + 4}" text-anchor="end">${money(n)}</text>`; }
+  labels.forEach((t, i) => { g += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${t}</text>`; });
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;height:${h}px">
+    <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".16"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${g}
+    ${prev ? `<path d="${line(prev)}" fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+    <path d="${line(vals)}L${x(vals.length - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="url(#ga)"/>
+    <path d="${line(vals)}" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+    ${vals.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`).join('')}
+    <text x="${w - 8}" y="14" text-anchor="end">— this week   - - last week</text></svg>`;
+}
+function bars(el, rows, w, h) {
+  const tot = rows.map(r => r.wm + r.eb + r.tm), max = Math.max(...tot) * 1.1, pad = 40, bh = h - 22;
+  const slot = (w - pad - 8) / rows.length, bw = slot * 0.62, y = n => bh - n / max * (bh - 8);
+  let g = '';
+  for (let k = 0; k <= 3; k++) { const n = max / 1.1 * k / 3, yy = y(n); g += `<line x1="${pad}" x2="${w - 8}" y1="${yy}" y2="${yy}" stroke="var(--border-soft)"/><text x="${pad - 6}" y="${yy + 4}" text-anchor="end">${money(n)}</text>`; }
+  rows.forEach((r, i) => {
+    const x = pad + i * slot + (slot - bw) / 2; let base = bh;
+    [['wm', 'var(--wm)'], ['eb', 'var(--eb)'], ['tm', 'var(--tm)']].forEach(([k, c], j) => {
+      const hh = r[k] / max * (bh - 8); base -= hh;
+      g += `<rect x="${x.toFixed(1)}" y="${base.toFixed(1)}" width="${bw.toFixed(1)}" height="${(hh - (j < 2 ? 1 : 0)).toFixed(1)}" rx="${j === 2 ? 2 : 0}" fill="${c}"/>`;
+    });
+    if (i % 5 === 4 || i === rows.length - 1) g += `<text x="${x + bw / 2}" y="${h - 4}" text-anchor="middle">${day(i)}</text>`;
+  });
+  const hi = rows.length - 1, hx = pad + hi * slot + slot / 2;
+  const f = n => '$' + Math.round(n).toLocaleString();
+  g += `<rect x="${hx - 112}" y="4" width="104" height="66" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+    <text x="${hx - 102}" y="20" style="fill:var(--text);font-weight:600">${day(hi)} · ${f(tot[hi])}</text>
+    <text x="${hx - 102}" y="35">Walmart ${f(rows[hi].wm)}</text><text x="${hx - 102}" y="49">eBay    ${f(rows[hi].eb)}</text><text x="${hx - 102}" y="63">Temu    ${f(rows[hi].tm)}</text>`;
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;height:${h}px">${g}</svg>`;
+}
+function spark(el, vals, color, w = 200, h = 30) {
+  const max = Math.max(...vals), min = Math.min(...vals) * 0.85;
+  const x = i => 2 + i * (w - 4) / (vals.length - 1), y = n => h - 3 - (n - min) / (max - min) * (h - 6);
+  const d = vals.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join('');
+  el.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block"><path d="${d}L${w - 2},${h}L2,${h}Z" fill="${color}" opacity=".1"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const last7 = days30.slice(-7), prev7 = days30.slice(-14, -7);
+const sum = r => r.wm + r.eb + r.tm;
+const wd = last7.map((_, i) => new Date(2026, 11, 13 + i).toLocaleDateString('en-US', { weekday: 'short' }));
+if (v === 'A') area(document.getElementById('chartA'), last7.map(sum), prev7.map(sum), 1000, 170, wd);
+if (v === 'B') bars(document.getElementById('chartB'), days30, 1360, 190);
+if (v === 'C') {
+  const l14 = days30.slice(-14);
+  spark(document.getElementById('spT'), l14.map(sum), 'var(--accent)');
+  spark(document.getElementById('spW'), l14.map(r => r.wm), 'var(--wm)');
+  spark(document.getElementById('spE'), l14.map(r => r.eb), 'var(--eb)');
+  spark(document.getElementById('spM'), l14.map(r => r.tm), 'var(--tm)');
+}
+</script>
+</body></html>
