@@ -9436,7 +9436,6 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .ovs-cal-g .d.is-s, .ovs-cal-g .d.is-e { background: var(--accent-fill); color: #fff; font-weight: 600; }
 .ovs-cal-g .d.is-s { border-radius: 7px 0 0 7px; } .ovs-cal-g .d.is-e { border-radius: 0 7px 7px 0; }
 .ovs-cal-g .d.is-s.is-e { border-radius: 7px; }
-.ovs-cal-g .d.is-t { box-shadow: inset 0 -2px 0 var(--accent); }
 .ovs-dp-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
 .ovs-dp-foot .n { font-size: 12.5px; color: var(--muted); margin-right: auto; }
 .ovs-dp-foot .btn { padding: 5px 12px; font-size: 13px; }
@@ -9484,3 +9483,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .ovs-dp-cals.go-r .ovs-cal { animation: ovsA1R .25s cubic-bezier(.2, .8, .2, 1); }
 @keyframes ovsA1L { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes ovsA1R { from { opacity: 0; transform: translateX(24px); } }
+
+/* the sales card: "× Show all" beside By marketplace while one marketplace is picked (owner 2026-12-21) */
+.ovs-lbl .ovs-all { all: unset; cursor: pointer; margin-left: 10px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); background: var(--accent-soft); }
+.ovs-lbl .ovs-all:hover { filter: brightness(1.1); }
