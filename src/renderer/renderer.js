@@ -408,12 +408,12 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && pages.overview !== false, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && pages.customers !== false, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && pages.customers !== false, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
   }
-  // the app opens on Overview (owner request 2026-08-17) wherever it exists
+  // the app opens on Overview (owner request 2026-08-17) wherever it is ticked, else on Orders
   if (!bootPageDone) {
     bootPageDone = true;
     if (SN_SOLO) {
@@ -424,7 +424,7 @@ function render() {
     }
   }
   wmMissedButton();
-  $('tabOverview').hidden = !pages.stock || pages.overview === false;
+  $('tabOverview').hidden = !pageEnabled.overview; // off unless ticked (owner 2026-12-21)
   $('tabStock').hidden = !pages.stock;
   $('tabReturns').hidden = !pages.returns;
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
@@ -1793,7 +1793,7 @@ async function openSettings(group) {
   $('setCaptureOnly').checked = !!cfg.captureOnly;
   $('setCsvFolder').textContent = cfg.csvFolder || 'Documents\\Capture Station';
   const pg = cfg.pages || {};
-  $('setPageOverview').checked = pg.overview !== false;
+  $('setPageOverview').checked = !!pg.overview; // off unless ticked (owner 2026-12-21)
   $('setPageStock').checked = pg.stock !== false;
   $('setPageHistory').checked = pg.history !== false;
   $('setPageReturns').checked = !!pg.returns;

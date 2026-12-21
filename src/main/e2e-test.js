@@ -132,6 +132,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('pages default: stock+history on, returns off',
       !!state.pages && state.pages.stock === true && state.pages.history === true && state.pages.returns === false,
       state.pages);
+    check('pages default: Overview is off unless ticked', state.pages.overview === false && await exec(`$('tabOverview').hidden`), state.pages);
+    {
+      const { overviewOffOnce } = require('./config')._test;
+      const old = overviewOffOnce({ pages: { overview: true, stock: true, returns: true } });
+      check('Overview comes unticked once on a computer that had it, other pages kept',
+        old.pages.overview === false && old.pages.stock && old.pages.returns && old.overviewOffDone, old);
+      old.pages.overview = true; // ticked again in Settings
+      check('Overview ticked again after that stays ticked', overviewOffOnce(old).pages.overview === true, old);
+    }
 
     // 16. receiving worksheet entry row: commit lines, merge repeats, empty qty = 1.
     // Inventory lookup is idle here, so free-text SKUs are accepted as typed.

@@ -112,7 +112,10 @@ const DEFAULTS = {
   // page; the third tab is Returns.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
-  pages: { stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
+  // (Overview is off unless ticked, owner 2026-12-21; overviewOffDone marks that
+  // the one-time untick below has been applied on this computer.)
+  pages: { overview: false, stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
+  overviewOffDone: false,
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the
@@ -345,6 +348,7 @@ function load() {
   if (stored.pages && stored.pages.returns === undefined && stored.pages.receiving !== undefined) {
     stored.pages.returns = !!stored.pages.receiving;
   }
+  overviewOffOnce(stored);
   // migration: stock condition views gained Used and Scrap - add any default
   // view a saved config is missing (dedupe by label), and backfill tints
   if (Array.isArray(stored.stockViews)) {
@@ -359,6 +363,16 @@ function load() {
   const accts = Array.isArray(cached.ups.accounts) ? cached.ups.accounts : [];
   cached.ups.accounts = DEFAULTS.ups.accounts.map((def, i) => ({ ...def, ...(accts[i] || {}), id: def.id }));
   return cached;
+}
+
+// one-time (owner 2026-12-21: "unticked on all computers"): Overview used to be
+// on unless unticked, so every computer that ever saved Settings holds a tick.
+// It comes off once; a tick made after that is saved beside the mark and stays.
+function overviewOffOnce(stored) {
+  if (stored.overviewOffDone) return stored;
+  stored.pages = { ...(stored.pages || {}), overview: false };
+  stored.overviewOffDone = true;
+  return stored;
 }
 
 // maps whose keys must be able to LEAVE: deepMerge only adds and overwrites,
@@ -428,4 +442,4 @@ function compile(list) {
   return out;
 }
 
-module.exports = { load, save, compile, DEFAULTS };
+module.exports = { load, save, compile, DEFAULTS, _test: { overviewOffOnce } };
