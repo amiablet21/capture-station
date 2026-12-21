@@ -22,6 +22,7 @@ const pricing = require('./pricing.js');
 const ups = require('./ups');
 const tracking = require('./tracking');
 const walmart = require('./walmart');
+const orderfx = require('./orderfx');
 const wmSellers = require('./wmsellers');
 const hubx = require('./hubx');
 const webserve = require('./webserve');
@@ -7394,7 +7395,7 @@ exit 1
   // 2026-08-17). A year of headers, per-local-day counts, refreshed twice a
   // day, persisted so boots answer instantly.
   const OVERVIEW_HISTORY_TTL_MS = 12 * 3600 * 1000;
-  const OVERVIEW_HISTORY_V = 7; // v2: bucketed by RECEIVED date · v3: + gross sales per day · v4: + per-channel split · v5: $ before sales tax · v6: + by the hour (h) · v7: cancelled ($0, not Temu) left out
+  const OVERVIEW_HISTORY_V = 8; // v2: bucketed by RECEIVED date · v3: + gross sales per day · v4: + per-channel split · v5: $ before sales tax · v6: + by the hour (h) · v7: cancelled ($0, not Temu) left out · v8: orders in another currency in dollars
   const ovChanOf = (src) => /walmart/i.test(src) ? 'walmart' : /ebay/i.test(src) ? 'ebay' : /temu/i.test(src) ? 'temu' : 'other';
   let overviewHistory = { at: 0, days: null, promise: null };
   const overviewHistoryPath = () => path.join(app.getPath('userData'), 'overview-history.json');
@@ -7402,6 +7403,22 @@ exit 1
     const j = JSON.parse(fs.readFileSync(overviewHistoryPath(), 'utf8'));
     if (j && j.days && j.v === OVERVIEW_HISTORY_V) overviewHistory = { at: Number(j.at) || 0, days: j.days, promise: null };
   } catch { /* no saved history yet */ }
+
+  // Orders in another currency, in dollars (owner 2026-12-21: Walmart's
+  // Mexico orders arrive in pesos, and four of them put $26,179 on one hour
+  // of Dec 20 where they were worth $1,301). A processed-order header has
+  // the currency but no rate, so each such order's own Linnworks rate is
+  // asked once and kept in overview-fx.json; see orderfx.js.
+  const overviewFxPath = () => path.join(app.getPath('userData'), 'overview-fx.json');
+  let overviewFx = null; // { orderId: how many of its currency make a dollar }
+  async function ovHeadsUsd(client, heads) {
+    if (!overviewFx) { try { overviewFx = JSON.parse(fs.readFileSync(overviewFxPath(), 'utf8')).rates || {}; } catch { overviewFx = {}; } }
+    const before = Object.keys(overviewFx).length;
+    const did = await orderfx.headsToUsd(heads, { known: overviewFx, fetchRates: (ids) => client.orderRates(ids), table: () => client.fxTable() });
+    if (Object.keys(overviewFx).length !== before) { try { fs.writeFileSync(overviewFxPath(), JSON.stringify({ rates: overviewFx })); } catch { /* asked again next time */ } }
+    if (did.unknown) console.log(`[overview] ${did.unknown} order(s) in another currency have no rate and are left out of the sales figures`);
+    return did;
+  }
 
   // "Orders on Aug 16" means orders that ARRIVED Aug 16 — bucketing by the
   // processed date piled whole shipping batches onto one day (owner caught a
@@ -7414,6 +7431,7 @@ exit 1
       const to = new Date();
       const from = new Date(to.getTime() - 366 * 86400000);
       const heads = await client.listProcessedHeaders(from.toISOString(), to.toISOString());
+      await ovHeadsUsd(client, heads); // pesos and the like become dollars before anything is added up
       const days = {}; // ymd -> { n: orders received, s: sales $ before tax, c: { channel: { n, s } } }
       const bump = (ts, charge, src) => {
         if (Number.isNaN(ts)) return;
@@ -7434,7 +7452,7 @@ exit 1
       // a processed order at $0 outside Temu is a cancelled one, not a sale (owner 2026-12-20)
       for (const h of heads) if (Number(h.netCharge) > 0 || ovChanOf(h.source || '') === 'temu') bump(Date.parse(h.receivedOn || h.processedOn), h.netCharge, h.source);
       try {
-        for (const o of await getOpenOrdersCached(cfg)) bump(Date.parse(o.receivedDate), o.netCharge, o.source);
+        for (const o of await getOpenOrdersCached(cfg)) bump(Date.parse(o.receivedDate), o.netUsd ?? o.netCharge, o.source);
       } catch { /* open book unavailable: processed-only still beats captures */ }
       overviewHistory = { at: Date.now(), days, promise: null };
       try { fs.writeFileSync(overviewHistoryPath(), JSON.stringify({ at: overviewHistory.at, days, v: OVERVIEW_HISTORY_V })); } catch { /* best effort */ }
@@ -7560,6 +7578,7 @@ exit 1
     const orders = [];
     const soldHeads = [];
     const heads = await client.listProcessedHeaders(dayStart.toISOString(), new Date().toISOString());
+    await ovHeadsUsd(client, heads);
     for (const h of heads) {
       const ts = Date.parse(h.receivedOn || h.processedOn);
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(h.orderId)) continue;
@@ -7591,7 +7610,8 @@ exit 1
       if (Number.isNaN(ts) || db.localDay(new Date(ts)) !== today || seen.has(o.orderId)) continue;
       seen.add(o.orderId);
       // Temu's orders reach Linnworks with no total (owner 2026-12-20: Temu $0 beside 75 units): the lines' worth stands in
-      orders.push({ ts, source: o.source, charge: Number(o.netCharge) > 0 || chan(o.source) !== 'temu' ? o.netCharge : (o.items || []).reduce((a, it) => a + (it.isService ? 0 : Number(it.lineTotal) || 0), 0) });
+      // in dollars (netUsd): a Mexico order's own total is in pesos
+      orders.push({ ts, source: o.source, charge: Number(o.netCharge) > 0 || chan(o.source) !== 'temu' ? (o.netUsd ?? o.netCharge) : (o.items || []).reduce((a, it) => a + (it.isService ? 0 : Number(it.lineTotal) || 0), 0) });
       for (const it of o.items || []) {
         if (it.isService) continue;
         const um = !it.stockItemId || it.stockItemId === ZERO_GUID;
@@ -8415,7 +8435,7 @@ exit 1
     try {
       open = (await getOpenOrdersCached(cfg)).map(o => ({
         order: o.reference || o.orderId, channel: ovChanOf(o.source || ''),
-        at: o.receivedDate, charge: Number(o.netCharge) || 0,
+        at: o.receivedDate, charge: Number(o.netUsd ?? o.netCharge) || 0,
         items: (o.items || []).filter(l => !l.isService).map(l => ({ sku: l.sku || l.channelSku || '', qty: l.quantity || 1, img: pic(l.sku || l.channelSku) })),
       })).sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
     } catch { /* open book optional; today's rows still answer */ }
