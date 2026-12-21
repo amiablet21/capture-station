@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.277 highlights
+
+- **Overview is off by default** (owner: "unticked on all computers"). This update unticks it once on every computer, and the app then opens on Orders. To have it on a computer, tick Settings › General › Pages on this station › Overview; it stays on from then.
+
 ## v1.32.276 highlights
 
 - **No label for an order the customer asked to cancel** (owner: "during the bulk label purchasing pop up, does it also indicate when there is a requested cancellation", then "This looks good tbh" on the mock-up, `variants/labels-cancel-request.html`): three Walmart orders were shipped on Dec 11 and 16 after the customer had asked to cancel; Walmart cancelled each within minutes and paid for none. Now the Orders number of such an order is not a tick box, Buy labels asks Walmart as it opens and leaves the order out ("Left out. No label is bought for it.", it cannot be put back), and the Ship panel leads with a red notice and a Cancel on Walmart button, with Create label stepped back to a grey **Create label anyway** that asks once more.
