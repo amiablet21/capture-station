@@ -5010,6 +5010,56 @@ module.exports = async function run({ app, win, db, clipboard }) {
             && made.created === true && m.name === 'Inventory/CreateInventoryItemPrices' && /^[0-9a-f-]{36}$/.test(row.pkRowId) && !/^[0-]+$/.test(row.pkRowId)
             && row.StockItemId === 'sid-1' && row.Source === 'TEMU US' && row.SubSource === 'Digital World Shop' && row.Price === 128.87, { calls });
       }
+      {
+        // Orders in another currency count in dollars (owner 2026-12-21:
+        // Walmart's Mexico orders arrive in pesos and four of them put
+        // $26,179 on one hour of the sales card)
+        const fx = require('./orderfx');
+        const heads = [
+          { orderId: 'u1', currency: 'USD', netCharge: 199.99, totalCharge: 214.5 },
+          { orderId: 'm1', currency: 'MXN', netCharge: 7975.49, totalCharge: 7975.49 },
+          { orderId: 'm2', currency: 'MXN', netCharge: 3409.5, totalCharge: 3409.5 },
+          { orderId: 'm3', currency: 'MXN', netCharge: 2000, totalCharge: 2000 },
+          { orderId: 'z1', currency: 'ZZZ', netCharge: 5000, totalCharge: 5000 },
+          { orderId: 'b1', currency: '', netCharge: 10, totalCharge: 10 },
+        ];
+        const known = { m2: 18.6098 };
+        const asked = [];
+        const did = await fx.headsToUsd(heads, { known, fetchRates: async (ids) => { asked.push(...ids); return new Map([['m1', 18.564]]); }, table: async () => ({ MXN: 20 }) });
+        const again = await fx.headsToUsd(heads, { known, fetchRates: async () => { throw new Error('not asked twice'); }, table: {} });
+        const by = Object.fromEntries(heads.map(h => [h.orderId, h.netCharge]));
+        check('order money: a Mexico order counts at its own Linnworks rate, else the rate table\'s, an unknown currency counts as nothing, and dollars are untouched',
+          by.u1 === 199.99 && by.b1 === 10 && by.m1 === 429.62 && by.m2 === 183.21 && by.m3 === 100 && by.z1 === 0
+            && did.converted === 3 && did.unknown === 1 && asked.sort().join() === 'm1,m3,z1' && known.m1 === 18.564 && again.converted === 0
+            && fx.rateOf({ Currency: 'USD', ConversionRate: 1 }) === 1 && fx.rateOf({ Currency: 'MXN' }) === 0 && fx.toUsd(50, 0) === null, { by, did, asked, again });
+        // the Linnworks reads themselves
+        const c = new lwMod.LinnworksClient({});
+        const mx = { Subtotal: 6819, Tax: 0, TotalCharge: 6819, Currency: 'MXN', ConversionRate: 18.6098 };
+        const us = { Subtotal: 100, Tax: 8, TotalCharge: 108, Currency: 'USD', ConversionRate: 1 };
+        const open = [
+          { OrderId: 'o-mx', NumOrderId: 1, GeneralInfo: { ReferenceNum: 'PO-MX', Source: 'WALMART', ReceivedDate: '2026-12-20T09:06:00Z' }, TotalsInfo: mx, Items: [{ SKU: 'X135-64GB-GRAY', Quantity: 2, PricePerUnit: 3409.5, CostIncTax: 6819 }] },
+          { OrderId: 'o-us', NumOrderId: 2, GeneralInfo: { ReferenceNum: 'PO-US', Source: 'WALMART', ReceivedDate: '2026-12-20T15:00:00Z' }, TotalsInfo: us, Items: [] },
+          { OrderId: 'o-tab', NumOrderId: 3, GeneralInfo: { ReferenceNum: 'PO-TAB', Source: 'WALMART', ReceivedDate: '2026-12-20T15:00:00Z' }, TotalsInfo: { TotalCharge: 400, Tax: 0, Currency: 'MXN' }, Items: [] },
+        ];
+        lwMod.LinnworksClient.fx = null;
+        c.call = async (name, body) => {
+          if (/GetOpenOrders/.test(name)) return { Data: body.pageNumber === 1 ? open : [] };
+          if (/GetCurrencyConversionRates/.test(name)) return [{ Currency: 'MXN', ConversionRate: 20 }, { Currency: 'USD', ConversionRate: 1 }];
+          if (/SearchProcessedOrders/.test(name)) return { ProcessedOrders: { TotalPages: 1, Data: [{ pkOrderID: 'p-mx', dReceivedDate: '2026-12-01T03:49:29Z', dProcessedOn: '2026-12-01T21:38:01Z', Source: 'WALMART', fTotalCharge: 2711.61, fTax: 0, cCurrency: 'MXN' }] } };
+          if (/GetOrdersById/.test(name)) return [{ OrderId: 'p-mx', TotalsInfo: { Currency: 'MXN', ConversionRate: 19.6918 }, GeneralInfo: { Source: 'WALMART' }, Items: [{ SKU: 'X133-64GB-GRAY', Quantity: 1, Cost: 2711.61, CostIncTax: 2711.61 }] }];
+          return null;
+        };
+        const oo = await c.listOpenOrders('loc');
+        const ph = await c.listProcessedHeaders('2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z');
+        const rates = await c.orderRates(['p-mx']);
+        const ln = await c.linesForOrders([{ orderId: 'p-mx', source: 'WALMART' }]);
+        lwMod.LinnworksClient.fx = null;
+        const g = (id) => oo.find(o => o.orderId === id) || {};
+        check('order money: an open Mexico order keeps its peso total for the Orders list and carries its dollar worth beside it; processed headers name their currency and sold lines are in dollars',
+          g('o-mx').netCharge === 6819 && g('o-mx').currency === 'MXN' && g('o-mx').netUsd === 366.42 && g('o-us').netCharge === 100 && g('o-us').netUsd === 100
+            && g('o-tab').netUsd === 20 && ph.length === 1 && ph[0].currency === 'MXN' && ph[0].netCharge === 2711.61 && rates.get('p-mx') === 19.6918
+            && ln.length === 1 && ln[0].revenue === 137.7, { open: oo.map(o => [o.orderId, o.netCharge, o.currency, o.netUsd]), ph, rate: rates.get('p-mx'), line: ln[0] && ln[0].revenue });
+      }
       const LP = lwMod.LinnworksClient.prototype;
       const WP = wmMod.WalmartClient.prototype;
       const keep = { gci: LP.getChannelItems, ids: LP.getStockItemIdsBySkus, gcs: LP.getChannelSkus, find: LP.findStockItemIdBySku, link: LP.linkChannelSku, unlink: LP.unlinkChannelSku, locs: LP.getLocations, open: LP.listOpenOrders, all: WP.allItems };

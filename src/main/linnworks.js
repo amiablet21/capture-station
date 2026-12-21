@@ -3,6 +3,7 @@
 // Auth returns a regional Server URL; all subsequent calls go to that server.
 
 const crypto = require('crypto');
+const { rateOf, toUsd } = require('./orderfx');
 
 const AUTH_URL = 'https://api.linnworks.net/api/Auth/AuthorizeByApplication';
 // Heaviest endpoints allow 150/min; 450ms spacing keeps us safely under.
@@ -436,6 +437,10 @@ class LinnworksClient {
       });
       const hits = (data && data.Data) || [];
       for (const o of hits) {
+        // an order in another currency (Walmart's Mexico orders are in pesos):
+        // Linnworks' rate for that order, else its rate table's
+        let fx = rateOf(o.TotalsInfo);
+        if (!fx) fx = Number((await this.fxTable())[String((o.TotalsInfo && o.TotalsInfo.Currency) || '').toUpperCase()]) || 0;
         out.push({
           orderId: o.OrderId,
           numOrderId: o.NumOrderId,
@@ -447,6 +452,11 @@ class LinnworksClient {
           // (owner 2026-09-25: tax out of every money figure)
           netCharge: orderNetCharge(o.TotalsInfo && (o.TotalsInfo.TotalCharge ?? o.TotalsInfo.fTotalCharge), o.TotalsInfo && o.TotalsInfo.Tax),
           currency: String((o.TotalsInfo && o.TotalsInfo.Currency) || ''),
+          // the same before-tax worth in dollars, for anything that adds
+          // orders up (owner 2026-12-21); 0 when no rate is known. totalCharge,
+          // netCharge and the lines stay in the order's own currency: the
+          // Orders list shows them with it.
+          netUsd: toUsd(orderNetCharge(o.TotalsInfo && (o.TotalsInfo.TotalCharge ?? o.TotalsInfo.fTotalCharge), o.TotalsInfo && o.TotalsInfo.Tax), fx) ?? 0,
           despatchBy: o.GeneralInfo ? (o.GeneralInfo.DespatchByDate || '') : '',
           // the buyer and the ship-to (owner 2026-09-24: the "i" on the PO)
           customer: (() => {
@@ -921,6 +931,8 @@ class LinnworksClient {
         const locationId = order.FulfilmentLocationId
           || order.FulfilledLocationId || order.FulfilledLocation
           || (order.GeneralInfo && order.GeneralInfo.Location) || '';
+        // the order's own rate where it is not in dollars (owner 2026-12-21)
+        const fx = rateOf(order.TotalsInfo);
         for (const it of order.Items || []) {
           if (it.IsService) continue;
           const qty = it.Quantity || 1;
@@ -947,7 +959,8 @@ class LinnworksClient {
             // Linnworks carries the ex-tax line total
             // as Cost; failing that, the inc-tax total minus its Tax; failing
             // that, the unit price times quantity.
-            revenue: lineExTax(it, qty),
+            // and in dollars: a Mexico order's line is in pesos
+            revenue: toUsd(lineExTax(it, qty), fx) ?? 0,
             // a composite line's children: the items its sale really took
             // from the shelf (owner 2026-10-14) — readers credit their
             // pace from this, never as lines of their own
@@ -961,6 +974,32 @@ class LinnworksClient {
 
   // Headers only — order id + processed date, no per-order detail fetch —
   // cheap enough to page a whole year for the Overview's history curve.
+  // Linnworks' own rate for each order, by order id: how many of the order's
+  // currency make a dollar (1 for a dollar order). Fifty orders a call.
+  async orderRates(orderIds) {
+    const out = new Map();
+    const ids = [...new Set((orderIds || []).filter(Boolean))];
+    for (let i = 0; i < ids.length; i += 50) {
+      const full = await this.call('Orders/GetOrdersById', { pkOrderIds: ids.slice(i, i + 50) });
+      for (const o of full || []) { const r = rateOf(o.TotalsInfo); if (o.OrderId && r > 0) out.set(o.OrderId, r); }
+    }
+    return out;
+  }
+
+  // Linnworks' rate table, { MXN: 19.96, … }: the stand-in where an order
+  // carries no rate of its own. Kept twelve hours; {} when it cannot be read.
+  async fxTable() {
+    const c = LinnworksClient.fx || (LinnworksClient.fx = { at: 0, rates: null });
+    if (c.rates && Date.now() - c.at < 12 * 3600 * 1000) return c.rates;
+    try {
+      const rows = await this.call('Settings/GetCurrencyConversionRates?getCurrenciesFromOrders=false&currency=', undefined, { method: 'GET' });
+      const rates = {};
+      for (const r of rows || []) if (r && r.Currency && Number(r.ConversionRate) > 0) rates[String(r.Currency).toUpperCase()] = Number(r.ConversionRate);
+      c.rates = rates; c.at = Date.now();
+      return rates;
+    } catch { return c.rates || {}; }
+  }
+
   async listProcessedHeaders(fromIso, toIso) {
     const out = [];
     for (let page = 1; ; page++) {
@@ -980,6 +1019,10 @@ class LinnworksClient {
           source: o.Source || '',
           totalCharge: Number(o.fTotalCharge ?? o.TotalCharge) || 0,
           netCharge: orderNetCharge(o.fTotalCharge ?? o.TotalCharge, o.fTax ?? o.Tax),
+          // totalCharge and netCharge are in THIS currency until
+          // orderfx.headsToUsd turns them into dollars (the search row has
+          // the currency but not the rate)
+          currency: String(o.cCurrency || ''),
         });
       }
       if (!(po.Data || []).length || page >= (po.TotalPages || 1)) break;

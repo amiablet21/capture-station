@@ -2,6 +2,11 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.279 highlights
+
+- **The sales card counts Mexico orders in dollars** (owner: "use linnworks API to determine if this is correct", on a Dec 20 card reading $71,479 with $26,514 in one hour): Walmart sells some WFS stock to customers in Mexico and reports those orders in pesos. Linnworks stores the peso amount with its currency and its own rate for the order; the card added the number as dollars, about 19 times too much. Dec 20 was really about $46,300. Every such order, processed or open, now counts at Linnworks' own rate for that order (its rate table where an order has none; an order with no rate at all is left out). The Orders list still shows such an order in its own currency.
+- **Sold lines are in dollars too**, for lines read from now on. Lines already in the sales cache keep their peso prices until they age out.
+
 ## v1.32.278 highlights
 
 - **The Overview's sales card has its own tick**, Settings › General › Pages on this station › Sales card, right under Overview once that is ticked, off by default on every computer (owner: "make this part unticked by default as well"). Unticked, the Overview shows only the buy list and the computer isn't given the card's revenue figures.
