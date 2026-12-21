@@ -16750,7 +16750,7 @@ function ovsRender() {
     <div><span>Top seller</span>${top}</div></div>`;
   box.innerHTML = `<div class="ovs-top">
       <div class="ovs-total"><span class="ovs-lbl">${ovs.metric === 'units' ? 'Units sold' : 'Revenue'}${onlyName ? ` · ${onlyName}` : ''} · ${esc(ovsRangeLabel(r))}</span><b class="mono">${main}</b>${cmp.html}</div>
-      <div class="ovs-split"><span class="ovs-lbl">By marketplace</span><div class="ovs-splitbar">${split}</div><div class="ovs-legend">${legend}</div></div>
+      <div class="ovs-split"><span class="ovs-lbl">By marketplace${ovs.only ? '<button type="button" class="ovs-all" data-ovsall title="Show every marketplace again">× Show all</button>' : ''}</span><div class="ovs-splitbar">${split}</div><div class="ovs-legend">${legend}</div></div>
       ${ctl}</div>
     <div class="ovs-chart${ovs.drawn === ovs.key + ovs.metric + ovs.only ? ' is-still' : ''}">${ovsChartHtml()}</div>${foot}`;
   // the page's CSP refuses style attributes in markup: the split's widths go through the CSSOM
@@ -16879,6 +16879,7 @@ $('ovSales').addEventListener('click', (e) => {
   }
   const met = e.target.closest('[data-ovsmetric]');
   if (met) { ovs.metric = met.dataset.ovsmetric === 'units' ? 'units' : 'rev'; ovsSave(); ovsRender(); return; }
+  if (e.target.closest('[data-ovsall]')) { ovs.only = null; ovsRender(); return; } // owner 2026-12-21: "allow me to deselect"
   const only = e.target.closest('[data-ovsonly]');
   if (only) { ovs.only = ovs.only === only.dataset.ovsonly ? null : only.dataset.ovsonly; ovsRender(); return; }
   const sku = e.target.closest('[data-ovsku]');
