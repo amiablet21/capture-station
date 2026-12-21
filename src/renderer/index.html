@@ -1407,7 +1407,11 @@
         <div class="set-h">General</div>
       <h3 class="dlg-section">Pages on this station</h3>
       <div class="set-pages">
-        <label class="check"><input id="setPageOverview" type="checkbox" /> Overview</label>
+        <!-- owner 2026-12-21: the sales card's own tick, under Overview's while that is on -->
+        <div class="set-page-sub">
+          <label class="check"><input id="setPageOverview" type="checkbox" /> Overview</label>
+          <label class="check" id="setPageOvSalesRow" hidden><input id="setPageOvSales" type="checkbox" /> Sales card</label>
+        </div>
         <label class="check"><input id="setPageStock" type="checkbox" /> Stock</label>
         <label class="check"><input id="setPageHistory" type="checkbox" /> History</label>
         <label class="check"><input id="setPageReturns" type="checkbox" /> Returns</label>

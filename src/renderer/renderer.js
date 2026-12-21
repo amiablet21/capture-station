@@ -425,6 +425,8 @@ function render() {
   }
   wmMissedButton();
   $('tabOverview').hidden = !pageEnabled.overview; // off unless ticked (owner 2026-12-21)
+  $('ovSales').hidden = ovTab !== 'buy' || !ovSalesOn();
+  if (activePage === 'overview' && ovSalesOn() && !ovs.data) ovSlFetch(); // just ticked
   $('tabStock').hidden = !pages.stock;
   $('tabReturns').hidden = !pages.returns;
   $('tabRecovery').hidden = !pages.returns || !pages.recovery; // opt-in (owner 2026-10-11), needs Returns
@@ -1794,6 +1796,8 @@ async function openSettings(group) {
   $('setCsvFolder').textContent = cfg.csvFolder || 'Documents\\Capture Station';
   const pg = cfg.pages || {};
   $('setPageOverview').checked = !!pg.overview; // off unless ticked (owner 2026-12-21)
+  $('setPageOvSales').checked = !!pg.overviewSales; // the revenue card: off unless ticked (owner 2026-12-21)
+  $('setPageOvSalesRow').hidden = !pg.overview;
   $('setPageStock').checked = pg.stock !== false;
   $('setPageHistory').checked = pg.history !== false;
   $('setPageReturns').checked = !!pg.returns;
@@ -1967,6 +1971,7 @@ $('clearRetSyncBtn').addEventListener('click', async () => {
   loadRetPast();
 });
 
+$('setPageOverview').addEventListener('change', () => { $('setPageOvSalesRow').hidden = !$('setPageOverview').checked; });
 $('settingsSave').addEventListener('click', async () => {
   const sel = $('setLocation');
   const pinVal = $('setPin').value.trim();
@@ -1978,6 +1983,7 @@ $('settingsSave').addEventListener('click', async () => {
     captureOnly: $('setCaptureOnly').checked,
     pages: {
       overview: $('setPageOverview').checked,
+      overviewSales: $('setPageOvSales').checked,
       stock: $('setPageStock').checked,
       history: $('setPageHistory').checked,
       returns: $('setPageReturns').checked,
@@ -16311,7 +16317,7 @@ function ovApplyTab() {
   document.querySelector('.ov-menuhead .rc-h1').classList.toggle('is-back', ovTab !== 'buy');
   $('ovTop').hidden = ovTab !== 'attn';
   $('ovList').hidden = ovTab !== 'attn' && ovTab !== 'buy';
-  $('ovSales').hidden = ovTab !== 'buy';
+  $('ovSales').hidden = ovTab !== 'buy' || !ovSalesOn();
   $('ovBody').classList.toggle('is-buy', ovTab === 'buy');
   $('ovSold').hidden = ovTab !== 'sold';
   $('ovWfs').hidden = ovTab !== 'wfs';
@@ -16616,7 +16622,10 @@ function ovsRangeLabel(r) {
 function ovsSave() {
   try { localStorage.setItem('ovSales', JSON.stringify({ mode: ovs.mode, from: ovs.from, to: ovs.to, preset: ovs.preset, metric: ovs.metric })); } catch { /* fine */ }
 }
+// the card has its own tick (owner 2026-12-21), off unless ticked, per computer
+const ovSalesOn = () => !!(state && state.pages && state.pages.overviewSales);
 async function ovSlFetch(force) {
+  if (!ovSalesOn()) return;
   const r = ovsRange(), key = `${r.from}|${r.to}`;
   if (ovs.fetching) return;
   if (!force && ovs.key === key && ovs.data && Date.now() - ovs.at < 55000) { ovsRender(); return; }
