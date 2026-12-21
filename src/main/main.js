@@ -9732,6 +9732,34 @@ exit 1
     if (!wmOrders.has(po)) wmOrders.set(po, await new walmart.WalmartClient(config.load().walmart).order(po));
     return wmOrders.get(po);
   }
+  // A Walmart order whose customer asked to cancel gets no label by habit
+  // (owner 2026-12-21: three were shipped on Dec 11 and 16, Walmart cancelled
+  // each within minutes and paid for none). Walmart is asked at that moment;
+  // if it does not answer within 8 seconds the Orders list's own 15-minute
+  // answer stands in, so a slow Walmart never holds a label up. Answers null
+  // for no request, else { skus, seen, reason } and `cancelled` once Walmart
+  // shows the whole order cancelled.
+  async function wmCancelAsked(row) {
+    if (!row || row.channel !== 'walmart' || !wmReady()) return null;
+    const po = String(row.order_number || '').trim();
+    const known = wmCancelReq[po] || null;
+    const fromList = () => (known ? { skus: known.skus || [], seen: known.seen || '', reason: known.reason || '' } : null);
+    try {
+      const raw = await Promise.race([
+        new walmart.WalmartClient(config.load().walmart).rawOrder(po),
+        new Promise((_, no) => setTimeout(() => no(new Error('Walmart took too long')), 8000)),
+      ]);
+      const plan = walmart.cancelPlan(raw);
+      if (plan.cancel.length) {
+        const skus = plan.cancel.map(l => l.sku).filter(Boolean);
+        // a request the 15-minute list has not caught yet: the Orders line gets its red tag now
+        if (!known) { wmCancelReq[po] = { reason: '', skus, seen: new Date().toISOString() }; pushState(); }
+        return { skus, seen: wmCancelReq[po].seen || '', reason: wmCancelReq[po].reason || '' };
+      }
+      if (plan.done.length && !plan.others.length) return { cancelled: true, skus: plan.done.map(l => l.sku).filter(Boolean), seen: '', reason: '' };
+      return null;
+    } catch { return fromList(); }
+  }
   // what the buyer is told when the PO# already has a label
   function secondLabelError(have) {
     const l = have[0];
@@ -9764,8 +9792,12 @@ exit 1
     if (error) return { ok: false, error };
     try {
       const cfg = config.load();
-      const order = await new LinnworksClient(cfg.linnworks).findOrderForLabel(row.order_number,
-        [cfg.linnworks.locationId, (cfg.stockRouting || {}).fallbackLocationId]);
+      // Linnworks for the order, Walmart for a cancel request, side by side
+      const [order, cancelAsked] = await Promise.all([
+        new LinnworksClient(cfg.linnworks).findOrderForLabel(row.order_number,
+          [cfg.linnworks.locationId, (cfg.stockRouting || {}).fallbackLocationId]),
+        wmCancelAsked(row),
+      ]);
       if (!order) return { ok: false, error: `No Linnworks order found for ${row.order_number}.` };
       order.party.state = ups.stateCode(order.party.state);
       const key = shipPkgKey(order.items);
@@ -9778,6 +9810,8 @@ exit 1
         orderedOn: order.orderedOn || '', deliverBy: order.deliverBy || '', shipBy: order.shipBy || '',
         // read from the shared folder now, not from the last pass
         have: haveView(labelsForRow(row, { fresh: true })),
+        // the customer asked Walmart to cancel: the panel warns, Buy labels leaves it out
+        cancelAsked,
       };
     } catch (e) {
       return { ok: false, error: e.message };
@@ -9820,6 +9854,12 @@ exit 1
       const have = labelsForRow(row, { fresh: true });
       if (have.length) return { ok: false, duplicate: true, have: haveView(have), error: secondLabelError(have) };
     }
+    // the customer asked Walmart to cancel: a label takes the Ship panel's
+    // deliberate "anyway" (Buy labels never sends it), and an order Walmart
+    // already shows cancelled gets none at all
+    const cancelAsked = await wmCancelAsked(row);
+    if (cancelAsked && cancelAsked.cancelled) return { ok: false, cancelAsked, error: 'Walmart shows this order as cancelled. No label was bought.' };
+    if (cancelAsked && payload.cancelOk !== true) return { ok: false, cancelAsked, error: 'The customer asked Walmart to cancel this order. No label was bought.' };
     try {
       let label;
       let extras = null; // a Walmart label: what Walmart says it was bought with

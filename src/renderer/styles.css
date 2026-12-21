@@ -8745,6 +8745,14 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* Walmart customer asked to cancel (owner 2026-12-16, look A of variants/orders-cancel-flag.html) */
 .cxl-pill { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--neg-bg); color: var(--neg-text); font-family: var(--font); font-size: 11.5px; font-weight: 500; white-space: nowrap; vertical-align: 1px; cursor: pointer; border: none; }
 .cxl-pill:hover { box-shadow: inset 0 0 0 1.5px var(--neg-text); }
+/* no label for such an order (owner 2026-12-21, variants/labels-cancel-request.html):
+   the Buy labels line that is left out, and the Ship panel's red notice */
+.bl-table tr.is-out.is-cxl td.bl-wide { color: var(--text); }
+.bl-table .cxl-pill { margin: 0 10px 0 0; cursor: default; }
+.bl-table .cxl-pill:hover { box-shadow: none; }
+.os-have.is-cxl { background: var(--neg-bg); border-color: transparent; }
+.os-have.is-cxl .os-have-ic { color: var(--neg-text); font-weight: 700; font-size: 18px; }
+.os-have.is-cxl .os-have-t .q { color: var(--neg-text); }
 /* The pop-up in Walmart Listing Browser's boxes (owner 2026-12-16 picked look
    B of variants/pricing-lb-boxes "as is"): Item and To fix on the left,
    Walmart, eBay and Temu stacked on the right. Each box has a grey upper-case

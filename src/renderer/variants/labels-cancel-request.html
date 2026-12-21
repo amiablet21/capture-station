@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>No label for an order the customer asked to cancel</title>
+<!-- Owner 2026-12-21: "during the bulk label purchasing pop up, does it also
+     indicate when there is a requested cancellation"; three Walmart orders
+     were shipped after the customer asked to cancel (Dec 11 and Dec 16).
+     Mock-up of the three places a label can be bought. Made-up orders. -->
+<link rel="stylesheet" href="../styles.css" />
+<link rel="stylesheet" href="../theme.css" />
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--canvas); color: var(--text); font-family: var(--font); padding: 28px 32px 40px; display: block; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .lede { font-size: 12.5px; color: var(--muted); margin-bottom: 26px; }
+  .scene { max-width: 1240px; margin-bottom: 30px; }
+  .scene-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .scene-h b { font-size: 14px; }
+  .scene-h span { font-size: 12.5px; color: var(--muted); }
+  .frame { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .frame .rows { display: block; overflow: visible; padding: 0; }
+  .frame .rows-table { display: table; }
+  .frame .bl-bar { border-radius: 0; }
+  .stage { background: var(--bg-a-2f3437-280); border-radius: 12px; padding: 24px 20px; display: flex; justify-content: center; }
+  .dlg { position: static; display: block; margin: 0; animation: none; }
+  .bl-dlg { width: 100%; max-width: 1180px; }
+  /* the Ship panel, shown as a still: its top, its notice and its foot */
+  .osd { position: static; transform: none; visibility: visible; width: 100%; max-width: 880px; box-shadow: none; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: block; }
+  .osd-b { overflow: visible; }
+  .osd-rest { grid-column: 1 / -1; border: 1px dashed var(--border); border-radius: 14px; padding: 16px; text-align: center; font-size: 12.5px; color: var(--faint); }
+
+  /* new in this mock-up: the notice in the Ship panel, in the red of the tag */
+  .os-have.is-cxl { background: var(--neg-bg); border-color: transparent; }
+  .os-have.is-cxl .os-have-ic { color: var(--neg-text); font-weight: 700; font-size: 18px; }
+  .os-have.is-cxl .os-have-t .q { color: var(--neg-text); }
+  /* new: a line in the pop-up that is left out because of the request */
+  .bl-table tr.is-out.is-cxl .cxl-pill { margin-left: 0; margin-right: 10px; cursor: default; }
+  .bl-table tr.is-out.is-cxl td.bl-wide { color: var(--text); }
+</style>
+</head>
+<body>
+<h1>No label for an order the customer asked to cancel</h1>
+<p class="lede">The red tag is already in the Orders list. These are the three places a label can be bought, with the tag doing its job in each. Made-up orders.</p>
+
+<!-- 1 -->
+<div class="scene">
+  <div class="scene-h"><b>1 · Orders list</b><span>Two orders are ticked, so numbers turn into squares. Order 3 stays a number: it cannot be ticked, and the corner box skips it.</span></div>
+  <div class="frame">
+    <main class="rows">
+      <table class="rows-table is-picking has-tick" id="rowsTable">
+        <thead><tr>
+          <th class="th-gutter can-tick"><span class="gn">#</span><input type="checkbox" class="bl-ck" tabindex="-1"></th>
+          <th class="th-sort">Order #</th><th class="th-items">Items</th><th class="th-sort">Tracking</th><th class="th-actions"></th>
+        </tr></thead>
+        <tbody>
+          <tr class="is-ticked">
+            <td class="cell-gutter st-pending can-tick"><span class="gn">4</span><input type="checkbox" class="bl-ck" tabindex="-1" checked></td>
+            <td class="cell-order"><span class="order-num copyable">108924467781301</span></td>
+            <td class="cell-items"><div class="items-stack"><span class="item-entry">X230-128GB-GRAY</span></div></td>
+            <td class="cell-tracking"><button class="os-btn">Ship</button><button class="tracking-add">+ Add tracking</button></td>
+            <td class="cell-actions"></td>
+          </tr>
+          <tr>
+            <td class="cell-gutter st-pending" title="Customer asked to cancel: no label from here"><span class="gn">3</span></td>
+            <td class="cell-order"><span class="order-num copyable">108924467781234</span> <button type="button" class="cxl-pill">Customer wants to cancel</button></td>
+            <td class="cell-items"><div class="items-stack"><span class="item-entry">HKOS9BLKAM</span></div></td>
+            <td class="cell-tracking"><button class="os-btn">Ship</button><button class="tracking-add">+ Add tracking</button></td>
+            <td class="cell-actions"></td>
+          </tr>
+          <tr class="is-ticked">
+            <td class="cell-gutter st-pending can-tick"><span class="gn">2</span><input type="checkbox" class="bl-ck" tabindex="-1" checked></td>
+            <td class="cell-order"><span class="order-num copyable">108924467780977</span></td>
+            <td class="cell-items"><div class="items-stack"><span class="item-entry">X133-64GB-SILVER<span class="qty-chip">×2</span></span></div></td>
+            <td class="cell-tracking"><button class="os-btn">Ship</button><button class="tracking-add">+ Add tracking</button></td>
+            <td class="cell-actions"></td>
+          </tr>
+          <tr>
+            <td class="cell-gutter st-pending can-tick"><span class="gn">1</span><input type="checkbox" class="bl-ck" tabindex="-1"></td>
+            <td class="cell-order"><span class="order-num copyable">108924467780412</span></td>
+            <td class="cell-items"><div class="items-stack"><span class="item-entry">S25-FE-128GB-BLACK</span></div></td>
+            <td class="cell-tracking"><button class="os-btn">Ship</button><button class="tracking-add">+ Add tracking</button></td>
+            <td class="cell-actions"></td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+    <div class="bl-bar">
+      <b>2 orders ticked</b>
+      <button type="button" class="bl-bar-clear">Clear</button>
+      <span class="bl-sp"></span>
+      <span class="bl-bar-note">The cheapest service that arrives on time is picked for each</span>
+      <button type="button" class="btn bl-bar-buy">Buy 2 labels</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="scene">
+  <div class="scene-h"><b>2 · Buy labels pop-up</b><span>The pop-up asks Walmart again as it opens. An order whose customer asked to cancel after it was ticked is left out, and it cannot be put back.</span></div>
+  <div class="stage">
+    <div class="dlg bl-dlg">
+      <div class="bl-h"><h2>Buy 2 labels</h2><span class="bl-sub">The cheapest service that arrives on time is already picked on each line.</span></div>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <colgroup><col class="bl-c-po"><col class="bl-c-item"><col class="bl-c-box"><col class="bl-c-svc"><col class="bl-c-add"><col class="bl-c-arr"><col class="bl-c-cost"><col class="bl-c-x"></colgroup>
+          <thead><tr>
+            <th>Order #</th><th>Item</th><th>Box</th>
+            <th>Service <button type="button" class="bl-setall">Set all <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+            <th>Add-ons <button type="button" class="bl-setall">Set all <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+            <th>Arrives</th><th class="num">Cost</th><th></th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="bl-mk bl-mk-walmart">Walmart</span><span class="mono bl-po">108924467781301</span><div class="bl-po-item"><div class="bl-sku"><span class="mono">X230-128GB-GRAY</span></div></div></td>
+              <td class="bl-item"><div class="bl-sku"><span class="mono">X230-128GB-GRAY</span></div></td>
+              <td><button type="button" class="bl-dd"><span class="t"><span class="bn">Tablet</span><span class="bw">2.4 lb</span></span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td><button type="button" class="bl-dd"><span class="t"><b>UPS Ground</b><span class="os-via os-via-a">UPS Main</span></span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td><button type="button" class="bl-dd is-none"><span class="t">None</span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td class="bl-arr">Wed, Dec 23</td>
+              <td class="num">$9.84</td>
+              <td class="bl-xc"><button type="button" class="bl-x">✕</button></td>
+            </tr>
+            <tr class="is-out is-cxl">
+              <td><span class="bl-mk bl-mk-walmart">Walmart</span><span class="mono bl-po">108924467781234</span><div class="bl-po-item"><div class="bl-sku"><span class="mono">HKOS9BLKAM</span></div></div></td>
+              <td class="bl-item"><div class="bl-sku"><span class="mono">HKOS9BLKAM</span></div></td>
+              <td colspan="5" class="bl-wide"><span class="cxl-pill">Customer wants to cancel</span>Left out. No label is bought for it.</td>
+              <td class="bl-xc"></td>
+            </tr>
+            <tr>
+              <td><span class="bl-mk bl-mk-walmart">Walmart</span><span class="mono bl-po">108924467780977</span><div class="bl-po-item"><div class="bl-sku"><span class="mono">X133-64GB-SILVER</span><span class="qty-chip">×2</span></div></div></td>
+              <td class="bl-item"><div class="bl-sku"><span class="mono">X133-64GB-SILVER</span><span class="qty-chip">×2</span></div></td>
+              <td><button type="button" class="bl-dd"><span class="t"><span class="bn">Tablet</span><span class="bw">3.1 lb</span></span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td><button type="button" class="bl-dd"><span class="t"><b>UPS Ground</b><span class="os-via os-via-a">UPS Main</span></span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td><button type="button" class="bl-dd is-none"><span class="t">None</span><svg class="cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+              <td class="bl-arr">Wed, Dec 23</td>
+              <td class="num">$11.20</td>
+              <td class="bl-xc"><button type="button" class="bl-x">✕</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bl-f">
+        <span class="bl-tot">2 labels<b>$21.04</b></span>
+        <span class="bl-note">1 left out: the customer asked to cancel</span>
+        <span class="bl-sp"></span>
+        <button class="btn btn-ghost" type="button">Cancel</button>
+        <button class="btn btn-primary" type="button">Buy 2 labels</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="scene">
+  <div class="scene-h"><b>3 · Ship panel of that one order</b><span>A red notice leads. Create label steps back to a grey "anyway" button that asks once more, the way a second label does today.</span></div>
+  <div class="stage">
+    <aside class="osd">
+      <div class="osd-h">
+        <span class="osd-mk is-walmart">Walmart</span>
+        <span class="osd-po mono">108924467781234</span>
+        <span class="osd-due">Ship today</span>
+        <span class="osd-ago">ordered 3 hours ago</span>
+        <button class="btn-icon osd-ic osd-x" type="button">✕</button>
+      </div>
+      <div class="osd-b">
+        <div class="os-have is-cxl">
+          <div class="os-have-ic">!</div>
+          <div class="os-have-t"><b>The customer asked Walmart to cancel this order</b><span class="q">A label now would ship an order Walmart will not pay for.</span>
+            <div class="d"><span>seen Dec 21, 9:42 AM</span><span>checked again just now</span></div></div>
+          <div class="os-have-a"><button class="btn btn-primary" type="button">Cancel on Walmart</button></div>
+        </div>
+        <div class="os-have-or">or ship it anyway</div>
+        <div class="osd-rest">Customer, Order, Item, Package and Rates, as today</div>
+      </div>
+      <div class="osd-f">
+        <span class="osd-sum">UPS Ground · <b>$9.84</b></span>
+        <span class="os-err"></span>
+        <span style="flex:1"></span>
+        <button class="btn btn-secondary" type="button">Create label anyway</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

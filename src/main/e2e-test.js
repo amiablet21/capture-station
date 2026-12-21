@@ -2960,9 +2960,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
           if (req.url.includes('/void/cancel/')) return res.end(JSON.stringify({ VoidShipmentResponse: { SummaryResult: { Status: { Code: '1' } } } }));
           // the fake Walmart (Ship with Walmart) on the same server
           if (req.url === '/v3/token') return res.end(JSON.stringify({ access_token: 'WMTOK', expires_in: 900 }));
-          if (req.url.startsWith('/v3/orders/')) return res.end(JSON.stringify({ order: { purchaseOrderId: '108829451230774',
-            orderDate: new Date(2026, 9, 20, 9).getTime(), shippingInfo: { estimatedDeliveryDate: new Date(2026, 9, 22, 14).getTime(), estimatedShipDate: new Date(2026, 9, 20, 18).getTime(), postalAddress: { name: 'Maria Delgado', address1: '4120 W Belmont Ave', city: 'Chicago', state: 'IL', postalCode: '60641' } },
-            orderLines: { orderLine: [{ lineNumber: '1', item: { sku: 'WM-X133', productName: 'Galaxy' }, orderLineQuantity: { amount: '1' } }] } } }));
+          if (req.url.startsWith('/v3/orders/')) {
+            // a PO named in fake.cxl is one whose customer asked to cancel
+            // ('asked') or that Walmart already cancelled ('cancelled')
+            const cx = (fake.cxl || {})[decodeURIComponent(req.url.slice('/v3/orders/'.length).split(/[/?]/)[0])] || '';
+            const line = { lineNumber: '1', item: { sku: 'WM-X133', productName: 'Galaxy' }, orderLineQuantity: { amount: '1' } };
+            if (cx) Object.assign(line, { intentToCancel: 'TRUE', orderLineStatuses: { orderLineStatus: [{ status: cx === 'cancelled' ? 'Cancelled' : 'Acknowledged' }] } });
+            return res.end(JSON.stringify({ order: { purchaseOrderId: '108829451230774',
+              orderDate: new Date(2026, 9, 20, 9).getTime(), shippingInfo: { estimatedDeliveryDate: new Date(2026, 9, 22, 14).getTime(), estimatedShipDate: new Date(2026, 9, 20, 18).getTime(), postalAddress: { name: 'Maria Delgado', address1: '4120 W Belmont Ave', city: 'Chicago', state: 'IL', postalCode: '60641' } },
+              orderLines: { orderLine: [line] } } }));
+          }
           if (req.url === '/v3/shipping/labels/shipping-estimates') return res.end(JSON.stringify({ data: { estimates: [
             { name: 'USPS_GROUND_ADVANTAGE', displayName: 'USPS Ground Advantage', carrierName: 'USPS', estimatedRate: { amount: 5.5 } },
             // the add-ons as Walmart answers them: a signature price on most
@@ -4075,9 +4082,69 @@ module.exports = async function run({ app, win, db, clipboard }) {
                 && lateBuys.join() === '31-13542-00012,31-13542-00011' && db.getRow(c3.id).tracking === '', { t, before, lateBuys });
               check('bulk labels: when every label is bought the pop-up closes and the print pop-up opens for all of them',
                 !after.bulk && after.print && after.ptitle === 'Print 2 labels' && after.ids === 2 && db.getRow(c1.id).tracking.startsWith('1ZBULK') && db.getRow(c2.id).tracking.startsWith('1ZBULK'), after);
+
+              // No label for an order the customer asked Walmart to cancel
+              // (owner 2026-12-21). x1's request is known before anything is
+              // ticked; x2's arrives after it was ticked; x3 has none.
+              const x1 = mk('walmart', '208829451239001');
+              const x2 = mk('walmart', '208829451239002');
+              const x3 = mk('walmart', '208829451239003');
+              fake.cxl = { '208829451239001': 'asked' };
+              // asking Walmart about x1 once puts its request on the Orders list at once
+              const prepped = await exec(`(async () => { const r = await api.orderShipPrep(${x1.id}); await refresh(); return r; })()`);
+              await sleep(200);
+              const xl = await exec(`(() => { const ck = ${ck}; const g = (id) => document.querySelector('#rowsBody tr[data-id="' + id + '"] td.cell-gutter');
+                return { x1box: !!ck(${x1.id}), x1can: g(${x1.id}).classList.contains('can-tick'), x1tip: g(${x1.id}).title, x1tag: !!document.querySelector('#rowsBody tr[data-id="${x1.id}"] .cxl-pill'), x2box: !!ck(${x2.id}), x3box: !!ck(${x3.id}) }; })()`);
+              check('cancel request: an order the customer asked to cancel keeps its number, with no tick box, and says why; the others still tick',
+                !xl.x1box && !xl.x1can && /asked to cancel/.test(xl.x1tip) && xl.x1tag && xl.x2box && xl.x3box, xl);
+              // its Ship panel leads with the red notice, and Create label steps back to "anyway"
+              await exec(`osToggle(state.rows.find(r => r.id === ${x1.id}))`);
+              for (let i = 0; i < 60 && !(await exec(`!!os && !os.loading && !$('osCreate').disabled`)); i++) await sleep(150);
+              await shot('cxl-panel');
+              const xs = await exec(`({ shown: !$('osCxl').hidden, or: !$('osCxlOr').hidden, text: $('osCxl').textContent.replace(/\\s+/g, ' ').trim(), go: !!$('osCxlGo'),
+                btn: $('osCreate').textContent, grey: $('osCreate').classList.contains('btn-secondary') && !$('osCreate').classList.contains('btn-primary'), off: $('osCreate').disabled })`);
+              await exec(`osClose()`);
+              await sleep(250);
+              check('cancel request: the Ship panel leads with a red notice and a Cancel on Walmart button, and Create label becomes a grey Create label anyway',
+                xs.shown && xs.or && /customer asked Walmart to cancel this order/.test(xs.text) && xs.go && xs.btn === 'Create label anyway' && xs.grey && !xs.off, xs);
+              // x2's request lands after it was ticked: the pop-up asks Walmart as it opens
+              fake.cxl['208829451239002'] = 'asked';
+              c0 = upsSeen.length;
+              await exec(`(async () => { const ck = ${ck}; ck(${x2.id}).click(); ck(${x3.id}).click(); })()`);
+              await shot('cxl-list');
+              await exec(`blOpen()`);
+              await settle();
+              await shot('cxl-popup');
+              const xp = await exec(`({ title: $('blTitle').textContent, buy: $('blBuy').textContent, note: $('blNote').textContent, st: bl.lines.map(l => l.st).join(),
+                line: document.querySelector('#blBody tr[data-row="${x2.id}"]').textContent.replace(/\\s+/g, ' '), cls: document.querySelector('#blBody tr[data-row="${x2.id}"]').className,
+                x: !!document.querySelector('#blBody tr[data-row="${x2.id}"] [data-bl="out"]'), tag: !!document.querySelector('#rowsBody tr[data-id="${x2.id}"] .cxl-pill') })`);
+              await exec(`$('blBuy').click()`);
+              for (let i = 0; i < 60 && !(await exec(`bl === null && $('osLabelDlg').open`)); i++) await sleep(150);
+              await exec(`(async () => { if ($('osLabelDlg').open) $('osLabelDlg').close(); await new Promise(r => setTimeout(r, 150)); })()`);
+              // a Walmart order's cheapest label can be Walmart's own: count both ways of buying
+              const xBuys = upsSeen.slice(c0).filter(x => x.method === 'POST' && (x.url.endsWith('/ship') || x.url === '/v3/shipping/labels')).length;
+              check('cancel request: one that arrives after the order was ticked is left out of the pop-up, cannot be put back, and only the other label is bought',
+                xp.title === 'Buy 1 label' && xp.buy === 'Buy 1 label' && /1 left out: the customer asked to cancel/.test(xp.note) && xp.st.split(',').filter(v => v === 'cxl').length === 1
+                && /Customer wants to cancel/.test(xp.line) && /Left out/.test(xp.line) && /is-cxl/.test(xp.cls) && !xp.x && xp.tag
+                && xBuys === 1 && db.getRow(x2.id).tracking === '' && /^1Z(9WM)?BULK/.test(db.getRow(x3.id).tracking), { xp, xBuys, x3: db.getRow(x3.id).tracking });
+              // the label-buying step itself refuses, whoever asks; the Ship panel's deliberate "anyway" is the one way through
+              const pk = { weight: 1.1, length: 8, width: 6, height: 4 };
+              const ask = (row, extra) => exec(`api.orderShipCreate(${JSON.stringify({ rowId: row.id, via: 'b', code: '03', name: 'UPS Ground', price: 9.1, party: cust, pkg: pk, value: 0, ...extra })})`);
+              const no = await ask(x1, {});
+              const noTrk = db.getRow(x1.id).tracking;
+              fake.cxl['208829451239004'] = 'cancelled';
+              const x4 = mk('walmart', '208829451239004');
+              const gone = await ask(x4, { cancelOk: true });
+              const yes = await ask(x1, { cancelOk: true });
+              check('cancel request: buying is refused without the deliberate yes, always refused once Walmart shows the order cancelled, and goes through with the yes',
+                !no.ok && !!no.cancelAsked && /asked Walmart to cancel/.test(no.error) && noTrk === ''
+                && !gone.ok && gone.cancelAsked && gone.cancelAsked.cancelled === true && /cancelled/.test(gone.error) && db.getRow(x4.id).tracking === ''
+                && prepped.ok && prepped.cancelAsked && prepped.cancelAsked.skus.join() === 'WM-X133' && !prepped.cancelAsked.cancelled
+                && yes.ok && db.getRow(x1.id).tracking.startsWith('1ZBULK'), { no, gone, prep: prepped.cancelAsked, yes: yes.ok });
             } finally {
               lwMod.LinnworksClient.prototype.findOrderForLabel = prevFind;
               fake.bulk = null;
+              fake.cxl = null;
               await exec(`(async () => { for (const id of ['osLabelDlg', 'blDialog']) if ($(id).open) $(id).close(); await api.shipBoxDelete('Bulk test box'); })()`).catch(() => {});
               win.setContentSize(w0, h0);
               await sleep(200);
