@@ -8380,6 +8380,9 @@ exit 1
     try { return await overviewDataPayload(); } catch (e) { return { ok: false, error: e.message || String(e) }; }
   });
   ipcMain.handle('overview:sales', async (_e, req) => {
+    // its own tick (owner 2026-12-21): unticked, this computer is not handed the revenue
+    const pg = config.load().pages || {};
+    if (!pg.overview || !pg.overviewSales) return { ok: false, error: 'The sales card is off on this computer (Settings › General).' };
     try { return await overviewSalesPayload(req || {}); } catch (e) { return { ok: false, error: e.message || String(e) }; }
   });
 

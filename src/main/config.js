@@ -112,9 +112,10 @@ const DEFAULTS = {
   // page; the third tab is Returns.)
   // (Recovery is opt-in too and needs Returns, since it reads the Returns log.)
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
+  // (overviewSales is the revenue card on the Overview: off unless ticked, owner 2026-12-21.)
   // (Overview is off unless ticked, owner 2026-12-21; overviewOffDone marks that
   // the one-time untick below has been applied on this computer.)
-  pages: { overview: false, stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
+  pages: { overview: false, overviewSales: false, stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
   overviewOffDone: false,
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to

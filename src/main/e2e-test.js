@@ -134,6 +134,17 @@ module.exports = async function run({ app, win, db, clipboard }) {
       state.pages);
     check('pages default: Overview is off unless ticked', state.pages.overview === false && await exec(`$('tabOverview').hidden`), state.pages);
     {
+      const shut = await exec(`api.overviewSales('2026-12-01', '2026-12-02')`);
+      const cardOff = await exec(`$('ovSales').hidden && !$('setPageOvSales').checked`);
+      await exec(`api.setConfig({ captureOnly: false, pages: { overview: true, overviewSales: true } }).then(() => refresh())`);
+      const on = await exec(`({ tab: !$('tabOverview').hidden, card: !$('ovSales').hidden })`);
+      await exec(`api.setConfig({ pages: { overviewSales: false } }).then(() => refresh())`);
+      const off = await exec(`({ tab: !$('tabOverview').hidden, card: !$('ovSales').hidden })`);
+      await exec(`api.setConfig({ captureOnly: true, pages: { overview: false } }).then(() => refresh())`);
+      check('Overview sales card: off by default and refused, its own tick shows and hides only the card',
+        state.pages.overviewSales === false && shut && shut.ok === false && cardOff && on.tab && on.card && off.tab && !off.card, { shut, cardOff, on, off });
+    }
+    {
       const { overviewOffOnce } = require('./config')._test;
       const old = overviewOffOnce({ pages: { overview: true, stock: true, returns: true } });
       check('Overview comes unticked once on a computer that had it, other pages kept',

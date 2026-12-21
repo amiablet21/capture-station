@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.278 highlights
+
+- **The Overview's sales card has its own tick**, Settings › General › Pages on this station › Sales card, right under Overview once that is ticked, off by default on every computer (owner: "make this part unticked by default as well"). Unticked, the Overview shows only the buy list and the computer isn't given the card's revenue figures.
+
 ## v1.32.277 highlights
 
 - **Overview is off by default** (owner: "unticked on all computers"). This update unticks it once on every computer, and the app then opens on Orders. To have it on a computer, tick Settings › General › Pages on this station › Overview; it stays on from then.
