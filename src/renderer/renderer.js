@@ -657,7 +657,7 @@ function render() {
     const itemsCellHtml = itemsHtml || snapHtml;
     return `
     <tr class="${row.id === state.currentRowId ? 'is-current' : ''} ${!firstRender && !knownRowIds.has(row.id) ? 'is-new' : ''}${blIsTicked(row) ? ' is-ticked' : ''}" data-id="${row.id}">
-      <td class="cell-gutter st-${esc(row.status)}${blCanTick(row) ? ' can-tick' : ''}" title="${esc(statusTitle(row))} · ${fmtTime(row.created_at)}${blCanTick(row) ? ' · Click the number to tick this order and buy its label together with others' : ''}">${blNumCell(row, num)}</td>
+      <td class="cell-gutter st-${esc(row.status)}${blCanTick(row) ? ' can-tick' : ''}" title="${esc(statusTitle(row))} · ${fmtTime(row.created_at)}${blCanTick(row) ? ' · Click the number to tick this order and buy its label together with others' : (blOn() && cxlReq(row) ? ' · The customer asked to cancel, so it cannot be ticked for a label' : '')}">${blNumCell(row, num)}</td>
       <td class="cell-order" title="Captured ${fmtTime(row.created_at)} · ${esc(channelLabel(row.channel))}">
         ${meta && meta.dropship ? '<span class="badge badge-dropship" title="Routed to the dropship location - the supplier ships this">DS</span>' : ''}
         ${meta && meta.parked ? `<button class="badge badge-parked badge-parked-btn" data-unpark="${esc(row.order_number)}" title="Parked or locked in Linnworks — the stock router cannot move it. Click to unpark.">PARKED ✕</button>` : ''}
@@ -695,8 +695,11 @@ function render() {
 // a Walmart customer asked to cancel this order (owner 2026-12-16, look A of
 // variants/orders-cancel-flag.html): a red tag after the order number, the
 // reason on hover; it leaves once Walmart cancels the order or it ships
+function cxlReq(row) {
+  return (row && row.status !== 'synced' && state && state.wmCancelReq && state.wmCancelReq[String(row.order_number).trim()]) || null;
+}
 function cxlTag(row) {
-  const r = row.status !== 'synced' && state && state.wmCancelReq && state.wmCancelReq[String(row.order_number).trim()];
+  const r = cxlReq(row);
   if (!r) return '';
   const seen = r.seen ? new Date(r.seen).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const tip = ['Customer asked Walmart to cancel this order', seen ? `seen ${seen}` : '', r.reason ? `reason: ${r.reason}` : '',
@@ -18193,6 +18196,32 @@ function osConfirmSecond(l, po) {
     ok: 'Create a second label',
   });
 }
+// the customer asked Walmart to cancel this order (owner 2026-12-21, scene 3
+// of variants/labels-cancel-request.html): the red notice above everything,
+// with the red tag's own Cancel order step. Hidden when there is no request.
+function osRenderCxl() {
+  const el = $('osCxl');
+  const c = os && os.cxl;
+  el.hidden = !c;
+  $('osCxlOr').hidden = !c || !!c.cancelled;
+  if (!c) { el.innerHTML = ''; return; }
+  const seen = c.seen ? new Date(c.seen).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const d = [seen ? `<span>seen ${esc(seen)}</span>` : '', c.reason ? `<span>${esc(c.reason)}</span>` : '', c.skus && c.skus.length ? `<span class="mono">${esc(c.skus.join(', '))}</span>` : ''].join('');
+  el.innerHTML = `<div class="os-have-ic">!</div>
+    <div class="os-have-t"><b>${c.cancelled ? 'Walmart shows this order as cancelled' : 'The customer asked Walmart to cancel this order'}</b>
+      <span class="q">${c.cancelled ? 'No label can be bought for it. Use the trash to cancel it in Linnworks.' : 'A label now would ship an order Walmart will not pay for.'}</span>
+      ${d ? `<div class="d">${d}</div>` : ''}</div>
+    <div class="os-have-a">${c.cancelled ? '' : '<button class="btn btn-primary" id="osCxlGo" type="button">Cancel on Walmart</button>'}</div>`;
+  if ($('osCxlGo')) $('osCxlGo').onclick = () => { const row = state.rows.find(r => r.id === os.rowId); if (row) openWmCancel(row); };
+}
+// buying anyway takes a deliberate yes, the way a second label does
+function osConfirmCxl(po) {
+  return rcConfirm({
+    title: 'Create a label anyway?',
+    body: `The customer asked Walmart to cancel ${po || 'this order'}. Walmart can still cancel it after the label is made, and then it does not pay for the order.`,
+    ok: 'Create label anyway',
+  });
+}
 // the drawer's notice; hidden when this line has no Ship-tab label
 function osRenderHave() {
   const el = $('osHave');
@@ -18331,6 +18360,10 @@ function osFillDrawer(row) {
   $('osPkTag').innerHTML = '';
   $('osdSum').innerHTML = '';
   osRenderHave();
+  // the red tag's request shows at once; osPrep then asks Walmart afresh
+  const cq = cxlReq(row);
+  os.cxl = cq ? { skus: cq.skus || [], seen: cq.seen || '', reason: cq.reason || '' } : null;
+  osRenderCxl();
   osRenderRates();
 }
 
@@ -18504,6 +18537,7 @@ async function osPrep() {
   // the shared folder as it is right now: a label another computer made a
   // moment ago shows before anything is bought
   if (res.have !== undefined) { os.have = res.have || null; osRenderHave(); }
+  os.cxl = res.cancelAsked || null; osRenderCxl();
   $('osProtWrap').hidden = !os.walmart;
   osShowDeliver();
   const p = res.party;
@@ -18605,9 +18639,13 @@ function osRenderRates() {
   const btn = $('osCreate');
   // with a Ship-tab label waiting above, buying here is a second label: say
   // so, and step the button back so it is not pressed by habit
-  const buyText = os.have ? 'Create a second label' : 'Create label';
-  btn.classList.toggle('btn-primary', !os.have);
-  btn.classList.toggle('btn-secondary', !!os.have);
+  // a cancel request does the same, and an order Walmart already cancelled
+  // gets no label at all
+  const cxl = os.cxl || null;
+  const stepBack = !!os.have || !!cxl;
+  const buyText = cxl && !cxl.cancelled ? 'Create label anyway' : os.have ? 'Create a second label' : 'Create label';
+  btn.classList.toggle('btn-primary', !stepBack);
+  btn.classList.toggle('btn-secondary', stepBack);
   const errEl = $('osErr');
   const fails = srcs.filter(s => !s.ok && !s.notSet).map(s => `${s.name}: ${s.error}`);
   errEl.textContent = os.err || fails.join(' · ');
@@ -18635,7 +18673,7 @@ function osRenderRates() {
       <span class="pr">${spMoney(r.total)}</span></div>`).join('')
     : '<div class="os-empty">No rates</div>';
   const sel = can.find(r => r.key === os.pick);
-  btn.disabled = !sel || os.creating;
+  btn.disabled = !sel || os.creating || !!(cxl && cxl.cancelled);
   btn.textContent = os.creating ? 'Creating label…' : buyText;
   $('osdSum').innerHTML = sel ? `<b>${esc(sel.name)}</b> · ${esc(sel.viaName)}<span class="mono">${spMoney(sel.total)}${sel.unpriced ? ' + protection' : ''}</span>` : '';
 }
@@ -18650,6 +18688,14 @@ async function osCreate() {
   // added from its own answer)
   const signature = $('osSig').checked;
   const protection = sel.via === 'wm' && $('osProt').checked && !$('osProtWrap').hidden;
+  // the customer asked Walmart to cancel: a label takes a deliberate yes
+  // too, and an order Walmart shows cancelled gets none
+  if (os.cxl && os.cxl.cancelled) return;
+  const cancelOk = !!os.cxl;
+  if (cancelOk) {
+    const yes = await osConfirmCxl(os.po);
+    if (!yes || !os || os.rowId !== rowId || os.creating) return;
+  }
   // the order already has a label: a second one takes a deliberate yes
   const second = !!os.have;
   if (second) {
@@ -18660,7 +18706,7 @@ async function osCreate() {
   osRenderRates();
   const res = await api.orderShipCreate({
     rowId, via: sel.via, code: sel.code, name: sel.name, carrier: sel.carrier || '', price: sel.price,
-    party: os.party, pkg: osPkg(), value: parseFloat($('osVal').value) || 0, reference2: $('osRef2').value.trim(), second,
+    party: os.party, pkg: osPkg(), value: parseFloat($('osVal').value) || 0, reference2: $('osRef2').value.trim(), second, cancelOk,
     signature, protection,
   });
   const mine = os && os.rowId === rowId;
@@ -18670,6 +18716,9 @@ async function osCreate() {
       // a label for this PO# turned up while the drawer was open: nothing was
       // bought, the notice appears and the button becomes "second label"
       if (res.duplicate && res.have) { os.have = res.have; osRenderHave(); }
+      // the customer asked to cancel while the drawer was open: nothing was
+      // bought, the red notice appears and the button becomes "anyway"
+      if (res.cancelAsked) { os.cxl = res.cancelAsked; osRenderCxl(); }
       osRenderRates();
     }
     return;
@@ -18914,7 +18963,9 @@ function blOn() { return !!(state && !state.captureOnly && state.pages && state.
 // A line that can be ticked: the Ship button's own rule, less the lines the
 // supplier ships and the ones a label was already made for (those say Use)
 function blCanTick(row) {
-  if (!blOn() || !osCanShip(row) || osTabLabel(row)) return false;
+  // the customer asked Walmart to cancel: its number stays a number (owner
+  // 2026-12-21, scene 1 of variants/labels-cancel-request.html)
+  if (!blOn() || !osCanShip(row) || osTabLabel(row) || cxlReq(row)) return false;
   const meta = metaFor(row);
   return !(meta && meta.dropship);
 }
@@ -18995,8 +19046,8 @@ function blLineNew(row) {
   const meta = metaFor(row);
   return {
     rowId: row.id, po: row.order_number, channel: row.channel,
-    st: 'loading', // loading | needbox | rating | ready | error | have
-    err: '', have: null, out: false, buy: null,
+    st: 'loading', // loading | needbox | rating | ready | error | have | cxl
+    err: '', have: null, cxl: null, cxlLate: false, out: false, buy: null,
     items: ((meta && meta.items) || []).map(i => ({ sku: i.sku || i.channelSku || i.title || '', qty: i.qty || 1 })),
     party: null, walmart: false, key: '', saved: null, deliverBy: '',
     pkg: null, value: 0, sig: false, prot: false,
@@ -19034,6 +19085,8 @@ async function blPrep(L) {
   if (!res || !res.ok) { L.st = 'error'; L.err = (res && res.error) || 'Could not read this order.'; blRender(); return; }
   if ((res.items || []).length) L.items = res.items.map(it => ({ sku: it.sku || '', qty: it.quantity || 1 }));
   Object.assign(L, { party: res.party, walmart: !!res.walmart, key: res.key || '', saved: res.saved || null, deliverBy: res.deliverBy || '' });
+  // the customer asked Walmart to cancel since it was ticked: left out, and it stays out
+  if (res.cancelAsked) { L.st = 'cxl'; L.cxl = res.cancelAsked; blRender(); return; }
   // a label for this PO# turned up since the list was drawn: nothing is bought for it here
   if (res.have) { L.st = 'have'; L.have = res.have; blRender(); return; }
   if (!L.pkg) {
@@ -19168,7 +19221,7 @@ function blLineHtml(L) {
   // a narrow window has no Item column: the item sits under the PO#
   const head = `<td><span class="bl-mk bl-mk-${esc(L.channel)}">${esc(channelLabel(L.channel))}</span><span class="mono bl-po">${esc(L.po)}</span><div class="bl-po-item">${item}</div></td>`
     + `<td class="bl-item" title="${esc(L.items.map(i => `${i.sku} ×${i.qty}`).join(', '))}">${item}</td>`;
-  const x = lock || L.out || L.st === 'have' ? '' : '<button type="button" class="bl-x" data-bl="out" title="Leave this order out" aria-label="Leave this order out">✕</button>';
+  const x = lock || L.out || blGone(L) ? '' : '<button type="button" class="bl-x" data-bl="out" title="Leave this order out" aria-label="Leave this order out">✕</button>';
   const tr = (cls, cells) => `<tr data-row="${L.rowId}" class="${cls}">${head}${cells}<td class="bl-xc">${x}</td></tr>`;
   const wide = (n, cls, html) => `<td colspan="${n}" class="bl-wide ${cls}">${html}</td>`;
   const open = (k) => (bl.menu && bl.menu.rowId === L.rowId && bl.menu.kind === k ? ' is-open' : '');
@@ -19182,6 +19235,7 @@ function blLineHtml(L) {
     if (b.st === 'fail') return tr('is-err', `${what}${wide(3, 'bl-bad', `${esc(b.error)}${bl.buying ? '' : ' <button type="button" class="sp-link" data-bl="rebuy">Try again</button>'}`)}`);
     return tr(b.st === 'buying' ? 'is-now' : '', `${what}${wide(2, 'bl-dim', b.st === 'buying' ? 'Buying…<div class="sp-loadbar"><i></i></div>' : 'Waiting')}<td class="num">${sel ? spMoney(sel.total) : ''}</td>`);
   }
+  if (L.st === 'cxl') return tr('is-out is-cxl', wide(5, '', `<span class="cxl-pill">${L.cxl && L.cxl.cancelled ? 'Cancelled on Walmart' : 'Customer wants to cancel'}</span>Left out. No label is bought for it.`));
   if (L.out) return tr('is-out', wide(5, '', `Left out. No label is bought for it.${lock ? '' : ' <button type="button" class="sp-link" data-bl="out">Put back</button>'}`));
   if (L.st === 'have') return tr('is-out', wide(5, '', `Already has a label${L.have && L.have.tracking ? ` (<span class="mono">${esc(L.have.tracking)}</span>)` : ''}. Left out: use that one from the line.`));
   if (L.st === 'loading') return tr('', wide(5, 'bl-dim', 'Reading the order…'));
@@ -19197,6 +19251,13 @@ function blLineHtml(L) {
     + `<td class="bl-arr${late ? ' is-late' : ''}"${late ? ` title="After the deliver-by date, ${esc(spDayLabel(L.deliverBy))}"` : ''}>${esc(arr)}${late ? '<div class="bl-late">late</div>' : ''}</td>`
     + `<td class="num">${spMoney(sel.total)}${sel.unpriced ? '<div class="bl-sm bl-dim">+ protection</div>' : ''}</td>`);
 }
+// a line nothing is bought for and that cannot be put back: it has a label
+// already, or the customer asked Walmart to cancel
+function blGone(L) { return L.st === 'have' || L.st === 'cxl'; }
+function blCxlNote() {
+  const k = bl ? bl.lines.filter(L => L.st === 'cxl').length : 0;
+  return k ? `${k} left out: the customer asked to cancel` : '';
+}
 function blRender() {
   if (!bl) return;
   const n = (k, w = 'label') => `${k} ${w}${k === 1 ? '' : 's'}`;
@@ -19204,21 +19265,24 @@ function blRender() {
   const busy = bl.lines.filter(blBusy).length;
   const bought = bl.lines.filter(L => L.buy && L.buy.st === 'ok');
   const failed = bl.lines.filter(L => L.buy && L.buy.st === 'fail');
-  const want = bl.lines.filter(L => !L.out && L.st !== 'have');
+  const want = bl.lines.filter(L => !L.out && !blGone(L));
+  const cxl = blCxlNote();
   const sum = (list) => spMoney(list.reduce((a, L) => a + blCost(L), 0));
   $('blTitle').textContent = bl.done ? `${n(bought.length)} bought` : `Buy ${n(want.length)}`;
   $('blSub').textContent = bl.done
-    ? (failed.length ? `${failed.length} could not be bought. ${failed.length === 1 ? 'Its line says' : 'Their lines say'} why.` : 'The tracking is on every line.')
+    ? (failed.length ? `${failed.length} could not be bought. ${failed.length === 1 ? 'Its line says' : 'Their lines say'} why.`
+      : bl.lines.some(L => L.cxlLate) ? 'The tracking is on every line that was bought.' : 'The tracking is on every line.')
     : bl.buying ? 'Buying one at a time. Keep this window open.'
       : 'The cheapest service that arrives on time is already picked on each line.';
   $('blBody').innerHTML = bl.lines.map(blLineHtml).join('');
   if (bl.buying || bl.done) {
     $('blTot').innerHTML = bl.done ? `${n(bought.length)}<b>${sum(bought)}</b>` : `${bought.length} of ${bl.todo} bought<b>${sum(bought)}</b>`;
-    $('blNote').textContent = failed.length ? `${failed.length} failed` : '';
+    $('blNote').textContent = [failed.length ? `${failed.length} failed` : '', cxl].filter(Boolean).join(' · ');
   } else {
     const left = want.length - ready.length;
     $('blTot').innerHTML = `${n(ready.length)}<b>${sum(ready)}</b>`;
-    $('blNote').textContent = busy ? `Getting rates… ${busy} to go` : left ? `${left} not ready, so ${left === 1 ? 'it is' : 'they are'} not bought` : '';
+    $('blNote').textContent = busy ? `Getting rates… ${busy} to go`
+      : [left ? `${left} not ready, so ${left === 1 ? 'it is' : 'they are'} not bought` : '', cxl].filter(Boolean).join(' · ');
   }
   $('blNote').classList.toggle('is-bad', failed.length > 0);
   const buy = $('blBuy');
@@ -19311,7 +19375,7 @@ function blMenuAllSvc() {
     ${[...seen].map(([id, name]) => `<button type="button" class="bl-mi" data-bl-all="${esc(id)}"><span class="os-via os-via-${esc(id)}">${esc(name)}</span><span class="d">its cheapest on time</span></button>`).join('')}
     <div class="bl-m-note">A line with no rate on that account keeps its pick.</div>`;
 }
-function blLive() { return bl.lines.filter(L => !L.out && !L.buy && L.st !== 'have'); }
+function blLive() { return bl.lines.filter(L => !L.out && !L.buy && !blGone(L)); }
 function blMenuAllAdd() {
   const live = blLive();
   const wm = live.filter(L => L.walmart);
@@ -19327,7 +19391,7 @@ function blMenuDraw(keepTyping = false) {
   const el = $('blMenu');
   const m = bl && bl.menu;
   const L = blMenuLine();
-  const gone = !m || bl.buying || bl.done || (m.rowId && (!L || L.out || L.buy || L.st === 'have' || L.st === 'loading' || (m.kind !== 'box' && !blPicked(L))));
+  const gone = !m || bl.buying || bl.done || (m.rowId && (!L || L.out || L.buy || blGone(L) || L.st === 'loading' || (m.kind !== 'box' && !blPicked(L))));
   if (gone) {
     if (bl && bl.menu) { bl.menu = null; for (const b of $('blDialog').querySelectorAll('.is-open')) b.classList.remove('is-open'); }
     el.hidden = true; el.innerHTML = ''; el.dataset.at = '';
@@ -19549,6 +19613,9 @@ async function blBuyOne(L) {
     party: L.party, pkg: { weight, length, width, height }, value: L.value, reference2: osRef2Default(L.items),
     signature: L.sig, protection: sel.via === 'wm' && L.prot && L.walmart,
   }).catch(e => ({ ok: false, error: e.message }));
+  // the customer asked to cancel between the look and the buy: nothing was
+  // bought, and the line reads as left out rather than failed
+  if (res && res.cancelAsked) { L.buy = null; L.st = 'cxl'; L.cxl = res.cancelAsked; L.cxlLate = true; return; }
   if (!res || !res.ok) { L.buy = { st: 'fail', error: (res && res.error) || 'The label could not be bought.' }; return; }
   // a Walmart label is bought before its extras are known: one it left off is said
   const x = res.extras || {};
@@ -19591,7 +19658,8 @@ async function blBuy() {
   bl.done = true;
   blRender();
   // all bought and nothing to read: straight to the print pop-up
-  const clean = !bl.lines.some(L => L.buy && (L.buy.st === 'fail' || (L.buy.st === 'ok' && L.buy.warn.length)));
+  // a line left out while buying counts as something to read
+  const clean = !bl.lines.some(L => L.cxlLate || (L.buy && (L.buy.st === 'fail' || (L.buy.st === 'ok' && L.buy.warn.length))));
   if (clean) { $('blDialog').close(); blPrintAll(mine.lines); } else $('blPrint').focus();
 }
 // a line that failed, tried once more with the same choices
