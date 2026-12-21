@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.276 highlights
+
+- **No label for an order the customer asked to cancel** (owner: "during the bulk label purchasing pop up, does it also indicate when there is a requested cancellation", then "This looks good tbh" on the mock-up, `variants/labels-cancel-request.html`): three Walmart orders were shipped on Dec 11 and 16 after the customer had asked to cancel; Walmart cancelled each within minutes and paid for none. Now the Orders number of such an order is not a tick box, Buy labels asks Walmart as it opens and leaves the order out ("Left out. No label is bought for it.", it cannot be put back), and the Ship panel leads with a red notice and a Cancel on Walmart button, with Create label stepped back to a grey **Create label anyway** that asks once more.
+- **An order Walmart already shows cancelled gets no label at all**, from the pop-up or the Ship panel.
+- **A new cancel request shows sooner**: when the pop-up or the Ship panel finds one the 15-minute check has not caught yet, the red tag appears in the Orders list at once. If Walmart takes over 8 seconds to answer, the 15-minute list stands in, so labels are never held up.
+
 ## v1.32.275 highlights
 
 - Cancelled orders no longer count on the Overview's sales card. A cancelled Walmart or eBay order sits in Linnworks as a processed order at $0, and since v1.32.273 the card valued such orders at their items' prices: two orders cancelled at 4:24 AM put about $27k on Today. Only Temu (whose orders really do come in without prices) is valued from its items now, and a $0 Walmart or eBay order is left out of revenue, orders and the chart. The year of orders is read again once to drop the cancelled ones.
