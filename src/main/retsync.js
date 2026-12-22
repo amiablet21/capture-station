@@ -579,4 +579,15 @@ function readAux(prefix) {
   return out;
 }
 
-module.exports = { configure, enabled, stationName, gidOf, ownerOf, emitRow, emitPutFor, emitDel, list, getRec, status, rescan, removeStation, appendAux, auxBackfill, auxEnsure, auxExists, readAux, readAuxNew, auxFiles };
+// this computer's own file of a prefix: [] when it has none yet, null when it
+// is there but can't be read (a cloud file while Google Drive isn't running)
+function readOwnAux(prefix) {
+  if (!enabled()) return null;
+  const fp = path.join(folder, `${prefix}-${station}.jsonl`);
+  try {
+    if (!fs.readdirSync(folder).includes(path.basename(fp))) return [];
+    return fs.readFileSync(fp, 'utf8').split('\n').filter(ln => ln.trim()).map((ln) => { try { return JSON.parse(ln); } catch { return {}; } });
+  } catch { return null; }
+}
+
+module.exports = { readOwnAux, configure, enabled, stationName, gidOf, ownerOf, emitRow, emitPutFor, emitDel, list, getRec, status, rescan, removeStation, appendAux, auxBackfill, auxEnsure, auxExists, readAux, readAuxNew, auxFiles };

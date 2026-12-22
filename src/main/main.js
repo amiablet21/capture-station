@@ -5826,10 +5826,12 @@ exit 1
       // this computer's folder file holds every step it made, also those made
       // while the folder was off or an append failed
       if (!prsS.ensured && prsS.journal.length) {
-        const me = prStation();
-        const there = new Set(retsync.readAux('prshare').filter(e => e.station === me).map(e => e.u));
-        let ok = true;
-        for (const e of prsS.journal) if (!there.has(e.u) && !retsync.appendAux('prshare', e)) ok = false;
+        // unreadable is not empty: with Google Drive stopped on the owner's Mac
+        // (2026-12-20), every start wrote the whole journal in again
+        const own = retsync.readOwnAux('prshare');
+        const there = new Set((own || []).map(e => e.u));
+        let ok = !!own;
+        if (own) for (const e of prsS.journal) if (!there.has(e.u) && !retsync.appendAux('prshare', e)) ok = false;
         prsS.ensured = ok;
       }
       const n = retsync.readAuxNew('prshare', prsS.aux);
@@ -6897,7 +6899,8 @@ exit 1
   // with none, an empty first one that its first line really makes
   const cbDrafts = () => { const st = prsState(); return st.cb.length ? st.cb : [{ id: `d${st.cbGone + 1}`, name: 'Draft 1', rows: [] }]; };
   const cbRows = (d) => (cbDrafts().find(x => x.id === d) || { rows: [] }).rows;
-  const cbOut = (more) => ({ ok: true, drafts: cbDrafts(), ...more });
+  // shared: the drafts reach the shared folder, else they are on this computer only
+  const cbOut = (more) => { const drafts = cbDrafts(), sh = retsync.status(); return { ok: true, drafts, shared: !!(sh.enabled && sh.folderOk && prsS.ensured), ...more }; };
   // a row saved without its item number gets the one the app holds
   const cbFill = (d, rows) => {
     const known = wmIdsKnown();

@@ -5512,6 +5512,47 @@ module.exports = async function run({ app, win, db, clipboard }) {
         o.ed = [await ed('310', '3', 'Escape'), await saved(), await ed('310', '3', 'Enter'), await saved(), await ed('310.00', '', 'Enter'), await saved()];
         o.edWant = ['false|300.00|4 ; ' + sum(310, 3) + ' ; ' + sum(300, 4) + ' ; true', 'usual/300', 'false|300.00|4 ; ' + sum(310, 3) + ' ; ' + sum(310, 3) + ' ; true', '3/310', 'false|310.00|3 ; ' + sum(310, 4) + ' ; ' + sum(310, 4) + ' ; true', 'usual/310'];
         o.save = $('cbSave').textContent;
+        o.saved = document.querySelector('#cbFoot .cbs-ok').textContent;
+        cb.shared = true; cbFootRender(); o.saved += '|' + document.querySelector('#cbFoot .cbs-ok').textContent;
+        // the remove cross sits beside the drag dots
+        await api.cbPut(d1, [{ sku: 'E2E-CB-X' }]); cbTake(await api.cbList());
+        document.querySelector('#cbBody tr[data-cbk="E2E-CB-X"] .cbs-n [data-cbdel]').click(); await wait(200);
+        o.gone = !cbRow('E2E-CB-X') && !!cbRow('E2E-CB-1') && document.querySelectorAll('.cbs-t th').length === 6;
+        // find shows this list's matching lines; + Add SKUs is its own box
+        {
+          const see = () => [...document.querySelectorAll('#cbBody tr[data-cbk]')].filter(t => t.offsetParent).map(t => t.dataset.cbk.slice(-1)).join('');
+          const type = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
+          const keep = cb.cat; cb.cat = [{ sku: 'E2E-CB-1', itemId: '1', title: '', price: 0 }, { sku: 'E2E-CB-8', itemId: '88888', title: 'Blue tablet', price: 5 }];
+          type('cbFind', 'cb-2'); const one = see() + '|' + $('cbFoot').textContent.slice(0, 11);
+          type('cbFind', '1234567892'); const byId = see();
+          type('cbFind', 'cb-8'); const none = see() + '|' + document.querySelector('#cbBody .cbs-none').textContent;
+          document.querySelector('[data-cbaddit]').click();
+          const add = [$('cbAdd').hidden, $('cbQ').value, $('cbDrop').querySelectorAll('[data-cbhit]').length].join();
+          $('cbDrop').querySelector('[data-cbhit]').click(); await wait(300);
+          o.find = [one, byId, none, add, see().includes('8') + '|' + $('cbFind').value + '|' + $('cbAdd').hidden, (await api.cbList()).drafts.find(d => d.id === d1).rows.find(r => r.sku === 'E2E-CB-8').itemId];
+          await api.cbDel(d1, ['E2E-CB-8']); cbTake(await api.cbList()); cb.cat = keep; cb.titles = null;
+        }
+        // the divider and hidden columns, kept on this computer
+        {
+          const w = () => Math.round($('cbLive').getBoundingClientRect().width), g = $('cbGrip'), at = (t, x) => g.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1, clientX: x }));
+          const cap = g.setPointerCapture; g.setPointerCapture = () => {};
+          cbColToggle('pf'); cbColToggle('pc'); // room to drag in the test's small window
+          const w0 = w();
+          at('pointerdown', 500); at('pointermove', 5000); at('pointerup', 5000);
+          const small = [w(), localStorage.getItem('cbLiveW')].join();
+          at('pointerdown', 500); at('pointermove', 460); at('pointerup', 460);
+          const wider = w();
+          g.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+          g.setPointerCapture = cap;
+          const back = w() === w0 && localStorage.getItem('cbLiveW') === null;
+          cbColToggle('pf'); cbColToggle('pc');
+          document.querySelector('[data-cbcols]').click();
+          document.querySelector('[data-cbcol="before"]').click(); document.querySelector('[data-cbcol="itemId"]').click();
+          const shown = [...row().cells].map(c => (c.offsetParent ? 1 : 0)).join(''), kept = localStorage.getItem('cbCols');
+          const ids = row().querySelector('.cbs-id').offsetParent === null, foot = document.querySelector('[data-cbcols]').textContent;
+          document.querySelector('[data-cbcol="before"]').click(); document.querySelector('[data-cbcol="itemId"]').click(); document.body.click();
+          o.view = { small, wider, back, shown, kept, ids, foot, all: [...row().cells].every(c => c.offsetParent), shut: $('cbCols').hidden };
+        }
         o.tabs = [...document.querySelectorAll('.cbs-tab')].map(t => t.textContent).join();
         await api.cbGone(cp.id); await api.cbGone(d1);
         $('prHistDays').value = 'today'; $('prHistQ').value = 'E2E-CB-2'; await prLoadLog();
@@ -5525,9 +5566,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         return o; })()`);
       check('cb creation: drafts are made, copied, renamed, sorted and deleted; During suggests a Before', cbLive && cbLive.menu === 'Prices,CB Creation,History'
         && JSON.stringify(cbLive.drafts) === JSON.stringify(['E2E January:3/ 1145.99/139.99 2/', 'E2E copy:3/ 1145.99/139.99']) && cbLive.ghost === '437.99' && /−4\.1%/.test(cbLive.row) && cbLive.row.endsWith('|437.99')
-        && cbLive.link === 'cb|false' && cbLive.save === 'Download 2' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
+        && cbLive.link === 'cb|false' && cbLive.save === 'Download 2' && cbLive.saved === 'Saved on this computer only|Saved' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
       check('cb creation: Profit is the During price less the break\'s commission (tablets 2%, phones 4%), cost and shipping', cbLive && cbLive.profit[0] === cbLive.profit[1] && cbLive.noCost === 'no cost'
         && cbLive.money['E2E-CB-2'].cost === 300 && cbLive.money['E2E-CB-2'].ship > 0 && cbLive.money['X133-64GB-GRAY-E2E'].rate === 2 && cbLive.money['S26-256GB-BLACK-E2E'].rate === 4, cbLive);
+      check('cb creation: the divider makes the Walmart page wider or narrower and a double click puts it back; columns hide and come back (owner 2026-12-22)', cbLive && cbLive.view && cbLive.view.small === '260,260' && cbLive.view.wider === 300 && cbLive.view.back
+        && cbLive.view.shown === '110111' && cbLive.view.kept === '["before","itemId"]' && cbLive.view.ids && cbLive.view.foot === 'Columns · 2 hidden' && cbLive.view.all && cbLive.view.shut && cbLive.gone, cbLive && cbLive.view);
+      check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
       check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
       check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);
       // the same through the shared folder: this computer's steps go in its own
@@ -5539,10 +5583,17 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const id = await exec(`(async () => { const d = await api.cbNew('E2E shared', ''); await api.cbPut(d.id, [{ sku: 'E2E-CB-7', during: 139.99 }]); await api.pricingCost('E2E-CB-7', 90); await api.pricingCost('E2E-CB-7', 95); return d.id; })()`);
         const mine = fs.readFileSync(path.join(dir, 'prshare-E2E-HERE.jsonl'), 'utf8').split('\n').filter(Boolean).map(x => JSON.parse(x)).filter(e => e.d === id).map(e => e.t);
         fs.appendFileSync(path.join(dir, 'prshare-E2E-THERE.jsonl'), JSON.stringify({ u: 'e2e-there', at: new Date(Date.now() + 1000).toISOString(), station: 'E2E-THERE', by: '', t: 'cbput', d: id, rows: [{ sku: 'E2E-CB-7', before: 145.99, cut: 3 }] }) + '\n');
-        const seen = await exec(`(async () => { const r = (await api.cbList()).drafts.find(d => d.id === ${JSON.stringify(id)}).rows[0]; const log = (await api.pricingLog()).entries.filter(e => (e.sku || e.listing) === 'E2E-CB-7'); return { row: [r.before, r.during, r.cut].join(), log: log.map(e => [e.station, e.field, e.was, e.now].join('|')).sort() }; })()`);
+        // the file there but not readable (Google Drive stopped): nothing is written in twice
+        const RS = require('./retsync.js'), rf = fs.readFileSync, mineF = path.join(dir, 'prshare-E2E-HERE.jsonl');
+        const okOwn = (RS.readOwnAux('prshare') || []).length;
+        fs.readFileSync = (p, ...a) => { if (p === mineF) throw new Error('offline'); return rf(p, ...a); };
+        const offOwn = RS.readOwnAux('prshare');
+        fs.readFileSync = rf;
+        const ownOk = okOwn > 1 && offOwn === null && JSON.stringify(RS.readOwnAux('e2e-none')) === '[]' && new Set(rf(mineF, 'utf8').split('\n').filter(Boolean).map(x => JSON.parse(x).u)).size === okOwn;
+        const seen = await exec(`(async () => { const r = (await api.cbList()).drafts.find(d => d.id === ${JSON.stringify(id)}).rows[0]; const log = (await api.pricingLog()).entries.filter(e => (e.sku || e.listing) === 'E2E-CB-7'); return { shared: (await api.cbList()).shared, row: [r.before, r.during, r.cut].join(), log: log.map(e => [e.station, e.field, e.was, e.now].join('|')).sort() }; })()`);
         await exec(`api.cbGone(${JSON.stringify(id)}).then(() => api.setConfig({ returnsSync: { folder: '', station: '' } }))`);
         await sleep(300);
-        check('cb creation: a draft goes to the shared folder, another computer\'s changes come back into it, and History names each computer', mine.join() === 'cbnew,cbput' && seen.row === '145.99,139.99,3'
+        check('cb creation: a draft goes to the shared folder, another computer\'s changes come back into it, and History names each computer', mine.join() === 'cbnew,cbput' && seen.shared === true && ownOk && seen.row === '145.99,139.99,3'
           && ['E2E-HERE|cbAdd||', 'E2E-HERE|cost|90|95', 'E2E-THERE|cbBefore||145.99', 'E2E-THERE|cbCut|4|3'].every(x => seen.log.includes(x)), { mine, seen });
       }
       // Walmart's own file names Item IDs only: the window shows our SKU for

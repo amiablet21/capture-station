@@ -300,9 +300,12 @@
       <!-- one bar over the sheet and the Walmart page, its buttons at the page's top right (owner 2026-12-22) -->
       <div class="cbs-head">
         <button type="button" class="pr-back cbs-back" id="cbBack">‹ Prices</button>
-        <div class="cbs-find">
-          <label class="pr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cbQ" type="search" placeholder="Search by SKU, item ID or name" spellcheck="false" autocomplete="off" aria-label="Search by SKU, item ID or name" /></label>
-          <div class="cbs-drop" id="cbDrop" hidden></div>
+        <!-- finding a line and adding one are two things (owner 2026-12-22: "this search is being confused with finding the product instead of adding") -->
+        <label class="pr-search cbs-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cbFind" type="search" placeholder="Find in this list" spellcheck="false" autocomplete="off" aria-label="Find in this list" /></label>
+        <button type="button" class="btn btn-ghost" id="cbAddBtn" aria-haspopup="dialog">+ Add SKUs</button>
+        <div class="cbs-add" id="cbAdd" role="dialog" aria-label="Add SKUs" hidden>
+          <label class="pr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cbQ" type="search" placeholder="Search your Walmart items to add" spellcheck="false" autocomplete="off" aria-label="Search your Walmart items to add" /></label>
+          <div class="cbs-drop" id="cbDrop"></div>
         </div>
         <span class="pr-headsp"></span>
         <button type="button" class="btn btn-ghost" id="cbImport" title="Your incentive price list or Walmart's commission-break file">Import</button>
@@ -310,8 +313,9 @@
       </div>
       <div class="cbs-split" id="cbSplit">
         <div class="cbs-left">
-          <div class="cbs-scroll" id="cbScroll"><table class="cbs-t"><thead><tr><th></th><th>SKU</th><th>Before</th><th>During</th><th>% Change</th><th title="At the During price: less the break's commission (phones 4%, tablets 2%), cost and shipping. Double-click a SKU to change its cost or commission">Profit</th><th></th></tr></thead><tbody id="cbBody"></tbody></table></div>
+          <div class="cbs-scroll" id="cbScroll"><table class="cbs-t"><thead><tr><th></th><th>SKU</th><th>Before</th><th>During</th><th>% Change</th><th title="At the During price: less the break's commission (phones 4%, tablets 2%), cost and shipping. Double-click a SKU to change its cost or commission">Profit</th></tr></thead><tbody id="cbBody"></tbody></table></div>
           <div class="cbs-foot" id="cbFoot"></div>
+          <div class="cbs-colpop" id="cbCols" role="menu" hidden></div>
           <!-- a double-clicked SKU's cost and commission, nothing else (owner 2026-12-22: "make the pop up simpler") -->
           <div class="cbs-ed" id="cbEd" hidden>
             <label title="The same cost as in Prices">Cost<span><i>$</i><input id="cbEdCost" inputmode="decimal" autocomplete="off"></span></label>
@@ -320,6 +324,7 @@
           <!-- the drafts, like a Google sheet's tabs (owner 2026-12-22: "allow for the section to create drafts") -->
           <div class="cbs-tabs"><div class="cbs-tl" id="cbTabs"></div><button type="button" class="cbs-plus" id="cbPlus" title="New draft" aria-label="New draft">+</button><div class="cbs-menu" id="cbMenu" role="menu" hidden></div></div>
         </div>
+        <div class="cbs-grip" id="cbGrip" role="separator" aria-orientation="vertical" aria-label="Width of the Walmart page" tabindex="0" title="Drag to resize. Double-click for the usual width"></div>
         <div class="cbs-live" id="cbLive"></div>
       </div>
     </div>
