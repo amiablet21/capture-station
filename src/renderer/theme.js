@@ -30,10 +30,11 @@
   // styles.css keys the layout on html[data-menu="left"] (sidenav block)
   const MKEY = 'uiMenu';
   const getMenu = () => { try { return localStorage.getItem(MKEY) === 'left' ? 'left' : 'top'; } catch { return 'top'; } };
-  // a New Window (index.html?solo=...) shows one page and no menu at all
+  // a New Window (index.html?solo=...) keeps the menu this computer uses, left or
+  // top (owner 2026-12-22: "the menu should still be there to access")
   const SOLO = /[?&]solo=/.test(location.search);
   if (SOLO) document.documentElement.dataset.solo = '1';
-  const applyMenu = () => { document.documentElement.dataset.menu = SOLO ? 'top' : getMenu(); };
+  const applyMenu = () => { document.documentElement.dataset.menu = getMenu(); };
   window.uiMenu = {
     get: getMenu,
     set(v) { try { localStorage.setItem(MKEY, v === 'left' ? 'left' : 'top'); } catch { /* private mode: this window only */ } applyMenu(); },

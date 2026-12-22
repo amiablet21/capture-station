@@ -11503,8 +11503,8 @@ function revealWindow() {
    just New Window", "I should be able to x it out". Right-click a page in
    the menu: that page opens in a window of its own, beside the main one.
    It is the same app page (index.html?solo=<tab>[:<screen>]), told the same
-   live updates as the main window (the send hook in createWindow); it shows
-   no menu, and its own X closes it. The docked marketplace panes stay in the
+   live updates as the main window (the send hook in createWindow); it has the
+   same menu (owner 2026-12-22), and its own X closes it. The docked marketplace panes stay in the
    main window (preload stubs their layout calls in a solo window). */
 function openSoloWindow(solo, title) {
   if (!win || win.isDestroyed() || !/^tab[A-Za-z]+(:\d{1,2})?$/.test(String(solo || ''))) return { ok: false };

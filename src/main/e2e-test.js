@@ -4974,14 +4974,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
     }
 
     // New Window (owner 2026-12-12): right-click a page in the menu, it opens
-    // in a window of its own on that page, with no menu, and gets live updates
+    // in a window of its own on that page, with the menu (owner 2026-12-22), and
+    // gets live updates
     {
       const { BrowserWindow } = require('electron');
       const before = new Set(BrowserWindow.getAllWindows().map(w => w.id));
       const opened = await exec(`api.windowNew('tabStock', 'Stock')`);
       let solo = null;
       for (let i = 0; i < 40 && !solo; i++) { await sleep(150); solo = BrowserWindow.getAllWindows().find(w => !before.has(w.id) && w !== win); }
-      let page = null, title = '', menuShown = null, heard = false;
+      let page = null, title = '', menuShown = null, moved = false, heard = false;
       if (solo) {
         for (let i = 0; i < 40; i++) {
           await sleep(250);
@@ -4990,14 +4991,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
         }
         title = solo.getTitle();
         menuShown = await solo.webContents.executeJavaScript('getComputedStyle(document.getElementById("pageTabs")).display !== "none" || getComputedStyle(document.getElementById("sideNav")).display !== "none"', true);
+        moved = await solo.webContents.executeJavaScript('$("tabCapture").click(); new Promise(r => setTimeout(() => r(activePage === "capture" && /Orders/.test(document.title)), 400))', true);
         await solo.webContents.executeJavaScript('window.__heard = false; api.on("export:progress", () => { window.__heard = true; })', true);
         win.webContents.send('export:progress', { stage: 'e2e' });
         await sleep(300);
         heard = await solo.webContents.executeJavaScript('window.__heard', true);
       }
-      check('New Window opens the page in a window of its own, with no menu, and hears live updates',
-        opened && opened.ok && !!solo && page === 'stock' && /Stock/.test(title) && menuShown === false && heard === true,
-        { opened, solo: !!solo, page, title, menuShown, heard });
+      check('New Window opens the page in a window of its own, with the menu working in it, and hears live updates',
+        opened && opened.ok && !!solo && page === 'stock' && /Stock/.test(title) && menuShown === true && moved === true && heard === true,
+        { opened, solo: !!solo, page, title, menuShown, moved, heard });
       if (solo && !solo.isDestroyed()) solo.close();
       await sleep(300);
       check('closing the New Window leaves the main window open', !!win && !win.isDestroyed() && !(solo && !solo.isDestroyed()));

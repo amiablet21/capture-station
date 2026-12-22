@@ -7455,13 +7455,8 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-cellbtn.pr-faint { color: var(--faint); }
 .pr-img-lg { width: 56px; height: 56px; border-radius: 8px; flex: none; }
 
-/* New Window (owner 2026-12-12): one page, no menu. The top bar keeps its
-   dialogs but shows nothing */
+/* the menu's right-click: New Window */
 .sn-ctx { min-width: 150px; }
-html[data-solo] .topbar { padding: 0; }
-html[data-solo] .topbar > .brand,
-html[data-solo] .topbar > .tabs,
-html[data-solo] .topbar > .topbar-right { display: none; }
 .pr-sheet col.c-wm { width: 15%; }
 .pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
 /* columns as before (owner 2026-12-12: no profit columns): SKU, Cost, Ship, Walmart, eBay, Temu */
@@ -9601,7 +9596,7 @@ tr:hover > .cbs-n button { display: inline-block; }
 .cbs-zm button:not([data-cbzoom="reset"]) { font-size: 16px; line-height: 1; }
 .cbs-live { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
-html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
+html[data-menu="left"] .cbs-back { display: none; }
 .cbs-back { white-space: nowrap; }
 /* the drafts along the bottom, a Google sheet's tabs */
 .cbs-tabs { position: relative; display: flex; align-items: stretch; height: 34px; flex: none; border-top: 1px solid var(--border); background: var(--surface-2); }
