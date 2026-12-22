@@ -6888,69 +6888,83 @@ exit 1
     if (!items.length) for (const l of prCbListings()) items.push({ sku: l.sku, title: '', price: 0, itemId: wmDigits(l.itemId) });
     return { items, error, own: !!(own && own.items) };
   }
+  // the drafts (owner 2026-12-22: "allow for the section to create drafts");
+  // with none, an empty first one that its first line really makes
+  const cbDrafts = () => { const st = prsState(); return st.cb.length ? st.cb : [{ id: `d${st.cbGone + 1}`, name: 'Draft 1', rows: [] }]; };
+  const cbRows = (d) => (cbDrafts().find(x => x.id === d) || { rows: [] }).rows;
+  const cbOut = (more) => ({ ok: true, drafts: cbDrafts(), ...more });
   // a row saved without its item number gets the one the app holds
-  const cbFill = (rows) => {
+  const cbFill = (d, rows) => {
     const known = wmIdsKnown();
-    const have = new Map(prsState().cb.map(r => [cbsheet.up(r.sku), r]));
+    const have = new Map(cbRows(d).map(r => [cbsheet.up(r.sku), r]));
     for (const it of wmOwn.items || []) { const id = wmDigits(it.itemId); if (id) known[String(it.sku).toUpperCase()] = id; }
     for (const r of rows) {
       const k = cbsheet.up(r.sku), was = have.get(k);
       if (was) r.sku = was.sku;
       if (r.itemId === '' && !(was && was.itemId)) delete r.itemId;
-      if (!r.itemId && !(was && was.itemId) && known[k]) r.itemId = known[k];
+      if (!('itemId' in r) && !(was && was.itemId) && known[k]) r.itemId = known[k];
     }
     return rows;
   };
-  const cbOut = () => ({ ok: true, rows: prsState().cb });
+  const cbTry = (fn) => { const gate = profitGate(); return gate || fn(); };
   ipcMain.handle('cb:catalog', async (_e, { force } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     return { ok: true, ...(await cbCatalog(!!force)) };
   });
-  ipcMain.handle('cb:list', () => profitGate() || cbOut());
-  ipcMain.handle('cb:put', (_e, { rows } = {}) => {
-    const gate = profitGate();
-    if (gate) return gate;
-    const list = cbFill((Array.isArray(rows) ? rows : []).slice(0, 5000).map(cbsheet.clean).filter(Boolean));
-    if (list.length) prsPut([{ t: 'cbput', rows: list }]);
+  ipcMain.handle('cb:list', () => cbTry(() => cbOut()));
+  // one step on one draft; a draft deleted on another computer says so
+  const cbOn = (d, step) => {
+    if (!cbDrafts().some(x => x.id === d)) return { ok: false, error: 'That draft was deleted on another computer.', drafts: cbDrafts() };
+    prsPut([{ ...step, d }]);
     return cbOut();
-  });
-  ipcMain.handle('cb:del', (_e, { skus } = {}) => {
-    const gate = profitGate();
-    if (gate) return gate;
-    if (Array.isArray(skus) && skus.length) prsPut([{ t: 'cbdel', skus }]);
-    return cbOut();
-  });
+  };
+  ipcMain.handle('cb:put', (_e, { d, rows } = {}) => cbTry(() => {
+    const list = cbFill(d, (Array.isArray(rows) ? rows : []).slice(0, 5000).map(cbsheet.clean).filter(Boolean));
+    return list.length ? cbOn(d, { t: 'cbput', rows: list }) : cbOut();
+  }));
+  ipcMain.handle('cb:del', (_e, { d, skus } = {}) => cbTry(() => (Array.isArray(skus) && skus.length ? cbOn(d, { t: 'cbdel', skus }) : cbOut())));
   // the lines dragged into another order (owner 2026-12-22: "allow us to drag
   // the rows around to organize it")
-  ipcMain.handle('cb:sort', (_e, { skus } = {}) => {
-    const gate = profitGate();
-    if (gate) return gate;
-    if (Array.isArray(skus) && skus.length) prsPut([{ t: 'cbsort', skus: skus.map(cbsheet.up) }]);
-    return cbOut();
-  });
+  ipcMain.handle('cb:sort', (_e, { d, skus } = {}) => cbTry(() => (Array.isArray(skus) && skus.length ? cbOn(d, { t: 'cbsort', skus: skus.map(cbsheet.up) }) : cbOut())));
+  // a new draft, empty or a copy of another
+  ipcMain.handle('cb:new', (_e, { name, from } = {}) => cbTry(() => {
+    const now = cbDrafts();
+    const steps = prsState().cb.length ? [] : [{ t: 'cbnew', d: now[0].id, name: now[0].name, rows: [] }]; // the empty first one becomes real beside it
+    const d = require('crypto').randomUUID();
+    let n = now.length + 1;
+    while (now.some(x => x.name === `Draft ${n}`)) n++;
+    prsPut([...steps, { t: 'cbnew', d, name: String(name || '').trim().slice(0, 60) || `Draft ${n}`, rows: from ? cbRows(from) : [] }]);
+    return cbOut({ id: d });
+  }));
+  ipcMain.handle('cb:name', (_e, { d, name } = {}) => cbTry(() => {
+    const t = String(name || '').trim().slice(0, 60);
+    if (!t) return cbOut();
+    if (!prsState().cb.length) prsPut([{ t: 'cbnew', d, name: t, rows: [] }]);
+    return cbOn(d, { t: 'cbname', name: t });
+  }));
+  ipcMain.handle('cb:gone', (_e, { d } = {}) => cbTry(() => cbOn(d, { t: 'cbgone' })));
   // the item number of one SKU nobody holds yet, looked for the way the
   // sellers read does (wmItemIdFor), and kept on its row
-  ipcMain.handle('cb:findId', async (_e, { sku } = {}) => {
+  ipcMain.handle('cb:findId', async (_e, { d, sku } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     const id = await wmItemIdFor(sku).catch(() => '');
-    const row = prsState().cb.find(r => cbsheet.up(r.sku) === cbsheet.up(sku));
-    if (id && row && !row.itemId) prsPut([{ t: 'cbput', rows: [{ sku: row.sku, itemId: id }] }]);
-    return { ...cbOut(), itemId: id };
+    const row = cbRows(d).find(r => cbsheet.up(r.sku) === cbsheet.up(sku));
+    if (id && row && !row.itemId) prsPut([{ t: 'cbput', d, rows: [{ sku: row.sku, itemId: id }] }]);
+    return cbOut({ itemId: id });
   });
-  // the account managers' own file, the rows that are ready
-  ipcMain.handle('cb:file', async () => {
+  // the account managers' own file, the rows of one draft that are ready
+  ipcMain.handle('cb:file', async (_e, { d } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
-    const rows = prsState().cb;
+    const draft = cbDrafts().find(x => x.id === d);
+    const rows = draft ? draft.rows : [];
     const n = rows.filter(cbsheet.ready).length;
     if (!n) return { ok: false, error: 'No line is ready yet. Each one needs an item ID, a Before and a During at least 4% lower.' };
-    const now = new Date();
-    const month = new Date(now.getFullYear(), now.getMonth() + 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-    const pick = await dialog.showSaveDialog(win, { title: 'Commission breaks for the account manager', defaultPath: path.join(app.getPath('downloads'), `Commission Breaks ${month}.xlsx`), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    const pick = await dialog.showSaveDialog(win, { title: 'Commission breaks for the account manager', defaultPath: path.join(app.getPath('downloads'), `Commission Breaks ${draft.name.replace(/[\\/:*?"<>|]/g, '-')}.xlsx`), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
     if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
     try {
       fs.writeFileSync(pick.filePath, cbsheet.workbook(rows, pricing.settings(prSettings())));

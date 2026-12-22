@@ -9570,3 +9570,19 @@ tr:hover > .cbs-x button { visibility: visible; }
 .cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
 html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
 .cbs-back { white-space: nowrap; }
+/* the drafts along the bottom, a Google sheet's tabs */
+.cbs-tabs { position: relative; display: flex; align-items: stretch; height: 34px; flex: none; border-top: 1px solid var(--border); background: var(--surface-2); }
+.cbs-tl { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cbs-tab { flex: none; max-width: 230px; padding: 0 14px; border: 0; border-right: 1px solid var(--border); background: none; color: var(--muted); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.cbs-tab:hover { color: var(--text); }
+.cbs-tab.is-on { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.cbs-tab i { margin-left: 7px; padding: 3px 4px; border-radius: 4px; font-style: normal; font-size: 10px; }
+.cbs-tab i:hover { background: var(--accent-soft); }
+input.cbs-tab { outline: 0; cursor: text; }
+.cbs-plus { flex: none; width: 36px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.cbs-plus:hover { color: var(--text); }
+.cbs-menu { position: absolute; bottom: 38px; z-index: 20; width: 150px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px var(--sh-a-2f3437-080); }
+.cbs-menu[hidden] { display: none; }
+.cbs-menu button { display: block; width: 100%; padding: 6px 9px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.cbs-menu button:hover { background: var(--accent-soft); }
+.cbs-menu button.is-arm { color: var(--neg-text); font-weight: 600; }

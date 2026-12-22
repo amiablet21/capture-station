@@ -23832,7 +23832,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
    a side bar for the walamrt listing ... The account manager only looks at
    item ids, and thats it. i need it to autofill". The sheet is shared between
    computers (cb:* in main.js, src/main/cbsheet.js). */
-const cb = { rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', st: {}, open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0 };
+const cb = { drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', st: {}, open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0 };
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
 // Walmart Listing Browser's rule, the same sum as suggest() in cbsheet.js
@@ -23900,19 +23900,89 @@ function cbFootRender() {
   $('cbFoot').innerHTML = !cb.loaded ? '' : !n ? '' : `<span>${n} SKU${n === 1 ? '' : 's'}</span>`
     + (sug ? `<button type="button" data-cbfill>Use ${sug === 1 ? 'the suggested Before' : `all ${sug} suggested Befores`}</button>` : '')
     + (need ? `<button type="button" class="is-need" data-cbneed title="Go to the next one">${need} need${need === 1 ? 's' : ''} a price, 4% or an item ID</button>` : '')
-    + `<span class="pr-headsp"></span>${cb.open ? '' : '<button type="button" data-cbshow>Show listing</button>'}<button type="button" class="is-quiet" data-cbclear>${cb.arm ? `Remove all ${n}? Press again` : 'Clear sheet'}</button>`;
+    + `<span class="pr-headsp"></span>${cb.open ? '' : '<button type="button" data-cbshow>Show listing</button>'}`;
 }
 function cbTake(res) {
   if (!res || !res.ok) { toast((res && res.error) || 'That did not save. Try again.', 4000); return false; }
-  cb.rows = res.rows;
+  cbFold(res);
   cbRender();
   return true;
 }
+// the drafts as saved, the picked one's lines on the sheet
+function cbFold(res) {
+  cb.drafts = res.drafts || [];
+  let on = cb.drafts.find(x => x.id === cb.d);
+  if (!on) { on = cb.drafts[0]; cb.d = on ? on.id : ''; cb.sel = ''; cbLiveRender(); }
+  cb.rows = on ? on.rows : [];
+  cbTabsRender();
+}
+function cbTabsRender() {
+  if (cb.edit && document.activeElement && document.activeElement.dataset.cbname != null) return; // a name being typed
+  $('cbTabs').innerHTML = cb.drafts.map(x => (x.id === cb.edit
+    ? `<input class="cbs-tab is-on" data-cbname value="${esc(x.name)}" maxlength="60" size="${Math.max(6, x.name.length)}" aria-label="Draft name">`
+    : `<button type="button" class="cbs-tab${x.id === cb.d ? ' is-on' : ''}" data-cbtab="${esc(x.id)}" title="${x.rows.length} SKU${x.rows.length === 1 ? '' : 's'}. Double-click to rename">${esc(x.name)}${x.id === cb.d ? '<i data-cbmore title="Rename, duplicate or delete">▾</i>' : ''}</button>`)).join('');
+  const el = $('cbTabs').querySelector('input') || $('cbTabs').querySelector('.is-on');
+  if (el && el.tagName === 'INPUT') { el.focus(); el.select(); }
+  if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function cbPick(id) {
+  if (id === cb.d) return;
+  cb.d = id; cb.sel = '';
+  try { localStorage.setItem('cbDraft', id); } catch { /* private mode */ }
+  cbFold({ drafts: cb.drafts });
+  $('cbScroll').scrollTop = 0;
+  cbRender(); cbLiveRender(); cbFindIds();
+}
+function cbMenu(id) {
+  cb.menu = id; cb.arm = 0;
+  $('cbMenu').hidden = !id;
+  if (!id) return;
+  $('cbMenu').innerHTML = '<button type="button" role="menuitem" data-cbm="name">Rename</button><button type="button" role="menuitem" data-cbm="copy">Duplicate</button><button type="button" role="menuitem" data-cbm="gone">Delete</button>';
+  const t = $('cbTabs').querySelector(`[data-cbtab="${CSS.escape(id)}"]`), box = $('cbMenu').parentElement.getBoundingClientRect();
+  $('cbMenu').style.left = `${Math.max(8, Math.min(t.getBoundingClientRect().left - box.left, box.width - 158))}px`;
+}
+async function cbAdd(from) {
+  const src = from && cb.drafts.find(x => x.id === from);
+  const res = await api.cbNew(src ? `${src.name} copy` : '', from || '').catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { cbTake(res); return; }
+  cb.drafts = res.drafts; cb.edit = res.id; // its name is ready to type
+  cbPick(res.id);
+}
+async function cbNameSave(el, keep) {
+  const id = cb.edit, v = el.value.trim(), x = cb.drafts.find(y => y.id === id);
+  if (!id) return;
+  cb.edit = '';
+  el.blur();
+  if (keep && v && x && v !== x.name) { x.name = v; cbTabsRender(); cbTake(await api.cbName(id, v).catch(e => ({ ok: false, error: e.message }))); } else cbTabsRender();
+}
+$('cbTabs').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-cbtab]');
+  if (!t) return;
+  if (e.target.closest('[data-cbmore]')) { e.stopPropagation(); cbMenu(cb.menu ? '' : t.dataset.cbtab); return; }
+  cbPick(t.dataset.cbtab);
+});
+$('cbTabs').addEventListener('dblclick', (e) => { const t = e.target.closest('[data-cbtab]'); if (t && !e.target.closest('[data-cbmore]')) { cb.edit = t.dataset.cbtab; cbTabsRender(); } });
+$('cbTabs').addEventListener('contextmenu', (e) => { const t = e.target.closest('[data-cbtab]'); if (t) { e.preventDefault(); cbMenu(t.dataset.cbtab); } });
+$('cbTabs').addEventListener('keydown', (e) => { if (e.target.dataset.cbname != null && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); cbNameSave(e.target, e.key === 'Enter'); } });
+$('cbTabs').addEventListener('focusout', (e) => { if (e.target.dataset.cbname != null) cbNameSave(e.target, true); });
+$('cbPlus').addEventListener('click', () => cbAdd());
+document.addEventListener('click', (e) => { if (cb.menu && !e.target.closest('#cbMenu')) cbMenu(''); });
+$('cbMenu').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cbm]'), id = cb.menu;
+  if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.cbm === 'name') { cbMenu(''); cb.edit = id; cbTabsRender(); } else if (b.dataset.cbm === 'copy') { cbMenu(''); cbAdd(id); } else {
+    const x = cb.drafts.find(y => y.id === id);
+    if (x && x.rows.length && !cb.arm) { cb.arm = 1; b.classList.add('is-arm'); b.textContent = `Delete ${x.rows.length} SKU${x.rows.length === 1 ? '' : 's'}?`; return; }
+    cbMenu('');
+    cbTake(await api.cbGone(id).catch(er => ({ ok: false, error: er.message })));
+  }
+});
 async function cbPut(rows) {
   // on screen at once, then as saved
   for (const r of rows) { const o = cbRow(r.sku); if (o) Object.assign(o, r); else cb.rows.push({ itemId: '', before: null, during: null, ...r }); }
   cbRender();
-  const ok = cbTake(await api.cbPut(rows).catch(e => ({ ok: false, error: e.message })));
+  const ok = cbTake(await api.cbPut(cb.d, rows).catch(e => ({ ok: false, error: e.message })));
   cbFindIds();
   return ok;
 }
@@ -23927,10 +23997,10 @@ async function cbFindIds() {
       if (!r || activePage !== 'cb') break;
       const k = cbKey(r.sku);
       cb.finding.add(k); cbRender();
-      const res = await api.cbFindId(r.sku).catch(() => null);
+      const res = await api.cbFindId(cb.d, r.sku).catch(() => null);
       cb.finding.delete(k);
       if (!res || !res.itemId) cb.none.add(k);
-      if (res && res.ok) cb.rows = res.rows;
+      if (res && res.ok) cbFold(res);
       cbRender();
       if (k === cb.sel) cbLiveGo();
     }
@@ -24133,7 +24203,7 @@ $('cbBody').addEventListener('click', async (e) => {
   if (!tr) return;
   const r = cbRow(tr.dataset.cbk);
   if (e.target.closest('[data-cbuse]')) cbUse(r);
-  else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel([r.sku])); }
+  else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel(cb.d, [r.sku])); }
   else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
 });
 // a line is dragged by its number (owner 2026-12-22: "allow us to drag the
@@ -24162,7 +24232,7 @@ function cbDragEnd(save) {
   if (from < 0 || to === from) return;
   cb.rows.splice(to, 0, cb.rows.splice(from, 1)[0]);
   cbRender();
-  api.cbSort(cb.rows.map(r => r.sku)).catch(e => ({ ok: false, error: e.message })).then(cbTake);
+  api.cbSort(cb.d, cb.rows.map(r => r.sku)).catch(e => ({ ok: false, error: e.message })).then(cbTake);
 }
 $('cbBody').addEventListener('pointerdown', (e) => {
   const g = e.target.closest('[data-cbgrip]');
@@ -24201,11 +24271,6 @@ $('cbFoot').addEventListener('click', async (e) => {
       cbFocus(i, !r.itemId ? 'itemId' : !r.during ? 'during' : 'before');
       break;
     }
-  } else if ('cbclear' in b.dataset) {
-    if (!cb.arm) { cb.arm = setTimeout(() => { cb.arm = 0; cbFootRender(); }, 4000); cbFootRender(); return; }
-    clearTimeout(cb.arm); cb.arm = 0; cb.sel = '';
-    cbTake(await api.cbDel(cb.rows.map(r => r.sku)));
-    cbLiveRender();
   }
 });
 async function cbImport(dropped) {
@@ -24221,12 +24286,12 @@ $('cbImport').addEventListener('click', () => cbImport());
 $('cbPage').addEventListener('dragover', (e) => e.preventDefault());
 $('cbPage').addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) cbImport(api.getDroppedFilePath(f)); });
 $('cbSave').addEventListener('click', async () => {
-  const res = await api.cbFile().catch(e => ({ ok: false, error: e.message }));
+  const res = await api.cbFile(cb.d).catch(e => ({ ok: false, error: e.message }));
   if (!res || res.canceled) return;
   toast(res.ok ? `Saved ${res.count} SKU${res.count === 1 ? '' : 's'}${res.left ? `, ${res.left} not ready left out` : ''}.` : res.error, 5000);
 });
 async function cbEnter() {
-  if (!cb.loaded) cbLiveRender();
+  if (!cb.loaded) { try { cb.d = localStorage.getItem('cbDraft') || ''; } catch { /* private mode */ } cbLiveRender(); }
   const res = await api.cbList().catch(e => ({ ok: false, error: e.message }));
   cb.loaded = true;
   cbTake(res);
@@ -24239,6 +24304,6 @@ async function cbEnter() {
     if (activePage !== 'cb') { clearInterval(cb.poll); return; }
     if (document.hidden || cbDrag) return;
     const r = await api.cbList().catch(() => null);
-    if (r && r.ok && JSON.stringify(r.rows) !== JSON.stringify(cb.rows)) { cb.rows = r.rows; cbRender(); }
+    if (r && r.ok && JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts)) { cbFold(r); cbRender(); }
   }, 15000);
 }
