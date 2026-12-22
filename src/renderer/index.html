@@ -310,8 +310,13 @@
       </div>
       <div class="cbs-split" id="cbSplit">
         <div class="cbs-left">
-          <div class="cbs-scroll" id="cbScroll"><table class="cbs-t"><thead><tr><th></th><th>SKU</th><th>Before</th><th>During</th><th>% Change</th><th title="At the During price: less the break's commission (phones 4%, tablets 2%), cost and shipping">Profit</th><th></th></tr></thead><tbody id="cbBody"></tbody></table></div>
+          <div class="cbs-scroll" id="cbScroll"><table class="cbs-t"><thead><tr><th></th><th>SKU</th><th>Before</th><th>During</th><th>% Change</th><th title="At the During price: less the break's commission (phones 4%, tablets 2%), cost and shipping. Double-click a SKU to change its cost or commission">Profit</th><th></th></tr></thead><tbody id="cbBody"></tbody></table></div>
           <div class="cbs-foot" id="cbFoot"></div>
+          <!-- a double-clicked SKU's cost and commission, nothing else (owner 2026-12-22: "make the pop up simpler") -->
+          <div class="cbs-ed" id="cbEd" hidden>
+            <label title="The same cost as in Prices">Cost<span><i>$</i><input id="cbEdCost" inputmode="decimal" autocomplete="off"></span></label>
+            <label title="This SKU in this list only. Empty = the usual one">Commission<span><input id="cbEdCut" inputmode="decimal" autocomplete="off"><i>%</i></span></label>
+          </div>
           <!-- the drafts, like a Google sheet's tabs (owner 2026-12-22: "allow for the section to create drafts") -->
           <div class="cbs-tabs"><div class="cbs-tl" id="cbTabs"></div><button type="button" class="cbs-plus" id="cbPlus" title="New draft" aria-label="New draft">+</button><div class="cbs-menu" id="cbMenu" role="menu" hidden></div></div>
         </div>

@@ -756,6 +756,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('cb creation: the file holds only ready lines, by Item ID, with condition and both commissions', cbBack.length === 2
         && cbBack[0].itemId === '21107613528' && cbBack[0].cond === '1' && cbBack[0].regular === 6 && cbBack[0].rate === 2 && cbBack[0].before === 145.99 && cbBack[0].cap === 139.99
         && cbBack[1].itemId === '20387563004' && cbBack[1].cond === '9' && cbBack[1].regular === 8 && cbBack[1].rate === 4, cbBack);
+      const cutIn = [C.clean({ sku: 'X133-64GB-SILVER-1', cut: '3%' }), C.clean({ sku: 'X133-64GB-SILVER-1', cut: 2 }), C.clean({ sku: 'X133-64GB-SILVER-1', cut: '' }), C.clean({ sku: 'X133-64GB-SILVER-1', cut: 0 })].map(r => r.cut);
+      check('cb creation: a commission typed for one line goes in the file; the usual one or an empty box is not kept', JSON.stringify(cutIn) === '[3,null,null,0]'
+        && C.fileRows([{ ...cbRowsIn[0], cut: 3 }, { ...cbRowsIn[1], cut: 0 }, cbRowsIn[0]], st).map(r => r[10]).join() === '3,0,2', cutIn);
       // deal files are no longer imported (owner 2026-12-17: "The only thing
       // worth importing is the account manager approved commission break"):
       // a listing's leftover deal never changes its commission
@@ -1642,6 +1645,18 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const h = ps.history(ev);
       check('pricing share: History has every step but the seeds, newest first, under the name the list had',
         h.length === 6 && h[0].label === 'List' && h[0].now === 'deleted' && h.some(x => x.sku === 'X2' && x.now === 'removed' && x.name === 'Incentive') && h.some(x => x.was === 'Incentive' && x.now === 'December Incentive') && !h.some(x => x.station === 'B' && x.kind === 'commission'), h);
+      // CB Creation on two computers (owner 2026-12-22: "i want all computers to be synced ... all the drafts and changes")
+      const cbEv = [['A', { t: 'cbnew', d: 'q', name: 'January', rows: [] }], ['A', { t: 'cbput', d: 'q', rows: [{ sku: 'X133-1', during: 139.99 }] }], ['B', { t: 'cbput', d: 'q', rows: [{ sku: 'x133-1', before: 145.99 }] }],
+        ['A', { t: 'cbput', d: 'q', rows: [{ sku: 'X133-1', itemId: '555555' }] }], ['A', { t: 'cbput', d: 'q', rows: [{ sku: 'X133-1', cut: 3 }] }], ['B', { t: 'cbput', d: 'q', rows: [{ sku: 'X133-1', during: 134.99, before: null }] }],
+        ['B', { t: 'cbput', d: 'q', rows: [{ sku: 'X133-1', before: 140.99 }] }], ['A', { t: 'cbput', d: 'q', rows: [...Array(20)].map((_, i) => ({ sku: `S26-${i}` })) }], ['A', { t: 'cbsort', d: 'q', skus: ['S26-1'] }],
+        ['B', { t: 'cbname', d: 'q', name: 'January tablets' }], ['A', { t: 'cbdel', d: 'q', skus: ['S26-3', 'NOT-THERE'] }]].map(([station, x], i) => ({ u: `cb${i}`, at: new Date(Date.UTC(2026, 11, 22, 18, 0, i)).toISOString(), station, ...x }));
+      const cbTwo = ps.fold(cbEv).cb[0], cbMirror = ps.fold([...cbEv].reverse()).cb[0];
+      check('cb creation: what two computers type on one draft ends up the same on both', cbTwo.name === 'January tablets' && cbTwo.rows.length === 20 && JSON.stringify(cbTwo) === JSON.stringify(cbMirror)
+        && JSON.stringify(cbTwo.rows.find(r => r.sku.toUpperCase() === 'X133-1')) === JSON.stringify({ itemId: '555555', before: 140.99, during: 134.99, sku: 'X133-1', cut: 3 }), cbTwo);
+      const cbH = ps.priceSteps([...cbEv, { u: 'cbz', at: '2026-12-22T19:00:00.000Z', station: 'B', t: 'cbgone', d: 'q' }, { u: 'cbzz', at: '2026-12-22T19:00:01.000Z', station: 'A', t: 'cbput', d: 'q', rows: [{ sku: 'LATE' }] }]).reverse().map(e => [e.station, e.field, e.sku || e.listing, e.was, e.now, e.note].join('|'));
+      check('pricing history: every CB draft change, by computer; not a new order, an item ID filled in or a Before cleared for a new During (owner 2026-12-22)', JSON.stringify(cbH) === JSON.stringify([
+        'A|cbDraft|||January|made', 'A|cbAdd|X133-1|||January', 'B|cbBefore|X133-1||145.99|January', 'A|cbCut|X133-1|2|3|January', 'B|cbDuring|X133-1|139.99|134.99|January', 'B|cbBefore|X133-1|145.99|140.99|January',
+        'A|cbAdd|20 SKUs|||January', 'B|cbDraft||January|January tablets|renamed', 'A|cbDel|S26-3|||January tablets', 'B|cbDraft||January tablets||deleted']), cbH);
       // shipping per marketplace (owner 2026-12-15): key SKU|EBAY, its own History line
       const hs = ps.history([{ u: 's1', at: '2026-12-15T12:00:00Z', station: 'A', t: 'ov', kind: 'ship', key: 'x230-256gb-gray|ebay', value: 14.5, was: null }]);
       const fs = ps.fold([{ u: 's1', at: '2026-12-15T12:00:00Z', station: 'A', t: 'ov', kind: 'ship', key: 'x230-256gb-gray|ebay', value: 14.5 }]);
@@ -5481,9 +5496,27 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const m = o.money['E2E-CB-2'];
         o.profit = [row().querySelector('.cbs-pf').innerText.split(' | ')[0], prMoney(419.99 - 419.99 * m.rate / 100 - 300 - m.ship)];
         o.noCost = document.querySelector('#cbBody tr[data-cbk="E2E-CB-1"] .cbs-pf').innerText;
+        // double-click the SKU: its cost and commission, Profit following; Esc keeps nothing, Enter saves
+        const pf = () => row().querySelector('.cbs-pf').innerText.split(' | ')[0];
+        const ed = async (cost, cut, key) => {
+          row().querySelector('.cbs-sku b').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+          const was = [$('cbEd').hidden, $('cbEdCost').value, $('cbEdCut').value].join('|');
+          $('cbEdCost').value = cost; $('cbEdCut').value = cut;
+          $('cbEdCut').dispatchEvent(new Event('input', { bubbles: true }));
+          const live = pf();
+          $('cbEdCut').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await wait(400);
+          return [was, live, pf(), $('cbEd').hidden].join(' ; ');
+        };
+        const sum = (c, p) => prMoney(prR2(419.99 - 419.99 * p / 100 - c - m.ship));
+        const saved = async () => { const r = (await api.cbList()).drafts.find(d => d.id === d1).rows.find(x => x.sku === 'E2E-CB-2'); return (r.cut ?? 'usual') + '/' + (await api.cbMoney(['E2E-CB-2'])).money['E2E-CB-2'].cost; };
+        o.ed = [await ed('310', '3', 'Escape'), await saved(), await ed('310', '3', 'Enter'), await saved(), await ed('310.00', '', 'Enter'), await saved()];
+        o.edWant = ['false|300.00|4 ; ' + sum(310, 3) + ' ; ' + sum(300, 4) + ' ; true', 'usual/300', 'false|300.00|4 ; ' + sum(310, 3) + ' ; ' + sum(310, 3) + ' ; true', '3/310', 'false|310.00|3 ; ' + sum(310, 4) + ' ; ' + sum(310, 4) + ' ; true', 'usual/310'];
         o.save = $('cbSave').textContent;
         o.tabs = [...document.querySelectorAll('.cbs-tab')].map(t => t.textContent).join();
         await api.cbGone(cp.id); await api.cbGone(d1);
+        $('prHistDays').value = 'today'; $('prHistQ').value = 'E2E-CB-2'; await prLoadLog();
+        o.hist = [...document.querySelectorAll('#prLogRows tr')].map(t => [...t.cells].slice(2, 7).map(c => c.innerText || c.textContent).join('~')).filter(t => /CB (Before|During|commission)/.test(t));
+        $('prHistQ').value = ''; prLogRender();
         { showPage('pricing'); const keep = pr.data; pr.data = keep || { rows: [], incentives: [] }; await prIvOpen(); document.querySelector('#prIncDlg [data-ivcreate]').click(); await wait(100); o.link = activePage + '|' + $('prIncDlg').open; pr.data = keep; }
         o.dead = (await api.cbPut(d1, [{ sku: 'E2E-CB-9' }])).ok;
         o.end = (await api.cbList()).drafts.map(d => d.rows.length);
@@ -5495,6 +5528,23 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && cbLive.link === 'cb|false' && cbLive.save === 'Download 2' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
       check('cb creation: Profit is the During price less the break\'s commission (tablets 2%, phones 4%), cost and shipping', cbLive && cbLive.profit[0] === cbLive.profit[1] && cbLive.noCost === 'no cost'
         && cbLive.money['E2E-CB-2'].cost === 300 && cbLive.money['E2E-CB-2'].ship > 0 && cbLive.money['X133-64GB-GRAY-E2E'].rate === 2 && cbLive.money['S26-256GB-BLACK-E2E'].rate === 4, cbLive);
+      check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
+      check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);
+      // the same through the shared folder: this computer's steps go in its own
+      // file there, another computer's file is read back into the draft
+      {
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dws-cb-'));
+        await exec(`api.setConfig({ returnsSync: { folder: ${JSON.stringify(dir)}, station: 'E2E-HERE' } })`);
+        await sleep(400);
+        const id = await exec(`(async () => { const d = await api.cbNew('E2E shared', ''); await api.cbPut(d.id, [{ sku: 'E2E-CB-7', during: 139.99 }]); await api.pricingCost('E2E-CB-7', 90); await api.pricingCost('E2E-CB-7', 95); return d.id; })()`);
+        const mine = fs.readFileSync(path.join(dir, 'prshare-E2E-HERE.jsonl'), 'utf8').split('\n').filter(Boolean).map(x => JSON.parse(x)).filter(e => e.d === id).map(e => e.t);
+        fs.appendFileSync(path.join(dir, 'prshare-E2E-THERE.jsonl'), JSON.stringify({ u: 'e2e-there', at: new Date(Date.now() + 1000).toISOString(), station: 'E2E-THERE', by: '', t: 'cbput', d: id, rows: [{ sku: 'E2E-CB-7', before: 145.99, cut: 3 }] }) + '\n');
+        const seen = await exec(`(async () => { const r = (await api.cbList()).drafts.find(d => d.id === ${JSON.stringify(id)}).rows[0]; const log = (await api.pricingLog()).entries.filter(e => (e.sku || e.listing) === 'E2E-CB-7'); return { row: [r.before, r.during, r.cut].join(), log: log.map(e => [e.station, e.field, e.was, e.now].join('|')).sort() }; })()`);
+        await exec(`api.cbGone(${JSON.stringify(id)}).then(() => api.setConfig({ returnsSync: { folder: '', station: '' } }))`);
+        await sleep(300);
+        check('cb creation: a draft goes to the shared folder, another computer\'s changes come back into it, and History names each computer', mine.join() === 'cbnew,cbput' && seen.row === '145.99,139.99,3'
+          && ['E2E-HERE|cbAdd||', 'E2E-HERE|cost|90|95', 'E2E-THERE|cbBefore||145.99', 'E2E-THERE|cbCut|4|3'].every(x => seen.log.includes(x)), { mine, seen });
+      }
       // Walmart's own file names Item IDs only: the window shows our SKU for
       // each, found by Item ID and condition, and a name typed for the file
       // (owner 2026-12-18: "i want to add a name for the entered file")

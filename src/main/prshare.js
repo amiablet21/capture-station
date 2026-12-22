@@ -36,7 +36,7 @@
        CB Creation's drafts; d is the draft's id
        'cbnew'  d, name, rows                           a draft made (rows: a copy of another)
        'cbname' d, name     'cbgone' d                  renamed; deleted
-       'cbput'  d, rows [{ sku, itemId?, before?, during? }]  lines added or changed (only the
+       'cbput'  d, rows [{ sku, itemId?, before?, during?, cut? }]  lines added or changed (only the
                                                         fields given; null clears a price)
        'cbdel'  d, skus     'cbsort' d, skus            lines taken off; the lines' new order
      seed: true  marks what a computer had before sharing began: it joins
@@ -220,12 +220,68 @@ function history(events) {
 
 // Pricing history (owner 2026-12-16: "I just want it to be pricing"): only
 // the commissions, eBay ads and shipping typed on the Pricing tab and a
-// list's locked CBs, as numbers; lists, filters, settings and view are left out
+// list's locked CBs, as numbers; lists, filters, settings and view are left out.
+// CB Creation's drafts are in it too (owner 2026-12-22: "It can be reflected
+// in the pricing history the same as everythuing"): cbSteps
 const OV_FIELD = { wm: 'commission', ebayFee: 'commission', ebayAd: 'ads', temu: 'commission', ship: 'shipping', margin: 'margin' };
 const OV_WHERE = { wm: 'walmart', ebayFee: 'ebay', ebayAd: 'ebay', temu: 'temu' };
 const MK_WHERE = { WM: 'walmart', EBAY: 'ebay', TEMU: 'temu' };
+// one CB Creation step as History lines. drafts: id -> { name, rows }, kept as
+// the steps go by, for the draft's name and what a value was. Left out: a new
+// order of the lines, an item ID filled in where there was none, and a Before
+// cleared only because During was typed (the next Before shows what it was).
+function cbSteps(drafts, gone, e) {
+  if (!e.d || gone.has(e.d)) return [];
+  let d = drafts.get(e.d);
+  const line = (field, x) => ({ field, unit: 'text', where: 'walmart', sku: '', listing: '', was: null, now: '', note: d ? d.name : '', ...x });
+  // more SKUs than MANY in one step (an import) are one line; find is what the SKU search reads
+  const lines = (field, list) => (list.length > MANY ? [line(field, { sku: `${list.length} SKUs`, find: list.map(x => x.listing).join(' ') })] : list.map(x => line(field, x)));
+  if (e.t === 'cbname') {
+    if (!d || !e.name || e.name === d.name) return [];
+    const was = d.name;
+    d.name = String(e.name).slice(0, 60);
+    return [line('cbDraft', { was, now: d.name, note: 'renamed' })];
+  }
+  if (e.t === 'cbgone') {
+    gone.add(e.d); drafts.delete(e.d);
+    return d ? [line('cbDraft', { was: d.name, note: 'deleted' })] : [];
+  }
+  if (e.t === 'cbdel') {
+    const out = (d ? e.skus || [] : []).map(up).filter(k => d.rows.delete(k));
+    return lines('cbDel', out.map(k => ({ listing: k })));
+  }
+  if (e.t !== 'cbnew' && e.t !== 'cbput') return [];
+  if (!d) { d = { name: 'Draft 1', rows: new Map() }; drafts.set(e.d, d); }
+  const rows = (Array.isArray(e.rows) ? e.rows : []).filter(r => up(r && r.sku));
+  if (e.t === 'cbnew') {
+    d.name = String(e.name || 'Draft').slice(0, 60);
+    for (const r of rows) d.rows.set(up(r.sku), { ...r });
+    return [line('cbDraft', { sku: rows.length ? `${rows.length} SKU${rows.length === 1 ? '' : 's'}` : '', now: d.name, note: 'made', find: rows.map(r => up(r.sku)).join(' ') })];
+  }
+  const got = { cbAdd: [], cbBefore: [], cbDuring: [], cbCut: [], cbItem: [] };
+  const val = (v) => (v == null || v === '' ? null : v);
+  for (const r of rows) {
+    const k = up(r.sku), o = d.rows.get(k);
+    if (!o) { d.rows.set(k, { ...r }); got.cbAdd.push({ listing: k }); continue; }
+    const usual = require('./cbsheet.js').rate(k);
+    const moved = 'during' in r && val(r.during) !== val(o.during);
+    if (moved) got.cbDuring.push({ listing: k, unit: '$', was: val(o.during), now: val(r.during) });
+    if ('before' in r) {
+      if (moved && val(r.before) == null) { if (val(o.before) != null) o.had = o.before; } else {
+        const was = val(o.before) ?? val(o.had);
+        if (val(r.before) !== was) got.cbBefore.push({ listing: k, unit: '$', was, now: val(r.before) });
+        delete o.had;
+      }
+    }
+    if ('cut' in r && (r.cut ?? usual) !== (o.cut ?? usual)) got.cbCut.push({ listing: k, unit: '%', was: o.cut ?? usual, now: r.cut ?? usual });
+    if ('itemId' in r && val(o.itemId) && val(r.itemId) !== val(o.itemId)) got.cbItem.push({ listing: k, was: o.itemId, now: val(r.itemId) });
+    Object.assign(o, r);
+  }
+  return Object.entries(got).flatMap(([f, list]) => lines(f, list));
+}
 function priceSteps(events) {
   const names = new Map();
+  const drafts = new Map(), gone = new Set();
   const out = [];
   const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
   for (const e of order(events)) {
@@ -239,7 +295,7 @@ function priceSteps(events) {
         sku: e.kind === 'wm' ? up(e.sku) : up(byMk ? sk : e.key), listing: e.kind === 'wm' ? up(e.key) : '', was: num(e.was), now: num(e.value) });
     } else if (e.t === 'lcb') {
       out.push({ ...base, field: 'commission', unit: '%', where: 'walmart', sku: '', listing: up(e.key), note: `locked to ${names.get(e.id) || 'a list'}`, was: num(e.was), now: num(e.value) });
-    }
+    } else if (String(e.t).startsWith('cb')) for (const x of cbSteps(drafts, gone, e)) out.push({ ...base, ...x });
   }
   return out.reverse();
 }

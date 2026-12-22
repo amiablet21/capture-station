@@ -22674,26 +22674,36 @@ function prLogInDays(e, days) {
 }
 function prLogVal(e, v) {
   if (v == null) return '';
+  if (e.unit === 'text') return esc(v);
   return e.unit === '%' ? `${Math.round(Number(v) * 100) / 100}%` : prMoney(v);
 }
 function prLogChange(e) {
   const strat = e.strategy ? ` <span class="pr-faint">· ${esc(e.strategy)}</span>` : '';
+  const note = e.note ? ` <span class="pr-faint">· ${esc(e.note)}</span>` : '';
   switch (e.field) {
     case 'min': return `Min${strat}`;
     case 'max': return `Max${strat}`;
     case 'strategy': return e.now ? (e.was ? 'Moved to strategy' : 'Added to strategy') : 'Taken off strategy';
     case 'repricer': return e.now ? (e.was ? 'Repricer changed' : 'Repricer made') : 'Repricer deleted';
     case 'price': return e.where === 'walmart' ? 'Price <span class="pr-faint">· no strategy</span>' : 'Price <span class="pr-faint">· through Linnworks</span>';
-    case 'commission': return `Commission${e.note ? ` <span class="pr-faint">· ${esc(e.note)}</span>` : ''}`;
+    case 'commission': return `Commission${note}`;
     case 'ads': return 'eBay ads';
     case 'shipping': return 'Shipping';
     case 'margin': return 'Margin';
     case 'cost': return 'Cost';
+    case 'cbDraft': return `CB draft ${esc(e.note)}`;
+    case 'cbAdd': return `Added to CB draft${note}`;
+    case 'cbDel': return `Removed from CB draft${note}`;
+    case 'cbBefore': return `CB Before${note}`;
+    case 'cbDuring': return `CB During${note}`;
+    case 'cbCut': return `CB commission${note}`;
+    case 'cbItem': return `CB item ID${note}`;
     default: return esc(e.field || '');
   }
 }
 function prLogDelta(e) {
   if (e.field === 'strategy' || e.field === 'repricer') return e.was ? '' : '<span class="pr-hd is-new">new</span>';
+  if (e.unit === 'text') return '';
   if (e.now == null) return '<span class="pr-hd is-new">cleared</span>';
   if (e.was == null) return '';
   const d = Number(e.now) - Number(e.was);
@@ -22710,7 +22720,7 @@ function prLogMk(e) {
 function prLogRender() {
   const days = $('prHistDays').value;
   const q = String($('prHistQ').value || '').trim().toUpperCase();
-  const inRange = (pr.log || []).filter(e => prLogInDays(e, days) && (!q || String(e.sku || '').includes(q) || String(e.listing || '').includes(q)));
+  const inRange = (pr.log || []).filter(e => prLogInDays(e, days) && (!q || String(e.sku || '').includes(q) || String(e.listing || '').includes(q) || String(e.find || '').includes(q)));
   const chip = pr.logChip || 'all';
   const n = (w) => inRange.filter(e => e.where === w).length;
   const chipBtn = (k, label) => `<button type="button" class="pr-chip${chip === k ? ' is-on' : ''}" data-prhchip="${k}">${label}<b>${k === 'all' ? inRange.length : n(k)}</b></button>`;
@@ -23833,7 +23843,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
    a side bar for the walamrt listing ... The account manager only looks at
    item ids, and thats it. i need it to autofill". The sheet is shared between
    computers (cb:* in main.js, src/main/cbsheet.js). */
-const cb = { money: {}, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0 };
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0 };
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
 // Walmart Listing Browser's rule, the same sum as suggest() in cbsheet.js
@@ -23853,14 +23863,19 @@ const cbPct = (r) => { const b = r.before || cbSug(r); return b && r.during ? (b
 const cbReady = (r) => !!(r.itemId && r.before && r.during && cbPct(r) >= CB_MIN);
 
 // Profit while the break runs, at the During price (owner 2026-12-22)
+// its cost and commission: as being typed in the SKU's pop-up, else as saved
+function cbMoneyOf(r) {
+  const k = cbKey(r.sku), m = cb.money[k];
+  return m ? { ...m, rate: r.cut ?? m.rate, ...(cb.ed && cb.ed.k === k ? cb.ed.now : {}) } : null;
+}
 function cbProfit(r) {
-  const m = cb.money[cbKey(r.sku)];
+  const m = cbMoneyOf(r);
   return m && m.cost != null && r.during ? prR2(r.during - r.during * m.rate / 100 - m.ship - m.cost) : null;
 }
 function cbProfitCell(r) {
-  const m = cb.money[cbKey(r.sku)], p = cbProfit(r);
+  const m = cbMoneyOf(r), p = cbProfit(r);
   if (!m || !r.during) return '<td class="cbs-pf"></td>';
-  if (p == null) return '<td class="cbs-pf" title="Type its cost in Prices"><span>no cost</span></td>';
+  if (p == null) return '<td class="cbs-pf" title="Double-click the SKU to type its cost"><span>no cost</span></td>';
   return `<td class="cbs-pf${p < 0 ? ' is-neg' : ''}" title="${prMoney(r.during)} − ${m.rate}% commission ${prMoney(r.during * m.rate / 100)} − cost ${prMoney(m.cost)} − shipping ${prMoney(m.ship)}">${prMoney(p)} <span>| ${(p / r.during * 100).toFixed(1).replace('-', '−')}%</span></td>`;
 }
 // costs and shipping for the open draft; `all` reads them again, else only new SKUs
@@ -23875,7 +23890,7 @@ async function cbMoneyLoad(all) {
 function cbRowHtml(r, i) {
   const sug = cbSug(r), p = cbPct(r), k = cbKey(r.sku), find = cb.finding.has(k);
   return `<td class="cbs-n" data-cbgrip title="Drag to move"><i></i><span>${i + 1}</span></td>`
-    + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
+    + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}\nDouble-click: cost and commission">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
     + `<td>${sug ? `<div class="cbs-sg"><input class="cbs-in" data-cbf="before" placeholder="${cbM(sug)}" inputmode="decimal" aria-label="Before"><button type="button" data-cbuse tabindex="-1" title="Use ${cbM(sug)} (Enter)">↵</button></div>`
       : `<input class="cbs-in" data-cbf="before" value="${cbM(r.before)}" inputmode="decimal" aria-label="Before">`}</td>`
     + `<td><input class="cbs-in" data-cbf="during" value="${cbM(r.during)}" inputmode="decimal" aria-label="During"></td>`
@@ -23899,7 +23914,7 @@ function cbRender() {
     let tr = have.get(k);
     have.delete(k);
     if (!tr) { tr = document.createElement('tr'); tr.dataset.cbk = k; }
-    const sig = JSON.stringify([i, r, cb.finding.has(k), cb.money[k]]);
+    const sig = JSON.stringify([i, r, cb.finding.has(k), cbMoneyOf(r)]);
     if (tr.dataset.sig !== sig) {
       const f = document.activeElement && tr.contains(document.activeElement) && document.activeElement.dataset.cbf;
       const typed = f ? document.activeElement.value : '';
@@ -23950,6 +23965,7 @@ function cbTabsRender() {
 }
 function cbPick(id) {
   if (id === cb.d) return;
+  cbEdClose(true);
   cb.d = id; cb.sel = '';
   try { localStorage.setItem('cbDraft', id); } catch { /* private mode */ }
   cbFold({ drafts: cb.drafts });
@@ -24211,12 +24227,69 @@ $('cbBody').addEventListener('keydown', (e) => {
 });
 $('cbBody').addEventListener('click', async (e) => {
   const tr = e.target.closest('tr[data-cbk]');
-  if (!tr) return;
+  if (!tr || (e.detail > 1 && e.target.closest('[data-cbsel]'))) return; // a double click opens the pop-up below
   const r = cbRow(tr.dataset.cbk);
   if (e.target.closest('[data-cbuse]')) cbUse(r);
   else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel(cb.d, [r.sku])); }
   else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; else if (cb.sel === tr.dataset.cbk) cb.live = ''; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
 });
+/* double-click a SKU for its cost and commission (owner 2026-12-22: "double
+   clikc on the SKU and change the cost and commission", "make the pop up
+   simpler"). The line's Profit follows the typing; Enter or a click elsewhere
+   saves, Esc doesn't. The cost is Prices' own, the commission is this line's
+   in this draft and goes in the downloaded file. */
+const cbCutNum = (s) => { const t = String(s).replace(/[%\s]/g, ''), n = Math.round(Number(t) * 100) / 100; return t && n >= 0 && n <= 50 ? n : null; };
+function cbEdOpen(tr) {
+  cbEdClose(true);
+  const r = cbRow(tr.dataset.cbk), m = r && cb.money[cbKey(r.sku)];
+  if (!m) { cbMoneyLoad(); return; }
+  cb.ed = { k: cbKey(r.sku), d: cb.d, now: {} };
+  $('cbEdCost').value = m.cost != null ? m.cost.toFixed(2) : ''; $('cbEdCost').placeholder = '0.00';
+  $('cbEdCut').value = r.cut ?? m.rate; $('cbEdCut').placeholder = m.rate;
+  const ed = $('cbEd'), at = tr.querySelector('.cbs-sku').getBoundingClientRect();
+  ed.hidden = false;
+  const h = ed.offsetHeight, foot = $('cbFoot').getBoundingClientRect().top;
+  ed.style.left = `${at.left + 8}px`;
+  ed.style.top = `${at.bottom + 5 + h > foot ? at.top - h - 5 : at.bottom + 5}px`;
+  $('cbEdCost').focus(); $('cbEdCost').select();
+}
+async function cbEdClose(save) {
+  const ed = cb.ed;
+  if (!ed) return;
+  const costT = $('cbEdCost').value.trim(), cutT = $('cbEdCut').value.trim(), cost = cbNum(costT), cut = cbCutNum(cutT);
+  cb.ed = null;
+  $('cbEd').hidden = true;
+  const r = cbRow(ed.k), m = cb.money[ed.k];
+  if (!save || !r || !m || ed.d !== cb.d) { cbRender(); return; }
+  if (costT && !cost) toast('Type a cost above 0.', 3000);
+  if (cutT && cut == null) toast('Type a commission from 0 to 50%.', 3000);
+  const was = r.cut ?? m.rate, to = cutT ? cut : m.rate;
+  if (to != null && to !== was) cbPut([{ sku: r.sku, cut: to === m.rate ? null : to }]);
+  if (cost && cost !== m.cost) {
+    const old = m.cost;
+    // every line on that Linnworks SKU has the same cost
+    const lay = (v) => { for (const x of Object.values(cb.money)) if (x && x.lw === m.lw) x.cost = v; cbRender(); };
+    lay(cost);
+    const res = await api.pricingCost(m.lw, cost).catch(e => ({ ok: false, error: e.message }));
+    if (!res || !res.ok) { lay(old); toast((res && res.error) || 'The cost did not save. Try again.', 4000); return; }
+    const p = pr.data && prRow(m.lw); if (p) { p.cost = cost; prRender(); }
+  } else cbRender();
+}
+$('cbBody').addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) e.preventDefault(); }); // no text marked by the double click
+$('cbBody').addEventListener('dblclick', (e) => { if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) cbEdOpen(e.target.closest('tr')); });
+$('cbEd').addEventListener('input', () => {
+  if (!cb.ed) return;
+  const cost = cbNum($('cbEdCost').value), cut = cbCutNum($('cbEdCut').value);
+  cb.ed.now = { ...(cost ? { cost } : {}), rate: cut ?? cb.money[cb.ed.k].rate };
+  cbRender();
+});
+$('cbEd').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== 'Escape') return;
+  e.preventDefault(); e.stopPropagation();
+  cbEdClose(e.key === 'Enter');
+});
+document.addEventListener('pointerdown', (e) => { if (cb.ed && !e.target.closest('#cbEd')) cbEdClose(true); }, true);
+$('cbScroll').addEventListener('scroll', () => cbEdClose(true));
 // a line is dragged by its number (owner 2026-12-22: "allow us to drag the
 // rows around to organize it"); a line shows where it lands, Esc puts it back
 let cbDrag = null;
@@ -24290,7 +24363,7 @@ async function cbImport(dropped) {
   if (!res.ok) { toast(res.error || 'Could not read that file.', 5000); return; }
   const rows = [];
   // Walmart's file names only the Item ID: its listings' SKUs, else the Item ID itself
-  res.breaks.forEach((b, i) => { const skus = (res.skus && res.skus[i]) || []; for (const sku of skus.length ? skus : [b.sku || b.itemId]) if (sku) rows.push({ sku, ...(b.itemId ? { itemId: b.itemId } : {}), before: b.before || null, during: b.cap || null }); });
+  res.breaks.forEach((b, i) => { const skus = (res.skus && res.skus[i]) || []; for (const sku of skus.length ? skus : [b.sku || b.itemId]) if (sku) rows.push({ sku, ...(b.itemId ? { itemId: b.itemId } : {}), before: b.before || null, during: b.cap || null, ...(b.rate != null ? { cut: b.rate } : {}) }); });
   if (await cbPut(rows)) toast(`${rows.length} SKU${rows.length === 1 ? '' : 's'} from ${res.file}.`, 4000);
 }
 $('cbImport').addEventListener('click', () => cbImport());
@@ -24317,5 +24390,6 @@ async function cbEnter() {
     if (document.hidden || cbDrag) return;
     const r = await api.cbList().catch(() => null);
     if (r && r.ok && JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts)) { cbFold(r); cbRender(); }
+    if (!cb.ed && ++cb.turn % 4 === 0) cbMoneyLoad(true); // and the costs they typed, once a minute
   }, 15000);
 }
