@@ -1500,6 +1500,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
     // the action filter: tick RETURNED, only that row stays
     res = await exec(`(() => { shDlg.acts.add('returned'); renderStockHistory(); return [...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent); })()`);
     check('stock history dialog: action filter narrows to RETURNED', res && res.length === 1 && res[0] === 'RETURNED', res);
+    // the search box: order / PO number, computer, date; Esc empties it before it closes
+    res = await exec(`(() => { shDlg.acts.clear(); const q = $('stockHistQ'), rows = () => [...document.querySelectorAll('#stockHistBody .sh-act')].map(e => e.textContent).join();
+      const type = (v) => { q.value = v; q.dispatchEvent(new Event('input')); return rows(); };
+      const out = { po: type('po-77'), pc: type('office'), two: type('returned front'), none: type('zzz'), empty: document.querySelector('#stockHistBody .sh-empty').textContent };
+      const ev = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }); q.dispatchEvent(ev);
+      return { ...out, esc: ev.defaultPrevented, after: rows(), val: q.value }; })()`);
+    check('stock history dialog: the search finds a PO number, a computer and two words together, and Esc empties it',
+      res && res.po === 'RETURNED' && res.pc === 'SET' && res.two === 'RETURNED' && res.none === '' && /zzz/.test(res.empty) && res.esc && res.after === 'SET,RETURNED' && res.val === '', res);
     await exec(`$('stockHistDialog').close()`);
     // the History dialog IS the stock history now: every SKU, the same pill rows, filters + range
     await exec(`openHistory()`);

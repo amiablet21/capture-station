@@ -10330,7 +10330,15 @@ const shNewestFirst = (a, b) => String(b.created_at).localeCompare(String(a.crea
 
 /* --- one SKU: the tray clock's dialog --- */
 
-const shDlg = { sku: '', seq: 0, rows: [], pcs: new Set(), acts: new Set() };
+const shDlg = { sku: '', seq: 0, rows: [], pcs: new Set(), acts: new Set(), text: '' };
+
+// what the dialog's search looks through: a line as it reads on the screen
+// (action, order or PO number, date and time, computer or marketplace,
+// initials) plus its note. Every word typed has to be in it.
+function shFindText(e) {
+  const what = shWhat(e, false).replace(/<[^>]*>/g, ' ');
+  return `${SH_ACT[shActionOf(e)].word} ${what} ${retDateUS(e.day)} ${fmtTime(e.created_at)} ${shPcOf(e)} ${e.computer || ''} ${e.by || ''} ${e.note || ''}`.toUpperCase();
+}
 
 async function openStockHistory(sku) {
   const seq = ++shDlg.seq;
@@ -10338,6 +10346,7 @@ async function openStockHistory(sku) {
   // exact Set objects at load, so replacing them left every tick landing in
   // a Set nobody read and the re-render unchecked it at once (owner 2026-09-30)
   shDlg.sku = sku; shDlg.rows = []; shDlg.pcs.clear(); shDlg.acts.clear();
+  shDlg.loaded = false; shDlg.text = ''; $('stockHistQ').value = ''; $('stockHistQx').hidden = true;
   $('stockHistSku').textContent = sku;
   $('stockHistSub').textContent = '';
   $('stockHistBody').innerHTML = '<div class="stock-loading"><span class="spinner" aria-label="Loading"></span></div>';
@@ -10376,6 +10385,7 @@ async function openStockHistory(sku) {
   }
   const logged = (res.rows || []).filter(r => costOn() || r.reason !== 'cost');
   const show = (sales) => {
+    shDlg.loaded = true;
     shDlg.rows = [...logged, ...sales].sort(shNewestFirst);
     shMenuFill('shPcMenu', [...new Set(shDlg.rows.map(e => shPcOf(e)).filter(Boolean))]);
     renderStockHistory();
@@ -10484,20 +10494,41 @@ function renderStockHistory() {
       ${shReturnTile(rows)}
       <div class="sales-stat"><div class="l">Last touched</div><div class="v is-name" title="${last ? esc(String(last.computer || '').toUpperCase() + (last.by ? ` · ${last.by}` : '')) : ''}">${last ? esc(String(last.computer || '—').toUpperCase()) + (last.by ? ` · ${esc(last.by)}` : '') : '—'}</div><div class="s">${last ? `${retDateUS(last.day)} ${fmtTime(last.created_at)}` : ''}</div></div>
     </div>`;
-  const shown = rows.filter(e => (!shDlg.pcs.size || shDlg.pcs.has(shPcOf(e)))
-    && (!shDlg.acts.size || shDlg.acts.has(shActionOf(e))));
+  const words = shDlg.text.toUpperCase().split(/\s+/).filter(Boolean);
+  const shown = rows.filter((e) => {
+    if (shDlg.pcs.size && !shDlg.pcs.has(shPcOf(e))) return false;
+    if (shDlg.acts.size && !shDlg.acts.has(shActionOf(e))) return false;
+    if (!words.length) return true;
+    const t = shFindText(e);
+    return words.every(w => t.includes(w));
+  });
   shDdSync('shPcDd', shDlg.pcs, 'Everyone', v => v);
   shDdSync('shActDd', shDlg.acts, 'All actions', shWordCase);
   // the empty states take the list's slot at the same height, so the
   // dialog never shrinks under an open filter menu
   const list = shown.length
     ? `<div class="history-list sh-list"><div class="history-day">${shown.map(e => shRowHtml(e, false, true)).join('')}</div></div>`
-    : `<div class="sh-list sh-empty">${rows.length ? 'No changes match those filters.' : 'Nothing logged for this SKU yet.'}</div>`;
+    : `<div class="sh-list sh-empty">${!rows.length ? 'Nothing logged for this SKU yet.'
+      : !words.length ? 'No changes match those filters.'
+      : `Nothing here matches “${esc(shDlg.text)}”. ${shDlg.salesPending ? 'Still reading sales…' : 'Sales go back 30 days.'}`}</div>`;
   $('stockHistBody').innerHTML = strip + list;
 }
 
 shDdWire('shPcDd', shDlg.pcs, renderStockHistory);
 shDdWire('shActDd', shDlg.acts, renderStockHistory);
+function shFindSet(v) {
+  shDlg.text = v.trim();
+  $('stockHistQx').hidden = !v;
+  if (shDlg.loaded) renderStockHistory();
+}
+$('stockHistQ').addEventListener('input', () => shFindSet($('stockHistQ').value));
+// Esc empties the search first; with nothing typed it closes the dialog
+$('stockHistQ').addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || !$('stockHistQ').value) return;
+  ev.preventDefault(); ev.stopPropagation();
+  $('stockHistQ').value = ''; shFindSet('');
+});
+$('stockHistQx').addEventListener('click', () => { $('stockHistQ').value = ''; shFindSet(''); $('stockHistQ').focus(); });
 $('stockHistClose').addEventListener('click', () => $('stockHistDialog').close());
 shBindTools($('stockHistBody'), () => shDlg.rows, () => openStockHistory(shDlg.sku), (a) => {
   if (shDlg.acts.has(a)) shDlg.acts.delete(a); else { shDlg.acts.clear(); shDlg.acts.add(a); }
