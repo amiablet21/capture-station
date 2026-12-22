@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.290 highlights
+
+- **Review shows everything you are about to push** (owner 2026-12-22: "a pop up of everything I am pushing and the changes"): one line per change with its marketplace, SKU, what changes, the number now, the new number and how much it moves. An item's lines sit together.
+- **Change or remove a line right there** (owner: "remove some of the options or change the numbers"): the new number is a box, and the ✕ drops that change. A min over the max turns red and holds Send until it is fixed. The same pop-up opens from an item's Push changes and from Repricers.
+- **One count everywhere**: a listing going on a repricer counts as one change (it was two on the button and one in the pop-up), and Push changes now also shows for a listing that only moves or comes off a repricer.
+
+Tried: the pop-up in light and dark with sample changes on Walmart, eBay and Temu, and the app's checks. Not yet tried: a live send from a station.
+
 ## v1.32.289 highlights
 
 - **Zoom the Walmart page in CB Creation** (owner 2026-12-22: "i cant zoom in on the walmart page itself here"): **−** and **+** at the foot of the sheet, beside Hide listing, make only the Walmart page smaller or bigger, 10% a step; a click on the % goes back to 100%. The computer remembers it. Two fingers on a trackpad zoom in on the page too, as in Chrome. ⌘ / Ctrl with + and − still work after a click on the page.

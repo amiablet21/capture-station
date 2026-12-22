@@ -7325,12 +7325,22 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-ln-hit { fill: transparent; }
 
 /* Review and Settings */
-.pr-review { width: min(680px, 94vw); padding: 20px; }
+.pr-review { width: min(1040px, 94vw); padding: 20px; }
 .pr-review-p { font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; }
-.pr-review-list { max-height: 50vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.pr-review-list { max-height: 62vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
 .pr-review-list .pr-grid tbody tr:last-child td { border-bottom: none; }
 .pr-review-res { margin-top: 12px; font-size: 13px; }
 .pr-review-res[hidden] { display: none; }
+/* every line of Review: New is a box, ✕ drops the change (owner 2026-12-22) */
+.pr-review-list thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.pr-rvt td { vertical-align: middle; white-space: nowrap; }
+.pr-review-list .pr-rvt td:nth-child(3) { white-space: normal; min-width: 170px; }
+.pr-review-list .pr-rvb { height: 30px; padding: 0 8px; border-radius: 8px; }
+.pr-review-list .pr-rvb input { width: 64px; text-align: right; font-size: 13px; font-weight: 600; }
+.pr-review-list .pr-rvb.is-bad { border-color: var(--neg-text); background: var(--neg-bg); }
+.pr-rv2 { display: inline-flex; align-items: center; gap: 6px; }
+.pr-review-list .pr-rvx { width: 1%; padding-left: 0; }
+.pr-review.is-sent .pr-rvx .pr-x { visibility: hidden; }
 .pr-set { max-height: 70vh; overflow: auto; }
 .pr-set-h { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); margin: 16px 0 8px; }
 .pr-set-h:first-child { margin-top: 0; }
