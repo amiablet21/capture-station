@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.284 highlights
+
+- **Customers is off unless ticked** (owner 2026-12-22: "for the customer tab, can you make it also automatically unticked"): this update unticks it once on every computer. Tick it again under Settings › General › Pages on this station › Customers and it stays. Saved customers are kept. While it is off on a computer, that computer doesn't add large-order buyers; ticking it again picks them up from the last 120 days of sales.
+
+Tried: the app's checks. Not yet tried: the update on a station that had it ticked.
+
 ## v1.32.282 highlights
 
 - **CB Creation** (Pricing › CB Creation, above History; owner 2026-12-22: "a do it yourself CB creation ... it will look like a google sheet basically"): a sheet of Walmart SKUs with SKU, Before, During and % Change. Search your Walmart items by SKU, item ID or name, type a SKU, paste rows, or import your price list. The item ID fills in by itself ("The account manager only looks at item ids"). Typing During suggests the Before that makes the cut at least 4%; Enter takes it. Click a SKU to see its Walmart page on the right. Drag a row by its number to move it.

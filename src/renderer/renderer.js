@@ -408,7 +408,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && pages.customers !== false, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -433,7 +433,7 @@ function render() {
   rcProfitGate(); // Recovery's Profit screen has its own tick (owner 2026-12-04)
   $('tabShip').hidden = !pages.ship; // UPS labels, per-station opt-in (owner 2026-10-19)
   $('tabHubx').hidden = !pages.hubx; // HubX stock, per-station opt-in (owner 2026-12-12)
-  $('tabCustomers').hidden = !pageEnabled.customers; // Customers (owner 2026-12-14), on unless unticked
+  $('tabCustomers').hidden = !pageEnabled.customers; // Customers (owner 2026-12-14), off unless ticked
   // List on Walmart: its own tick, on by default wherever Stock is (it reads the Linnworks inventory)
   // the Walmart tab gave way to Pricing (owner 2026-12-09: "drop everything
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
@@ -1807,7 +1807,7 @@ async function openSettings(group) {
   $('setPageCost').checked = !!pg.cost; // opt-in: default off (owner 2026-10-05)
   $('setPageShip').checked = !!pg.ship; // opt-in: default off (owner 2026-10-19)
   $('setPagePricing').checked = pg.pricing !== false; // Pricing: on unless unticked (owner 2026-12-12: "just make it pricing")
-  $('setPageCustomers').checked = pg.customers !== false; // Customers: on unless unticked (owner 2026-12-14)
+  $('setPageCustomers').checked = !!pg.customers; // Customers: opt-in, default off (owner 2026-12-22)
   $('setCuBig').value = Number((cfg.customers || {}).bigOrderUnits) || 5;
   $('setPageHubx').checked = !!pg.hubx; // HubX stock: opt-in (owner 2026-12-12)
   fillUpsSettings(cfg.ups || {});
