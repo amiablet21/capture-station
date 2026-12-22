@@ -5320,7 +5320,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       check('pricing pop-up: picking a strategy fills min (margin floor, at most the price) and max (the price now); a typed price is a change',
-        res2 && res2.wms.SAMT290 === 'IMRAN BUY BOX 2' && res2.wmx.SAMT290 === 129.99 && res2.wm.SAMT290 > 0 && res2.wm.SAMT290 <= 129.99 && res2.wmp['T290-32GB-BLACK'] === 117.99 && res2.n === 3 && res2.tag && res2.minIn, res2);
+        res2 && res2.wms.SAMT290 === 'IMRAN BUY BOX 2' && res2.wmx.SAMT290 === 129.99 && res2.wm.SAMT290 > 0 && res2.wm.SAMT290 <= 129.99 && res2.wmp['T290-32GB-BLACK'] === 117.99 && res2.n === 2 && res2.tag && res2.minIn, res2);
       if (process.env.CAPTURE_E2E_SHOT) require('node:fs').writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-pr-stradded.png'), (await win.webContents.capturePage()).toPNG());
       // the Item box's Margin pop-over opens in place and is scrolled into
       // view, never cut off at the pop-up's foot (owner 2026-12-17)
@@ -5354,17 +5354,34 @@ module.exports = async function run({ app, win, db, clipboard }) {
           prReview();
           const rows = document.getElementById('prReviewRows').textContent;
           const sent = prSendPayload();
+          // Review's boxes and ✕ (owner 2026-12-22): a typed number is what
+          // goes, a min over the max holds Send, a removed line does not go
+          const D = document.getElementById('prReviewDlg'), sendB = document.getElementById('prReviewSend');
+          const type = (sel, v) => { const el = D.querySelector(sel); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+          const rv = { lines: D.querySelectorAll('[data-prrvx]').length, btn: sendB.textContent };
+          type('input[data-f="wmp"]', '116.5');
+          rv.price = pr.edits.wmp['T290-32GB-BLACK'];
+          type('input[data-f="wm"]', '500');
+          rv.held = sendB.disabled && pr.edits.wm.SAMT290 < 130 && !!D.querySelector('.is-bad');
+          type('input[data-f="wm"]', '100');
+          rv.min = pr.edits.wm.SAMT290; rv.free = !sendB.disabled;
+          [...D.querySelectorAll('tr')].find(x => /SAMT290/.test(x.textContent)).querySelector('[data-prrvx]').click();
+          rv.after = prSendPayload().walmart; rv.btn2 = sendB.textContent;
+          D.querySelector('[data-prrvx]').click();
+          rv.none = sendB.disabled && prNEdits() === 0;
           document.getElementById('prReviewDlg').close();
           prPopClose();
           const k = window.__prKeep;
           pr.data = k.keepData; pr.edits = k.keepEd; pr.promo = k.keepPromo;
-          return { rows, sent };
+          return { rows, sent, rv };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
+      const rv = (res3 && res3.rv) || {};
+      check('pricing review: numbers can be typed, a min over the max holds Send, a removed line is not sent', rv.lines === 2 && rv.btn === 'Send 2' && rv.price === 116.5 && rv.held && rv.min === 100 && rv.free && rv.after && rv.after.length === 1 && rv.after[0].price === 116.5 && rv.btn2 === 'Send 1' && rv.none, res3);
       const sw = (res3 && res3.sent && res3.sent.walmart) || [];
       const add = sw.find(w => w.sku === 'SAMT290'), typed = sw.find(w => w.sku === 'T290-32GB-BLACK');
       check('pricing send: the add goes with its strategy, min and max, the typed price alone',
-        res3 && /add to IMRAN BUY BOX 2/.test(res3.rows) && /no strategy/.test(res3.rows) && add && add.strategy === 'IMRAN BUY BOX 2' && add.min > 0 && add.max === 129.99
+        res3 && /Add to IMRAN BUY BOX 2/.test(res3.rows) && /no strategy/.test(res3.rows) && add && add.strategy === 'IMRAN BUY BOX 2' && add.min > 0 && add.max === 129.99
           && typed && typed.price === 117.99 && typed.min === undefined, res3);
       // ⋯ › Repricers (owner 2026-12-16): take a listing off, add one by
       // pasting its SKU; both wait for Review → Send as one repricer feed

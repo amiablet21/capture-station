@@ -20222,13 +20222,15 @@ const prWmMin = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.e
 const prWmMax = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wmx ? pr.edits.wmx[k] : l.max; };
 // a listing's commission-break cap, while the break runs (max above it loses the break)
 const prBrkCap = (l) => (l.brk && l.brk.cap > 0 && (!l.brk.end || l.brk.end >= new Date().toISOString().slice(0, 10)) ? l.brk.cap : null);
-const prNWm = () => Object.keys(pr.edits.wm).length + Object.keys(pr.edits.wmx).length + Object.keys(pr.edits.wmp).length + Object.keys(pr.edits.wmo).length + Object.keys(pr.edits.wms).filter(k => !(k in pr.edits.wm) && !(k in pr.edits.wmx)).length;
+// one line of Review: a listing going on a strategy counts once, with its min
+// and max; one coming off counts alone
+const prNWm = (sc = null) => { const E = pr.edits, on = (k) => prInScope(sc, 'wm', k); return Object.keys(E.wms).filter(on).length + Object.keys(E.wmo).filter(on).length + Object.keys(E.wmp).filter(on).length + ['wm', 'wmx'].reduce((a, t) => a + Object.keys(E[t]).filter(k => on(k) && !(k in E.wms) && !(k in E.wmo)).length, 0); };
 const prNEdits = () => prNWm() + Object.keys(pr.edits.ch).length;
 // one item's changes (the pop-up's Push changes, owner 2026-12-16): its Walmart
 // listings' keys and its eBay / Temu keys (SKU|kind); no scope is every change
 const prScopeOf = (r) => (r ? { wm: new Set(r.wm.map(l => String(l.sku).toUpperCase())), sku: String(r.sku).toUpperCase() } : null);
 const prInScope = (sc, kind, k) => !sc || (kind === 'ch' ? String(k).split('|')[0].toUpperCase() === sc.sku : sc.wm.has(String(k).toUpperCase()));
-const prNEditsIn = (sc) => ['wm', 'wmx', 'wmp'].reduce((a, t) => a + Object.keys(pr.edits[t]).filter(k => prInScope(sc, 'wm', k)).length, 0) + Object.keys(pr.edits.ch).filter(k => prInScope(sc, 'ch', k)).length;
+const prNEditsIn = (sc) => prNWm(sc) + Object.keys(pr.edits.ch).filter(k => prInScope(sc, 'ch', k)).length;
 // Walmart's price for a listing off the repricer, typed or as it is
 const prWmPrice = (l) => { const k = String(l.sku).toUpperCase(); return k in pr.edits.wmp ? pr.edits.wmp[k] : l.price; };
 // a promotion on a listing off the repricer locks its price (owner 2026-12-16:
@@ -22560,56 +22562,142 @@ $('prRepDlg').addEventListener('change', (e) => {
 });
 
 /* ----- Review → Send ----- */
+// every change waiting, one line each, an item's lines together (owner
+// 2026-12-22: "a pop up of everything I am pushing and the changes", "remove
+// some of the options or change the numbers"). A line's New is a box; its ✕
+// drops the change. Both work on pr.edits, so the table and pop-ups follow
+function prChanges(sc = null) {
+  const E = pr.edits, out = [];
+  const wm = new Map(), at = new Map();
+  pr.data.rows.forEach((r, i) => { at.set(String(r.sku).toUpperCase(), i); for (const l of r.wm) wm.set(String(l.sku).toUpperCase(), { r, l }); });
+  const add = (type, key, x) => { if (prInScope(sc, type === 'ch' ? 'ch' : 'wm', key)) out.push({ type, key, ...x }); };
+  const wmAdd = (type, key) => { const h = wm.get(key); add(type, key, { where: 'walmart', r: h && h.r, l: h && h.l }); };
+  for (const k of Object.keys(E.wms)) wmAdd('wms', k);
+  for (const k of Object.keys(E.wmo)) wmAdd('wmo', k);
+  for (const k of Object.keys(E.wmp)) wmAdd('wmp', k);
+  for (const t of ['wm', 'wmx']) for (const k of Object.keys(E[t])) if (!(k in E.wms) && !(k in E.wmo)) wmAdd(t, k);
+  for (const k of Object.keys(E.ch)) { const [sku, kind] = k.split('|'); const r = prRow(sku); add('ch', k, { where: kind, r, l: r && r[kind] }); }
+  const n = (c) => (c.r ? at.get(String(c.r.sku).toUpperCase()) : 1e9), w = { walmart: 0, ebay: 1, temu: 2 };
+  return out.sort((a, b) => n(a) - n(b) || w[a.where] - w[b.where] || (a.key === b.key ? 0 : a.key < b.key ? -1 : 1));
+}
+const prChgWas = (c) => (!c.l ? null : c.type === 'wm' ? c.l.min : c.type === 'wmx' ? c.l.max : c.l.price);
+// what is typed for a line now; the value it had when nothing is
+const prChgNow = (c) => (c.key in pr.edits[c.type] ? pr.edits[c.type][c.key] : prChgWas(c));
+function prChgText(c) {
+  const l = c.l;
+  if (!l) return '<span class="pr-bad">Not in the list any more. Remove it.</span>';
+  const bad = (t) => ` <span class="pr-bad">${t}</span>`, dim = (t) => ` <span class="pr-faint">· ${t}</span>`;
+  const cap = prBrkCap(l), over = (v) => (cap != null && v > cap + 0.005 ? bad(`over the ${prMoney(cap)} break cap`) : '');
+  if (c.type === 'wms') return `${l.strategy ? 'Move' : 'Add'} to ${esc(pr.edits.wms[c.key])}${dim('min and max')}${prWmMin(l) > 0 && prWmMax(l) > 0 ? over(prWmMax(l)) : bad('needs a min and a max')}`;
+  if (c.type === 'wmo') return `Take off ${esc(l.strategy)}${dim('its price stays where it is')}`;
+  if (c.type === 'wmp') return `Price${dim('no strategy')}${prPromo(l) ? bad('on a promotion: Walmart will refuse it') : ''}`;
+  if (c.type === 'wm') return `Min${dim(esc(l.strategy))}`;
+  if (c.type === 'wmx') return `Max${dim(esc(l.strategy))}${over(prChgNow(c))}`;
+  return `Price${dim('through Linnworks')}`;
+}
+function prChgDelta(c) {
+  if (!c.l) return '';
+  if (c.type === 'wms') return c.l.strategy ? '' : '<span class="pr-hd is-new">new</span>';
+  if (c.type === 'wmo') return '';
+  if (!(c.key in pr.edits[c.type])) return '<span class="pr-hd is-new">same, not sent</span>';
+  const was = prChgWas(c);
+  return was > 0 ? prLogDelta({ was, now: prChgNow(c) }) : '<span class="pr-hd is-new">new</span>';
+}
+function prChgRow(c, i) {
+  const box = (f, v, name) => prBox(`data-prrv="${i}" data-f="${f}" aria-label="${name} for ${esc(c.l.sku || c.l.listingSku || c.r.sku)}"`, v > 0 ? Number(v).toFixed(2) : '', '$', '', 'pr-rvb');
+  const sku = c.r ? c.r.sku : c.key.split('|')[0], li = c.l && (c.where === 'walmart' ? c.l.sku : c.l.listingSku);
+  const now = !c.l ? '' : c.type === 'wms' || c.type === 'wmo' ? (c.l.strategy ? esc(c.l.strategy) : '<span class="pr-faint">no strategy</span>') : prChgWas(c) > 0 ? prMoney(prChgWas(c)) : '<span class="pr-faint">no price</span>';
+  const next = !c.l ? '' : c.type === 'wmo' ? '<span class="pr-faint">no strategy</span>'
+    : c.type === 'wms' ? `<span class="pr-rv2">${box('wm', prWmMin(c.l), 'New min')}<span class="pr-faint">–</span>${box('wmx', prWmMax(c.l), 'New max')}</span>`
+      : box(c.type, prChgNow(c), 'New price');
+  return `<tr><td>${prLogMk({ where: c.where })}</td><td><span class="pr-mono">${esc(sku)}</span>${li && li !== sku ? `<small class="pr-hlst">${esc(li)}</small>` : ''}</td><td data-rvt>${prChgText(c)}</td><td class="num">${now}</td><td class="num">${next}</td><td class="num" data-rvd>${prChgDelta(c)}</td><td class="pr-rvx"><button type="button" class="pr-x" data-prrvx="${i}" title="Remove this change" aria-label="Remove this change">×</button></td></tr>`;
+}
+function prReviewCount() {
+  const n = prNEditsIn(pr.reviewScope), bad = !!$('prReviewRows').querySelector('.is-bad');
+  $('prReviewTitle').textContent = n ? `Send ${n} change${n === 1 ? '' : 's'}?` : 'Nothing to send';
+  $('prReviewSend').disabled = !n || bad || pr.sending;
+  $('prReviewSend').textContent = n ? `Send ${n}` : 'Send';
+}
+function prReviewRender() {
+  pr.reviewRows = prChanges(pr.reviewScope);
+  $('prReviewRows').innerHTML = pr.reviewRows.map(prChgRow).join('') || '<tr><td colspan="7" class="pr-faint">No changes left.</td></tr>';
+  prReviewCount();
+}
+function prReviewErr(text) { $('prReviewRes').hidden = !text; $('prReviewRes').innerHTML = text ? `<span class="pr-bad">${esc(text)}</span>` : ''; }
+// the page under the pop-up follows what was changed in it
+function prReviewUnder() { prRender(); if (pr.pop) prPopRender(); if (pr.rep && $('prRepDlg').open) prRepRender(); }
 function prReview(sc = null) {
   pr.reviewScope = sc;
-  const lines = [];
-  const wmL = (lk) => { const r = pr.data.rows.find(x => x.wm.some(l => String(l.sku).toUpperCase() === lk)); return r && r.wm.find(x => String(x.sku).toUpperCase() === lk); };
-  for (const [lk, name] of Object.entries(pr.edits.wms)) {
-    if (!prInScope(sc, 'wm', lk)) continue;
-    const l = wmL(lk);
-    if (l) lines.push(`<tr><td>Walmart · ${l.strategy ? 'move' : 'add'} to ${esc(name)}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num pr-faint">${l.strategy ? esc(l.strategy) : 'no strategy'}</td><td class="num"><b>${prMoney(prWmMin(l))} – ${prMoney(prWmMax(l))}</b></td></tr>`);
-  }
-  for (const lk of Object.keys(pr.edits.wmo)) {
-    if (!prInScope(sc, 'wm', lk)) continue;
-    const l = wmL(lk);
-    if (l) lines.push(`<tr><td>Walmart · take off ${esc(l.strategy)} <span class="pr-faint">its price stays where it is</span></td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${esc(l.strategy)}</td><td class="num pr-faint">no strategy</td></tr>`);
-  }
-  for (const [lk, v] of Object.entries(pr.edits.wmp)) {
-    if (!prInScope(sc, 'wm', lk)) continue;
-    const l = wmL(lk);
-    if (l) lines.push(`<tr><td>Walmart price · no strategy${prPromo(l) ? ' <span class="pr-bad">on a promotion: Walmart will refuse it</span>' : ''}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${prMoney(l.price)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
-  }
-  for (const [lk, v] of Object.entries(pr.edits.wm)) {
-    if (lk in pr.edits.wms || !prInScope(sc, 'wm', lk)) continue;
-    const r = pr.data.rows.find(x => x.wm.some(l => String(l.sku).toUpperCase() === lk));
-    const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
-    if (l) lines.push(`<tr><td>Walmart min · ${esc(l.strategy)}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${prMoney(l.min)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
-  }
-  for (const [lk, v] of Object.entries(pr.edits.wmx)) {
-    if (lk in pr.edits.wms || !prInScope(sc, 'wm', lk)) continue;
-    const r = pr.data.rows.find(x => x.wm.some(l => String(l.sku).toUpperCase() === lk));
-    const l = r && r.wm.find(x => String(x.sku).toUpperCase() === lk);
-    const cap = l && prBrkCap(l);
-    if (l) lines.push(`<tr><td>Walmart max · ${esc(l.strategy)}${cap != null && v > cap + 0.005 ? ` <span class="pr-bad">over the ${prMoney(cap)} break cap</span>` : ''}</td><td class="pr-mono">${esc(l.sku)}</td><td class="num">${prMoney(l.max)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
-  }
-  for (const [key, v] of Object.entries(pr.edits.ch)) {
-    if (!prInScope(sc, 'ch', key)) continue;
-    const [sku, kind] = key.split('|');
-    const r = prRow(sku);
-    if (r && r[kind]) lines.push(`<tr><td>${kind === 'ebay' ? 'eBay' : 'Temu'} · Linnworks price</td><td class="pr-mono">${esc(r[kind].listingSku)}</td><td class="num">${prMoney(r[kind].price)}</td><td class="num"><b>${prMoney(v)}</b></td></tr>`);
-  }
-  const n = lines.length;
-  pr.reviewN = n;
-  $('prReviewTitle').textContent = `Send ${n} change${n === 1 ? '' : 's'}?`;
-  $('prReviewP').textContent = 'Walmart changes go straight to Walmart; eBay and Temu go through Linnworks within a few minutes.';
-  $('prReviewRows').innerHTML = lines.join('');
-  $('prReviewRes').hidden = true;
+  $('prReviewP').textContent = 'Change a number or remove a line. Nothing goes out until you press Send.';
+  prReviewErr('');
+  $('prReviewDlg').classList.remove('is-sent');
   $('prReviewSend').hidden = false;
-  $('prReviewSend').disabled = !n;
-  $('prReviewSend').textContent = `Send ${n}`;
   $('prReviewBack').textContent = 'Back';
+  prReviewRender();
   $('prReviewDlg').showModal();
 }
+// a number typed in Review: the same rules as in the item's pop-up. A number
+// that can't go keeps its red box and holds Send until it is put right. The
+// row is kept in place, so the rest of the list doesn't move
+function prReviewEdit(el) {
+  const c = pr.reviewRows[Number(el.dataset.prrv)], f = el.dataset.f, E = pr.edits;
+  if (!c || !c.l || pr.sending) return;
+  const tr = el.closest('tr'), v = prNum(el);
+  const pair = f === 'wm' || f === 'wmx';
+  // both boxes of a pair are read together, so a min and a max can both move
+  const other = pair && [...$('prReviewRows').querySelectorAll('input[data-prrv]')].find(x => x !== el && x.dataset.f === (f === 'wm' ? 'wmx' : 'wm') && pr.reviewRows[Number(x.dataset.prrv)].key === c.key);
+  const ov = other ? prNum(other) : pair ? (f === 'wm' ? prWmMax(c.l) : prWmMin(c.l)) : null;
+  let err = '';
+  if (!(v > 0)) err = 'Type a price above 0, or remove the line.';
+  else if (pair && ov > 0 && f === 'wm' && v > ov + 0.005) err = `The min can't be above the max (${prMoney(ov)}).`;
+  else if (pair && ov > 0 && f === 'wmx' && v < ov - 0.005) err = `The max can't be below the min (${prMoney(ov)}).`;
+  const mark = (x, on) => x.closest('.pr-box').classList.toggle('is-bad', on);
+  mark(el, !!err);
+  if (err) { prReviewErr(err); prReviewCount(); return; }
+  const put = (type, x, val) => {
+    const was = type === 'wm' ? x.l.min : type === 'wmx' ? x.l.max : x.l.price;
+    // going on a strategy sends both, so an unchanged number stays
+    if (!(x.key in E.wms) && was > 0 && Math.abs(was - val) < 0.005) delete E[type][x.key]; else E[type][x.key] = val;
+  };
+  put(f, c, v);
+  el.value = v.toFixed(2);
+  // its other box was red only for standing against this one
+  if (other && ov > 0 && other.closest('.pr-box').classList.contains('is-bad')) { mark(other, false); put(other.dataset.f, c, ov); }
+  for (const x of new Set([tr, other && other.closest('tr')].filter(Boolean))) {
+    const xc = pr.reviewRows[Number(x.querySelector('[data-prrvx]').dataset.prrvx)];
+    x.querySelector('[data-rvt]').innerHTML = prChgText(xc);
+    x.querySelector('[data-rvd]').innerHTML = prChgDelta(xc);
+  }
+  if (!$('prReviewRows').querySelector('.is-bad')) prReviewErr('');
+  prReviewCount();
+  prReviewUnder();
+}
+function prReviewDrop(btn) {
+  const c = pr.reviewRows[Number(btn.dataset.prrvx)], E = pr.edits, tr = btn.closest('tr');
+  if (!c || pr.sending) return;
+  // a number still being typed on another line is taken first
+  const at = document.activeElement;
+  if (at && at.dataset.prrv && !tr.contains(at)) prReviewEdit(at);
+  delete E[c.type][c.key];
+  if (c.type === 'wms') { delete E.wm[c.key]; delete E.wmx[c.key]; }
+  // only this row goes: another line's red box and its number stay
+  tr.remove();
+  if (!$('prReviewRows').querySelector('tr')) $('prReviewRows').innerHTML = '<tr><td colspan="7" class="pr-faint">No changes left.</td></tr>';
+  if (!$('prReviewRows').querySelector('.is-bad')) prReviewErr('');
+  // the listing's other end is checked again without this one
+  const half = c.type === 'wm' ? 'wmx' : c.type === 'wmx' ? 'wm' : '';
+  const el = half && [...$('prReviewRows').querySelectorAll('input[data-prrv]')].find(x => x.dataset.f === half && pr.reviewRows[Number(x.dataset.prrv)].key === c.key);
+  if (el) prReviewEdit(el);
+  prReviewCount();
+  prReviewUnder();
+}
+// ✕ keeps the focus where it is: no save-and-redraw under the pointer, so the
+// click lands
+$('prReviewRows').addEventListener('pointerdown', (e) => { if (e.target.closest('[data-prrvx]')) e.preventDefault(); });
+$('prReviewRows').addEventListener('mousedown', (e) => { if (e.target.closest('[data-prrvx]')) e.preventDefault(); });
+$('prReviewRows').addEventListener('change', (e) => { if (e.target.dataset.prrv) prReviewEdit(e.target); });
+$('prReviewRows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.prrv) { e.preventDefault(); e.target.blur(); } });
+$('prReviewRows').addEventListener('click', (e) => { const b = e.target.closest('[data-prrvx]'); if (b) prReviewDrop(b); });
 // what Send hands the main process: Walmart min / max (with the strategy
 // for a listing being put on one), Walmart prices off the repricer, eBay / Temu
 function prSendPayload(sc = null) {
@@ -22625,13 +22713,16 @@ async function prSend() {
   pr.sending = true;
   $('prReviewSend').disabled = true;
   $('prReviewSend').textContent = 'Sending…';
+  // what is on its way can't be typed over
+  const lock = (on) => { for (const x of $('prReviewRows').querySelectorAll('input, button')) x.disabled = on; };
+  lock(true);
   try {
     const sc = pr.reviewScope || null;
     const { walmart, channels } = prSendPayload(sc);
     const res = await api.pricingSend(walmart, channels);
     const box = $('prReviewRes');
     box.hidden = false;
-    if (!res || res.ok === false) { box.innerHTML = `<span class="pr-bad">${esc((res && res.error) || 'Nothing was sent.')}</span>`; $('prReviewSend').textContent = 'Try again'; $('prReviewSend').disabled = false; return; }
+    if (!res || res.ok === false) { box.innerHTML = `<span class="pr-bad">${esc((res && res.error) || 'Nothing was sent.')}</span>`; $('prReviewSend').textContent = 'Try again'; $('prReviewSend').disabled = false; lock(false); return; }
     const okN = (res.walmart ? res.walmart.n : 0) + (res.walmartPrices || []).length + res.channels.length;
     const failed = new Set(res.failed.map(f => `${String(f.sku).toUpperCase()}|${f.kind || ''}`));
     // what went out leaves the list of changes; what failed stays to retry
@@ -22643,6 +22734,7 @@ async function prSend() {
     for (const k of Object.keys(pr.edits.ch)) if (prInScope(sc, 'ch', k) && !failed.has(k)) delete pr.edits.ch[k];
     box.innerHTML = `${res.dryRun ? '<b>Dry run is on: nothing was sent.</b> ' : ''}<span class="pr-good">${okN} sent${res.walmart && res.walmart.feedId && !res.dryRun ? ` (Walmart feed ${esc(res.walmart.feedId)})` : ''}.</span>${res.failed.length ? `<div class="pr-bad">${res.failed.map(f => `${esc(f.sku)}: ${esc(f.error)}`).join('<br>')}</div>` : ''}`;
     $('prReviewSend').hidden = true;
+    $('prReviewDlg').classList.add('is-sent');
     $('prReviewBack').textContent = 'Close';
     prRender();
     if (pr.pop) prPopRender();
