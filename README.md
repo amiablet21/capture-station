@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.287 highlights
+
+- **Tablets named without TAB are tablets** (owner 2026-12-22: "Do you know which ones are tablets and whcih ones arent?"): A9+, S9+ FE and Active5 SKUs take the tablet commission (6%, 2% on a break) and shipping, in Prices and CB Creation. They counted as phones or as neither. In CB Creation a SKU that is neither (HKOS9BLKAM) goes to 4%, as in the owner's list.
+
+Tried: all 225 SKUs of the owner's list of Dec 22 against its own commissions, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.286 highlights
 
 - **CB Creation's Import and Download** moved to the page's top right (owner 2026-12-22: "I don't like how these buttons are here", "I was thinking top right"): one bar with the search runs over the sheet and the Walmart page.

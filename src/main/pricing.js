@@ -50,7 +50,10 @@ function marginRules(list) {
 // carries an OPEN-BOX- / USED- / SCRAP- prefix)
 function kindOf(sku) {
   const s = String(sku || '').toUpperCase().replace(/^(OPEN-BOX-|USED-|SCRAP-)+/, '');
-  if (/^(X\d|T\d|P\d|TAB|IPAD|SM-X|SM-T|SM-P)/.test(s)) return 'tablet';
+  if (/^(X\d|T\d|P\d|TAB|IPAD|SM-X|SM-T|SM-P|ACTIVE ?\d)/.test(s)) return 'tablet';
+  // Tab A9+ and Tab S9 FE named without TAB (owner's list of 2026-12-22 has
+  // them at the tablet commission); the phones S20 FE to S25 FE stay phones
+  if (/^(A\d{1,2}\+|S([6-9]|1[01])\+?[ -]?FE)/.test(s)) return 'tablet';
   if (/^(S\d|A\d|M\d|Z|FOLD|FLIP|IPHONE|PIXEL|G\d|SM-S|SM-A|SM-F)/.test(s)) return 'phone';
   return 'other';
 }

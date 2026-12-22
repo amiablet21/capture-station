@@ -745,6 +745,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const sgPage = await exec('[139.99, 419.99, 134.99, 1020, 95.9].map(cbSuggest)');
       check('cb creation: the page and the main process suggest the same Before, the smallest .99 that is at least 4.1% over', JSON.stringify(sg) === JSON.stringify(sgPage) && sg[0] === 145.99 && sg[1] === 437.99
         && [139.99, 419.99, 134.99, 1020, 95.9].every((d, i) => C.change(sg[i], d) >= 4.1 && C.change(sg[i] - 1, d) < 4.1), { sg, sgPage });
+      const kinds = { 'A9+ 64GB with Case': 'tablet', 'S9+ FE BLACK 128GB': 'tablet', 'Active5 Pro 5G-INTL': 'tablet', 'SM-X133-64GB-GREY': 'tablet', 'OPEN-BOX-X230-128GB-GRAY': 'tablet', 'A15-128GB-BLACK': 'phone', 'S24FE128GBBLK': 'phone', 'S25+ 256GB': 'phone', 'S26-256GB-BLACK': 'phone', 'HKOS9BLKAM-1': 'other' };
+      check('pricing: tablets, phones and the rest are told apart by SKU, and each gets its break commission', Object.entries(kinds).every(([s, k]) => P.kindOf(s) === k && C.rate(s) === (k === 'tablet' ? 2 : 4)), Object.keys(kinds).map(s => [s, P.kindOf(s), C.rate(s)]));
       const cbf = path.join(require('os').tmpdir(), `cb-${process.pid}.xlsx`);
       const cbRowsIn = [{ sku: 'X133-64GB-SILVER-1', itemId: '21107613528', before: 145.99, during: 139.99 }, { sku: 'OPEN-BOX-S26-256GB-BLACK', itemId: '20387563004', before: 731.99, during: 699.99 },
         { sku: 'X133-LOW', itemId: '555555', before: 141, during: 139.99 }, { sku: 'X133-NOID', itemId: '', before: 145.99, during: 139.99 }];

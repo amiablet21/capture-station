@@ -12,10 +12,11 @@ const PARTNER_ID = '10001467995'; // our seller account in the account managers'
 const SHEET_NAME = 'Item & Partner Level Comm Break';
 // what the account managers cut the usual commissions to: every row of the
 // owner's list of 2026-12-22 is 6 → 2 (tablets) or 8 → 4 (phones)
-const CUT_TO = { tablet: 2, phone: 4 };
+// (its two SKUs that are neither, HKOS9BLKAM, are 8 → 4 too)
+const CUT_TO = { tablet: 2, phone: 4, other: 4 };
 
-// the commission while the break runs: the cut, else (not a phone or tablet) the usual one
-const rate = (sku, settings) => CUT_TO[pricing.kindOf(sku)] || settings.wmOther;
+// the commission while the break runs
+const rate = (sku) => CUT_TO[pricing.kindOf(sku)];
 
 const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
 const price = (v) => { const n = Math.round(Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 ? n : null; };
@@ -58,7 +59,7 @@ function fileRows(rows, settings) {
     seen.add(same);
     const kind = pricing.kindOf(r.sku);
     const regular = settings[kind === 'tablet' ? 'wmTablet' : kind === 'phone' ? 'wmPhone' : 'wmOther'];
-    out.push(['US', r.itemId, r.itemId, cond, PARTNER_ID, regular, '', r.before, '', '', CUT_TO[kind] || '', '', r.during]);
+    out.push(['US', r.itemId, r.itemId, cond, PARTNER_ID, regular, '', r.before, '', '', CUT_TO[kind], '', r.during]);
   }
   return out;
 }
