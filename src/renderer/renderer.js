@@ -24041,7 +24041,8 @@ function cbDrop() {
 }
 async function cbHit(i) {
   const h = cb.hits[i];
-  if (!h || h.in) return;
+  if (!h) return;
+  if (h.in) { $('cbQ').value = ''; $('cbDrop').hidden = true; cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
   const list = h.all ? h.all : h.typed ? [{ sku: h.typed, itemId: '' }] : [h.it];
   // one picked: the search closes on its During cell; "Add all" keeps the page
   $('cbQ').value = '';

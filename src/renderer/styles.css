@@ -9514,7 +9514,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .cbs-hit.is-at, .cbs-hit:hover { background: var(--accent-soft); }
 .cbs-hit b { font-family: var(--mono, "Geist Mono", monospace); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cbs-hit span { color: var(--muted); white-space: nowrap; }
-.cbs-hit.is-in { color: var(--faint); cursor: default; }
+.cbs-hit.is-in { color: var(--faint); }
 .cbs-hit.is-all { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
 .cbs-msg { padding: 9px; color: var(--muted); font-size: 12.5px; }
 .cbs-scroll { flex: 1; min-height: 0; overflow: auto; }
