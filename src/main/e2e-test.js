@@ -732,6 +732,22 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing: the incentive price list imports as commission breaks; new and open box on one Item ID keep their own price',
         inc.length === 2 && inc[0].rate === 2 && inc[0].regular === 6 && inc[0].cap === 134.99 && inc[0].before === 140.99 && inc[0].open === true && inc[1].before === undefined
           && incAt('SM-X133-64GB-GREY').cap === 134.99 && incAt('OPEN-BOX-X133-64GB-GRAY').cap === 124.99 && incAt('OPEN-BOX-OTHER').cap === 124.99 && !incAt('USED-X133-64GB-GRAY'), { inc });
+      // CB Creation (owner 2026-12-22): the drafts, the suggested Before and
+      // the account managers' file
+      const C = require('./cbsheet.js');
+      const sg = [139.99, 419.99, 134.99, 1020, 95.9].map(C.suggest);
+      const sgPage = await exec('[139.99, 419.99, 134.99, 1020, 95.9].map(cbSuggest)');
+      check('cb creation: the page and the main process suggest the same Before, the smallest .99 that is at least 4.1% over', JSON.stringify(sg) === JSON.stringify(sgPage) && sg[0] === 145.99 && sg[1] === 437.99
+        && [139.99, 419.99, 134.99, 1020, 95.9].every((d, i) => C.change(sg[i], d) >= 4.1 && C.change(sg[i] - 1, d) < 4.1), { sg, sgPage });
+      const cbf = path.join(require('os').tmpdir(), `cb-${process.pid}.xlsx`);
+      const cbRowsIn = [{ sku: 'X133-64GB-SILVER-1', itemId: '21107613528', before: 145.99, during: 139.99 }, { sku: 'OPEN-BOX-S26-256GB-BLACK', itemId: '20387563004', before: 731.99, during: 699.99 },
+        { sku: 'X133-LOW', itemId: '555555', before: 141, during: 139.99 }, { sku: 'X133-NOID', itemId: '', before: 145.99, during: 139.99 }];
+      fs.writeFileSync(cbf, C.workbook(cbRowsIn, st));
+      const cbBack = P.parseBreaks(require('./shipfile.js').fileSheets(cbf)[0]).breaks || [];
+      fs.rmSync(cbf, { force: true });
+      check('cb creation: the file holds only ready lines, by Item ID, with condition and both commissions', cbBack.length === 2
+        && cbBack[0].itemId === '21107613528' && cbBack[0].cond === '1' && cbBack[0].regular === 6 && cbBack[0].rate === 2 && cbBack[0].before === 145.99 && cbBack[0].cap === 139.99
+        && cbBack[1].itemId === '20387563004' && cbBack[1].cond === '9' && cbBack[1].regular === 8 && cbBack[1].rate === 4, cbBack);
       // deal files are no longer imported (owner 2026-12-17: "The only thing
       // worth importing is the account manager approved commission break"):
       // a listing's leftover deal never changes its commission
@@ -5421,6 +5437,39 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing commission breaks: an end date typed for the file goes on every break, with the days left; past it the breaks stop',
         resCb && resCb.add && resCb.was === '2026-12-31' && resCb.e1 === '2099-01-15|2099-01-15' && resCb.run1 === 2 && resCb.left1
           && resCb.e2 === '2026-01-01|2026-01-01' && resCb.run2 === 0 && resCb.ended && resCb.del, resCb);
+      // CB Creation's drafts and its sheet, driven like a person would
+      const cbLive = await exec(`(async () => {
+        const o = {}, wait = (ms) => new Promise(r => setTimeout(r, ms));
+        o.menu = SN_GROUPS.find(g => g.tab === 'tabPricing').subs.map(s => s.label).join();
+        o.start = (await api.cbList()).drafts;
+        const d1 = o.start[0].id;
+        await api.cbPut(d1, [{ sku: 'E2E-CB-1', itemId: '1234567890', during: '139.99' }, { sku: 'E2E-CB-2', itemId: '1234567891' }, { sku: 'E2E-CB-3', itemId: '1234567892' }]);
+        await api.cbPut(d1, [{ sku: 'e2e-cb-1', before: 145.99 }]);
+        await api.cbSort(d1, ['E2E-CB-3', 'E2E-CB-1', 'E2E-CB-2']);
+        const cp = await api.cbNew('E2E copy', d1);
+        await api.cbDel(cp.id, ['E2E-CB-2']);
+        await api.cbName(d1, 'E2E January');
+        o.drafts = (await api.cbList()).drafts.map(d => d.name + ':' + d.rows.map(r => r.sku.slice(-1) + (r.before || '') + '/' + (r.during || '')).join(' '));
+        const was = activePage;
+        showPage('cb'); await wait(500);
+        cbPick(d1);
+        const row = () => document.querySelector('#cbBody tr[data-cbk="E2E-CB-2"]');
+        const el = row().querySelector('[data-cbf="during"]');
+        el.focus(); el.value = '419.99'; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        o.ghost = row().querySelector('[data-cbf="before"]').placeholder;
+        row().querySelector('[data-cbuse]').click(); await wait(200);
+        o.row = row().innerText.replace(/\\s+/g, ' ').trim() + '|' + row().querySelector('[data-cbf="before"]').value;
+        o.save = $('cbSave').textContent;
+        o.tabs = [...document.querySelectorAll('.cbs-tab')].map(t => t.textContent).join();
+        await api.cbGone(cp.id); await api.cbGone(d1);
+        o.dead = (await api.cbPut(d1, [{ sku: 'E2E-CB-9' }])).ok;
+        o.end = (await api.cbList()).drafts.map(d => d.rows.length);
+        showPage(was); await wait(200);
+        o.hidden = $('cbPage').hidden;
+        return o; })()`);
+      check('cb creation: drafts are made, copied, renamed, sorted and deleted; During suggests a Before', cbLive && cbLive.menu === 'Prices,CB Creation,History'
+        && JSON.stringify(cbLive.drafts) === JSON.stringify(['E2E January:3/ 1145.99/139.99 2/', 'E2E copy:3/ 1145.99/139.99']) && cbLive.ghost === '437.99' && /−4\.1%/.test(cbLive.row) && cbLive.row.endsWith('|437.99')
+        && cbLive.save === 'Download 2' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
       // Walmart's own file names Item IDs only: the window shows our SKU for
       // each, found by Item ID and condition, and a name typed for the file
       // (owner 2026-12-18: "i want to add a name for the entered file")
