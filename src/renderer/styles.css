@@ -7092,11 +7092,6 @@ html[data-menu="left"] .sidenav {
   background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 10px 12px; overflow-y: auto;
 }
 html[data-menu="left"] .topbar { padding: 0; }
-/* breathing room above the pages whose content starts at the top edge
-   (owner 2026-12-11, "for all the tabs"; "recovery tab is fine"): Orders,
-   Overview and Recovery have their own heading space, so every page's first
-   line lands at about the same height as Recovery's */
-html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 html[data-menu="left"] .topbar > .brand,
 html[data-menu="left"] .topbar > .tabs,
 html[data-menu="left"] .topbar > .topbar-right { display: none; }
@@ -7451,14 +7446,12 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-img-lg { width: 56px; height: 56px; border-radius: 8px; flex: none; }
 
 /* New Window (owner 2026-12-12): one page, no menu. The top bar keeps its
-   dialogs but shows nothing; pages that start at the top edge get the same
-   room as with the left menu */
+   dialogs but shows nothing */
 .sn-ctx { min-width: 150px; }
 html[data-solo] .topbar { padding: 0; }
 html[data-solo] .topbar > .brand,
 html[data-solo] .topbar > .tabs,
 html[data-solo] .topbar > .topbar-right { display: none; }
-html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 .pr-sheet col.c-wm { width: 15%; }
 .pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
 /* columns as before (owner 2026-12-12: no profit columns): SKU, Cost, Ship, Walmart, eBay, Temu */
@@ -9587,8 +9580,19 @@ input.cbs-tab { outline: 0; cursor: text; }
 .cbs-menu button:hover { background: var(--accent-soft); }
 .cbs-menu button.is-arm { color: var(--neg-text); font-weight: 600; }
 
-/* Pricing and CB Creation sit close to the window's edges (owner 2026-12-22:
-   "i don't like this huge gap"): with the left menu or in a New Window, one
-   small even margin instead of 36px above and 24px at the sides */
-html[data-menu="left"] :is(#pricingPage, #cbPage),
-html[data-solo] :is(#pricingPage, #cbPage) { padding: 10px; }
+/* pages fill the window (owner 2026-12-22: "i hate these gaps ... I dont like
+   how small it makes the container, can we fix this for all pages"): with the
+   left menu or in a New Window, one small even margin (--page-gap) around every
+   page, and no width cap on Overview, Recovery and Ship. It replaces the
+   2026-12-11 breathing room (36px above, 24px at the sides) */
+html:is([data-menu="left"], [data-solo]) {
+  --page-gap: 10px;
+  .wlp, .stock-page, .shelf-page, .ship-page,
+  .ret-page:not(.has-browser), .ret-page.has-browser > .ret-scroll { padding: var(--page-gap); }
+  .ov-wrap, .rc-main { max-width: none; padding: var(--page-gap); }
+  .sp-grid, .sp-banner, .sp-grid ~ * { max-width: none; }
+  .scanpanel { margin: var(--page-gap) var(--page-gap) 0; }
+  .rows-row { margin: var(--page-gap); }
+  .cap-head { margin: 0 0 10px; }
+  .footbar, .bl-bar { padding-left: var(--page-gap); padding-right: var(--page-gap); }
+}

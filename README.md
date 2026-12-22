@@ -4,9 +4,9 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.283 highlights
 
-- **Pricing and CB Creation fill the window** (owner 2026-12-22: "i don't like this huge gap"): with the left menu or in a New Window, the space around them is 10px on every side. It was 36px above and 24px at the sides. The other pages keep their spacing.
+- **Every page fills the window** (owner 2026-12-22: "i hate these gaps ... I dont like how small it makes the container, can we fix this for all pages"): with the left menu or in a New Window, the space around every page is 10px on every side. It was up to 36px above and 24px at the sides. Overview, Recovery and Ship also lose their width limit, so on a wide screen they use the whole window. The top-tabs layout is unchanged.
 
-Tried: both screens measured with the left menu on, and the app's checks. Not yet tried: on a station.
+Tried: every page measured and looked at with the left menu on and sample data, at laptop and wide-screen size, and the app's checks. Not yet tried: on a station.
 
 ## v1.32.282 highlights
 
