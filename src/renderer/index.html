@@ -32,6 +32,8 @@
       <button id="tabStock" class="tab">Stock</button>
       <!-- List on Walmart (owner 2026-10-22): its own tab, not the Unlisted view -->
       <button id="tabPricing" class="tab" hidden>Pricing</button>
+      <!-- CB Creation (owner 2026-12-22: "just make a new tab"): follows Pricing's tick -->
+      <button id="tabCb" class="tab" hidden>CB Creation</button>
       <!-- HubX stock (owner 2026-12-12): read only, per-station opt-in -->
       <button id="tabHubx" class="tab" hidden>HubX</button>
       <!-- Customers (owner 2026-12-14): on unless unticked, needs Stock -->
@@ -290,6 +292,31 @@
       </div>
     </div>
   </dialog>
+
+  <!-- CB Creation: a sheet of Walmart SKUs with the price before and during a
+       commission break, the listing's walmart.com page beside it (cb… in
+       renderer.js; mock-up A of variants/pricing-cb-submit/, made simpler) -->
+  <section id="cbPage" class="wlp" hidden>
+    <div class="wlp-card">
+      <div class="cbs-split" id="cbSplit">
+        <div class="cbs-left">
+          <div class="cbs-head">
+            <h2 class="dlg-title">CB Creation</h2>
+            <div class="cbs-find">
+              <label class="pr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cbQ" type="search" placeholder="Search Walmart SKUs to add" spellcheck="false" autocomplete="off" aria-label="Search Walmart SKUs to add" /></label>
+              <div class="cbs-drop" id="cbDrop" hidden></div>
+            </div>
+            <span class="pr-headsp"></span>
+            <button type="button" class="btn btn-ghost" id="cbImport" title="Your incentive price list or Walmart's commission-break file">Import</button>
+            <button type="button" class="btn btn-primary" id="cbSave" title="The account managers' Excel file">Download</button>
+          </div>
+          <div class="cbs-scroll" id="cbScroll"><table class="cbs-t"><thead><tr><th></th><th>SKU</th><th>Before</th><th>During</th><th>% Change</th></tr></thead><tbody id="cbBody"></tbody></table></div>
+          <div class="cbs-foot" id="cbFoot"></div>
+        </div>
+        <div class="cbs-live" id="cbLive"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="pricingPage" class="wlp" hidden>
     <div class="wlp-card">

@@ -33,6 +33,10 @@
                 (dput / ddel: written until v1.32.255, when deal files were
                 taken out at the owner's ask; old ones are still folded and
                 listed, and nothing reads state.deals now)
+       'cbput'  rows [{ sku, itemId?, before?, during? }]  lines of the CB Creation
+                                                        sheet added or changed (only the
+                                                        fields given; null clears a price)
+       'cbdel'  skus                                    lines taken off that sheet
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 
@@ -61,6 +65,7 @@ function fold(events) {
   const view = {};
   let breaks = null;
   const deals = new Map();
+  const cb = new Map(); // the CB Creation sheet, in the order the lines were added
   const gone = { lists: new Set(), filters: new Set() };
   for (const e of order(events)) {
     switch (e.t) {
@@ -110,6 +115,13 @@ function fold(events) {
         break;
       }
       case 'ddel': deals.delete(e.id); break;
+      case 'cbput':
+        for (const r of Array.isArray(e.rows) ? e.rows : []) {
+          const k = up(r && r.sku);
+          if (k) cb.set(k, { itemId: '', before: null, during: null, ...(cb.get(k) || {}), ...r });
+        }
+        break;
+      case 'cbdel': for (const x of e.skus || []) cb.delete(up(x)); break;
       default: break;
     }
   }
@@ -118,6 +130,7 @@ function fold(events) {
     filters: [...filters.values()],
     ov, settings, view, breaks,
     deals: [...deals.values()],
+    cb: [...cb.values()],
   };
 }
 

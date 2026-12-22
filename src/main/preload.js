@@ -308,7 +308,7 @@ const API = {
       : bounds;
     return ipcRenderer.invoke('wmsite:layout', b);
   },
-  wmsiteGo: (text) => ipcRenderer.invoke('wmsite:go', { text }),
+  wmsiteGo: (text, plain) => ipcRenderer.invoke('wmsite:go', { text, plain: !!plain }),
   walmartSiteSearch: (query, page) => ipcRenderer.invoke('walmart:siteSearch', { query, page }),
   walmartMine: () => ipcRenderer.invoke('walmart:mine'),
   walmartPricing: () => ipcRenderer.invoke('walmart:pricing'),
@@ -340,6 +340,12 @@ const API = {
   pricingCbEnd: (src, end) => ipcRenderer.invoke('pricing:cbEnd', { src, end }),
   pricingCbName: (src, name) => ipcRenderer.invoke('pricing:cbName', { src, name }),
   pricingCbFile: (dropped) => ipcRenderer.invoke('pricing:cbFile', dropped || ''),
+  cbCatalog: (force) => ipcRenderer.invoke('cb:catalog', { force: !!force }),
+  cbList: () => ipcRenderer.invoke('cb:list'),
+  cbPut: (rows) => ipcRenderer.invoke('cb:put', { rows: rows || [] }),
+  cbDel: (skus) => ipcRenderer.invoke('cb:del', { skus: skus || [] }),
+  cbFindId: (sku) => ipcRenderer.invoke('cb:findId', { sku }),
+  cbFile: () => ipcRenderer.invoke('cb:file'),
   pricingCbDelete: (src) => ipcRenderer.invoke('pricing:cbDelete', { src }),
   pricingSend: (walmart, channels) => ipcRenderer.invoke('pricing:send', { walmart: walmart || [], channels: channels || [] }),
   pricingStrategySave: (s) => ipcRenderer.invoke('pricing:strategySave', s || {}),

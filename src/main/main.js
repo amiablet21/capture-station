@@ -4957,6 +4957,7 @@ exit 1
     #dws-list-page { position: fixed; top: auto; left: auto; right: 24px; bottom: 24px; transform: none; opacity: 1; font-size: 15px; padding: 13px 22px; }`;
   let wmSiteView = null;
   let wmSiteAttached = false;
+  let wmSitePlain = false; // CB Creation shows the page alone, without "List this"
   function wmSiteState() {
     if (!wmSiteView) return;
     const wc = wmSiteView.webContents;
@@ -4983,7 +4984,7 @@ exit 1
     });
     const wc = wmSiteView.webContents;
     wc.on('dom-ready', () => {
-      wc.insertCSS(WM_SITE_CSS).catch(() => {});
+      wc.insertCSS(WM_SITE_CSS + (wmSitePlain ? '\n.dws-list { display: none !important; }' : '')).catch(() => {});
       if (wmSitePhoneOn) wc.enableDeviceEmulation(WM_PHONE_EMU);
     });
     // Cmd/Ctrl + / - / 0 and Cmd/Ctrl + wheel zoom walmart.com itself
@@ -5068,7 +5069,7 @@ exit 1
     return { ok: true, visible: true };
   });
   // a search, an item number or a walmart.com link -> that page
-  ipcMain.handle('wmsite:go', (_e, { text } = {}) => {
+  ipcMain.handle('wmsite:go', (_e, { text, plain } = {}) => {
     if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
     const t = String(text || '').trim();
     if (!t) return { ok: false, error: 'Type what to search for.' };
@@ -5082,6 +5083,7 @@ exit 1
       url = `${WM_SITE}/search?q=${encodeURIComponent(t)}`;
     }
     wmSitePhone(false); // the List tab is the desktop site
+    wmSitePlain = !!plain;
     ensureWmSite().webContents.loadURL(url).catch(() => {}); // a slow sub-resource is no failure
     return { ok: true };
   });
@@ -5091,6 +5093,7 @@ exit 1
     if (action === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
     else if (action === 'forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
     else if (action === 'reload') wc.reload();
+    else if (action === 'in' || action === 'out') wmSiteZoom(action);
     return { ok: true };
   });
   // "List this" from the page: only that view may send it, and only an item
@@ -6859,6 +6862,92 @@ exit 1
       if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file, the template or your incentive price list.' };
       const all = prCbListings();
       return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped, skus: best.breaks.map(b => prCbSkus(b, all)) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  /* ----- CB Creation (owner 2026-12-22: "just make a new tab ... a do it
+     yourself CB creation"): one sheet of Walmart SKUs, item numbers filled in
+     ("The account manager only looks at item ids"), shared like the rest of
+     Pricing (cbput / cbdel in prshare.js); sums and the file in cbsheet.js */
+  const cbsheet = require('./cbsheet.js');
+  // every Walmart SKU we sell, to search: Walmart's own item list, else (no
+  // keys, or Walmart not answering) the listings whose item number is known
+  async function cbCatalog(force) {
+    const known = wmIdsKnown();
+    let own = null, error = '';
+    try { own = await wmOwnListings(force); } catch (e) { error = e.message || 'Walmart did not answer.'; }
+    const seen = new Set();
+    const items = [];
+    for (const it of (own && own.items) || []) {
+      const k = String(it.sku).toUpperCase();
+      if (seen.has(k) || (it.lifecycle && it.lifecycle !== 'ACTIVE')) continue;
+      seen.add(k);
+      items.push({ sku: it.sku, title: it.title || '', price: it.price || 0, itemId: wmDigits(it.itemId) || known[k] || '' });
+    }
+    if (!items.length) for (const l of prCbListings()) items.push({ sku: l.sku, title: '', price: 0, itemId: wmDigits(l.itemId) });
+    return { items, error, own: !!(own && own.items) };
+  }
+  // a row saved without its item number gets the one the app holds
+  const cbFill = (rows) => {
+    const known = wmIdsKnown();
+    const have = new Map(prsState().cb.map(r => [cbsheet.up(r.sku), r]));
+    for (const it of wmOwn.items || []) { const id = wmDigits(it.itemId); if (id) known[String(it.sku).toUpperCase()] = id; }
+    for (const r of rows) {
+      const k = cbsheet.up(r.sku), was = have.get(k);
+      if (was) r.sku = was.sku;
+      if (r.itemId === '' && !(was && was.itemId)) delete r.itemId;
+      if (!r.itemId && !(was && was.itemId) && known[k]) r.itemId = known[k];
+    }
+    return rows;
+  };
+  const cbOut = () => ({ ok: true, rows: prsState().cb });
+  ipcMain.handle('cb:catalog', async (_e, { force } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    return { ok: true, ...(await cbCatalog(!!force)) };
+  });
+  ipcMain.handle('cb:list', () => profitGate() || cbOut());
+  ipcMain.handle('cb:put', (_e, { rows } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const list = cbFill((Array.isArray(rows) ? rows : []).slice(0, 5000).map(cbsheet.clean).filter(Boolean));
+    if (list.length) prsPut([{ t: 'cbput', rows: list }]);
+    return cbOut();
+  });
+  ipcMain.handle('cb:del', (_e, { skus } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (Array.isArray(skus) && skus.length) prsPut([{ t: 'cbdel', skus }]);
+    return cbOut();
+  });
+  // the item number of one SKU nobody holds yet, looked for the way the
+  // sellers read does (wmItemIdFor), and kept on its row
+  ipcMain.handle('cb:findId', async (_e, { sku } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    const id = await wmItemIdFor(sku).catch(() => '');
+    const row = prsState().cb.find(r => cbsheet.up(r.sku) === cbsheet.up(sku));
+    if (id && row && !row.itemId) prsPut([{ t: 'cbput', rows: [{ sku: row.sku, itemId: id }] }]);
+    return { ...cbOut(), itemId: id };
+  });
+  // the account managers' own file, the rows that are ready
+  ipcMain.handle('cb:file', async () => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const rows = prsState().cb;
+    const n = rows.filter(cbsheet.ready).length;
+    if (!n) return { ok: false, error: 'No line is ready yet. Each one needs an item ID, a Before and a During at least 4% lower.' };
+    const now = new Date();
+    const month = new Date(now.getFullYear(), now.getMonth() + 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    const pick = await dialog.showSaveDialog(win, { title: 'Commission breaks for the account manager', defaultPath: path.join(app.getPath('downloads'), `Commission Breaks ${month}.xlsx`), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+    try {
+      fs.writeFileSync(pick.filePath, cbsheet.workbook(rows, pricing.settings(prSettings())));
+      shell.showItemInFolder(pick.filePath);
+      return { ok: true, file: pick.filePath, count: n, left: rows.length - n };
     } catch (e) {
       return { ok: false, error: e.message };
     }

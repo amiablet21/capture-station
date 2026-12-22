@@ -439,6 +439,7 @@ function render() {
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
   $('tabWalmart').hidden = true;
   $('tabPricing').hidden = !pages.stock || pages.pricing === false || pages.profit === false;
+  $('tabCb').hidden = $('tabPricing').hidden; // CB Creation goes with Pricing
   $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship || pages.hubx);
   $('historyBtn').hidden = !pages.history;
   $('snHistory').hidden = !pages.history;
@@ -2100,7 +2101,7 @@ const SN_SOLO = new URLSearchParams(location.search).get('solo') || ''; // New W
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
-const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage' };
+const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage' };
 let showPageSettle = 0; // rapid tab flights only do heavy work where they land
 function pageFadeIn(page) {
   const el = $(PAGE_SECTIONS[page] || 'rowsRow');
@@ -2150,9 +2151,11 @@ function showPage(page) {
   $('shipPage').hidden = page !== 'ship';
   $('walmartPage').hidden = page !== 'walmart';
   $('pricingPage').hidden = page !== 'pricing';
+  $('cbPage').hidden = page !== 'cb';
   $('hubxPage').hidden = page !== 'hubx';
   $('customersPage').hidden = page !== 'customers';
   wlSiteSync(); // walmart.com is a native view: it leaves with the page
+  cbSiteSync();
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
   $('tabStock').classList.toggle('is-active', page === 'stock');
@@ -2161,6 +2164,7 @@ function showPage(page) {
   $('tabShip').classList.toggle('is-active', page === 'ship');
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
   $('tabPricing').classList.toggle('is-active', page === 'pricing');
+  $('tabCb').classList.toggle('is-active', page === 'cb');
   $('tabHubx').classList.toggle('is-active', page === 'hubx');
   $('tabCustomers').classList.toggle('is-active', page === 'customers');
   // the VISUAL switch is instant (pill, fade, hidden flags); each page's
@@ -2208,6 +2212,8 @@ function showPage(page) {
       wlEnter();
     } else if (page === 'pricing') {
       prEnter();
+    } else if (page === 'cb') {
+      cbEnter();
     } else if (page === 'hubx') {
       hxEnter();
     } else if (page === 'customers') {
@@ -2260,6 +2266,7 @@ $('rcCodeForm').addEventListener('submit', async (e) => {
 $('tabShip').addEventListener('click', () => showPage('ship'));
 $('tabWalmart').addEventListener('click', () => showPage('walmart'));
 $('tabPricing').addEventListener('click', () => showPage('pricing'));
+$('tabCb').addEventListener('click', () => showPage('cb'));
 $('tabHubx').addEventListener('click', () => showPage('hubx'));
 $('tabCustomers').addEventListener('click', () => showPage('customers'));
 // Returns is a dropdown (Returns log | Shelf): first click lands on the log
@@ -19925,6 +19932,7 @@ const SN_ICON = {
   ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
   hubx: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   customers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  cb: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
   pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const snQ = (sel) => document.querySelector(sel);
@@ -19945,6 +19953,7 @@ const SN_GROUPS = [
   { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing'], subs: ['prices', 'history'].map(t => ({
     label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, on: () => pr.tab === t,
   })) },
+  { tab: 'tabCb', label: 'CB Creation', icon: 'cb', pages: ['cb'], subs: [] },
   { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
@@ -23816,3 +23825,368 @@ $('cuDlg').addEventListener('close', () => { $('cuFDelete').dataset.armed = ''; 
 // an empty eBay / Temu price box: "No price" until clicked, then 0.00 beside the $
 document.addEventListener('focusin', (e) => { const i = e.target.closest && e.target.closest('.pr-pfv.is-empty input'); if (i) i.placeholder = '0.00'; });
 document.addEventListener('focusout', (e) => { const i = e.target.closest && e.target.closest('.pr-pfv.is-empty input'); if (i) i.placeholder = 'No price'; });
+
+/* ---------- CB Creation ---------- */
+/* Owner 2026-12-22: "just make a new tab: lets make it simple at first. It
+   like a do it yourself CB creation ... a search bar where you can search for
+   the Walmart SKU via Walmart ... it will look like a google sheet basically
+   ... the Columns will be: SKU, BEFORE, DURING, % CHANGE. There will also be
+   a side bar for the walamrt listing ... The account manager only looks at
+   item ids, and thats it. i need it to autofill". The sheet is shared between
+   computers (cb:* in main.js, src/main/cbsheet.js). */
+const cb = { rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', st: {}, open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0 };
+var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
+const CB_MIN = 4;
+// Walmart Listing Browser's rule, the same sum as suggest() in cbsheet.js
+function cbSuggest(during) {
+  if (!(during > 0)) return null;
+  const x = during / (1 - 0.041);
+  let c = Math.floor(x) + 0.99;
+  if (c < x - 1e-9) c += 1;
+  return Math.round(c * 100) / 100;
+}
+const cbKey = (s) => String(s || '').trim().toUpperCase();
+const cbNum = (v) => { const n = Math.round(parseFloat(String(v || '').replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 ? n : null; };
+const cbM = (n) => (n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
+const cbRow = (sku) => cb.rows.find(r => cbKey(r.sku) === cbKey(sku));
+const cbSug = (r) => (!r.before && r.during ? cbSuggest(r.during) : null); // the grey Before waiting for Enter
+const cbPct = (r) => { const b = r.before || cbSug(r); return b && r.during ? (b - r.during) / b * 100 : null; };
+const cbReady = (r) => !!(r.itemId && r.before && r.during && cbPct(r) >= CB_MIN);
+
+function cbRowHtml(r, i) {
+  const sug = cbSug(r), p = cbPct(r), k = cbKey(r.sku), find = cb.finding.has(k);
+  return `<td class="cbs-n"><button type="button" data-cbdel title="Remove">×</button><span>${i + 1}</span></td>`
+    + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
+    + `<td>${sug ? `<div class="cbs-sg"><input class="cbs-in" data-cbf="before" placeholder="${cbM(sug)}" inputmode="decimal" aria-label="Before"><button type="button" data-cbuse tabindex="-1" title="Use ${cbM(sug)} (Enter)">↵</button></div>`
+      : `<input class="cbs-in" data-cbf="before" value="${cbM(r.before)}" inputmode="decimal" aria-label="Before">`}</td>`
+    + `<td><input class="cbs-in" data-cbf="during" value="${cbM(r.during)}" inputmode="decimal" aria-label="During"></td>`
+    + `<td class="cbs-pc${p != null && p < CB_MIN ? ' is-low' : ''}${sug ? ' is-sg' : ''}"${p != null && p < CB_MIN ? ' title="Has to be at least 4%"' : ''}>${p == null ? '' : `${p < 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`}</td>`;
+}
+// only rows that changed are drawn again, so the cell being typed in stays
+function cbRender() {
+  const body = $('cbBody');
+  const have = new Map([...body.querySelectorAll('tr[data-cbk]')].map(tr => [tr.dataset.cbk, tr]));
+  let at = body.querySelector('.cbs-new');
+  if (!at) {
+    at = document.createElement('tr');
+    at.className = 'cbs-new';
+    at.innerHTML = '<td class="cbs-n">+</td><td colspan="4"><input class="cbs-in" id="cbNew" placeholder="Type a SKU, or paste rows from a sheet" spellcheck="false" autocomplete="off" aria-label="Add a SKU"></td>';
+    body.append(at);
+  }
+  cb.rows.forEach((r, i) => {
+    const k = cbKey(r.sku);
+    let tr = have.get(k);
+    have.delete(k);
+    if (!tr) { tr = document.createElement('tr'); tr.dataset.cbk = k; }
+    const sig = JSON.stringify([i, r, cb.finding.has(k)]);
+    if (tr.dataset.sig !== sig) {
+      const f = document.activeElement && tr.contains(document.activeElement) && document.activeElement.dataset.cbf;
+      const typed = f ? document.activeElement.value : '';
+      const dirty = f && typed !== document.activeElement.defaultValue;
+      tr.dataset.sig = sig;
+      tr.innerHTML = cbRowHtml(r, i);
+      if (f) { const el = tr.querySelector(`[data-cbf="${f}"]`); if (dirty) el.value = typed; el.focus(); if (!dirty) el.select(); }
+    }
+    tr.classList.toggle('is-on', k === cb.sel);
+    if (tr !== body.children[i]) body.insertBefore(tr, body.children[i] || null);
+  });
+  for (const tr of have.values()) tr.remove();
+  cbFootRender();
+}
+function cbFootRender() {
+  const n = cb.rows.length, ok = cb.rows.filter(cbReady).length, sug = cb.rows.filter(cbSug).length;
+  const need = cb.rows.filter(r => !cbReady(r) && !(cbSug(r) && r.itemId)).length;
+  $('cbSave').textContent = ok ? `Download ${ok}` : 'Download';
+  $('cbSave').disabled = !ok;
+  $('cbFoot').innerHTML = !cb.loaded ? '' : !n ? '' : `<span>${n} SKU${n === 1 ? '' : 's'}</span>`
+    + (sug ? `<button type="button" data-cbfill>Use ${sug === 1 ? 'the suggested Before' : `all ${sug} suggested Befores`}</button>` : '')
+    + (need ? `<button type="button" class="is-need" data-cbneed title="Go to the next one">${need} need${need === 1 ? 's' : ''} a price, 4% or an item ID</button>` : '')
+    + `<span class="pr-headsp"></span>${cb.open ? '' : '<button type="button" data-cbshow>Show listing</button>'}<button type="button" class="is-quiet" data-cbclear>${cb.arm ? `Remove all ${n}? Press again` : 'Clear sheet'}</button>`;
+}
+function cbTake(res) {
+  if (!res || !res.ok) { toast((res && res.error) || 'That did not save. Try again.', 4000); return false; }
+  cb.rows = res.rows;
+  cbRender();
+  return true;
+}
+async function cbPut(rows) {
+  // on screen at once, then as saved
+  for (const r of rows) { const o = cbRow(r.sku); if (o) Object.assign(o, r); else cb.rows.push({ itemId: '', before: null, during: null, ...r }); }
+  cbRender();
+  const ok = cbTake(await api.cbPut(rows).catch(e => ({ ok: false, error: e.message })));
+  cbFindIds();
+  return ok;
+}
+// an item ID the app doesn't hold yet is looked for, one SKU at a time
+let cbFinding = false;
+async function cbFindIds() {
+  if (cbFinding) return;
+  cbFinding = true;
+  try {
+    for (;;) {
+      const r = cb.rows.find(x => !x.itemId && !cb.none.has(cbKey(x.sku)));
+      if (!r || activePage !== 'cb') break;
+      const k = cbKey(r.sku);
+      cb.finding.add(k); cbRender();
+      const res = await api.cbFindId(r.sku).catch(() => null);
+      cb.finding.delete(k);
+      if (!res || !res.itemId) cb.none.add(k);
+      if (res && res.ok) cb.rows = res.rows;
+      cbRender();
+      if (k === cb.sel) cbLiveGo();
+    }
+  } finally { cbFinding = false; }
+}
+function cbSelect(sku) {
+  const k = cbKey(sku);
+  if (cb.sel === k) return;
+  cb.sel = k;
+  for (const tr of $('cbBody').querySelectorAll('tr[data-cbk]')) tr.classList.toggle('is-on', tr.dataset.cbk === k);
+  cbLiveGo();
+}
+
+/* the listing's walmart.com page beside the sheet: the app's own walmart.com
+   view laid over an empty box, hidden under dialogs and with the page */
+let cbGoT = 0;
+function cbLiveGo() {
+  cbLiveRender();
+  clearTimeout(cbGoT);
+  // arrowing down the sheet opens only the row it stops on
+  cbGoT = setTimeout(async () => {
+    const r = cbRow(cb.sel);
+    if (!cb.open || !r || !r.itemId || cb.live === r.itemId) return;
+    const id = r.itemId;
+    const res = await api.wmsiteGo(id, true).catch(e => ({ ok: false, error: e.message }));
+    cb.live = res && res.ok ? id : '';
+    cbLiveRender();
+    if (!res || !res.ok) $('cbView').textContent = (res && res.error) || 'walmart.com did not open. Click the SKU again.';
+  }, 200);
+}
+function cbLiveRender() {
+  const r = cbRow(cb.sel), s = cb.st, go = !!(r && r.itemId);
+  $('cbSplit').classList.toggle('is-solo', !cb.open);
+  const b = (act, sign, title, on) => `<button type="button" data-cbnav="${act}" title="${title}"${on ? '' : ' disabled'}>${sign}</button>`;
+  $('cbLive').innerHTML = `<div class="cbs-bar">${ICONS.spark}<b>${r ? esc(r.sku) : 'Walmart listing'}</b>${b('back', '‹', 'Back', go && s.canGoBack)}${b('forward', '›', 'Forward', go && s.canGoForward)}${b('reload', '↻', 'Reload', go)}${b('out', '−', 'Smaller', go)}${b('in', '+', 'Bigger', go)}${b('ext', '↗', 'Open in your browser', go)}${b('close', '×', 'Hide', true)}</div>`
+    + `<div class="cbs-view" id="cbView">${!r ? 'Click a SKU to see its Walmart listing.' : !r.itemId ? (cb.finding.has(cb.sel) ? 'Finding its item ID…' : 'No item ID for this SKU. Type it beside the SKU to open its page.') : 'Opening walmart.com…'}</div>`;
+  cbFootRender();
+  cbSiteSync();
+}
+function cbSiteSync() {
+  if (cbQueued) return;
+  cbQueued = true;
+  requestAnimationFrame(() => {
+    cbQueued = false;
+    const r = activePage === 'cb' && cb.open ? cbRow(cb.sel) : null;
+    const el = r && r.itemId && cb.live === r.itemId && !document.querySelector('dialog[open]') ? $('cbView') : null;
+    const rc = el && el.getBoundingClientRect();
+    if (!rc || rc.width < 40 || rc.height < 40) {
+      if (cbShown) { api.wmsiteLayout({ visible: false }); cbShown = false; cbLast = ''; }
+      return;
+    }
+    const box = { visible: true, x: Math.max(0, rc.left), y: Math.max(0, rc.top), width: Math.min(rc.width, window.innerWidth - rc.left), height: Math.min(rc.height, window.innerHeight - rc.top) };
+    const key = JSON.stringify(box) + (api.uiZoomGet ? api.uiZoomGet() : 1); // the app zoom scales it too
+    if (cbShown && key === cbLast) return;
+    cbLast = key;
+    api.wmsiteLayout(box);
+    cbShown = true;
+  });
+}
+new ResizeObserver(() => cbSiteSync()).observe($('cbLive'));
+window.addEventListener('resize', () => cbSiteSync());
+setInterval(() => { if (activePage === 'cb' || cbShown) cbSiteSync(); }, 500);
+api.on('wmsite:state', (st) => {
+  if (!st || activePage !== 'cb') return;
+  cb.st = st;
+  for (const [a, on] of [['back', st.canGoBack], ['forward', st.canGoForward]]) { const el = $('cbLive').querySelector(`[data-cbnav="${a}"]`); if (el) el.disabled = !on; }
+});
+$('cbLive').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cbnav]');
+  if (!b) return;
+  const a = b.dataset.cbnav, r = cbRow(cb.sel);
+  if (a === 'close') { cb.open = false; cbLiveRender(); } else if (a === 'ext') { if (r) api.pricingWmOpen(r.sku, r.itemId, 'walmart'); } else api.wmsiteNav(a);
+});
+
+/* search: Walmart's own list of our items, read once and kept */
+function cbCatLoad() {
+  if (cb.cat || cb.catP) return cb.catP;
+  cb.catP = api.cbCatalog().catch(e => ({ ok: false, error: e.message })).then((res) => {
+    cb.catP = null;
+    if (res && res.ok) { cb.cat = res.items; cb.catErr = res.error || ''; } else cb.catErr = (res && res.error) || 'Walmart did not answer.';
+    if (res && res.ok && res.error) setTimeout(() => { cb.cat = null; }, 60000); // Walmart was down: ask again on a later search
+    cbDrop();
+  });
+  return cb.catP;
+}
+function cbDrop() {
+  const q = $('cbQ').value.trim(), box = $('cbDrop');
+  if (!q || document.activeElement !== $('cbQ')) { box.hidden = true; return; }
+  const words = q.toUpperCase().split(/\s+/);
+  const has = new Set(cb.rows.map(r => cbKey(r.sku)));
+  const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return words.every(w => t.includes(w)); })
+    .sort((a, b) => (cbKey(b.sku).startsWith(words[0]) - cbKey(a.sku).startsWith(words[0])) || cbKey(a.sku).localeCompare(cbKey(b.sku), 'en', { numeric: true }));
+  const fresh = all.filter(it => !has.has(cbKey(it.sku)));
+  cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)) }));
+  if (fresh.length > 1) cb.hits.push({ all: fresh });
+  if (cb.cat && !all.length && !has.has(cbKey(q)) && !/\s/.test(q)) cb.hits.push({ typed: q });
+  if (cb.at >= cb.hits.length) cb.at = 0;
+  const line = (h, i) => { const c = `cbs-hit${i === cb.at ? ' is-at' : ''}`;
+    return h.all ? `<button type="button" class="${c} is-all" data-cbhit="${i}">Add all ${h.all.length}</button>`
+      : h.typed ? `<button type="button" class="${c}" data-cbhit="${i}">Not in your Walmart items. Add “${esc(h.typed)}” anyway</button>`
+        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span>${h.in ? 'Added' : h.it.price ? `$${cbM(h.it.price)}` : ''}</span></button>`; };
+  box.innerHTML = (cb.catErr && !cb.cat ? `<div class="cbs-msg">${esc(cb.catErr)}</div>` : '')
+    + (!cb.cat && cb.catP ? '<div class="cbs-msg">Reading your Walmart items…</div>' : cb.hits.map(line).join('') || (cb.cat ? '<div class="cbs-msg">Nothing found.</div>' : ''));
+  box.hidden = false;
+  const on = box.querySelector('.is-at');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+}
+async function cbHit(i) {
+  const h = cb.hits[i];
+  if (!h || h.in) return;
+  const list = h.all ? h.all : h.typed ? [{ sku: h.typed, itemId: '' }] : [h.it];
+  // one picked: the search closes on its During cell; "Add all" keeps the page
+  $('cbQ').value = '';
+  $('cbDrop').hidden = true;
+  await cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
+  cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during');
+}
+$('cbQ').addEventListener('focus', () => { cbCatLoad(); cbDrop(); });
+$('cbQ').addEventListener('input', () => { cb.at = 0; cbCatLoad(); cbDrop(); });
+$('cbQ').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('cbQ')) $('cbDrop').hidden = true; }, 150));
+$('cbQ').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = cb.hits.length; if (n) { cb.at = (cb.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; cbDrop(); } }
+  else if (e.key === 'Enter') { e.preventDefault(); cbHit(cb.at); }
+  else if (e.key === 'Escape') { $('cbQ').value = ''; $('cbDrop').hidden = true; }
+});
+$('cbDrop').addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps its focus
+$('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b) cbHit(Number(b.dataset.cbhit)); });
+
+/* the sheet */
+function cbFocus(i, f) {
+  const tr = $('cbBody').children[i];
+  const el = tr && (tr.querySelector(`[data-cbf="${f}"]`) || tr.querySelector('input'));
+  if (el) { el.focus(); el.select(); el.scrollIntoView({ block: 'nearest' }); }
+}
+// a typed cell; a new During clears Before, so a new one is suggested
+function cbCommit(el) {
+  const r = cbRow(el.closest('tr').dataset.cbk), f = el.dataset.cbf;
+  if (!r) return;
+  if (f === 'itemId') {
+    const v = el.value.trim();
+    if (v === (r.itemId || '')) return;
+    if (v && !/^\d{4,15}$/.test(v)) { toast('An item ID is numbers only.', 3000); el.value = r.itemId || ''; return; }
+    cbPut([{ sku: r.sku, itemId: v }]);
+    if (!v) cb.none.add(cbKey(r.sku)); // cleared by hand: not looked up again
+    if (cbKey(r.sku) === cb.sel) cbLiveGo();
+    return;
+  }
+  const v = cbNum(el.value);
+  if (v === (r[f] || null)) { el.value = cbM(r[f]); return; }
+  cbPut([f === 'during' && !(v && r.before === cbSuggest(v)) ? { sku: r.sku, during: v, before: null } : { sku: r.sku, [f]: v }]);
+}
+const cbUse = (r) => cbPut([{ sku: r.sku, before: cbSug(r) }]);
+// rows pasted from a sheet: SKU, then any item ID, Before and During
+function cbPaste(text) {
+  const rows = [];
+  for (const ln of text.split(/\r?\n/)) {
+    const c = ln.split('\t').map(x => x.trim());
+    if (!c[0] || /^(walmart )?sku$/i.test(c[0])) continue;
+    const r = { sku: c[0] };
+    const nums = [];
+    for (const x of c.slice(1)) { if (/^\d{8,15}$/.test(x)) r.itemId = x; else if (cbNum(x) && !/%/.test(x)) nums.push(cbNum(x)); }
+    if (nums.length > 1) { r.before = nums[0]; r.during = nums[1]; } else if (nums.length) r.during = nums[0];
+    rows.push(r);
+  }
+  return rows;
+}
+$('cbBody').addEventListener('focusin', (e) => { const tr = e.target.closest('tr[data-cbk]'); if (tr) cbSelect(tr.dataset.cbk); });
+$('cbBody').addEventListener('change', (e) => { if (e.target.dataset.cbf) cbCommit(e.target); });
+$('cbBody').addEventListener('paste', (e) => {
+  if (e.target.id !== 'cbNew') return;
+  const t = e.clipboardData.getData('text');
+  if (!/[\t\n]/.test(t.trim())) return; // one SKU: into the cell, Enter adds it
+  e.preventDefault();
+  const rows = cbPaste(t);
+  if (rows.length) { e.target.value = ''; cbPut(rows).then(ok => ok && toast(`${rows.length} SKU${rows.length === 1 ? '' : 's'} added.`, 2500)); }
+});
+$('cbBody').addEventListener('keydown', (e) => {
+  const el = e.target;
+  if (el.id === 'cbNew') {
+    if (e.key === 'Enter' && el.value.trim()) { const sku = el.value.trim(); el.value = ''; cbPut([{ sku }]).then(() => cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(sku)), 'during')); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cbFocus(cb.rows.length - 1, 'during'); }
+    return;
+  }
+  const f = el.dataset.cbf;
+  if (!f) return;
+  const tr = el.closest('tr'), i = [...$('cbBody').children].indexOf(tr), r = cbRow(tr.dataset.cbk);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const j = i + (e.key === 'ArrowDown' ? 1 : -1); if (j >= 0) cbFocus(j, f); }
+  else if (e.key === 'Escape') { el.value = el.defaultValue; el.blur(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    // During, then its suggested Before, then the next line's During
+    if (f === 'before' && !el.value.trim() && cbSug(r)) { cbUse(r); cbFocus(i + 1, 'during'); return; }
+    if (el.value !== el.defaultValue) cbCommit(el);
+    if (f === 'during' && cbSug(r)) cbFocus(i, 'before'); else cbFocus(i + 1, f === 'before' ? 'during' : f);
+  }
+});
+$('cbBody').addEventListener('click', async (e) => {
+  const tr = e.target.closest('tr[data-cbk]');
+  if (!tr) return;
+  const r = cbRow(tr.dataset.cbk);
+  if (e.target.closest('[data-cbuse]')) cbUse(r);
+  else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel([r.sku])); }
+  else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
+});
+$('cbFoot').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('cbfill' in b.dataset) cbPut(cb.rows.filter(cbSug).map(r => ({ sku: r.sku, before: cbSug(r) })));
+  else if ('cbshow' in b.dataset) { cb.open = true; cbLiveGo(); }
+  else if ('cbneed' in b.dataset) {
+    const at = cb.rows.findIndex(r => cbKey(r.sku) === cb.sel), n = cb.rows.length;
+    for (let s = 1; s <= n; s++) {
+      const i = (at + s + n) % n, r = cb.rows[i];
+      if (cbReady(r) || (cbSug(r) && r.itemId)) continue;
+      cbFocus(i, !r.itemId ? 'itemId' : !r.during ? 'during' : 'before');
+      break;
+    }
+  } else if ('cbclear' in b.dataset) {
+    if (!cb.arm) { cb.arm = setTimeout(() => { cb.arm = 0; cbFootRender(); }, 4000); cbFootRender(); return; }
+    clearTimeout(cb.arm); cb.arm = 0; cb.sel = '';
+    cbTake(await api.cbDel(cb.rows.map(r => r.sku)));
+    cbLiveRender();
+  }
+});
+async function cbImport(dropped) {
+  const res = await api.pricingCbFile(dropped || '');
+  if (!res || res.canceled) return;
+  if (!res.ok) { toast(res.error || 'Could not read that file.', 5000); return; }
+  const rows = [];
+  // Walmart's file names only the Item ID: its listings' SKUs, else the Item ID itself
+  res.breaks.forEach((b, i) => { const skus = (res.skus && res.skus[i]) || []; for (const sku of skus.length ? skus : [b.sku || b.itemId]) if (sku) rows.push({ sku, ...(b.itemId ? { itemId: b.itemId } : {}), before: b.before || null, during: b.cap || null }); });
+  if (await cbPut(rows)) toast(`${rows.length} SKU${rows.length === 1 ? '' : 's'} from ${res.file}.`, 4000);
+}
+$('cbImport').addEventListener('click', () => cbImport());
+$('cbPage').addEventListener('dragover', (e) => e.preventDefault());
+$('cbPage').addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) cbImport(api.getDroppedFilePath(f)); });
+$('cbSave').addEventListener('click', async () => {
+  const res = await api.cbFile().catch(e => ({ ok: false, error: e.message }));
+  if (!res || res.canceled) return;
+  toast(res.ok ? `Saved ${res.count} SKU${res.count === 1 ? '' : 's'}${res.left ? `, ${res.left} not ready left out` : ''}.` : res.error, 5000);
+});
+async function cbEnter() {
+  if (!cb.loaded) cbLiveRender();
+  const res = await api.cbList().catch(e => ({ ok: false, error: e.message }));
+  cb.loaded = true;
+  cbTake(res);
+  cbCatLoad();
+  cbFindIds();
+  if (cb.sel) cbLiveGo();
+  // another computer's lines
+  clearInterval(cb.poll);
+  cb.poll = setInterval(async () => {
+    if (activePage !== 'cb') { clearInterval(cb.poll); return; }
+    if (document.hidden) return;
+    const r = await api.cbList().catch(() => null);
+    if (r && r.ok && JSON.stringify(r.rows) !== JSON.stringify(cb.rows)) { cb.rows = r.rows; cbRender(); }
+  }, 15000);
+}
