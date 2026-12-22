@@ -5962,6 +5962,48 @@ exit 1
       prFillBusy = false;
     }
   }
+  // what labels cost per Linnworks SKU, newest first, over the last year
+  function prLabelCosts(chMap) {
+    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
+    // labels bought on the other computers (owner 2026-12-17: "why is it not
+    // pulling the average for the shipping prices ... Labels have been made
+    // for these already"): this computer's order lines don't hold them, so
+    // each is matched to its sale by tracking number, else PO#, in the sales
+    // read; single-SKU orders only, like this computer's own
+    try {
+      labelshare.refresh(false); salesCacheLoad();
+      const since = prDay(new Date(Date.now() - 365 * 86400000));
+      const far = labelshare.listFar(since).filter(l => l.kind === 'ship' && Number(l.cost) > 0 && !l.voided_at && !l.test);
+      if (far.length && salesCache.lines.length) {
+        const byTrk = new Map(), byRef = new Map();
+        for (const ln of salesCache.lines) {
+          const t = String(ln.tracking || '').trim().toUpperCase(), r = poKey(ln.reference || '');
+          if (t) (byTrk.get(t) || byTrk.set(t, []).get(t)).push(ln);
+          if (r) (byRef.get(r) || byRef.set(r, []).get(r)).push(ln);
+        }
+        let added = 0;
+        for (const l of far) {
+          const ls = byTrk.get(String(l.tracking || '').trim().toUpperCase()) || byRef.get(poKey(l.reference || '')) || [];
+          const skus = [...new Set(ls.map(x => String((x.unmapped ? chMap.get(String(x.channelSku || '').toUpperCase()) : x.sku) || '').toUpperCase()).filter(Boolean))];
+          if (skus.length !== 1) continue;
+          (labelCosts[skus[0]] = labelCosts[skus[0]] || []).push({ cost: Number(l.cost), channel: sourceToChannel(ls[0].source), day: String(l.day || ''), far: true });
+          added += 1;
+        }
+        if (added) for (const k of Object.keys(labelCosts)) labelCosts[k].sort((a, b) => String(b.day).localeCompare(String(a.day)));
+      }
+    } catch { /* this computer's labels still count */ }
+    // a label filed under a listing SKU (X230-128GB-GRAY-GLOBAL) counts for
+    // its Linnworks SKU, so every listing's labels make one average per
+    // marketplace (owner 2026-12-17: "If there are more than one channel Sku,
+    // you should get the average of those shipping label prices")
+    for (const k of Object.keys(labelCosts)) {
+      const lw = String(chMap.get(k) || '').toUpperCase();
+      if (!lw || lw === k) continue;
+      labelCosts[lw] = [...(labelCosts[lw] || []), ...labelCosts[k]].sort((a, b) => String(b.day).localeCompare(String(a.day)));
+      delete labelCosts[k];
+    }
+    return labelCosts;
+  }
   async function buildPricingList(force) {
     const cfg = config.load();
     const prSet = prSettings(cfg);
@@ -6012,47 +6054,10 @@ exit 1
     const chMap = recoveryChannelMap();
     const breaksFile = prBreaks();
     const wmIds = wmIdsKnown();
-    const labelCosts = db.labelCostsBySku(prDay(new Date(Date.now() - 365 * 86400000)));
     syncCosts();
     const costs = db.costsAll();
     const sales = await prSales(false);
-    // labels bought on the other computers (owner 2026-12-17: "why is it not
-    // pulling the average for the shipping prices ... Labels have been made
-    // for these already"): this computer's order lines don't hold them, so
-    // each is matched to its sale by tracking number, else PO#, in the sales
-    // read; single-SKU orders only, like this computer's own
-    try {
-      labelshare.refresh(false); salesCacheLoad();
-      const since = prDay(new Date(Date.now() - 365 * 86400000));
-      const far = labelshare.listFar(since).filter(l => l.kind === 'ship' && Number(l.cost) > 0 && !l.voided_at && !l.test);
-      if (far.length && salesCache.lines.length) {
-        const byTrk = new Map(), byRef = new Map();
-        for (const ln of salesCache.lines) {
-          const t = String(ln.tracking || '').trim().toUpperCase(), r = poKey(ln.reference || '');
-          if (t) (byTrk.get(t) || byTrk.set(t, []).get(t)).push(ln);
-          if (r) (byRef.get(r) || byRef.set(r, []).get(r)).push(ln);
-        }
-        let added = 0;
-        for (const l of far) {
-          const ls = byTrk.get(String(l.tracking || '').trim().toUpperCase()) || byRef.get(poKey(l.reference || '')) || [];
-          const skus = [...new Set(ls.map(x => String((x.unmapped ? chMap.get(String(x.channelSku || '').toUpperCase()) : x.sku) || '').toUpperCase()).filter(Boolean))];
-          if (skus.length !== 1) continue;
-          (labelCosts[skus[0]] = labelCosts[skus[0]] || []).push({ cost: Number(l.cost), channel: sourceToChannel(ls[0].source), day: String(l.day || ''), far: true });
-          added += 1;
-        }
-        if (added) for (const k of Object.keys(labelCosts)) labelCosts[k].sort((a, b) => String(b.day).localeCompare(String(a.day)));
-      }
-    } catch { /* this computer's labels still count */ }
-    // a label filed under a listing SKU (X230-128GB-GRAY-GLOBAL) counts for
-    // its Linnworks SKU, so every listing's labels make one average per
-    // marketplace (owner 2026-12-17: "If there are more than one channel Sku,
-    // you should get the average of those shipping label prices")
-    for (const k of Object.keys(labelCosts)) {
-      const lw = String(chMap.get(k) || '').toUpperCase();
-      if (!lw || lw === k) continue;
-      labelCosts[lw] = [...(labelCosts[lw] || []), ...labelCosts[k]].sort((a, b) => String(b.day).localeCompare(String(a.day)));
-      delete labelCosts[k];
-    }
+    const labelCosts = prLabelCosts(chMap);
     // cost history per SKU (every write rides costs-<STATION>.jsonl) and the
     // price changes sent from this tab, for the pop-ups' price and cost chart
     const histFrom = prSalesFrom();
@@ -6914,6 +6919,22 @@ exit 1
     return { ok: true, ...(await cbCatalog(!!force)) };
   });
   ipcMain.handle('cb:list', () => cbTry(() => cbOut()));
+  // what a line's Profit needs (owner 2026-12-22: "I want to see it at the
+  // during incentive Cb and the during incentive price"): the Linnworks
+  // SKU's cost, its Walmart shipping as Prices has it, and the break's rate
+  ipcMain.handle('cb:money', (_e, { skus } = {}) => cbTry(() => {
+    if (config.load().captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    const st = pricing.settings(prSettings()), ov = prOverrides(), chMap = recoveryChannelMap();
+    syncCosts();
+    const costs = db.costsAll(), labels = prLabelCosts(chMap);
+    const out = {};
+    for (const s of (Array.isArray(skus) ? skus : []).slice(0, 5000)) {
+      const k = cbsheet.up(s), lw = cbsheet.up(chMap.get(k) || k);
+      const sh = pricing.shipFor(lw, { typed: ov.ship[`${lw}|WM`] ?? ov.ship[lw] ?? null, labels: labels[lw], channel: 'walmart', st });
+      out[k] = { cost: costs[lw] ? Number(costs[lw].cost) || 0 : null, ship: sh.ship, rate: cbsheet.rate(s, st) };
+    }
+    return { ok: true, money: out };
+  }));
   // one step on one draft; a draft deleted on another computer says so
   const cbOn = (d, step) => {
     if (!cbDrafts().some(x => x.id === d)) return { ok: false, error: 'That draft was deleted on another computer.', drafts: cbDrafts() };

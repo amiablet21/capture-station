@@ -14,6 +14,9 @@ const SHEET_NAME = 'Item & Partner Level Comm Break';
 // owner's list of 2026-12-22 is 6 → 2 (tablets) or 8 → 4 (phones)
 const CUT_TO = { tablet: 2, phone: 4 };
 
+// the commission while the break runs: the cut, else (not a phone or tablet) the usual one
+const rate = (sku, settings) => CUT_TO[pricing.kindOf(sku)] || settings.wmOther;
+
 const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
 const price = (v) => { const n = Math.round(Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 ? n : null; };
 const digits = (v) => { const t = String(v == null ? '' : v).trim(); return /^\d{4,15}$/.test(t) ? t : ''; };
@@ -69,4 +72,4 @@ function workbook(rows, settings) {
   });
 }
 
-module.exports = { MIN_CUT, suggest, change, clean, ready, fileRows, workbook, up };
+module.exports = { MIN_CUT, suggest, change, clean, ready, rate, fileRows, workbook, up };

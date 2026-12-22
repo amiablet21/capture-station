@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.286 highlights
+
+- **CB Creation's Import and Download** moved to the page's top right (owner 2026-12-22: "I don't like how these buttons are here", "I was thinking top right"): one bar with the search runs over the sheet and the Walmart page.
+- **The Walmart page has no bar of its own** (owner: "remove this"): Hide listing / Show listing sits under the sheet, and clicking the picked SKU again goes back to its listing.
+- **Profit** (owner: "I want to see it at the during incentive Cb and the during incentive price"): each line shows what is left at its During price after the break's commission (phones 4%, tablets 2%), the SKU's cost and its Walmart shipping, the same cost and shipping as Prices. Hover for the sum. It is not in the downloaded file.
+- **CB Creation left the ⋯ menu** (owner: "I dont want commision breaks and CB Creation to be in the same action menu"): Commission Breaks has a **Create CB list** button beside + Add that opens it.
+
+Tried: the screen in a browser, with the Walmart page open and hidden, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.284 highlights
 
 - **Customers is off unless ticked** (owner 2026-12-22: "for the customer tab, can you make it also automatically unticked"): this update unticks it once on every computer. Tick it again under Settings › General › Pages on this station › Customers and it stays. Saved customers are kept. While it is off on a computer, that computer doesn't add large-order buyers; ticking it again picks them up from the last 120 days of sales.
