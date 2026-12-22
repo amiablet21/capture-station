@@ -6746,7 +6746,8 @@ exit 1
     if (!add.length) return { ok: false, error: 'No commission breaks to add.' };
     const cur = prBreaks();
     // condition too: an item's new and open-box breaks share its Item ID
-    const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.cond || ''}|${b.start || ''}`;
+    // (read from the SKU where an older row holds none, as parseBreaks does)
+    const key = (b) => `${String(b.sku || '').toUpperCase()}|${b.itemId || ''}|${b.cond || (b.sku ? pricing.wmCond('', b.sku) : '')}|${b.start || ''}`;
     const m = new Map((cur.breaks || []).map(b => [key(b), b.src ? b : { ...b, src: cur.file || 'Commission breaks' }]));
     const name = path.basename(String(file || 'list'));
     // each row keeps the file it came from (Commission Breaks lists the
@@ -6811,7 +6812,7 @@ exit 1
     const out = [];
     for (const [src, rows] of prCbGroups(bk)) {
       const run = rows.filter(b => pricing.breakFor([b], b, day));
-      out.push({ key: `cb:${src}`, kind: 'cb', name: prCbName(src, rows), skus: [...new Set(rows.flatMap(b => prCbSkus(b, all)))], itemIds: [...new Set(rows.filter(b => !/^[19]$/.test(String(b.cond || ''))).map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
+      out.push({ key: `cb:${src}`, kind: 'cb', name: prCbName(src, rows), skus: [...new Set(rows.flatMap(b => prCbSkus(b, all)))], itemIds: [...new Set(rows.filter(b => !/^[19g]$/.test(String(b.cond || ''))).map(b => b.itemId).filter(Boolean))], running: run.length > 0 });
     }
     return out;
   }
@@ -6838,7 +6839,7 @@ exit 1
     try {
       let best = null;
       for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
-      if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file or the template.' };
+      if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file, the template or your incentive price list.' };
       const all = prCbListings();
       return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped, skus: best.breaks.map(b => prCbSkus(b, all)) };
     } catch (e) {

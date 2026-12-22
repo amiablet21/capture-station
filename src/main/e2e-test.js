@@ -723,6 +723,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
           && hit('X230-256GB-GRAY-W1', 'X230-256GB-GRAY').rate === 4 && hit('OPEN-BOX-X230-256GB-GRAY-W1', 'OPEN-BOX-X230-256GB-GRAY').rate === 2
           && !hit('USED-X230-256GB-GRAY-W1', 'USED-X230-256GB-GRAY') && !hit('X230-256GB-GRAY-W1', 'X230-256GB-GRAY', '2026-12-06')
           && !P.breakFor(wmf, { sku: 'X230-256GB-GRAY-W1', lwSku: 'X230-256GB-GRAY', itemId: '555' }, '2026-11-20'), { wmf });
+      // Walmart Listing Browser's price list (owner 2026-12-22): no dates, no
+      // condition; the open-box SKU shares the new one's Item ID
+      const inc = P.parseBreaks([['SKU', 'Item ID', 'Before Price', 'During Incentive', '$ Change', '% Change', 'Regular Commission', 'During Incentive Commission', 'Cost', 'Shipping', 'Profit'],
+        ['SM-X133-64GB-GREY', '17977102065', '140.99', '134.99', '-6', '-4.3', '6', '2', '0', '0', '132.29'],
+        ['OPEN-BOX-X133-64GB-GRAY', '17977102065', '0', '124.99', '124.99', '0', '6', '2', '0', '0', '122.49']]).breaks || [];
+      const incAt = (sku) => P.breakFor(inc, { sku, itemId: '17977102065' }, '2026-12-22');
+      check('pricing: the incentive price list imports as commission breaks; new and open box on one Item ID keep their own price',
+        inc.length === 2 && inc[0].rate === 2 && inc[0].regular === 6 && inc[0].cap === 134.99 && inc[0].before === 140.99 && inc[0].open === true && inc[1].before === undefined
+          && incAt('SM-X133-64GB-GREY').cap === 134.99 && incAt('OPEN-BOX-X133-64GB-GRAY').cap === 124.99 && incAt('OPEN-BOX-OTHER').cap === 124.99 && !incAt('USED-X133-64GB-GRAY'), { inc });
       // deal files are no longer imported (owner 2026-12-17: "The only thing
       // worth importing is the account manager approved commission break"):
       // a listing's leftover deal never changes its commission
