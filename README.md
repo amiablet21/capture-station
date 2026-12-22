@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.283 highlights
+
+- **Pricing and CB Creation fill the window** (owner 2026-12-22: "i don't like this huge gap"): with the left menu or in a New Window, the space around them is 10px on every side. It was 36px above and 24px at the sides. The other pages keep their spacing.
+
+Tried: both screens measured with the left menu on, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.282 highlights
 
 - **CB Creation** (Pricing › CB Creation, above History; owner 2026-12-22: "a do it yourself CB creation ... it will look like a google sheet basically"): a sheet of Walmart SKUs with SKU, Before, During and % Change. Search your Walmart items by SKU, item ID or name, type a SKU, paste rows, or import your price list. The item ID fills in by itself ("The account manager only looks at item ids"). Typing During suggests the Before that makes the cut at least 4%; Enter takes it. Click a SKU to see its Walmart page on the right. Drag a row by its number to move it.
