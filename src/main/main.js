@@ -2921,12 +2921,21 @@ function registerIpc() {
       return { ok: false, error: e.message };
     }
   });
-  ipcMain.handle('mapping:link', async (_e, { channelSku, source, subSource, targetSku, channelRefId, ahead }) => {
+  // One signed-in client for a run of links, not a new sign-in per listing
+  let mapClient = { key: '', client: null };
+  function mappingClient(cfg) {
+    const key = JSON.stringify(cfg.linnworks || {});
+    if (mapClient.key !== key) mapClient = { key, client: new LinnworksClient(cfg.linnworks) };
+    return mapClient.client;
+  }
+  // `targetId`: the target's stock item id where the window already holds it,
+  // which saves a slow search by SKU
+  ipcMain.handle('mapping:link', async (_e, { channelSku, source, subSource, targetSku, targetId, channelRefId, ahead }) => {
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     try {
-      const client = new LinnworksClient(cfg.linnworks);
-      const stockItemId = await client.findStockItemIdBySku(targetSku);
+      const client = mappingClient(cfg);
+      const stockItemId = targetId || await client.findStockItemIdBySku(targetSku);
       if (!stockItemId) return { ok: false, error: `${targetSku} not found in Linnworks.` };
       const already = (r) => r.source === source && r.subSource === subSource
         && String(r.sku).toUpperCase() === String(channelSku).toUpperCase();
@@ -2970,42 +2979,50 @@ function registerIpc() {
       unlistedCache = { at: 0, skus: null, detail: null, channels: [] }; // links change what is unlisted
       recordMappingRow('mapped', { sku: targetSku, channelSku, source, subSource, ahead: !!ahead });
       kickChannelMapRebuild(20000); // Profit's SKU map follows, once the dialog has re-read the catalog
-      // Retro-link check (owner 2026-08-14): whether Linnworks attaches a NEW
-      // link to open orders that already carried this channel SKU was an open
-      // question — so it is verified per-mapping instead of assumed. Their
-      // lines are re-read fresh; unlinked lines ship without deducting stock,
-      // and the renderer warns with the exact unit count.
-      let orders = null;
-      try {
-        const want = String(channelSku).toUpperCase();
-        const match = (li) => String(li.channelSku || li.sku || '').toUpperCase() === want;
-        const read = async () => {
-          openOrdersCache = { at: 0, data: null, promise: null }; // linkage flags must be re-read
-          const all = await getOpenOrdersCached(cfg);
-          const lines = [];
-          for (const o of all) {
-            for (const li of o.items || []) {
-              if (li.isService) continue;
-              if (match(li)) lines.push(li);
-              for (const ch of li.children || []) if (match(ch)) lines.push(ch);
-            }
-          }
-          return lines;
-        };
-        let lines = await read();
-        if (lines.some(l => l.unlinked)) {
-          await new Promise(r => setTimeout(r, 2500)); // Linnworks may attach lazily
-          lines = await read();
-        }
-        orders = {
-          count: lines.length,
-          units: lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
-          pending: lines.filter(l => l.unlinked).length,
-        };
-      } catch { /* the link itself succeeded; the order check is best-effort */ }
       // the renderer patches its missing-listing sets with this id at once —
       // the scan feed lags far behind the real link records
-      return { ok: true, stockItemId, orders, rowId };
+      return { ok: true, stockItemId, rowId };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  // Retro-link check (owner 2026-08-14): whether Linnworks attaches a NEW
+  // link to open orders that already carried this channel SKU was an open
+  // question — so it is verified instead of assumed. Their lines are re-read
+  // fresh; unlinked lines ship without deducting stock, and the renderer
+  // warns with the exact unit count. Its own call, once for a whole run of
+  // links: it reads every open order, and inside mapping:link it held each
+  // link up (owner 2026-12-22: "everytime I map there is a delay").
+  ipcMain.handle('mapping:linkOrders', async (_e, channelSkus) => {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    try {
+      const want = new Set((channelSkus || []).map(x => String(x).toUpperCase()));
+      const match = (li) => want.has(String(li.channelSku || li.sku || '').toUpperCase());
+      const read = async () => {
+        openOrdersCache = { at: 0, data: null, promise: null }; // linkage flags must be re-read
+        const all = await getOpenOrdersCached(cfg);
+        const lines = [];
+        for (const o of all) {
+          for (const li of o.items || []) {
+            if (li.isService) continue;
+            if (match(li)) lines.push(li);
+            for (const ch of li.children || []) if (match(ch)) lines.push(ch);
+          }
+        }
+        return lines;
+      };
+      let lines = await read();
+      if (lines.some(l => l.unlinked)) {
+        await new Promise(r => setTimeout(r, 2500)); // Linnworks may attach lazily
+        lines = await read();
+      }
+      const orders = {
+        count: lines.length,
+        units: lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
+        pending: lines.filter(l => l.unlinked).length,
+      };
+      return { ok: true, orders };
     } catch (e) {
       return { ok: false, error: e.message };
     }

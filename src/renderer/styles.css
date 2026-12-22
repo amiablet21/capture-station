@@ -1684,6 +1684,17 @@ td.bulk-h-sku[data-bfx] { cursor: text; }
   background: var(--badge-yellow-bg);
   color: var(--badge-yellow-text);
 }
+/* bulk linking: a tick inside the listing's cell, the SKU it will link to
+   beside it, and one line under the sheet */
+.chmap-tick { width: 14px; height: 14px; margin: 0 9px 0 0; vertical-align: -2px; accent-color: var(--accent); cursor: pointer; }
+.chmap-tick:disabled { visibility: hidden; }
+.chmap-sug { color: var(--accent-soft-text); }
+.chmap-going { color: var(--faint); }
+.chmap-fail { background: var(--badge-red-bg); color: var(--badge-red-text); }
+.chmap-bulk { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-top: 1px solid var(--border); background: var(--surface-2); flex: 0 0 auto; }
+.chmap-bulk[hidden] { display: none; }
+.chmap-bulktxt { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--muted); }
+.chmap-bulkgo { padding: 5px 14px; font-size: 12px; border-radius: 999px; }
 .chmap-link { color: var(--accent-soft-text); background: var(--accent-soft); border-color: transparent; padding: 3px 11px; }
 .chmap-unlink { padding: 3px 11px; }
 .chmap-unlink:hover { border-color: var(--neg-text); color: var(--neg-text); box-shadow: none; }
