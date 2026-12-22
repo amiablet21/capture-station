@@ -19947,9 +19947,9 @@ const SN_GROUPS = [
   // Stock is one line (owner 2026-12-11: "these are unnecessary"); Mappings,
   // WFS Shipments, Bulk import and the exports stay under the page's Actions
   { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [] },
-  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: [...['prices', 'history'].map(t => ({
+  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: ['prices', 'cb', 'history'].map(t => (t === 'cb' ? { label: 'CB Creation', page: 'cb' } : {
     label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
-  })), { label: 'CB Creation', page: 'cb' }] },
+  })) },
   { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
