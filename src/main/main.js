@@ -383,7 +383,7 @@ function cuPut(rec) {
   if (row) retsync.appendAux('customers', row);
   return row;
 }
-const cuOn = (cfg) => !cfg.captureOnly && !!(cfg.pages && cfg.pages.stock) && cfg.pages.customers !== false;
+const cuOn = (cfg) => !cfg.captureOnly && !!(cfg.pages && cfg.pages.stock && cfg.pages.customers);
 const cuKeyOf = (b) => {
   const email = String((b && b.email) || '').trim().toLowerCase();
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return email;

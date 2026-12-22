@@ -151,6 +151,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         old.pages.overview === false && old.pages.stock && old.pages.returns && old.overviewOffDone, old);
       old.pages.overview = true; // ticked again in Settings
       check('Overview ticked again after that stays ticked', overviewOffOnce(old).pages.overview === true, old);
+      const { customersOffOnce } = require('./config')._test;
+      const cu = customersOffOnce({ pages: { customers: true, stock: true, returns: true } });
+      check('Customers comes unticked once on a computer that had it, other pages kept',
+        cu.pages.customers === false && cu.pages.stock && cu.pages.returns && cu.customersOffDone, cu);
+      cu.pages.customers = true; // ticked again in Settings
+      check('Customers ticked again after that stays ticked', customersOffOnce(cu).pages.customers === true, cu);
     }
 
     // 16. receiving worksheet entry row: commit lines, merge repeats, empty qty = 1.
@@ -4987,6 +4993,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const got = db.cuGet('E2E:cu1');
       check('a customer keeps one copy of each tag and order, and an older snapshot never rolls it back',
         !!a && a.tags.length === 1 && a.orders.length === 1 && old === null && got.name === 'Test Buyer', { a, old, got });
+      // off unless ticked (owner 2026-12-22): hidden and refused, then its tick brings it
+      const cuWas = structuredClone(require('./config').load());
+      await exec(`api.setConfig({ captureOnly: false, pages: { stock: true } }).then(() => refresh())`);
+      const cuShut = await exec(`api.customersList().then(r => ({ ok: r.ok, hidden: $('tabCustomers').hidden }))`);
+      await exec(`api.setConfig({ pages: { customers: true } }).then(() => refresh())`);
+      const cuShown = await exec(`!$('tabCustomers').hidden`);
+      check('Customers: off by default and refused, its tick shows the page',
+        cuWas.pages.customers === false && cuShut.ok === false && cuShut.hidden && cuShown, { was: cuWas.pages.customers, cuShut, cuShown });
       const list = await exec('api.customersList()');
       if (list && list.ok) {
         check('the Customers page lists the sample customers', list.customers.some(c => c.gid === 'SAMPLE:1') && list.customers.some(c => c.gid === 'E2E:cu1'), list.customers.map(c => c.gid));
@@ -4998,8 +5012,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const noName = await exec('api.customersSave({ email: "x@example.com" })');
         check('a customer needs a name or a company', noName && noName.ok === false, noName);
       } else {
-        check('the Customers page answers (or says why it is off)', !!list && typeof list.error === 'string', list);
+        check('the Customers page answers once ticked', false, list);
       }
+      await exec(`api.setConfig(${JSON.stringify({ captureOnly: cuWas.captureOnly, pages: cuWas.pages })}).then(() => refresh())`);
     }
 
     // Mappings: a listing Linnworks has not downloaded yet (owner 2026-12-15).
