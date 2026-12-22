@@ -11,6 +11,12 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 Tried: the screen in a browser, with the Walmart page open and hidden, and the app's checks. Not yet tried: on a station.
 
+## v1.32.285 highlights
+
+- **Every page fills the window** (owner 2026-12-22: "i hate these gaps ... I dont like how small it makes the container, can we fix this for all pages"): with the left menu or in a New Window, the space around every page is 10px on every side. It was up to 36px above and 24px at the sides. Overview, Recovery and Ship also lose their width limit, so on a wide screen they use the whole window. The top-tabs layout is unchanged.
+
+Tried: every page measured and looked at with the left menu on and sample data, at laptop and wide-screen size, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.284 highlights
 
 - **Customers is off unless ticked** (owner 2026-12-22: "for the customer tab, can you make it also automatically unticked"): this update unticks it once on every computer. Tick it again under Settings › General › Pages on this station › Customers and it stays. Saved customers are kept. While it is off on a computer, that computer doesn't add large-order buyers; ticking it again picks them up from the last 120 days of sales.
