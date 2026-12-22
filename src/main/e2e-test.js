@@ -5466,17 +5466,23 @@ module.exports = async function run({ app, win, db, clipboard }) {
         await api.cbName(d1, 'E2E January');
         o.drafts = (await api.cbList()).drafts.map(d => d.name + ':' + d.rows.map(r => r.sku.slice(-1) + (r.before || '') + '/' + (r.during || '')).join(' '));
         const was = activePage;
+        await api.pricingCost('E2E-CB-2', 300);
         showPage('cb'); await wait(500);
-        cbPick(d1);
+        cbPick(d1); await wait(200);
         const row = () => document.querySelector('#cbBody tr[data-cbk="E2E-CB-2"]');
         const el = row().querySelector('[data-cbf="during"]');
         el.focus(); el.value = '419.99'; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         o.ghost = row().querySelector('[data-cbf="before"]').placeholder;
         row().querySelector('[data-cbuse]').click(); await wait(200);
         o.row = row().innerText.replace(/\\s+/g, ' ').trim() + '|' + row().querySelector('[data-cbf="before"]').value;
+        o.money = (await api.cbMoney(['E2E-CB-2', 'E2E-CB-1', 'X133-64GB-GRAY-E2E', 'S26-256GB-BLACK-E2E'])).money;
+        const m = o.money['E2E-CB-2'];
+        o.profit = [row().querySelector('.cbs-pf').innerText.split(' | ')[0], prMoney(419.99 - 419.99 * m.rate / 100 - 300 - m.ship)];
+        o.noCost = document.querySelector('#cbBody tr[data-cbk="E2E-CB-1"] .cbs-pf').innerText;
         o.save = $('cbSave').textContent;
         o.tabs = [...document.querySelectorAll('.cbs-tab')].map(t => t.textContent).join();
         await api.cbGone(cp.id); await api.cbGone(d1);
+        { showPage('pricing'); const keep = pr.data; pr.data = keep || { rows: [], incentives: [] }; await prIvOpen(); document.querySelector('#prIncDlg [data-ivcreate]').click(); await wait(100); o.link = activePage + '|' + $('prIncDlg').open; pr.data = keep; }
         o.dead = (await api.cbPut(d1, [{ sku: 'E2E-CB-9' }])).ok;
         o.end = (await api.cbList()).drafts.map(d => d.rows.length);
         showPage(was); await wait(200);
@@ -5484,7 +5490,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
         return o; })()`);
       check('cb creation: drafts are made, copied, renamed, sorted and deleted; During suggests a Before', cbLive && cbLive.menu === 'Prices,CB Creation,History'
         && JSON.stringify(cbLive.drafts) === JSON.stringify(['E2E January:3/ 1145.99/139.99 2/', 'E2E copy:3/ 1145.99/139.99']) && cbLive.ghost === '437.99' && /−4\.1%/.test(cbLive.row) && cbLive.row.endsWith('|437.99')
-        && cbLive.save === 'Download 2' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
+        && cbLive.link === 'cb|false' && cbLive.save === 'Download 2' && cbLive.tabs.startsWith('E2E January') && cbLive.dead === false && JSON.stringify(cbLive.end) === '[0]' && cbLive.hidden === true, cbLive);
+      check('cb creation: Profit is the During price less the break\'s commission (tablets 2%, phones 4%), cost and shipping', cbLive && cbLive.profit[0] === cbLive.profit[1] && cbLive.noCost === 'no cost'
+        && cbLive.money['E2E-CB-2'].cost === 300 && cbLive.money['E2E-CB-2'].ship > 0 && cbLive.money['X133-64GB-GRAY-E2E'].rate === 2 && cbLive.money['S26-256GB-BLACK-E2E'].rate === 4, cbLive);
       // Walmart's own file names Item IDs only: the window shows our SKU for
       // each, found by Item ID and condition, and a name typed for the file
       // (owner 2026-12-18: "i want to add a name for the entered file")

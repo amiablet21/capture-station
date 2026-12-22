@@ -9494,7 +9494,7 @@ html[data-solo] .topbar > .topbar-right { display: none; }
 
 /* CB Creation: a plain sheet on the left, walmart.com on the right (owner
    2026-12-22: "it will look like a google sheet basically") */
-.cbs-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(640px, 1fr) minmax(0, 1fr); }
+.cbs-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(754px, 1fr) minmax(0, 1fr); }
 .cbs-split.is-solo { grid-template-columns: minmax(0, 1fr); }
 .cbs-split.is-solo .cbs-live { display: none; }
 .cbs-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -9515,9 +9515,11 @@ html[data-solo] .topbar > .topbar-right { display: none; }
 .cbs-t th { position: sticky; top: 0; z-index: 2; height: 28px; padding: 0 10px; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
 .cbs-t th:nth-child(1) { width: 38px; }
 .cbs-t th:nth-child(2) { text-align: left; }
-.cbs-t th:nth-child(3), .cbs-t th:nth-child(4) { width: 90px; }
+.cbs-t th:nth-child(3) { width: 90px; }
+.cbs-t th:nth-child(4) { width: 78px; }
 .cbs-t th:nth-child(5) { width: 82px; }
-.cbs-t th:nth-child(6) { width: 28px; }
+.cbs-t th:nth-child(6) { width: 128px; }
+.cbs-t th:nth-child(7) { width: 28px; }
 .cbs-t td { height: 29px; padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
 .cbs-n { background: var(--surface-2); color: var(--faint); font-size: 11px; text-align: center; }
 .cbs-n[data-cbgrip] { cursor: grab; touch-action: none; user-select: none; }
@@ -9545,6 +9547,9 @@ tr:hover > .cbs-x button { visibility: visible; }
 .cbs-sg .cbs-in::placeholder { color: var(--accent); font-style: italic; opacity: 1; }
 .cbs-sg button { position: absolute; right: 5px; top: 4px; width: 23px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: var(--accent-fill); color: #fff; font-size: 12px; cursor: pointer; }
 .cbs-pc { padding: 0 10px !important; text-align: right; color: var(--pos-text); }
+.cbs-pf { padding: 0 10px !important; text-align: right; white-space: nowrap; }
+.cbs-pf span { color: var(--muted); }
+.cbs-pf.is-neg { color: var(--neg-text); font-weight: 600; }
 .cbs-pc.is-low { color: var(--neg-text); font-weight: 600; }
 .cbs-pc.is-sg { font-style: italic; }
 .cbs-new .cbs-in { text-align: left; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; }
@@ -9554,12 +9559,6 @@ tr:hover > .cbs-x button { visibility: visible; }
 .cbs-foot button.is-need { color: var(--neg-text); }
 .cbs-foot button.is-quiet { color: var(--muted); }
 .cbs-live { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); }
-.cbs-bar { display: flex; align-items: center; gap: 2px; height: 55px; flex: none; padding: 0 10px 0 14px; border-bottom: 1px solid var(--border); }
-.cbs-bar b { flex: 1; min-width: 0; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; font-weight: 500; }
-.cbs-bar svg { width: 16px; height: 16px; flex: none; color: #ffc220; }
-.cbs-bar button { width: 27px; height: 27px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
-.cbs-bar button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-.cbs-bar button:disabled { opacity: .35; cursor: default; }
 .cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
 html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
 .cbs-back { white-space: nowrap; }
