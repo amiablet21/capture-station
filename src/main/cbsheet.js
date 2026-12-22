@@ -12,13 +12,18 @@ const PARTNER_ID = '10001467995'; // our seller account in the account managers'
 const SHEET_NAME = 'Item & Partner Level Comm Break';
 // what the account managers cut the usual commissions to: every row of the
 // owner's list of 2026-12-22 is 6 → 2 (tablets) or 8 → 4 (phones)
-const CUT_TO = { tablet: 2, phone: 4 };
+// (its two SKUs that are neither, HKOS9BLKAM, are 8 → 4 too)
+const CUT_TO = { tablet: 2, phone: 4, other: 4 };
 
-// the commission while the break runs: the cut, else (not a phone or tablet) the usual one
-const rate = (sku, settings) => CUT_TO[pricing.kindOf(sku)] || settings.wmOther;
+// the commission while the break runs, unless a line has its own (cut, typed
+// on that line of that draft; owner 2026-12-22: "double clikc on the SKU and
+// change the cost and commission")
+const rate = (sku) => CUT_TO[pricing.kindOf(sku)];
+const cutOf = (r) => (r.cut == null ? rate(r.sku) : r.cut);
 
 const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
 const price = (v) => { const n = Math.round(Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 ? n : null; };
+const percent = (v) => { const t = String(v == null ? '' : v).replace(/[%\s]/g, ''), n = Math.round(Number(t) * 100) / 100; return t !== '' && n >= 0 && n <= 50 ? n : null; };
 const digits = (v) => { const t = String(v == null ? '' : v).trim(); return /^\d{4,15}$/.test(t) ? t : ''; };
 
 // Walmart Listing Browser's rule: the smallest .99 price that makes During
@@ -33,13 +38,15 @@ function suggest(during) {
 const change = (before, during) => (before > 0 && during > 0 ? (before - during) / before * 100 : null);
 
 // a row as it is shared: only the fields given, so two computers typing in
-// one row at once both land. null clears a price.
+// one row at once both land. null clears a price, or puts the commission back
+// to the usual one.
 function clean(r) {
   const sku = String((r && r.sku) || '').trim().slice(0, 100);
   if (!sku) return null;
   const out = { sku };
   if ('itemId' in r) out.itemId = digits(r.itemId);
   for (const k of ['before', 'during']) if (k in r) out[k] = price(r[k]);
+  if ('cut' in r) { const c = percent(r.cut); out.cut = c === rate(sku) ? null : c; }
   return out;
 }
 
@@ -53,12 +60,12 @@ function fileRows(rows, settings) {
   for (const r of rows || []) {
     if (!ready(r)) continue;
     const cond = { 1: 1, 9: 9 }[pricing.wmCond('', r.sku)] || '';
-    const same = `${r.itemId}|${cond}|${r.before}|${r.during}`;
+    const same = `${r.itemId}|${cond}|${r.before}|${r.during}|${cutOf(r)}`;
     if (seen.has(same)) continue; // two SKUs on one item at the same prices are one line
     seen.add(same);
     const kind = pricing.kindOf(r.sku);
     const regular = settings[kind === 'tablet' ? 'wmTablet' : kind === 'phone' ? 'wmPhone' : 'wmOther'];
-    out.push(['US', r.itemId, r.itemId, cond, PARTNER_ID, regular, '', r.before, '', '', CUT_TO[kind] || '', '', r.during]);
+    out.push(['US', r.itemId, r.itemId, cond, PARTNER_ID, regular, '', r.before, '', '', cutOf(r), '', r.during]);
   }
   return out;
 }

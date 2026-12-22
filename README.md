@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.287 highlights
+
+- **Tablets named without TAB are tablets** (owner 2026-12-22: "Do you know which ones are tablets and whcih ones arent?"): A9+, S9+ FE and Active5 SKUs take the tablet commission (6%, 2% on a break) and shipping, in Prices and CB Creation. They counted as phones or as neither. In CB Creation a SKU that is neither (HKOS9BLKAM) goes to 4%, as in the owner's list.
+- **Double-click a SKU in CB Creation** to change its Cost and Commission (owner 2026-12-22: "double clikc on the SKU and change the cost and commission", then "make the pop up simpler"). The line's Profit follows as you type; Enter or a click elsewhere saves, Esc doesn't. The cost is the one in Prices, so it changes there too. The commission is that line's in that draft only and goes in the downloaded file; empty puts the usual one back. Import keeps a file's own incentive commission.
+- **CB drafts show in Pricing's History** (owner: "It can be reflected in the pricing history the same as everythuing"), from every computer: a SKU added or removed, Before, During, commission and item ID changes, and a draft made, renamed or deleted. More than 12 SKUs at once are one line, still found by a SKU search. Dragging lines into another order is not listed. The drafts were already shared between computers; an open sheet now also picks up another computer's costs, once a minute.
+
+Tried: all 225 SKUs of the owner's list of Dec 22 against its own commissions, the pop-up in the app, two computers on one draft through a shared folder, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.286 highlights
 
 - **CB Creation's Import and Download** moved to the page's top right (owner 2026-12-22: "I don't like how these buttons are here", "I was thinking top right"): one bar with the search runs over the sheet and the Walmart page.

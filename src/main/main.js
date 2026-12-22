@@ -6931,7 +6931,7 @@ exit 1
     for (const s of (Array.isArray(skus) ? skus : []).slice(0, 5000)) {
       const k = cbsheet.up(s), lw = cbsheet.up(chMap.get(k) || k);
       const sh = pricing.shipFor(lw, { typed: ov.ship[`${lw}|WM`] ?? ov.ship[lw] ?? null, labels: labels[lw], channel: 'walmart', st });
-      out[k] = { cost: costs[lw] ? Number(costs[lw].cost) || 0 : null, ship: sh.ship, rate: cbsheet.rate(s, st) };
+      out[k] = { cost: costs[lw] ? Number(costs[lw].cost) || 0 : null, ship: sh.ship, rate: cbsheet.rate(s), lw };
     }
     return { ok: true, money: out };
   }));
