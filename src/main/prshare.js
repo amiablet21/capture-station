@@ -33,6 +33,12 @@
                 (dput / ddel: written until v1.32.255, when deal files were
                 taken out at the owner's ask; old ones are still folded and
                 listed, and nothing reads state.deals now)
+       CB Creation's drafts; d is the draft's id
+       'cbnew'  d, name, rows                           a draft made (rows: a copy of another)
+       'cbname' d, name     'cbgone' d                  renamed; deleted
+       'cbput'  d, rows [{ sku, itemId?, before?, during? }]  lines added or changed (only the
+                                                        fields given; null clears a price)
+       'cbdel'  d, skus     'cbsort' d, skus            lines taken off; the lines' new order
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 
@@ -61,6 +67,20 @@ function fold(events) {
   const view = {};
   let breaks = null;
   const deals = new Map();
+  // CB Creation: draft id -> { id, name, rows (in the order the lines were added) }
+  const cbs = new Map();
+  const cbGone = new Set();
+  const cbDraft = (id) => {
+    if (!id || cbGone.has(id)) return null; // a line typed on a draft someone deleted doesn't bring it back
+    if (!cbs.has(id)) cbs.set(id, { id, name: 'Draft 1', rows: new Map() }); // the first draft is made by its first line
+    return cbs.get(id);
+  };
+  const cbPut = (rows, list) => {
+    for (const r of Array.isArray(list) ? list : []) {
+      const k = up(r && r.sku);
+      if (k) rows.set(k, { itemId: '', before: null, during: null, ...(rows.get(k) || {}), ...r });
+    }
+  };
   const gone = { lists: new Set(), filters: new Set() };
   for (const e of order(events)) {
     switch (e.t) {
@@ -110,6 +130,21 @@ function fold(events) {
         break;
       }
       case 'ddel': deals.delete(e.id); break;
+      case 'cbnew': { const d = cbDraft(e.d); if (d) { d.name = String(e.name || 'Draft').slice(0, 60); cbPut(d.rows, e.rows); } break; }
+      case 'cbname': { const d = cbs.get(e.d); if (d && e.name) d.name = String(e.name).slice(0, 60); break; }
+      case 'cbgone': cbs.delete(e.d); cbGone.add(e.d); break;
+      case 'cbput': { const d = cbDraft(e.d); if (d) cbPut(d.rows, e.rows); break; }
+      case 'cbdel': { const d = cbs.get(e.d); if (d) for (const x of e.skus || []) d.rows.delete(up(x)); break; }
+      case 'cbsort': {
+        // the order someone dragged the lines into; a line they had not seen yet stays at the end
+        const d = cbs.get(e.d);
+        if (!d) break;
+        const old = d.rows;
+        d.rows = new Map();
+        for (const x of e.skus || []) if (old.has(up(x))) d.rows.set(up(x), old.get(up(x)));
+        for (const [k, v] of old) if (!d.rows.has(k)) d.rows.set(k, v);
+        break;
+      }
       default: break;
     }
   }
@@ -118,6 +153,7 @@ function fold(events) {
     filters: [...filters.values()],
     ov, settings, view, breaks,
     deals: [...deals.values()],
+    cb: [...cbs.values()].map(d => ({ ...d, rows: [...d.rows.values()] })), cbGone: cbGone.size,
   };
 }
 

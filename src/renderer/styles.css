@@ -7096,7 +7096,7 @@ html[data-menu="left"] .topbar { padding: 0; }
    (owner 2026-12-11, "for all the tabs"; "recovery tab is fine"): Orders,
    Overview and Recovery have their own heading space, so every page's first
    line lands at about the same height as Recovery's */
-html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
+html[data-menu="left"] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #cbPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 html[data-menu="left"] .topbar > .brand,
 html[data-menu="left"] .topbar > .tabs,
 html[data-menu="left"] .topbar > .topbar-right { display: none; }
@@ -7458,7 +7458,7 @@ html[data-solo] .topbar { padding: 0; }
 html[data-solo] .topbar > .brand,
 html[data-solo] .topbar > .tabs,
 html[data-solo] .topbar > .topbar-right { display: none; }
-html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
+html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #walmartPage:not([hidden]), #pricingPage:not([hidden]), #cbPage:not([hidden]), #returnsPage:not([hidden]), #shelfPage:not([hidden])) .topbar { padding-top: 24px; }
 .pr-sheet col.c-wm { width: 15%; }
 .pr-grid td.num .pr-cellbtn small.pr-lnk { color: var(--accent); margin-left: 8px; font-size: 12px; }
 /* columns as before (owner 2026-12-12: no profit columns): SKU, Cost, Ship, Walmart, eBay, Temu */
@@ -9498,3 +9498,91 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 /* the sales card: "× Show all" beside By marketplace while one marketplace is picked (owner 2026-12-21) */
 .ovs-lbl .ovs-all { all: unset; cursor: pointer; margin-left: 10px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); background: var(--accent-soft); }
 .ovs-lbl .ovs-all:hover { filter: brightness(1.1); }
+
+/* CB Creation: a plain sheet on the left, walmart.com on the right (owner
+   2026-12-22: "it will look like a google sheet basically") */
+.cbs-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(640px, 1fr) minmax(0, 1fr); }
+.cbs-split.is-solo { grid-template-columns: minmax(0, 1fr); }
+.cbs-split.is-solo .cbs-live { display: none; }
+.cbs-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cbs-head { display: flex; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid var(--border); }
+.cbs-find { position: relative; flex: 0 1 340px; min-width: 120px; }
+.cbs-find .pr-search { width: 100%; }
+.cbs-drop { position: absolute; z-index: 20; left: 0; top: 38px; width: 440px; max-height: 420px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px var(--sh-a-2f3437-080); padding: 4px; }
+.cbs-drop[hidden] { display: none; }
+.cbs-hit { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 9px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.cbs-hit.is-at, .cbs-hit:hover { background: var(--accent-soft); }
+.cbs-hit b { font-family: var(--mono, "Geist Mono", monospace); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbs-hit span { color: var(--muted); white-space: nowrap; }
+.cbs-hit.is-in { color: var(--faint); }
+.cbs-hit.is-all { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
+.cbs-msg { padding: 9px; color: var(--muted); font-size: 12.5px; }
+.cbs-scroll { flex: 1; min-height: 0; overflow: auto; }
+.cbs-t { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cbs-t th { position: sticky; top: 0; z-index: 2; height: 28px; padding: 0 10px; background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+.cbs-t th:nth-child(1) { width: 38px; }
+.cbs-t th:nth-child(2) { text-align: left; }
+.cbs-t th:nth-child(3), .cbs-t th:nth-child(4) { width: 90px; }
+.cbs-t th:nth-child(5) { width: 82px; }
+.cbs-t th:nth-child(6) { width: 28px; }
+.cbs-t td { height: 29px; padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+.cbs-n { background: var(--surface-2); color: var(--faint); font-size: 11px; text-align: center; }
+.cbs-n[data-cbgrip] { cursor: grab; touch-action: none; user-select: none; }
+.cbs-n i { display: none; width: 8px; height: 14px; margin: 0 auto; background: radial-gradient(circle, var(--muted) 1.1px, transparent 1.4px) 0 0 / 4px 4.7px; }
+tr:hover > .cbs-n i { display: block; }
+tr:hover > .cbs-n i + span { display: none; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; }
+.cbs-t tr.is-drag > td { opacity: .4; }
+.cbs-t tr.is-drop > td { box-shadow: inset 0 2px 0 var(--accent); }
+.cbs-t tr.is-dropend > td { box-shadow: inset 0 -2px 0 var(--accent); }
+.cbs-x button { visibility: hidden; display: block; width: 100%; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.cbs-x button:hover { color: var(--neg-text); }
+tr:hover > .cbs-x button { visibility: visible; }
+.is-dragging .cbs-x button { visibility: hidden; }
+.cbs-t tr.is-on > td { background: var(--accent-soft); }
+.cbs-sku { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 10px; cursor: pointer; }
+.cbs-sku b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; font-weight: 500; }
+.cbs-id { width: 84px; flex: none; border: 0; outline: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: right; padding: 3px 0; }
+.cbs-id::placeholder { color: var(--neg-text); opacity: 1; }
+.cbs-id.is-find::placeholder { color: var(--faint); }
+.cbs-in { display: block; width: 100%; height: 28px; padding: 0 10px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; text-align: right; box-sizing: border-box; }
+.cbs-in:focus, .cbs-id:focus { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
+.cbs-sg { position: relative; }
+.cbs-sg .cbs-in { padding: 0 32px 0 2px; }
+.cbs-sg .cbs-in::placeholder { color: var(--accent); font-style: italic; opacity: 1; }
+.cbs-sg button { position: absolute; right: 5px; top: 4px; width: 23px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: var(--accent-fill); color: #fff; font-size: 12px; cursor: pointer; }
+.cbs-pc { padding: 0 10px !important; text-align: right; color: var(--pos-text); }
+.cbs-pc.is-low { color: var(--neg-text); font-weight: 600; }
+.cbs-pc.is-sg { font-style: italic; }
+.cbs-new .cbs-in { text-align: left; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; }
+.cbs-new .cbs-in::placeholder { font-family: "Geist", sans-serif; color: var(--faint); }
+.cbs-foot { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.cbs-foot button { border: 0; padding: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.cbs-foot button.is-need { color: var(--neg-text); }
+.cbs-foot button.is-quiet { color: var(--muted); }
+.cbs-live { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); }
+.cbs-bar { display: flex; align-items: center; gap: 2px; height: 55px; flex: none; padding: 0 10px 0 14px; border-bottom: 1px solid var(--border); }
+.cbs-bar b { flex: 1; min-width: 0; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; font-weight: 500; }
+.cbs-bar svg { width: 16px; height: 16px; flex: none; color: #ffc220; }
+.cbs-bar button { width: 27px; height: 27px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.cbs-bar button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.cbs-bar button:disabled { opacity: .35; cursor: default; }
+.cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
+html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
+.cbs-back { white-space: nowrap; }
+/* the drafts along the bottom, a Google sheet's tabs */
+.cbs-tabs { position: relative; display: flex; align-items: stretch; height: 34px; flex: none; border-top: 1px solid var(--border); background: var(--surface-2); }
+.cbs-tl { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cbs-tab { flex: none; max-width: 230px; padding: 0 14px; border: 0; border-right: 1px solid var(--border); background: none; color: var(--muted); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.cbs-tab:hover { color: var(--text); }
+.cbs-tab.is-on { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.cbs-tab i { margin-left: 7px; padding: 3px 4px; border-radius: 4px; font-style: normal; font-size: 10px; }
+.cbs-tab i:hover { background: var(--accent-soft); }
+input.cbs-tab { outline: 0; cursor: text; }
+.cbs-plus { flex: none; width: 36px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.cbs-plus:hover { color: var(--text); }
+.cbs-menu { position: absolute; bottom: 38px; z-index: 20; width: 150px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px var(--sh-a-2f3437-080); }
+.cbs-menu[hidden] { display: none; }
+.cbs-menu button { display: block; width: 100%; padding: 6px 9px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.cbs-menu button:hover { background: var(--accent-soft); }
+.cbs-menu button.is-arm { color: var(--neg-text); font-weight: 600; }

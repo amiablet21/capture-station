@@ -88,8 +88,11 @@ function dateOf(v) {
 // Rate, Price During Incentive (the cap), and where a file has them Walmart
 // SKU and Status. The template of v1.32.236-262 (Walmart SKU, Commission
 // break %, Normal commission %, Before price, Break price, Starts, Ends) is
-// read the same way. Returns { breaks: [...], skipped } or { error }.
-const CB_RATE = ['incentivecommissionrate', 'commissionbreak', 'cbcommission', 'cb'];
+// read the same way, and so is the price list Walmart Listing Browser exports
+// (owner 2026-12-22: "some times it look like this"): SKU, Item ID, Before
+// Price, During Incentive, Regular Commission, During Incentive Commission,
+// no dates and no condition. Returns { breaks: [...], skipped } or { error }.
+const CB_RATE = ['incentivecommissionrate', 'duringincentivecommission', 'commissionbreak', 'cbcommission', 'cb'];
 // the template's columns, in order (pricing:cbTemplate writes it): the
 // account managers' own file (owner 2026-12-18: "This is the real template
 // for the Commission Breaks ... I mean the same columns and rows")
@@ -107,7 +110,7 @@ function parseBreaks(rows) {
     sku: at('walmartsku', 'sku', 'sellersku'),
     item: at('itemid'), cond: at('itemconditioncode'), regular: at('regularcommissionrate', 'normalcommission', 'regularcommission'),
     start: at('incentivestartdate', 'starts', 'start', 'startdate'), end: at('incentiveenddate', 'ends', 'end', 'enddate'), rate: at(...CB_RATE),
-    capPrice: at('priceduringincentive', 'breakprice', 'cbprice'), status: at('status'),
+    capPrice: at('priceduringincentive', 'duringincentive', 'breakprice', 'cbprice'), status: at('status'),
     before: at('beforeprice', 'avgpricebeforeincentivepastdays', 'avgpricebeforeincentive', 'pricebeforeincentive', 'regularprice', 'pricebefore'),
   };
   const breaks = [];
@@ -122,7 +125,9 @@ function parseBreaks(rows) {
     if (/reject|declin|cancel/i.test(g(c.status))) { skipped++; continue; }
     const start = dateOf(g(c.start)), end = dateOf(g(c.end));
     breaks.push({
-      sku, itemId, cond: g(c.cond), regular: pct(g(c.regular)), rate,
+      // no condition in the file: read it from the SKU, since an item's new
+      // and open-box offers share its Item ID
+      sku, itemId, cond: g(c.cond) || (sku ? wmCond('', sku) : ''), regular: pct(g(c.regular)), rate,
       start, end, cap: num(g(c.capPrice)) || null, ...(num(g(c.before)) ? { before: num(g(c.before)) } : {}),
       // no dates but Walmart calls it active (8 of the November file's rows,
       // owner 2026-12-16), or a template row with no dates: running until
@@ -156,18 +161,22 @@ function breakHits(b, listing) {
   const id = String(listing.itemId || '');
   if (!id || !b.itemId || b.itemId !== id) return false;
   const bc = String(b.cond || '');
-  if (!/^[19]$/.test(bc)) return true;
+  if (!/^[19g]$/.test(bc)) return true;
   const cond = listing.cond || (listing.lwSku || listing.sku ? wmCond(listing.lwSku, listing.sku) : '');
   return !cond || cond === bc;
 }
 function breakFor(breaks, listing, day) {
+  const sku = String(listing.sku || '').toUpperCase();
+  let byItem = null;
   for (const b of breaks || []) {
     if (!breakHits(b, listing)) continue;
     if (!b.open && !b.start && !b.end) continue;
     if ((b.start && day < b.start) || (b.end && day > b.end)) continue;
-    return b;
+    // a row naming this very SKU wins over one that only shares its Item ID
+    if (b.sku && b.sku === sku) return b;
+    if (!byItem) byItem = b;
   }
-  return null;
+  return byItem;
 }
 
 // a Walmart listing's commission at a price, and where it came from:
