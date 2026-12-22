@@ -9540,7 +9540,7 @@ tr:hover > .cbs-n button + span { display: none; }
 .cbs-in { display: block; width: 100%; height: 28px; padding: 0 10px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; text-align: right; box-sizing: border-box; }
 .cbs-in:focus, .cbs-id:focus { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
 .cbs-sg { position: relative; }
-.cbs-sg .cbs-in { padding-right: 34px; }
+.cbs-sg .cbs-in { padding: 0 32px 0 2px; }
 .cbs-sg .cbs-in::placeholder { color: var(--accent); font-style: italic; opacity: 1; }
 .cbs-sg button { position: absolute; right: 5px; top: 4px; width: 23px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: var(--accent-fill); color: #fff; font-size: 12px; cursor: pointer; }
 .cbs-pc { padding: 0 10px !important; text-align: right; color: var(--pos-text); }
