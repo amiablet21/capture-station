@@ -114,9 +114,11 @@ const DEFAULTS = {
   // (Profit is the Profit screen inside Recovery: on unless unticked, owner 2026-12-04.)
   // (overviewSales is the revenue card on the Overview: off unless ticked, owner 2026-12-21.)
   // (Overview is off unless ticked, owner 2026-12-21; overviewOffDone marks that
-  // the one-time untick below has been applied on this computer.)
-  pages: { overview: false, overviewSales: false, stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: true },
+  // the one-time untick below has been applied on this computer. Customers the
+  // same, owner 2026-12-22, customersOffDone.)
+  pages: { overview: false, overviewSales: false, stock: true, history: true, returns: false, wholesale: false, cost: false, recovery: false, profit: true, ship: false, hubx: false, customers: false },
   overviewOffDone: false,
+  customersOffDone: false,
   // Ship tab (owner 2026-10-19): UPS labels on either company's account.
   // Each account is its own UPS developer app (client ID + secret) billed to
   // its shipper number; name is what the Ship tab shows. shipFrom is the
@@ -350,6 +352,7 @@ function load() {
     stored.pages.returns = !!stored.pages.receiving;
   }
   overviewOffOnce(stored);
+  customersOffOnce(stored);
   // migration: stock condition views gained Used and Scrap - add any default
   // view a saved config is missing (dedupe by label), and backfill tints
   if (Array.isArray(stored.stockViews)) {
@@ -373,6 +376,13 @@ function overviewOffOnce(stored) {
   if (stored.overviewOffDone) return stored;
   stored.pages = { ...(stored.pages || {}), overview: false };
   stored.overviewOffDone = true;
+  return stored;
+}
+// the same for Customers (owner 2026-12-22: "make it also automatically unticked")
+function customersOffOnce(stored) {
+  if (stored.customersOffDone) return stored;
+  stored.pages = { ...(stored.pages || {}), customers: false };
+  stored.customersOffDone = true;
   return stored;
 }
 
@@ -443,4 +453,4 @@ function compile(list) {
   return out;
 }
 
-module.exports = { load, save, compile, DEFAULTS, _test: { overviewOffOnce } };
+module.exports = { load, save, compile, DEFAULTS, _test: { overviewOffOnce, customersOffOnce } };
