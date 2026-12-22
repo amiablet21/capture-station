@@ -1,6 +1,6 @@
 {
   "name": "capture-station",
-  "version": "1.32.280",
+  "version": "1.32.281",
   "description": "Packing station capture app - orders, tracking, serials -> Linnworks",
   "main": "src/main/main.js",
   "scripts": {

@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.281 highlights
+
+- **Map listings in bulk** (Stock › Actions › Mappings; owner: "I want to be able to map in bulk"): tick listings, or tick them all from the column's head. Each ticked listing shows the Linnworks SKU it is named after (S26-PLUS-512GB-BLACK-INT and -US both show S26-PLUS-512GB-BLACK), and one **Link** sends every matched one. Listings with no match stay ticked: Link beside a SKU on the right sends all of those to that SKU. Nothing is linked before Link is pressed.
+- **No more wait after a link** (owner: "everytime I map there is a delay"): links go out behind the window, which stays usable. The full re-read of the catalog after each link is gone, and the check of open orders runs once, after the last link.
+
+Tried: the app's checks, with a stand-in for Linnworks. Not yet tried: a bulk link on the live Linnworks account.
+
 ## v1.32.280 highlights
 
 - Picking one marketplace on the sales card now shows a **× Show all** button beside By marketplace to see every marketplace again (owner 2026-12-21: "allow me to deselect"); clicking the picked one again still works too.

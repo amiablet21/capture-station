@@ -2047,9 +2047,14 @@
           </div>
           <div class="chmap-scroll">
             <table class="chmap-table">
-              <thead><tr><th>Listing SKU</th><th class="th-lw">Linnworks SKU</th><th class="th-act"></th></tr></thead>
+              <thead><tr><th><input id="chmapAll" class="chmap-tick" type="checkbox" aria-label="Tick every unlinked listing shown" title="Tick every unlinked listing shown" />Listing SKU</th><th class="th-lw">Linnworks SKU</th><th class="th-act"></th></tr></thead>
               <tbody id="chmapWmBody"></tbody>
             </table>
+          </div>
+          <div id="chmapBulk" class="chmap-bulk" hidden>
+            <span id="chmapBulkTxt" class="chmap-bulktxt" role="status"></span>
+            <button id="chmapBulkClear" class="pillbtn" type="button">Clear</button>
+            <button id="chmapBulkGo" class="btn btn-primary chmap-bulkgo" type="button">Link</button>
           </div>
         </div>
         <div class="chmap-col chmap-right">
