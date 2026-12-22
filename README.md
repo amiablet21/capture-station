@@ -8,6 +8,12 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 Tried: a New Window in the app with the menu folded, wide and along the top, going between pages, opening another window from it and opening Settings, and the app's checks. Not yet tried: on a station.
 
+## v1.32.291 highlights
+
+- **Search in Stock history** (owner 2026-12-22: "Can we make a search bar here?"): a search box at the right of Everyone and All actions, in the history that opens on one SKU. It finds an order or PO number, a computer or marketplace, initials, a date (12/18) or a note; two words narrow it to lines with both, and it works together with the two filters. The ✕ or Esc empties it. The four numbers above the list stay for the whole SKU. Sales there still go back 30 days, so an older order is not found.
+
+Tried: the app's checks, and the box with sample sales. Not yet tried: on a station with live sales.
+
 ## v1.32.290 highlights
 
 - **Review shows everything you are about to push** (owner 2026-12-22: "a pop up of everything I am pushing and the changes"): one line per change with its marketplace, SKU, what changes, the number now, the new number and how much it moves. An item's lines sit together.

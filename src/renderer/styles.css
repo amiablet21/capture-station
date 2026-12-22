@@ -4912,6 +4912,7 @@ th:last-child > .col-grip { right: 0; }
 /* filters: search + multi-select dropdowns in the condition-button style */
 .sh-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .sh-filters .search-field { flex: 0 1 240px; min-width: 160px; height: 28px; border-radius: var(--r-ctl); }
+.sh-filters .sh-find { flex-basis: 270px; margin-left: auto; }
 .sh-filters .sh-dd-btn { padding: 5px 9px 5px 10px; border-radius: var(--r-ctl); font-size: 12px; }
 .sh-tabs { margin-bottom: 12px; width: max-content; }
 .sh-dd { position: relative; }
