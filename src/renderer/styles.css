@@ -9517,7 +9517,11 @@ html[data-solo] .topbar > .topbar-right { display: none; }
 .cbs-hit.is-at, .cbs-hit:hover { background: var(--accent-soft); }
 .cbs-hit b { font-family: var(--mono, "Geist Mono", monospace); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cbs-hit span { color: var(--muted); white-space: nowrap; }
-.cbs-hit.is-in { color: var(--faint); }
+.cbs-hit.is-in b { color: var(--muted); }
+.cbs-hit .is-pr { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.cbs-mk { flex: none; align-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--accent); }
+.cbs-mk.is-in { background: var(--pos-bg); color: var(--pos-text); }
+.cbs-mk svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cbs-hit.is-all { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
 .cbs-msg { padding: 9px; color: var(--muted); font-size: 12.5px; }
 .cbs-scroll { flex: 1; min-height: 0; overflow: auto; }
@@ -9577,6 +9581,14 @@ tr:hover > .cbs-n button { display: inline-block; }
 .cbs-ok.is-bad { color: var(--neg-text); }
 .cbs-foot button.is-need { color: var(--neg-text); }
 .cbs-foot button.is-quiet { color: var(--muted); }
+.cbs-foot > * { flex: none; white-space: nowrap; }
+.cbs-foot > .pr-headsp { flex: 1 1 0; }
+.cbs-foot > button.is-need { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cbs-zm { display: inline-flex; align-items: center; height: 26px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
+.cbs-zm button { height: 100%; min-width: 26px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cbs-zm button:hover { color: var(--text); }
+.cbs-zm [data-cbzoom="reset"] { min-width: 40px; }
+.cbs-zm button:not([data-cbzoom="reset"]) { font-size: 16px; line-height: 1; }
 .cbs-live { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
 html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
