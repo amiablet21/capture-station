@@ -2,6 +2,17 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.288 highlights
+
+- **Finding and adding are apart in CB Creation** (owner 2026-12-22: "this search is being confused with finding the product instead of adding"): the search box is Find in this list and shows only the matching lines; **+ Add SKUs** beside it searches your Walmart items to add.
+- **CB Creation says it is saved** (owner 2026-12-22: "there isn't a save draft button anywhere"): every change already saved by itself; "✓ Saved" now shows beside the SKU count, "Saved on this computer only" where the shared folder is off or can't be reached, and "Not saved" if a change failed.
+- **A divider to resize the Walmart page** in CB Creation (owner: "a slider to expand the walmart page on the right"): drag it left or right, double-click it for the usual width.
+- **Columns** at the foot of the sheet hides Item ID, Before, During, % Change or Profit (owner: "I would like to be able to hide columns as well"); a missing item ID still shows. Both are kept per computer, and the downloaded file always has every column.
+- **The ✕ that removes a line** moved to the left, beside the drag dots (owner: "the placement of where the X button is is weird"); the empty column after Profit is gone.
+- **Pricing's shared file no longer fills with copies** while Google Drive isn't running: a file that can't be read was taken for an empty one, so every start wrote this computer's whole history in again (the owner's Mac, Dec 20 to 22: 1,325 lines for 193 changes). The copies changed nothing on screen.
+
+Tried: the app's checks, and the page at laptop size with a picture in place of walmart.com. Not yet tried: on a station with the live Walmart page.
+
 ## v1.32.287 highlights
 
 - **Tablets named without TAB are tablets** (owner 2026-12-22: "Do you know which ones are tablets and whcih ones arent?"): A9+, S9+ FE and Active5 SKUs take the tablet commission (6%, 2% on a break) and shipping, in Prices and CB Creation. They counted as phones or as neither. In CB Creation a SKU that is neither (HKOS9BLKAM) goes to 4%, as in the owner's list.

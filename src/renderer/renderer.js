@@ -23843,7 +23843,14 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
    a side bar for the walamrt listing ... The account manager only looks at
    item ids, and thats it. i need it to autofill". The sheet is shared between
    computers (cb:* in main.js, src/main/cbsheet.js). */
-const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0 };
+// columns hidden on this computer, and how wide the Walmart page was dragged
+// (owner 2026-12-22: "a slider to expand the walmart page on the right", "hide
+// columns as well"); the file always has every column
+const CB_COLS = [['itemId', 'Item ID', 94], ['before', 'Before', 90], ['during', 'During', 78], ['pc', '% Change', 82], ['pf', 'Profit', 128]];
+const cbHid = new Set((() => { try { return JSON.parse(localStorage.getItem('cbCols') || '[]').filter(k => CB_COLS.some(c => c[0] === k)); } catch { return []; } })());
+const cbHidN = () => [...cbHid].filter(k => k !== 'itemId').length;
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true };
+var cbDragging = () => false; // set by the divider below
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
 // Walmart Listing Browser's rule, the same sum as suggest() in cbsheet.js
@@ -23889,14 +23896,13 @@ async function cbMoneyLoad(all) {
 
 function cbRowHtml(r, i) {
   const sug = cbSug(r), p = cbPct(r), k = cbKey(r.sku), find = cb.finding.has(k);
-  return `<td class="cbs-n" data-cbgrip title="Drag to move"><i></i><span>${i + 1}</span></td>`
+  return `<td class="cbs-n" data-cbgrip><i title="Drag to move"></i><span>${i + 1}</span><button type="button" data-cbdel title="Remove" aria-label="Remove ${esc(r.sku)}" tabindex="-1">×</button></td>`
     + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}\nDouble-click: cost and commission">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
     + `<td>${sug ? `<div class="cbs-sg"><input class="cbs-in" data-cbf="before" placeholder="${cbM(sug)}" inputmode="decimal" aria-label="Before"><button type="button" data-cbuse tabindex="-1" title="Use ${cbM(sug)} (Enter)">↵</button></div>`
       : `<input class="cbs-in" data-cbf="before" value="${cbM(r.before)}" inputmode="decimal" aria-label="Before">`}</td>`
     + `<td><input class="cbs-in" data-cbf="during" value="${cbM(r.during)}" inputmode="decimal" aria-label="During"></td>`
     + `<td class="cbs-pc${p != null && p < CB_MIN ? ' is-low' : ''}${sug ? ' is-sg' : ''}"${p != null && p < CB_MIN ? ' title="Has to be at least 4%"' : ''}>${p == null ? '' : `${p < 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`}</td>`
-    + cbProfitCell(r)
-    + '<td class="cbs-x"><button type="button" data-cbdel title="Remove" tabindex="-1">×</button></td>';
+    + cbProfitCell(r);
 }
 // only rows that changed are drawn again, so the cell being typed in stays
 function cbRender() {
@@ -23906,7 +23912,7 @@ function cbRender() {
   if (!at) {
     at = document.createElement('tr');
     at.className = 'cbs-new';
-    at.innerHTML = '<td class="cbs-n">+</td><td colspan="6"><input class="cbs-in" id="cbNew" placeholder="Type a SKU, or paste rows from a sheet" spellcheck="false" autocomplete="off" aria-label="Add a SKU"></td>';
+    at.innerHTML = `<td class="cbs-n">+</td><td colspan="${5 - cbHidN()}"><input class="cbs-in" id="cbNew" placeholder="Type a SKU, or paste rows from a sheet" spellcheck="false" autocomplete="off" aria-label="Add a SKU"></td>`;
     body.append(at);
   }
   cb.rows.forEach((r, i) => {
@@ -23927,27 +23933,37 @@ function cbRender() {
     if (tr !== body.children[i]) body.insertBefore(tr, body.children[i] || null);
   });
   for (const tr of have.values()) tr.remove();
+  cbFindRender();
   cbFootRender();
   cbMoneyLoad();
+}
+// every change saves by itself; this says so (owner 2026-12-22: "there isn't a save draft button anywhere")
+function cbSavedHtml() {
+  if (cb.saving) return '<span class="cbs-ok">Saving…</span>';
+  if (cb.failed) return '<span class="cbs-ok is-bad" title="The last change did not save. Type it again.">Not saved</span>';
+  return cb.shared ? '<span class="cbs-ok is-ok" title="Every change saves by itself, for every computer">Saved</span>'
+    : '<span class="cbs-ok" title="The shared folder is off or cannot be reached (Settings). It goes there once it is back.">Saved on this computer only</span>';
 }
 function cbFootRender() {
   const n = cb.rows.length, ok = cb.rows.filter(cbReady).length, sug = cb.rows.filter(cbSug).length;
   const need = cb.rows.filter(r => !cbReady(r) && !(cbSug(r) && r.itemId)).length;
   $('cbSave').textContent = ok ? `Download ${ok}` : 'Download';
   $('cbSave').disabled = !ok;
-  $('cbFoot').innerHTML = !cb.loaded ? '' : !n ? '' : `<span>${n} SKU${n === 1 ? '' : 's'}</span>`
+  $('cbFoot').innerHTML = !cb.loaded ? '' : !n ? '' : `<span>${cb.find ? `${cb.found} of ` : ''}${n} SKU${n === 1 ? '' : 's'}</span>${cbSavedHtml()}`
     + (sug ? `<button type="button" data-cbfill>Use ${sug === 1 ? 'the suggested Before' : `all ${sug} suggested Befores`}</button>` : '')
     + (need ? `<button type="button" class="is-need" data-cbneed title="Go to the next one">${need} need${need === 1 ? 's' : ''} a price, 4% or an item ID</button>` : '')
-    + `<span class="pr-headsp"></span><button type="button" class="is-quiet" data-cbshow>${cb.open ? 'Hide' : 'Show'} listing</button>`;
+    + `<span class="pr-headsp"></span><button type="button" class="is-quiet" data-cbcols aria-haspopup="menu">Columns${cbHid.size ? ` · ${cbHid.size} hidden` : ''}</button><button type="button" class="is-quiet" data-cbshow>${cb.open ? 'Hide' : 'Show'} listing</button>`;
 }
 function cbTake(res) {
-  if (!res || !res.ok) { toast((res && res.error) || 'That did not save. Try again.', 4000); return false; }
+  cb.failed = !res || !res.ok;
+  if (cb.failed) { toast((res && res.error) || 'That did not save. Try again.', 4000); cbFootRender(); return false; }
   cbFold(res);
   cbRender();
   return true;
 }
 // the drafts as saved, the picked one's lines on the sheet
 function cbFold(res) {
+  if ('shared' in res) cb.shared = res.shared;
   cb.drafts = res.drafts || [];
   let on = cb.drafts.find(x => x.id === cb.d);
   if (!on) { on = cb.drafts[0]; cb.d = on ? on.id : ''; cb.sel = ''; cbLiveRender(); }
@@ -23966,6 +23982,7 @@ function cbTabsRender() {
 function cbPick(id) {
   if (id === cb.d) return;
   cbEdClose(true);
+  cb.find = ''; $('cbFind').value = '';
   cb.d = id; cb.sel = '';
   try { localStorage.setItem('cbDraft', id); } catch { /* private mode */ }
   cbFold({ drafts: cb.drafts });
@@ -24020,8 +24037,11 @@ $('cbMenu').addEventListener('click', async (e) => {
 async function cbPut(rows) {
   // on screen at once, then as saved
   for (const r of rows) { const o = cbRow(r.sku); if (o) Object.assign(o, r); else cb.rows.push({ itemId: '', before: null, during: null, ...r }); }
+  cb.saving++;
   cbRender();
-  const ok = cbTake(await api.cbPut(cb.d, rows).catch(e => ({ ok: false, error: e.message })));
+  const res = await api.cbPut(cb.d, rows).catch(e => ({ ok: false, error: e.message }));
+  cb.saving--;
+  const ok = cbTake(res);
   cbFindIds();
   return ok;
 }
@@ -24051,6 +24071,80 @@ function cbSelect(sku) {
   cb.sel = k;
   for (const tr of $('cbBody').querySelectorAll('tr[data-cbk]')) tr.classList.toggle('is-on', tr.dataset.cbk === k);
   cbLiveGo();
+}
+
+/* columns and the divider */
+function cbColsApply() {
+  const box = $('cbSplit');
+  for (const [k] of CB_COLS) box.classList.toggle(`no-${k}`, cbHid.has(k));
+  const less = CB_COLS.reduce((n, [k, , w]) => n + (cbHid.has(k) ? w : 0), 0);
+  box.style.setProperty('--cb-sheet', `${734 - less}px`); // the sheet at the usual width
+  box.style.setProperty('--cb-min', `${624 - less}px`); // the least the divider leaves it: the SKU starts to shorten
+  const td = $('cbBody').querySelector('.cbs-new td[colspan]');
+  if (td) td.colSpan = 5 - cbHidN();
+}
+function cbColToggle(k) {
+  if (!cbHid.delete(k)) cbHid.add(k);
+  try { localStorage.setItem('cbCols', JSON.stringify([...cbHid])); } catch { /* private mode */ }
+  cbColsApply(); cbFootRender(); cbSiteSync();
+}
+function cbColsMenu(open) {
+  $('cbCols').hidden = !open;
+  if (open) $('cbCols').innerHTML = CB_COLS.map(([k, name]) => `<button type="button" role="menuitemcheckbox" aria-checked="${!cbHid.has(k)}" class="${cbHid.has(k) ? '' : 'is-on'}" data-cbcol="${k}">${name}</button>`).join('');
+}
+$('cbCols').addEventListener('click', (e) => { const b = e.target.closest('[data-cbcol]'); if (!b) return; e.stopPropagation(); cbColToggle(b.dataset.cbcol); cbColsMenu(true); });
+document.addEventListener('click', () => { if (!$('cbCols').hidden) cbColsMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('cbCols').hidden) cbColsMenu(false); });
+document.querySelector('.cbs-t thead').addEventListener('contextmenu', (e) => { e.preventDefault(); cbColsMenu(true); });
+// w: the Walmart page's width in px, 0 = the usual half
+function cbLiveSize(w, keep) {
+  const box = $('cbSplit'), room = box.clientWidth - 7 - parseFloat(box.style.getPropertyValue('--cb-min'));
+  const px = w ? Math.round(Math.max(260, Math.min(w, Math.max(260, room)))) : 0;
+  box.classList.toggle('is-sized', !!px);
+  if (px) box.style.setProperty('--cb-live', `${px}px`);
+  if (keep) try { if (px) localStorage.setItem('cbLiveW', px); else localStorage.removeItem('cbLiveW'); } catch { /* private mode */ }
+  cbSiteSync();
+}
+{
+  const g = $('cbGrip');
+  let drag = null;
+  const end = (keep) => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    g.classList.remove('is-on');
+    if (keep && d.moved) cbLiveSize(d.w, true); else if (!keep) cbLiveSize(d.was);
+    cbSiteSync();
+  };
+  // the Walmart page is a view of its own over the box: put away while dragging, or it would take the mouse
+  cbDragging = () => !!(drag && drag.moved);
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    const w = $('cbLive').getBoundingClientRect().width;
+    drag = { x: e.clientX, w0: w, w, was: $('cbSplit').classList.contains('is-sized') ? w : 0, moved: false };
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('is-on');
+  });
+  g.addEventListener('pointermove', (e) => {
+    if (!drag || (!drag.moved && Math.abs(e.clientX - drag.x) < 3)) return;
+    drag.moved = true;
+    drag.w = Math.max(260, drag.w0 + drag.x - e.clientX);
+    cbLiveSize(drag.w);
+  });
+  g.addEventListener('pointerup', () => end(true));
+  g.addEventListener('pointercancel', () => end(false));
+  g.addEventListener('dblclick', () => cbLiveSize(0, true));
+  g.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { end(false); return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    cbLiveSize($('cbLive').getBoundingClientRect().width + (e.key === 'ArrowLeft' ? 40 : -40), true);
+  });
+  cbColsApply();
+  let w = 0;
+  try { w = Number(localStorage.getItem('cbLiveW')) || 0; } catch { /* private mode */ }
+  if (w > 0) { $('cbSplit').classList.add('is-sized'); $('cbSplit').style.setProperty('--cb-live', `${w}px`); }
 }
 
 /* the listing's walmart.com page beside the sheet: the app's own walmart.com
@@ -24084,9 +24178,10 @@ function cbSiteSync() {
   requestAnimationFrame(() => {
     cbQueued = false;
     const r = activePage === 'cb' && cb.open ? cbRow(cb.sel) : null;
-    const el = r && r.itemId && cb.live === r.itemId && !document.querySelector('dialog[open]') ? $('cbView') : null;
+    const el = r && r.itemId && cb.live === r.itemId && !cbDragging() && !document.querySelector('dialog[open]') ? $('cbView') : null;
     const rc = el && el.getBoundingClientRect();
-    if (!rc || rc.width < 40 || rc.height < 40) {
+    const pop = !$('cbAdd').hidden && $('cbAdd').getBoundingClientRect(); // Add SKUs over a narrow sheet reaches the view
+    if (!rc || rc.width < 40 || rc.height < 40 || (pop && pop.right > rc.left)) {
       if (cbShown) { api.wmsiteLayout({ visible: false }); cbShown = false; cbLast = ''; }
       return;
     }
@@ -24106,16 +24201,66 @@ setInterval(() => { if (activePage === 'cb' || cbShown) cbSiteSync(); }, 500);
 function cbCatLoad() {
   if (cb.cat || cb.catP) return cb.catP;
   cb.catP = api.cbCatalog().catch(e => ({ ok: false, error: e.message })).then((res) => {
-    cb.catP = null;
+    cb.catP = null; cb.titles = null;
     if (res && res.ok) { cb.cat = res.items; cb.catErr = res.error || ''; } else cb.catErr = (res && res.error) || 'Walmart did not answer.';
     if (res && res.ok && res.error) setTimeout(() => { cb.cat = null; }, 60000); // Walmart was down: ask again on a later search
     cbDrop();
+    if (cb.find) cbFindRender();
   });
   return cb.catP;
 }
+/* find: only the lines of this list that match show; adding is its own button */
+function cbFindHit(r) {
+  if (!cb.find) return true;
+  if (!cb.titles) cb.titles = new Map((cb.cat || []).map(it => [cbKey(it.sku), it.title || '']));
+  const t = `${r.sku} ${r.itemId || ''} ${cb.titles.get(cbKey(r.sku)) || ''}`.toUpperCase();
+  return cb.find.toUpperCase().split(/\s+/).every(w => t.includes(w));
+}
+function cbFindRender() {
+  const body = $('cbBody');
+  let n = 0;
+  for (const tr of body.querySelectorAll('tr[data-cbk]')) { const r = cbRow(tr.dataset.cbk); tr.hidden = !(r && cbFindHit(r)); if (!tr.hidden) n++; }
+  body.classList.toggle('is-finding', !!cb.find);
+  body.querySelector('.cbs-new').hidden = !!cb.find;
+  let none = body.querySelector('.cbs-none');
+  if (none) none.remove();
+  if (cb.find && !n) {
+    none = document.createElement('tr');
+    none.className = 'cbs-none';
+    none.innerHTML = `<td colspan="${6 - cbHidN()}">“${esc(cb.find)}” is not in this list. <button type="button" data-cbaddit>Add it</button></td>`;
+    body.append(none);
+  }
+  cb.found = n;
+}
+function cbFindSet(q) {
+  cb.find = q.trim();
+  if ($('cbFind').value.trim() !== cb.find) $('cbFind').value = cb.find;
+  cbEdClose(true);
+  cbFindRender(); cbFootRender();
+}
+$('cbFind').addEventListener('input', () => cbFindSet($('cbFind').value));
+$('cbFind').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); cbFindSet(''); }
+  else if (e.key === 'Enter' && cb.find) { const i = cb.rows.findIndex(cbFindHit); if (i >= 0) cbFocus(i, 'during'); else cbAddOpen(cb.find); }
+});
+$('cbBody').addEventListener('click', (e) => { if (e.target.closest('[data-cbaddit]')) { e.stopPropagation(); cbAddOpen(cb.find); } });
+function cbAddOpen(q) {
+  $('cbAdd').hidden = false;
+  $('cbQ').value = q || '';
+  $('cbQ').focus();
+  cb.at = 0; cbCatLoad(); cbDrop(); cbSiteSync();
+}
+function cbAddClose() {
+  if ($('cbAdd').hidden) return;
+  $('cbAdd').hidden = true; $('cbQ').value = '';
+  cbSiteSync();
+}
+$('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#cbAdd, #cbAddBtn')) cbAddClose(); }, true);
 function cbDrop() {
   const q = $('cbQ').value.trim(), box = $('cbDrop');
-  if (!q || document.activeElement !== $('cbQ')) { box.hidden = true; return; }
+  if ($('cbAdd').hidden) return;
+  if (!q) { cb.hits = []; box.innerHTML = '<div class="cbs-msg">Type a SKU, item ID or name.</div>'; return; }
   const words = q.toUpperCase().split(/\s+/);
   const has = new Set(cb.rows.map(r => cbKey(r.sku)));
   const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return words.every(w => t.includes(w)); })
@@ -24131,36 +24276,41 @@ function cbDrop() {
         : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span>${h.in ? 'Added' : h.it.price ? `$${cbM(h.it.price)}` : ''}</span></button>`; };
   box.innerHTML = (cb.catErr && !cb.cat ? `<div class="cbs-msg">${esc(cb.catErr)}</div>` : '')
     + (!cb.cat && cb.catP ? '<div class="cbs-msg">Reading your Walmart items…</div>' : cb.hits.map(line).join('') || (cb.cat ? '<div class="cbs-msg">Nothing found.</div>' : ''));
-  box.hidden = false;
   const on = box.querySelector('.is-at');
   if (on) on.scrollIntoView({ block: 'nearest' });
 }
 async function cbHit(i) {
   const h = cb.hits[i];
   if (!h) return;
-  if (h.in) { $('cbQ').value = ''; $('cbDrop').hidden = true; cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
+  if (h.in) { cbAddClose(); cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
   const list = h.all ? h.all : h.typed ? [{ sku: h.typed, itemId: '' }] : [h.it];
   // one picked: the search closes on its During cell; "Add all" keeps the page
-  $('cbQ').value = '';
-  $('cbDrop').hidden = true;
+  cbAddClose();
+  if (cb.find) cbFindSet(''); // the new line among all of them
   await cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
   cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during');
 }
-$('cbQ').addEventListener('focus', () => { cbCatLoad(); cbDrop(); });
 $('cbQ').addEventListener('input', () => { cb.at = 0; cbCatLoad(); cbDrop(); });
-$('cbQ').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('cbQ')) $('cbDrop').hidden = true; }, 150));
 $('cbQ').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = cb.hits.length; if (n) { cb.at = (cb.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; cbDrop(); } }
   else if (e.key === 'Enter') { e.preventDefault(); cbHit(cb.at); }
-  else if (e.key === 'Escape') { $('cbQ').value = ''; $('cbDrop').hidden = true; }
+  else if (e.key === 'Escape') { e.preventDefault(); cbAddClose(); $('cbAddBtn').focus(); }
 });
 $('cbDrop').addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps its focus
 $('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b) cbHit(Number(b.dataset.cbhit)); });
 
 /* the sheet */
+// the line above or below that shows; the last one stays
+function cbNext(i, by) {
+  if (!cb.find) return i + by;
+  for (let j = i + by; j >= 0 && j < cb.rows.length; j += by) if (cbFindHit(cb.rows[j])) return j;
+  return i;
+}
 function cbFocus(i, f) {
+  if (cb.find && cb.rows[i] && !cbFindHit(cb.rows[i])) cbFindSet(''); // sent to a line the find leaves out
   const tr = $('cbBody').children[i];
-  const el = tr && (tr.querySelector(`[data-cbf="${f}"]`) || tr.querySelector('input'));
+  let el = tr && (tr.querySelector(`[data-cbf="${f}"]`) || tr.querySelector('input'));
+  if (el && !el.offsetParent) el = [...tr.querySelectorAll('.cbs-in')].find(x => x.offsetParent); // its column is hidden
   if (el) { el.focus(); el.select(); el.scrollIntoView({ block: 'nearest' }); }
 }
 // a typed cell; a new During clears Before, so a new one is suggested
@@ -24215,14 +24365,14 @@ $('cbBody').addEventListener('keydown', (e) => {
   const f = el.dataset.cbf;
   if (!f) return;
   const tr = el.closest('tr'), i = [...$('cbBody').children].indexOf(tr), r = cbRow(tr.dataset.cbk);
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const j = i + (e.key === 'ArrowDown' ? 1 : -1); if (j >= 0) cbFocus(j, f); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const j = cbNext(i, e.key === 'ArrowDown' ? 1 : -1); if (j >= 0) cbFocus(j, f); }
   else if (e.key === 'Escape') { el.value = el.defaultValue; el.blur(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
     // During, then its suggested Before, then the next line's During
-    if (f === 'before' && !el.value.trim() && cbSug(r)) { cbUse(r); cbFocus(i + 1, 'during'); return; }
+    if (f === 'before' && !el.value.trim() && cbSug(r)) { cbUse(r); cbFocus(cbNext(i, 1), 'during'); return; }
     if (el.value !== el.defaultValue) cbCommit(el);
-    if (f === 'during' && cbSug(r)) cbFocus(i, 'before'); else cbFocus(i + 1, f === 'before' ? 'during' : f);
+    if (f === 'during' && cbSug(r) && !cbHid.has('before')) cbFocus(i, 'before'); else cbFocus(cbNext(i, 1), f === 'before' ? 'during' : f);
   }
 });
 $('cbBody').addEventListener('click', async (e) => {
@@ -24320,7 +24470,7 @@ function cbDragEnd(save) {
 }
 $('cbBody').addEventListener('pointerdown', (e) => {
   const g = e.target.closest('[data-cbgrip]');
-  if (!g || e.button) return;
+  if (!g || e.button || cb.find || e.target.closest('[data-cbdel]')) return; // part of the list has no order to drag into
   e.preventDefault();
   if (document.activeElement && $('cbBody').contains(document.activeElement)) document.activeElement.blur(); // a cell being typed in is saved first
   g.setPointerCapture(e.pointerId);
@@ -24346,13 +24496,16 @@ $('cbFoot').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if ('cbfill' in b.dataset) cbPut(cb.rows.filter(cbSug).map(r => ({ sku: r.sku, before: cbSug(r) })));
+  else if ('cbcols' in b.dataset) { e.stopPropagation(); cbColsMenu($('cbCols').hidden); }
   else if ('cbshow' in b.dataset) { cb.open = !cb.open; if (cb.open) cbLiveGo(); else cbLiveRender(); }
   else if ('cbneed' in b.dataset) {
     const at = cb.rows.findIndex(r => cbKey(r.sku) === cb.sel), n = cb.rows.length;
     for (let s = 1; s <= n; s++) {
       const i = (at + s + n) % n, r = cb.rows[i];
       if (cbReady(r) || (cbSug(r) && r.itemId)) continue;
-      cbFocus(i, !r.itemId ? 'itemId' : !r.during ? 'during' : 'before');
+      const f = !r.itemId ? 'itemId' : !r.during ? 'during' : 'before';
+      if (cbHid.has(f)) cbColToggle(f); // the box to type in comes back
+      cbFocus(i, f);
       break;
     }
   }
@@ -24389,7 +24542,7 @@ async function cbEnter() {
     if (activePage !== 'cb') { clearInterval(cb.poll); return; }
     if (document.hidden || cbDrag) return;
     const r = await api.cbList().catch(() => null);
-    if (r && r.ok && JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts)) { cbFold(r); cbRender(); }
+    if (r && r.ok && (r.shared !== cb.shared || JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts))) { cbFold(r); cbRender(); }
     if (!cb.ed && ++cb.turn % 4 === 0) cbMoneyLoad(true); // and the costs they typed, once a minute
   }, 15000);
 }
