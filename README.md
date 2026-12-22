@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.293 highlights
+
+- **The date range menu is no longer cut off** (owner 2026-12-22: "this is broken"): Last 7 days in Orders › History opened past the window's right edge, hiding half of From and To and the Show button. It now stays inside the window, and scrolls where the window is too short for it. The same menu in the History window got the same fix.
+
+Tried: both menus with Custom open in wide, narrow and short windows, light and dark, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.292 highlights
 
 - **A New Window keeps the menu** (owner 2026-12-22: "it should not remove the left hand side bar, like the menu should still be there to access"): right-click a page › New Window opens with the same menu as the main window, on the left or along the top, folded to icons or not. Every page opens from it, the window's title follows the page, and right-click › New Window works from there too.
