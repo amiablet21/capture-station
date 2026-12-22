@@ -37,6 +37,7 @@
                                                         sheet added or changed (only the
                                                         fields given; null clears a price)
        'cbdel'  skus                                    lines taken off that sheet
+       'cbsort' skus                                    that sheet's lines in their new order
      seed: true  marks what a computer had before sharing began: it joins
      the state at its own (old) time and never shows in History. */
 
@@ -121,6 +122,14 @@ function fold(events) {
           if (k) cb.set(k, { itemId: '', before: null, during: null, ...(cb.get(k) || {}), ...r });
         }
         break;
+      case 'cbsort': {
+        // the order someone dragged the lines into; a line they had not seen yet stays at the end
+        const old = new Map(cb);
+        cb.clear();
+        for (const x of e.skus || []) if (old.has(up(x))) cb.set(up(x), old.get(up(x)));
+        for (const [k, v] of old) if (!cb.has(k)) cb.set(k, v);
+        break;
+      }
       case 'cbdel': for (const x of e.skus || []) cb.delete(up(x)); break;
       default: break;
     }

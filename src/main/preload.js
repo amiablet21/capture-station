@@ -344,6 +344,7 @@ const API = {
   cbList: () => ipcRenderer.invoke('cb:list'),
   cbPut: (rows) => ipcRenderer.invoke('cb:put', { rows: rows || [] }),
   cbDel: (skus) => ipcRenderer.invoke('cb:del', { skus: skus || [] }),
+  cbSort: (skus) => ipcRenderer.invoke('cb:sort', { skus: skus || [] }),
   cbFindId: (sku) => ipcRenderer.invoke('cb:findId', { sku }),
   cbFile: () => ipcRenderer.invoke('cb:file'),
   pricingCbDelete: (src) => ipcRenderer.invoke('pricing:cbDelete', { src }),

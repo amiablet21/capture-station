@@ -439,7 +439,6 @@ function render() {
   // but pricing"); Pricing shows profit, so it follows the Profit tick too
   $('tabWalmart').hidden = true;
   $('tabPricing').hidden = !pages.stock || pages.pricing === false || pages.profit === false;
-  $('tabCb').hidden = $('tabPricing').hidden; // CB Creation goes with Pricing
   $('pageTabs').hidden = state.captureOnly || !(pages.stock || pages.returns || pages.ship || pages.hubx);
   $('historyBtn').hidden = !pages.history;
   $('snHistory').hidden = !pages.history;
@@ -2163,8 +2162,7 @@ function showPage(page) {
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
   $('tabShip').classList.toggle('is-active', page === 'ship');
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
-  $('tabPricing').classList.toggle('is-active', page === 'pricing');
-  $('tabCb').classList.toggle('is-active', page === 'cb');
+  $('tabPricing').classList.toggle('is-active', page === 'pricing' || page === 'cb');
   $('tabHubx').classList.toggle('is-active', page === 'hubx');
   $('tabCustomers').classList.toggle('is-active', page === 'customers');
   // the VISUAL switch is instant (pill, fade, hidden flags); each page's
@@ -2266,7 +2264,7 @@ $('rcCodeForm').addEventListener('submit', async (e) => {
 $('tabShip').addEventListener('click', () => showPage('ship'));
 $('tabWalmart').addEventListener('click', () => showPage('walmart'));
 $('tabPricing').addEventListener('click', () => showPage('pricing'));
-$('tabCb').addEventListener('click', () => showPage('cb'));
+$('cbBack').addEventListener('click', () => showPage('pricing')); // with the tabs on top; the left menu has Prices
 $('tabHubx').addEventListener('click', () => showPage('hubx'));
 $('tabCustomers').addEventListener('click', () => showPage('customers'));
 // Returns is a dropdown (Returns log | Shelf): first click lands on the log
@@ -19932,7 +19930,6 @@ const SN_ICON = {
   ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
   hubx: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   customers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
-  cb: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
   pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const snQ = (sel) => document.querySelector(sel);
@@ -19950,10 +19947,9 @@ const SN_GROUPS = [
   // Stock is one line (owner 2026-12-11: "these are unnecessary"); Mappings,
   // WFS Shipments, Bulk import and the exports stay under the page's Actions
   { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [] },
-  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing'], subs: ['prices', 'history'].map(t => ({
-    label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, on: () => pr.tab === t,
-  })) },
-  { tab: 'tabCb', label: 'CB Creation', icon: 'cb', pages: ['cb'], subs: [] },
+  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: [...['prices', 'history'].map(t => ({
+    label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
+  })), { label: 'CB Creation', page: 'cb' }] },
   { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
@@ -19977,9 +19973,10 @@ function snToggle(g, open) {
 let snPending = null; // a screen picked before its page opened (Recovery's PIN prompt)
 
 function snRun(s) {
+  if (s.at && activePage !== s.at) showPage(s.at); // Pricing's own screens, from CB Creation
   if (s.page) showPage(s.page);
   else if (s.go) s.go();
-  else if (s.src) { const b = snQ(s.src); if (b && !b.hidden) b.click(); }
+  else if (s.src) { const b = snQ(s.src); if (b && (!b.hidden || s.at)) b.click(); } // (Prices' own button hides while on it)
 }
 function snPick(g, s) {
   if (!g.pages.includes(activePage) && !s.page) {
@@ -20088,7 +20085,7 @@ function snSync() {
     g.el.classList.toggle('is-expanded', snOpen.has(g.tab));
     for (const s of g.subs) {
       const src = s.src ? snQ(s.src) : null;
-      s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden);
+      s.el.hidden = !!(s.hide && s.hide()) || !!(src && src.hidden && !s.at);
       s.el.classList.toggle('is-on', here && (s.page ? activePage === s.page : !!(s.on && s.on())));
       // counts and dots ride on the page's own sub-tab
       const n = src && src.querySelector('.rc-subtab-count');
@@ -20115,7 +20112,7 @@ function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame
   for (const el of [$('pageTabs'), snQ('.ov-menuhead .rc-subtabs'), snQ('#recoveryPage .rc-subtabs'), snQ('#walmartPage .wlp-tabs'), snQ('#pricingPage .wlp-tabs'), $('capHistBtn'), $('stockActWholesale'), $('orderCount'), $('dayCountLabel')]) {
     if (el) mo.observe(el, deep);
   }
-  for (const id of ['returnsPage', 'shelfPage']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  for (const id of ['returnsPage', 'shelfPage', 'cbPage']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   snSync();
 })();
 $('snSettings').addEventListener('click', () => $('settingsBtn').click());
@@ -23021,6 +23018,7 @@ $('pricingPage').addEventListener('click', (e) => {
   }
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
+  if (t.id === 'prCbBtn') { prMenusClose(); showPage('cb'); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
   if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
   if (t.id === 'prMgBtn') { prMenusClose(); prMgOpen(); return; }
@@ -23855,12 +23853,13 @@ const cbReady = (r) => !!(r.itemId && r.before && r.during && cbPct(r) >= CB_MIN
 
 function cbRowHtml(r, i) {
   const sug = cbSug(r), p = cbPct(r), k = cbKey(r.sku), find = cb.finding.has(k);
-  return `<td class="cbs-n"><button type="button" data-cbdel title="Remove">×</button><span>${i + 1}</span></td>`
+  return `<td class="cbs-n" data-cbgrip title="Drag to move"><i></i><span>${i + 1}</span></td>`
     + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
     + `<td>${sug ? `<div class="cbs-sg"><input class="cbs-in" data-cbf="before" placeholder="${cbM(sug)}" inputmode="decimal" aria-label="Before"><button type="button" data-cbuse tabindex="-1" title="Use ${cbM(sug)} (Enter)">↵</button></div>`
       : `<input class="cbs-in" data-cbf="before" value="${cbM(r.before)}" inputmode="decimal" aria-label="Before">`}</td>`
     + `<td><input class="cbs-in" data-cbf="during" value="${cbM(r.during)}" inputmode="decimal" aria-label="During"></td>`
-    + `<td class="cbs-pc${p != null && p < CB_MIN ? ' is-low' : ''}${sug ? ' is-sg' : ''}"${p != null && p < CB_MIN ? ' title="Has to be at least 4%"' : ''}>${p == null ? '' : `${p < 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`}</td>`;
+    + `<td class="cbs-pc${p != null && p < CB_MIN ? ' is-low' : ''}${sug ? ' is-sg' : ''}"${p != null && p < CB_MIN ? ' title="Has to be at least 4%"' : ''}>${p == null ? '' : `${p < 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`}</td>`
+    + '<td class="cbs-x"><button type="button" data-cbdel title="Remove" tabindex="-1">×</button></td>';
 }
 // only rows that changed are drawn again, so the cell being typed in stays
 function cbRender() {
@@ -23870,7 +23869,7 @@ function cbRender() {
   if (!at) {
     at = document.createElement('tr');
     at.className = 'cbs-new';
-    at.innerHTML = '<td class="cbs-n">+</td><td colspan="4"><input class="cbs-in" id="cbNew" placeholder="Type a SKU, or paste rows from a sheet" spellcheck="false" autocomplete="off" aria-label="Add a SKU"></td>';
+    at.innerHTML = '<td class="cbs-n">+</td><td colspan="5"><input class="cbs-in" id="cbNew" placeholder="Type a SKU, or paste rows from a sheet" spellcheck="false" autocomplete="off" aria-label="Add a SKU"></td>';
     body.append(at);
   }
   cb.rows.forEach((r, i) => {
@@ -24137,6 +24136,58 @@ $('cbBody').addEventListener('click', async (e) => {
   else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel([r.sku])); }
   else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
 });
+// a line is dragged by its number (owner 2026-12-22: "allow us to drag the
+// rows around to organize it"); a line shows where it lands, Esc puts it back
+let cbDrag = null;
+function cbDragMark() {
+  for (const tr of $('cbBody').querySelectorAll('.is-drop, .is-dropend')) tr.classList.remove('is-drop', 'is-dropend');
+  if (!cbDrag || !cbDrag.on) return;
+  const trs = [...$('cbBody').querySelectorAll('tr[data-cbk]')];
+  let to = trs.findIndex(tr => { const r = tr.getBoundingClientRect(); return cbDrag.y < r.top + r.height / 2; });
+  if (to < 0) to = trs.length;
+  cbDrag.to = to;
+  if (to < trs.length) trs[to].classList.add('is-drop'); else trs[trs.length - 1].classList.add('is-dropend');
+}
+function cbDragEnd(save) {
+  const d = cbDrag;
+  if (!d) return;
+  cbDrag = null;
+  clearInterval(d.t);
+  d.tr.classList.remove('is-drag');
+  $('cbBody').classList.remove('is-dragging');
+  cbDragMark();
+  if (!save || !d.on) return;
+  const from = cb.rows.findIndex(r => cbKey(r.sku) === d.tr.dataset.cbk);
+  const to = d.to > from ? d.to - 1 : d.to;
+  if (from < 0 || to === from) return;
+  cb.rows.splice(to, 0, cb.rows.splice(from, 1)[0]);
+  cbRender();
+  api.cbSort(cb.rows.map(r => r.sku)).catch(e => ({ ok: false, error: e.message })).then(cbTake);
+}
+$('cbBody').addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('[data-cbgrip]');
+  if (!g || e.button) return;
+  e.preventDefault();
+  if (document.activeElement && $('cbBody').contains(document.activeElement)) document.activeElement.blur(); // a cell being typed in is saved first
+  g.setPointerCapture(e.pointerId);
+  cbDrag = { tr: g.closest('tr'), y0: e.clientY, y: e.clientY, on: false, to: 0 };
+  // near the top or bottom edge the sheet scrolls on
+  cbDrag.t = setInterval(() => {
+    if (!cbDrag || !cbDrag.on) return;
+    const box = $('cbScroll'), r = box.getBoundingClientRect();
+    const by = cbDrag.y < r.top + 60 ? -12 : cbDrag.y > r.bottom - 36 ? 12 : 0;
+    if (by) { box.scrollTop += by; cbDragMark(); }
+  }, 16);
+});
+$('cbBody').addEventListener('pointermove', (e) => {
+  if (!cbDrag) return;
+  cbDrag.y = e.clientY;
+  if (!cbDrag.on && Math.abs(cbDrag.y - cbDrag.y0) > 4) { cbDrag.on = true; cbDrag.tr.classList.add('is-drag'); $('cbBody').classList.add('is-dragging'); }
+  cbDragMark();
+});
+$('cbBody').addEventListener('pointerup', () => cbDragEnd(true));
+$('cbBody').addEventListener('pointercancel', () => cbDragEnd(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cbDrag) cbDragEnd(false); });
 $('cbFoot').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -24186,7 +24237,7 @@ async function cbEnter() {
   clearInterval(cb.poll);
   cb.poll = setInterval(async () => {
     if (activePage !== 'cb') { clearInterval(cb.poll); return; }
-    if (document.hidden) return;
+    if (document.hidden || cbDrag) return;
     const r = await api.cbList().catch(() => null);
     if (r && r.ok && JSON.stringify(r.rows) !== JSON.stringify(cb.rows)) { cb.rows = r.rows; cbRender(); }
   }, 15000);

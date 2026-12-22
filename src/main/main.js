@@ -6922,6 +6922,14 @@ exit 1
     if (Array.isArray(skus) && skus.length) prsPut([{ t: 'cbdel', skus }]);
     return cbOut();
   });
+  // the lines dragged into another order (owner 2026-12-22: "allow us to drag
+  // the rows around to organize it")
+  ipcMain.handle('cb:sort', (_e, { skus } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (Array.isArray(skus) && skus.length) prsPut([{ t: 'cbsort', skus: skus.map(cbsheet.up) }]);
+    return cbOut();
+  });
   // the item number of one SKU nobody holds yet, looked for the way the
   // sellers read does (wmItemIdFor), and kept on its row
   ipcMain.handle('cb:findId', async (_e, { sku } = {}) => {

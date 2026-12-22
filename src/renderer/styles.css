@@ -9501,7 +9501,7 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 
 /* CB Creation: a plain sheet on the left, walmart.com on the right (owner
    2026-12-22: "it will look like a google sheet basically") */
-.cbs-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(620px, 1fr) minmax(0, 1fr); }
+.cbs-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(640px, 1fr) minmax(0, 1fr); }
 .cbs-split.is-solo { grid-template-columns: minmax(0, 1fr); }
 .cbs-split.is-solo .cbs-live { display: none; }
 .cbs-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -9524,12 +9524,21 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .cbs-t th:nth-child(2) { text-align: left; }
 .cbs-t th:nth-child(3), .cbs-t th:nth-child(4) { width: 90px; }
 .cbs-t th:nth-child(5) { width: 82px; }
+.cbs-t th:nth-child(6) { width: 28px; }
 .cbs-t td { height: 29px; padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
 .cbs-n { background: var(--surface-2); color: var(--faint); font-size: 11px; text-align: center; }
-.cbs-n button { display: none; width: 100%; height: 28px; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
-.cbs-n button:hover { color: var(--neg-text); }
-tr:hover > .cbs-n button { display: block; }
-tr:hover > .cbs-n button + span { display: none; }
+.cbs-n[data-cbgrip] { cursor: grab; touch-action: none; user-select: none; }
+.cbs-n i { display: none; width: 8px; height: 14px; margin: 0 auto; background: radial-gradient(circle, var(--muted) 1.1px, transparent 1.4px) 0 0 / 4px 4.7px; }
+tr:hover > .cbs-n i { display: block; }
+tr:hover > .cbs-n i + span { display: none; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; }
+.cbs-t tr.is-drag > td { opacity: .4; }
+.cbs-t tr.is-drop > td { box-shadow: inset 0 2px 0 var(--accent); }
+.cbs-t tr.is-dropend > td { box-shadow: inset 0 -2px 0 var(--accent); }
+.cbs-x button { visibility: hidden; display: block; width: 100%; height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.cbs-x button:hover { color: var(--neg-text); }
+tr:hover > .cbs-x button { visibility: visible; }
+.is-dragging .cbs-x button { visibility: hidden; }
 .cbs-t tr.is-on > td { background: var(--accent-soft); }
 .cbs-sku { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 10px; cursor: pointer; }
 .cbs-sku b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, "Geist Mono", monospace); font-size: 12.3px; font-weight: 500; }
@@ -9559,3 +9568,5 @@ tr:hover > .cbs-n button + span { display: none; }
 .cbs-bar button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 .cbs-bar button:disabled { opacity: .35; cursor: default; }
 .cbs-view { flex: 1; min-height: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; padding: 20px; background: var(--surface-2); }
+html[data-menu="left"] .cbs-back, html[data-solo] .cbs-back { display: none; }
+.cbs-back { white-space: nowrap; }
