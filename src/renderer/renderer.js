@@ -23849,7 +23849,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
 const CB_COLS = [['itemId', 'Item ID', 94], ['before', 'Before', 90], ['during', 'During', 78], ['pc', '% Change', 82], ['pf', 'Profit', 128]];
 const cbHid = new Set((() => { try { return JSON.parse(localStorage.getItem('cbCols') || '[]').filter(k => CB_COLS.some(c => c[0] === k)); } catch { return []; } })());
 const cbHidN = () => [...cbHid].filter(k => k !== 'itemId').length;
-const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true };
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1 };
 var cbDragging = () => false; // set by the divider below
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
@@ -23952,8 +23952,19 @@ function cbFootRender() {
   $('cbFoot').innerHTML = !cb.loaded ? '' : !n ? '' : `<span>${cb.find ? `${cb.found} of ` : ''}${n} SKU${n === 1 ? '' : 's'}</span>${cbSavedHtml()}`
     + (sug ? `<button type="button" data-cbfill>Use ${sug === 1 ? 'the suggested Before' : `all ${sug} suggested Befores`}</button>` : '')
     + (need ? `<button type="button" class="is-need" data-cbneed title="Go to the next one">${need} need${need === 1 ? 's' : ''} a price, 4% or an item ID</button>` : '')
-    + `<span class="pr-headsp"></span><button type="button" class="is-quiet" data-cbcols aria-haspopup="menu">Columns${cbHid.size ? ` · ${cbHid.size} hidden` : ''}</button><button type="button" class="is-quiet" data-cbshow>${cb.open ? 'Hide' : 'Show'} listing</button>`;
+    + `<span class="pr-headsp"></span><button type="button" class="is-quiet" data-cbcols aria-haspopup="menu">Columns${cbHid.size ? ` · ${cbHid.size} hidden` : ''}</button><button type="button" class="is-quiet" data-cbshow>${cb.open ? 'Hide' : 'Show'} listing</button>${cbZoomHtml()}`;
 }
+// the Walmart page's own zoom, beside that page (owner 2026-12-22: "i cant zoom in on the walmart page itself here")
+function cbZoomHtml() {
+  if (!cb.open || !cb.live) return '';
+  return `<span class="cbs-zm" role="group" aria-label="Zoom of the Walmart page"><button type="button" data-cbzoom="out" title="Walmart page smaller" aria-label="Walmart page smaller">−</button><button type="button" data-cbzoom="reset" title="Walmart page back to 100%">${Math.round(cb.zoom * 100)}%</button><button type="button" data-cbzoom="in" title="Walmart page bigger" aria-label="Walmart page bigger">+</button></span>`;
+}
+api.on('wmsite:state', (st) => {
+  if (!st || !st.zoom) return;
+  cb.zoom = st.zoom;
+  const el = document.querySelector('#cbFoot [data-cbzoom="reset"]');
+  if (el) el.textContent = `${Math.round(cb.zoom * 100)}%`;
+});
 function cbTake(res) {
   cb.failed = !res || !res.ok;
   if (cb.failed) { toast((res && res.error) || 'That did not save. Try again.', 4000); cbFootRender(); return false; }
@@ -24257,6 +24268,9 @@ function cbAddClose() {
 }
 $('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(); });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#cbAdd, #cbAddBtn')) cbAddClose(); }, true);
+// a round tick = on this list already, a plus = adds it (owner 2026-12-22: "Instead of added can we put like a symbol")
+const CB_IN = '<i class="cbs-mk is-in" role="img" aria-label="On this list" title="On this list already. Click to go to it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg></i>';
+const CB_PLUS = '<i class="cbs-mk" role="img" aria-label="Add" title="Add to this list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M12 7v10"/></svg></i>';
 function cbDrop() {
   const q = $('cbQ').value.trim(), box = $('cbDrop');
   if ($('cbAdd').hidden) return;
@@ -24273,7 +24287,7 @@ function cbDrop() {
   const line = (h, i) => { const c = `cbs-hit${i === cb.at ? ' is-at' : ''}`;
     return h.all ? `<button type="button" class="${c} is-all" data-cbhit="${i}">Add all ${h.all.length}</button>`
       : h.typed ? `<button type="button" class="${c}" data-cbhit="${i}">Not in your Walmart items. Add “${esc(h.typed)}” anyway</button>`
-        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span>${h.in ? 'Added' : h.it.price ? `$${cbM(h.it.price)}` : ''}</span></button>`; };
+        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span class="is-pr">${h.it.price ? `$${cbM(h.it.price)}` : ''}</span>${h.in ? CB_IN : CB_PLUS}</button>`; };
   box.innerHTML = (cb.catErr && !cb.cat ? `<div class="cbs-msg">${esc(cb.catErr)}</div>` : '')
     + (!cb.cat && cb.catP ? '<div class="cbs-msg">Reading your Walmart items…</div>' : cb.hits.map(line).join('') || (cb.cat ? '<div class="cbs-msg">Nothing found.</div>' : ''));
   const on = box.querySelector('.is-at');
@@ -24497,6 +24511,7 @@ $('cbFoot').addEventListener('click', async (e) => {
   if (!b) return;
   if ('cbfill' in b.dataset) cbPut(cb.rows.filter(cbSug).map(r => ({ sku: r.sku, before: cbSug(r) })));
   else if ('cbcols' in b.dataset) { e.stopPropagation(); cbColsMenu($('cbCols').hidden); }
+  else if (b.dataset.cbzoom) api.wmsiteNav(b.dataset.cbzoom);
   else if ('cbshow' in b.dataset) { cb.open = !cb.open; if (cb.open) cbLiveGo(); else cbLiveRender(); }
   else if ('cbneed' in b.dataset) {
     const at = cb.rows.findIndex(r => cbKey(r.sku) === cb.sel), n = cb.rows.length;
