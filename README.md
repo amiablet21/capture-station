@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.292 highlights
+
+- **A New Window keeps the menu** (owner 2026-12-22: "it should not remove the left hand side bar, like the menu should still be there to access"): right-click a page › New Window opens with the same menu as the main window, on the left or along the top, folded to icons or not. Every page opens from it, the window's title follows the page, and right-click › New Window works from there too.
+
+Tried: a New Window in the app with the menu folded, wide and along the top, going between pages, opening another window from it and opening Settings, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.291 highlights
 
 - **Search in Stock history** (owner 2026-12-22: "Can we make a search bar here?"): a search box at the right of Everyone and All actions, in the history that opens on one SKU. It finds an order or PO number, a computer or marketplace, initials, a date (12/18) or a note; two words narrow it to lines with both, and it works together with the two filters. The ✕ or Esc empties it. The four numbers above the list stay for the whole SKU. Sales there still go back 30 days, so an older order is not found.

@@ -2097,6 +2097,7 @@ $('syncDialog').addEventListener('close', () => focusScan());
 
 let activePage = 'capture';
 const SN_SOLO = new URLSearchParams(location.search).get('solo') || ''; // New Window: tabId[:screen]
+let snSoloReady = false; // its first page is open: from here the title follows the menu
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
@@ -20134,6 +20135,7 @@ function snSync() {
     g.badge.hidden = !cn;
     g.badge.textContent = cn ? String(cn) : '';
   }
+  if (SN_SOLO) snSoloName();
 }
 let snQueued = false;
 function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame(() => { snQueued = false; snSync(); }); }
@@ -23629,8 +23631,9 @@ document.querySelectorAll('#hubxPage th[data-hxsort]').forEach(th => th.addEvent
 /* ---------- New Window (owner 2026-12-12) ----------
    Right-click a page or screen in the menu (left or top): one item, "New
    Window" (owner: "I only want one option ... just New Window"). It opens in
-   a window of its own beside this one (openSoloWindow in main.js), with no
-   menu; its own X closes it (owner: "I should be able to x it out"). */
+   a window of its own beside this one (openSoloWindow in main.js), with the
+   same menu as this one (owner 2026-12-22: "it should not remove the left hand
+   side bar"); its own X closes it (owner: "I should be able to x it out"). */
 function snSoloTarget(el) {
   const it = el && el.closest('#snGroups [data-solo], #pageTabs .tab');
   if (!it || it.hidden) return null;
@@ -23645,7 +23648,7 @@ function snSoloTitle(solo) {
   return s ? `${g.label} · ${s.label}` : g.label;
 }
 document.addEventListener('contextmenu', (e) => {
-  if (SN_SOLO || typeof api.windowNew !== 'function') return;
+  if (typeof api.windowNew !== 'function') return;
   const solo = snSoloTarget(e.target);
   if (!solo) return;
   e.preventDefault();
@@ -23723,10 +23726,20 @@ function snSoloOpen() {
   const [tab, si] = SN_SOLO.split(':');
   const g = SN_GROUPS.find(x => x.tab === tab);
   document.title = `DWS Stock · ${snSoloTitle(SN_SOLO)}`;
+  snSoloReady = true;
   if (!g) return;
   const s = si != null ? g.subs[Number(si)] : null;
   if (s) snPick(g, s);
   else $(g.tab).click();
+}
+// the window is named after the page it is on
+function snSoloName() {
+  if (!SN_SOLO || !snSoloReady) return;
+  const g = SN_GROUPS.find(x => x.pages.includes(activePage));
+  if (!g) return;
+  const si = g.subs.findIndex(s => (s.page ? activePage === s.page : !!(s.on && s.on())));
+  const t = `DWS Stock · ${snSoloTitle(si < 0 ? g.tab : `${g.tab}:${si}`)}`;
+  if (document.title !== t) document.title = t;
 }
 
 
