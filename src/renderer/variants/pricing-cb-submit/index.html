@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CB submissions: looks A, B, C</title>
+<meta name="claude:search" content="Clickable mock-up of a commission break submission screen in a stock app: a price sheet of Walmart SKUs with before and during prices on the left and the live product page on the right. Type a during price and it suggests a before price that makes the cut at least 4 percent. Three layouts to compare.">
+<meta name="viewport" content="width=1360">
+<!-- Mockup only (owner 2026-12-22: "create a view where I can create CB
+     submission for my account manager ... on the right, everytime you click on
+     a Walmart SKU, you will be able to see the live listing").
+     ?v=A its own screen in Pricing / B inside the Commission Breaks window /
+     C one listing at a time; &t=dark; &s=0..4 the step; &ask=1 the Raise
+     pop-up. SKUs and Before / During are the owner's own sheet; Buy Box, cost
+     and profit are examples. The Before rule is Walmart Listing Browser's:
+     the smallest .99 price that makes During at least 4.1% off. -->
+<style>
+@font-face { font-family: "Geist"; src: url("../../fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../../fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+:root { --canvas:#F7F6F3; --surface:#fff; --band:#F9F9F8; --text:#2F3437; --muted:#787774; --faint:#A5A29C; --line:#E9E8E4; --line2:#D9D6CF; --accent:#1E3A66; --soft:#E4EAF4; --on:#fff; --ok-bg:#EDF3EC; --ok:#346538; --bad-bg:#FDEBEC; --bad:#9F2F2D; --warn-bg:#FBF3DB; --warn:#956400; --veil:rgba(0,0,0,.32); }
+[data-theme="dark"] { --canvas:#181817; --surface:#212120; --band:#282827; --text:#E7E5E0; --muted:#A3A19B; --faint:#75736E; --line:#33332F; --line2:#45443F; --accent:#8DB1F0; --soft:#25324A; --on:#14202F; --ok-bg:#1E2F21; --ok:#8FCB95; --bad-bg:#3B2021; --bad:#F0928F; --warn-bg:#3A3018; --warn:#E2B659; --veil:rgba(0,0,0,.6); }
+* { box-sizing:border-box; }
+html,body { height:100%; }
+body { margin:0; font:13px/1.4 "Geist",system-ui,sans-serif; color:var(--text); background:var(--canvas); font-variant-numeric:tabular-nums; overflow:hidden; }
+button,input { font:inherit; color:inherit; }
+.app { display:grid; grid-template-columns:184px 1fr; height:100vh; }
+.side { background:var(--surface); border-right:1px solid var(--line); padding:14px 10px; }
+.logo { width:26px; height:26px; border-radius:7px; background:#1E3A66; color:#fff; font:700 10px/26px "Geist"; text-align:center; margin:2px 8px 16px; }
+.nav { padding:7px 10px; border-radius:7px; color:var(--muted); }
+.nav.on { color:var(--text); font-weight:600; }
+.sub { padding:6px 10px 6px 26px; border-radius:7px; color:var(--muted); font-size:12.5px; }
+.sub.on { background:var(--soft); color:var(--accent); font-weight:500; }
+.main { display:flex; flex-direction:column; min-width:0; min-height:0; padding:14px; }
+.card { flex:1; display:flex; flex-direction:column; min-height:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.top { display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid var(--line); }
+.top h1 { margin:0; font-size:16px; font-weight:600; white-space:nowrap; }
+.sp { flex:1; }
+.pick { border:1px solid var(--line2); border-radius:8px; padding:5px 11px; background:var(--surface); white-space:nowrap; }
+.pick i { font-style:normal; color:var(--faint); margin-left:6px; }
+.search { width:170px; height:30px; border:1px solid var(--line2); border-radius:8px; padding:0 10px; background:var(--surface); outline:none; }
+.btn { border:1px solid var(--line2); background:var(--surface); border-radius:8px; padding:6px 13px; cursor:pointer; white-space:nowrap; }
+.btn.p { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:500; }
+.btn:disabled { opacity:.45; cursor:default; }
+.steps { display:flex; align-items:center; padding:9px 16px; border-bottom:1px solid var(--line); background:var(--band); font-size:12.5px; color:var(--faint); white-space:nowrap; }
+.st { display:flex; align-items:center; gap:7px; }
+.st b { width:18px; height:18px; border-radius:50%; border:1px solid var(--line2); font:600 10.5px/16px "Geist"; text-align:center; background:var(--surface); }
+.st.now { color:var(--text); font-weight:600; } .st.now b { background:var(--accent); border-color:var(--accent); color:var(--on); }
+.st.done { color:var(--muted); } .st.done b { background:var(--ok-bg); border-color:var(--ok-bg); color:var(--ok); }
+.bar { flex:1; height:1px; background:var(--line2); margin:0 10px; min-width:10px; }
+.split { flex:1; display:grid; min-height:0; }
+.left { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.scroll { flex:1; overflow:auto; min-height:0; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; }
+th { position:sticky; top:0; z-index:2; background:var(--band); font-weight:500; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); padding:8px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; padding-left:16px; }
+td { padding:0 10px; height:31px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+td + td, th + th { border-left:1px solid var(--line); }
+tr.g td { background:var(--band); font-weight:600; height:29px; } tr.g span { color:var(--faint); font-weight:400; margin-left:6px; }
+tr.r { cursor:pointer; } tr.r:hover td { background:var(--band); } tr.r.on td { background:var(--soft); }
+.sku { font-family:"Geist Mono",monospace; font-size:12.3px; font-weight:500; }
+.new { display:inline-block; margin-left:7px; padding:0 6px; border-radius:99px; background:var(--soft); color:var(--accent); font:500 10.5px/17px "Geist"; }
+tr.on .new { background:var(--surface); }
+.in { width:100%; border:0; background:none; text-align:right; padding:3px 0; outline:none; border-bottom:1px solid transparent; }
+tr:hover .in { border-bottom-color:var(--line2); } .in:focus { border-bottom-color:var(--accent)!important; }
+.in.was { color:var(--accent); font-weight:600; }
+td.sg { padding:0 5px 0 4px; }
+.gh { display:flex; justify-content:flex-end; align-items:center; gap:7px; font-style:italic; color:var(--accent); }
+.gh button { border:0; border-radius:5px; background:var(--accent); color:var(--on); width:24px; height:21px; cursor:pointer; padding:0; font-style:normal; }
+.pct { color:var(--ok); } .pct.low { color:var(--bad); font-weight:600; } .pct.i { font-style:italic; }
+.mut { color:var(--muted); } .fa { color:var(--faint); } .neg { color:var(--bad); } .pos { color:var(--ok); }
+.foot { display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line); }
+.warn { color:var(--warn); background:var(--warn-bg); padding:3px 9px; border-radius:99px; font-size:12px; }
+.live { display:flex; flex-direction:column; min-width:0; min-height:0; border-left:1px solid var(--line); position:relative; }
+.live::before { content:""; position:absolute; left:-3px; top:50%; width:5px; height:38px; border-radius:3px; background:var(--line2); z-index:3; margin-top:-19px; }
+.lb { display:flex; align-items:center; gap:4px; padding:7px 10px 7px 14px; border-bottom:1px solid var(--line); background:var(--band); min-height:36px; }
+.lb .sku { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ib { border:0; background:none; width:24px; height:22px; color:var(--muted); cursor:pointer; padding:0; font-size:14px; border-radius:5px; } .ib:hover { background:var(--soft); }
+.pg { flex:1; overflow:auto; background:#fff; min-height:0; } .pg img { width:100%; display:block; }
+.stand { color:#2e2f32; font-family:"Geist"; } .stand .h { background:#0053e2; height:56px; display:flex; align-items:center; padding:0 18px; gap:14px; } .stand .h i { flex:1; height:32px; border-radius:99px; background:#fff; }
+.stand .b { padding:26px; display:grid; grid-template-columns:1fr 1fr; gap:24px; } .stand .im { height:260px; border-radius:12px; background:#f1f1f2; } .stand .p { font-size:30px; font-weight:700; }
+.stand .c { background:#0053e2; color:#fff; border-radius:99px; text-align:center; padding:10px; font-weight:600; margin-top:16px; }
+/* C */
+.pc { display:grid; grid-template-columns:repeat(6,auto) 1fr; gap:0; align-items:stretch; border-bottom:1px solid var(--line); }
+.pc > div { padding:11px 20px 12px; border-right:1px solid var(--line); } .pc > div:last-child { border:0; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.pc label { display:block; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; white-space:nowrap; }
+.pc .v { font-size:19px; font-weight:600; white-space:nowrap; height:28px; line-height:28px; } .pc .in { font-size:19px; font-weight:600; width:92px; text-align:left; border-bottom-color:var(--line2); padding:0 0 1px; }
+.pc .gh { font-size:19px; justify-content:flex-start; font-weight:600; }
+/* pop-ups */
+.veil { position:fixed; inset:0; background:var(--veil); display:grid; place-items:center; z-index:9; }
+.dlg { background:var(--surface); border-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.25); overflow:hidden; }
+.ask { width:470px; padding:20px 22px 18px; } .ask h2 { margin:0 0 6px; font-size:16px; } .ask p { margin:0 0 12px; color:var(--muted); }
+.ask .bx { border:1px solid var(--line); border-radius:9px; overflow:hidden; margin-bottom:12px; } .ask .bx div { display:flex; padding:8px 12px; border-top:1px solid var(--line); } .ask .bx div:first-child { border:0; }
+.ask .n { background:var(--warn-bg); color:var(--warn); border-radius:9px; padding:9px 12px; margin-bottom:14px; } .ask .f { display:flex; justify-content:flex-end; gap:8px; }
+.cbw { width:1392px; height:820px; max-width:97vw; max-height:94vh; display:flex; flex-direction:column; }
+.files { border-right:1px solid var(--line); background:var(--canvas); padding:10px; } .fl { padding:9px 11px; border-radius:9px; margin-bottom:4px; } .fl.on { background:var(--soft); } .fl b { font-weight:500; display:block; } .fl small { color:var(--muted); font-size:12px; } .fl .pl { float:right; font-size:11px; padding:1px 7px; border-radius:99px; background:var(--ok-bg); color:var(--ok); } .fl.on .pl { background:var(--surface); color:var(--accent); }
+.sw { position:fixed; left:18px; bottom:16px; z-index:20; display:flex; gap:4px; } .sw[hidden] { display:none; } .sw a { width:40px; height:34px; border-radius:8px; border:1px solid var(--line2); background:var(--surface); color:var(--text); text-align:center; line-height:32px; text-decoration:none; font-weight:600; } .sw a.on { background:var(--accent); color:var(--on); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="sw" hidden><a href="#A">A</a><a href="#B">B</a><a href="#C">C</a></div>
+<script>
+const q = new URLSearchParams(location.search);
+let V = q.get('v') || (location.hash.slice(1, 2) || 'A').toUpperCase();
+if (q.get('t') === 'dark') document.documentElement.dataset.theme = 'dark';
+let step = +(q.get('s') || 0), ask = q.get('ask') === '1', find = '';
+// group, sku, before, during, buy box, cost, normal %, CB %, new
+const D = [
+  ['Tab A11','X133-64GB-SILVER-1',145.99,139.99,139.99,112],['Tab A11','X133-64GB-GRAY-1',140.99,134.99,134.99,112],['Tab A11','X13364GBSILVER-INTL',145.99,139.49,139.49,112],['Tab A11','SM-X133-64GB-GREY',140.99,134.99,134.99,112],
+  ['Tab A11','X133-128GB-GRAY',229.99,219.99,214.99,178],['Tab A11','X133-128GB-SILVER',229.99,219.99,219.99,178],['Tab A11','X135-64GB-SILVER',172.99,164.99,164.99,134],['Tab A11','X135-64GB-GRAY-LTE',163.99,156.69,156.69,134],
+  ['Tab A11','X135-128GB-SILVER-GLOBAL',250.99,239.99,239.99,164],['Tab A11','X135-128GB-GRAY-GLOBAL-1',208.99,199.99,199.99,164],
+  ['Tab A9+','X210-64GB-GRAY-CASE-1',239.99,229.99,229.99,186],['Tab A9+','X210-64GB-GRAY-1',218.99,209.99,209.99,172],['Tab A9+','X210-128GB-GRAY-1',250.99,239.99,234.5,199],
+  ['Tab A11+','X230-128GB-SILVER-GLOBAL-1',260.99,249.99,249.99,206],['Tab A11+','X230-128GB-SILVER-GLOBAL',260.99,249.99,249.99,206],['Tab A11+','X230-128GB-SILVER-GLOBAL-CASE-USBC',281.99,269.99,269.99,221],
+  ['Tab S10 Lite 5G','X406-128GB-GRAY-1',0,419.99,419.99,352,1],
+  ['Galaxy S26','S26-256GB-BLACK-INT',781.99,749.99,749.99,655,0,8,4],['Galaxy S26','S26-ULTRA-512GB-WHITE-INT',0,0,1189.99,1050,1,8,4],
+].map(([g, sku, before, during, bb, cost, nw, reg = 6, cb = 2]) => ({ g, sku, before, during, bb, cost, nw, reg, cb, sug: null }));
+const SHIP = 9;
+const m = (n) => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+// Walmart needs 4%; the smallest .99 price that makes During at least 4.1% off
+const suggest = (d) => { if (!(d > 0)) return null; const x = d / (1 - .041); let c = Math.floor(x) + .99; if (c < x - 1e-9) c += 1; return Math.round(c * 100) / 100; };
+D.forEach(r => { if (r.during && !r.before) r.sug = suggest(r.during); });
+let sel = V === 'C' ? D.findIndex(r => r.sku === 'X135-128GB-GRAY-GLOBAL-1') : 0;
+if (q.get('edit') === '1') { const r = D[V === 'C' ? sel : 0]; r.during = V === 'C' ? 189.99 : 134.99; r.ch = 1; r.sug = suggest(r.during); }
+if (ask) D.forEach(r => { if (!r.during) r.during = 1179.99; if (!r.before) r.before = suggest(r.during); r.sug = null; });
+const pct = (r) => { const b = r.sug || r.before; return b && r.during ? (b - r.during) / b * 100 : null; };
+const prof = (r) => r.during ? r.during * (1 - r.cb / 100) - r.cost - SHIP : null;
+const bad = () => D.filter(r => { const p = pct(r); return p == null || r.sug || p < 4; });
+const STEPS = ['Set prices', 'Raise to Before', 'Send the file', 'Approved', 'Drop to During'];
+const spark = '<svg width="15" height="15" viewBox="0 0 24 24" fill="#ffc220">' + [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a} 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A0.8 0.8 0 0 1 11.2 9.4Z"/>`).join('') + '</svg>';
+const beforeCell = (r, i) => r.sug ? `<div class="gh"><span>${m(r.sug)}</span><button data-use="${i}" title="Use this Before price (Enter)">↵</button></div>` : `<input class="in" data-i="${i}" data-f="before" value="${m(r.before)}">`;
+const duringCell = (r, i) => `<input class="in${r.ch ? ' was' : ''}" data-i="${i}" data-f="during" value="${m(r.during)}">`;
+const pctCell = (r) => { const p = pct(r); return p == null ? '<span class="fa">—</span>' : `<span class="pct${p < 4 ? ' low' : ''}${r.sug ? ' i' : ''}">−${p.toFixed(1)}%</span>`; };
+const profCell = (r) => { const p = prof(r); return p == null ? '<span class="fa">—</span>' : `<span class="${p < 0 ? 'neg' : 'pos'}">${p < 0 ? '−' : ''}$${Math.abs(p).toFixed(2)}</span>`; };
+const shown = () => D.map((r, i) => [r, i]).filter(([r]) => r.sku.includes(find.toUpperCase()));
+function sheet(slim) {
+  let g = '';
+  const cols = slim ? 3 : 7;
+  return `<div class="scroll"><table><colgroup>${(slim ? ['', 84, 72] : V === 'B' ? ['', 72, 90, 72, 70, 72, 72] : ['', 74, 92, 74, 72, 74, 74]).map(w => `<col${w ? ` style="width:${w}px"` : ''}>`).join('')}</colgroup>
+    <thead><tr><th>Walmart SKU</th>${slim ? '<th>During</th><th>Change</th>' : '<th>Buy Box</th><th>Before</th><th>During</th><th>Change</th><th>CB</th><th>Profit</th>'}</tr></thead><tbody>${shown().map(([r, i]) => {
+    const h = r.g !== g ? `<tr class="g"><td colspan="${cols}">${g = r.g}<span>${D.filter(x => x.g === r.g).length}</span></td></tr>` : '';
+    return h + `<tr class="r${i === sel ? ' on' : ''}" data-row="${i}"><td title="${r.sku}"><span class="sku">${r.sku}</span>${r.nw ? '<span class="new">New</span>' : ''}</td>${slim ? `<td>${m(r.during) || '<span class="fa">—</span>'}</td><td>${pctCell(r)}</td>`
+      : `<td class="mut">${m(r.bb)}</td><td class="${r.sug ? 'sg' : ''}">${beforeCell(r, i)}</td><td>${duringCell(r, i)}</td><td>${pctCell(r)}</td><td><span class="fa">${r.reg}% →</span> ${r.cb}%</td><td>${profCell(r)}</td>`}</tr>`; }).join('')}</tbody></table></div>`;
+}
+const steps = () => `<div class="steps">${STEPS.map((s, i) => `${i ? '<span class="bar"></span>' : ''}<span class="st ${i < step ? 'done' : i === step ? 'now' : ''}"><b>${i < step ? '✓' : i + 1}</b>${s}</span>`).join('')}</div>`;
+function foot() {
+  const n = bad().length, k = D.length;
+  const b = [`Raise ${k} to Before…`, `Raise ${k} to Before…`, 'Save the file', 'Add their approval', `Drop ${k} to During…`][step];
+  return `<div class="foot">${n && step < 2 ? `<span class="warn">${n} need${n === 1 ? 's' : ''} a Before price or 4%</span>` : `<span class="mut">${['', '', 'Before prices are live. One file for tablets, one for phones.', 'Waiting for your account managers.', 'All approved. December ends Dec 31.'][step]}</span>`}<span class="sp"></span>${n && step < 2 && D.some(r => r.sug) ? '<button class="btn" data-all>Use all suggestions</button>' : ''}<button class="btn p" data-go ${n && step < 2 ? 'disabled' : ''}>${b}</button></div>`;
+}
+function page(r) {
+  const img = r.sku === 'X133-64GB-SILVER-1' ? 'wm-a.jpg' : r.sku === 'X135-128GB-GRAY-GLOBAL-1' ? 'wm-b.jpg' : '';
+  return `<div class="pg">${img ? `<img src="${img}" alt="">` : `<div class="stand"><div class="h">${spark}<i></i></div><div class="b"><div class="im"></div><div><div class="fa">Mock-up: the real walmart.com page of</div><h2>${r.sku}</h2><div class="p">$${m(r.bb)}</div><div class="c">Add to cart</div></div></div></div>`}</div>`;
+}
+const live = (r) => `<div class="live"><div class="lb">${spark}<span class="sku" style="margin-left:5px">${r.sku}</span><span class="sp"></span>${['‹', '›', '↻', '−', '+', '↗', '×'].map(x => `<button class="ib">${x}</button>`).join('')}</div>${page(r)}</div>`;
+const head = (x = '') => `<div class="top"><h1>CB Submissions</h1><span class="pick">January 2027<i>▾</i></span><span class="mut">Copied from December</span><span class="sp"></span>${x}<input class="search" placeholder="Search SKU" value="${find}"><button class="btn">+ Add SKUs</button></div>`;
+const side = (on) => `<div class="side"><div class="logo">dws.</div>${['Orders', 'Stock'].map(x => `<div class="nav">${x}</div>`).join('')}<div class="nav on">Pricing</div><div class="sub${on ? '' : ' on'}">Prices</div>${on ? '<div class="sub on">CB Submissions</div>' : ''}<div class="sub">History</div>${['Customers', 'Returns', 'Recovery', 'Ship'].map(x => `<div class="nav">${x}</div>`).join('')}</div>`;
+function askBox() {
+  return `<div class="veil"><div class="dlg ask"><h2>Raise ${D.length} listings to their Before price?</h2><p>Walmart shows the new prices in a few minutes.</p>
+    <div class="bx"><div><span class="sku">X133-64GB-SILVER-1</span><span class="sp"></span><span class="mut">139.99 →</span>&nbsp;<b>145.99</b></div><div><span class="sku">X133-64GB-GRAY-1</span><span class="sp"></span><span class="mut">134.99 →</span>&nbsp;<b>140.99</b></div><div class="mut">and ${D.length - 2} more</div></div>
+    <div class="n"><b>17 are on December's CB until Dec 31.</b> Above that price they pay the normal 6% or 8% again.</div>
+    <div class="f"><button class="btn" data-no>Cancel</button><button class="btn" data-yes>Raise on Jan 1</button><button class="btn p" data-yes>Raise now</button></div></div></div>`;
+}
+function draw() {
+  const r = D[sel], sc = document.querySelector('.scroll'), y = sc ? sc.scrollTop : 0;
+  let h;
+  if (V === 'A') h = `<div class="app">${side(1)}<div class="main"><div class="card">${head()}${steps()}<div class="split" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div class="left">${sheet()}${foot()}</div>${live(r)}</div></div></div></div>`;
+  if (V === 'C') h = `<div class="app">${side(1)}<div class="main"><div class="card">${head()}${steps()}<div class="split" style="grid-template-columns:400px minmax(0,1fr)"><div class="left">${sheet(1)}${foot().replace(/<button class="btn" data-all>.*?<\/button>/, '')}</div><div class="live"><div class="pc"><div><label>Buy Box</label><div class="v mut">${m(r.bb)}</div></div><div><label>During</label>${duringCell(r, sel)}</div><div><label>Before</label>${beforeCell(r, sel)}</div><div><label>Change</label><div class="v">${pctCell(r)}</div></div><div><label>CB</label><div class="v"><span class="fa">${r.reg}% →</span> ${r.cb}%</div></div><div><label>Profit</label><div class="v">${profCell(r)}</div></div><div><button class="btn" data-mv="-1">‹</button><button class="btn p" data-mv="1">Next ›</button></div></div><div class="lb">${spark}<span class="sku" style="margin-left:5px">${r.sku}</span><span class="sp"></span>${['‹', '›', '↻', '−', '+', '↗'].map(x => `<button class="ib">${x}</button>`).join('')}</div>${page(r)}</div></div></div></div></div>`;
+  if (V === 'B') h = `<div class="app">${side(0)}<div class="main"><div class="card"><div class="top"><h1>Pricing</h1><span class="mut">All ▾</span></div></div></div></div><div class="veil"><div class="dlg cbw"><div class="top"><h1>Commission Breaks</h1><span class="mut">Walmart</span><span class="sp"></span><input class="search" placeholder="Search SKU" value="${find}"><button class="btn">+ New submission</button><button class="ib">×</button></div>
+    <div class="split" style="grid-template-columns:206px minmax(0,1.62fr) minmax(0,1fr)"><div class="files"><div class="fl on"><span class="pl">Draft</span><b>January</b><small>${D.length} items</small></div><div class="fl"><span class="pl">Running</span><b>December tablets</b><small>Ends Dec 31</small></div><div class="fl"><span class="pl">Running</span><b>December phones</b><small>Ends Dec 31</small></div></div><div class="left">${steps()}${sheet()}${foot()}</div>${live(r)}</div></div></div>`;
+  document.getElementById('root').innerHTML = h + (ask ? askBox() : '');
+  const s2 = document.querySelector('.scroll'); if (s2) s2.scrollTop = y;
+}
+const use = (i) => { const r = D[i]; if (r.sug) { r.before = r.sug; r.sug = null; } };
+function commit(t) {
+  const r = D[+t.dataset.i], v = Math.round(parseFloat(t.value.replace(/[$,]/g, '')) * 100) / 100 || 0;
+  if (t.dataset.f === 'during') { if (v !== r.during) { r.during = v; r.ch = 1; r.sug = suggest(v); if (r.sug === r.before) r.sug = null; } } else { r.before = v; if (!v) r.sug = suggest(r.during); }
+}
+document.addEventListener('change', (e) => { if (e.target.dataset.f) { commit(e.target); setTimeout(draw); } });
+document.addEventListener('input', (e) => { if (e.target.className === 'search') { find = e.target.value; const p = e.target.selectionStart; draw(); const s = document.querySelector('.search'); s.focus(); s.setSelectionRange(p, p); } });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.dataset.f) return; const i = +e.target.dataset.i; commit(e.target); draw(); const b = document.querySelector(`[data-use="${i}"]`); if (b) b.focus(); });
+document.addEventListener('click', (e) => {
+  const c = (s) => e.target.closest(s);
+  if (c('[data-use]')) { use(+c('[data-use]').dataset.use); return draw(); }
+  if (c('[data-all]')) { D.forEach((_, i) => use(i)); return draw(); }
+  if (c('[data-go]')) { if (step < 2) ask = true; else step = step === 4 ? 0 : step + 1; return draw(); }
+  if (c('[data-no]')) { ask = false; return draw(); }
+  if (c('[data-yes]')) { ask = false; step = 2; return draw(); }
+  if (c('[data-mv]')) { sel = Math.min(D.length - 1, Math.max(0, sel + +c('[data-mv]').dataset.mv)); return draw(); }
+  const row = c('[data-row]');
+  if (row && +row.dataset.row !== sel) { sel = +row.dataset.row; const f = e.target.dataset.f; draw(); if (f) { const x = document.querySelector(`[data-i="${sel}"][data-f="${f}"]`); if (x) { x.focus(); x.select(); } } }
+});
+// A / B / C at the foot when opened without ?v (the clickable copy)
+const look = () => document.querySelectorAll('.sw a').forEach(a => a.classList.toggle('on', a.hash === '#' + V));
+if (!q.get('v')) { document.querySelector('.sw').hidden = false; look(); addEventListener('hashchange', () => { V = (location.hash.slice(1, 2) || 'A').toUpperCase(); look(); draw(); }); }
+draw();
+</script>
+</body>
+</html>
