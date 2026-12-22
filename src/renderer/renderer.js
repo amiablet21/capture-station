@@ -22589,7 +22589,7 @@ function prChgText(c) {
   const bad = (t) => ` <span class="pr-bad">${t}</span>`, dim = (t) => ` <span class="pr-faint">· ${t}</span>`;
   const cap = prBrkCap(l), over = (v) => (cap != null && v > cap + 0.005 ? bad(`over the ${prMoney(cap)} break cap`) : '');
   if (c.type === 'wms') return `${l.strategy ? 'Move' : 'Add'} to ${esc(pr.edits.wms[c.key])}${dim('min and max')}${prWmMin(l) > 0 && prWmMax(l) > 0 ? over(prWmMax(l)) : bad('needs a min and a max')}`;
-  if (c.type === 'wmo') return `Take off ${esc(l.strategy)}${dim('its price stays where it is')}`;
+  if (c.type === 'wmo') return `Take off ${esc(l.strategy)}${dim('price stays')}`;
   if (c.type === 'wmp') return `Price${dim('no strategy')}${prPromo(l) ? bad('on a promotion: Walmart will refuse it') : ''}`;
   if (c.type === 'wm') return `Min${dim(esc(l.strategy))}`;
   if (c.type === 'wmx') return `Max${dim(esc(l.strategy))}${over(prChgNow(c))}`;
@@ -22599,7 +22599,7 @@ function prChgDelta(c) {
   if (!c.l) return '';
   if (c.type === 'wms') return c.l.strategy ? '' : '<span class="pr-hd is-new">new</span>';
   if (c.type === 'wmo') return '';
-  if (!(c.key in pr.edits[c.type])) return '<span class="pr-hd is-new">same, not sent</span>';
+  if (!(c.key in pr.edits[c.type])) return '<span class="pr-hd is-new">not sent</span>';
   const was = prChgWas(c);
   return was > 0 ? prLogDelta({ was, now: prChgNow(c) }) : '<span class="pr-hd is-new">new</span>';
 }

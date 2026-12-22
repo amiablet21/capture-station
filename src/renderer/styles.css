@@ -7338,7 +7338,6 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-review-list .pr-rvb { height: 30px; padding: 0 8px; border-radius: 8px; }
 .pr-review-list .pr-rvb input { width: 64px; text-align: right; font-size: 13px; font-weight: 600; }
 .pr-review-list .pr-rvb.is-bad { border-color: var(--neg-text); background: var(--neg-bg); }
-.pr-review-list td[data-rvd] { min-width: 124px; }
 .pr-rv2 { display: inline-flex; align-items: center; gap: 6px; }
 .pr-review-list .pr-rvx { width: 1%; padding-left: 0; }
 .pr-review.is-sent .pr-rvx .pr-x { visibility: hidden; }
