@@ -5544,10 +5544,21 @@ module.exports = async function run({ app, win, db, clipboard }) {
           type('cbFind', '1234567892'); const byId = see();
           type('cbFind', 'cb-8'); const none = see() + '|' + document.querySelector('#cbBody .cbs-none').textContent;
           document.querySelector('[data-cbaddit]').click();
+          o.plus = document.querySelectorAll('#cbDrop .cbs-mk:not(.is-in)').length + ',' + document.querySelectorAll('#cbDrop .is-in').length;
+          type('cbQ', 'e2e-cb-2'); type('cbQ', 'e2e-cb-1'); o.tick = $('cbDrop').textContent + '|' + document.querySelectorAll('#cbDrop .cbs-mk.is-in svg').length; type('cbQ', 'cb-8');
           const add = [$('cbAdd').hidden, $('cbQ').value, $('cbDrop').querySelectorAll('[data-cbhit]').length].join();
           $('cbDrop').querySelector('[data-cbhit]').click(); await wait(300);
           o.find = [one, byId, none, add, see().includes('8') + '|' + $('cbFind').value + '|' + $('cbAdd').hidden, (await api.cbList()).drafts.find(d => d.id === d1).rows.find(r => r.sku === 'E2E-CB-8').itemId];
           await api.cbDel(d1, ['E2E-CB-8']); cbTake(await api.cbList()); cb.cat = keep; cb.titles = null;
+        }
+        // the Walmart page's own zoom, from the foot
+        {
+          const live = cb.live, open = cb.open;
+          await api.wmsiteGo('1234567891', true); cb.live = '1234567891'; cb.open = true; cbFootRender();
+          const tap = async (d) => { document.querySelector('#cbFoot [data-cbzoom=' + d + ']').click(); await wait(250); return document.querySelector('#cbFoot [data-cbzoom="reset"]').textContent; };
+          o.zoom = [await tap('reset'), await tap('in'), await tap('in'), await tap('out'), await tap('reset'), await tap('out'), await tap('reset')].join();
+          cb.open = false; cbFootRender(); o.zoom += '|' + document.querySelectorAll('#cbFoot [data-cbzoom]').length;
+          cb.open = open; cb.live = live; cbFootRender();
         }
         // the divider and hidden columns, kept on this computer
         {
@@ -5588,6 +5599,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && cbLive.money['E2E-CB-2'].cost === 300 && cbLive.money['E2E-CB-2'].ship > 0 && cbLive.money['X133-64GB-GRAY-E2E'].rate === 2 && cbLive.money['S26-256GB-BLACK-E2E'].rate === 4, cbLive);
       check('cb creation: the divider makes the Walmart page wider or narrower and a double click puts it back; columns hide and come back (owner 2026-12-22)', cbLive && cbLive.view && cbLive.view.small === '260,260' && cbLive.view.wider === 300 && cbLive.view.back
         && cbLive.view.shown === '110111' && cbLive.view.kept === '["before","itemId"]' && cbLive.view.ids && cbLive.view.foot === 'Columns · 2 hidden' && cbLive.view.all && cbLive.view.shut && cbLive.gone, cbLive && cbLive.view);
+      check('cb creation: − and + in the foot zoom the Walmart page, a click on the % puts it back, gone while the listing is hidden (owner 2026-12-22)', cbLive && cbLive.zoom === '100%,110%,120%,110%,100%,90%,100%|0', cbLive && cbLive.zoom);
+      check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
       check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
       check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
       check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);

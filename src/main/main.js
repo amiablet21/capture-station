@@ -4970,8 +4970,11 @@ exit 1
     wmSend('wmsite:state', {
       page, loading: wc.isLoading(),
       canGoBack: wc.navigationHistory.canGoBack(), canGoForward: wc.navigationHistory.canGoForward(),
+      zoom: wmSiteZoomNow(),
     });
   }
+  let wmZoom = 0; // walmart.com's own zoom, 1 = 100%
+  const wmSiteZoomNow = () => wmZoom || (wmZoom = Number((config.load().walmartListing || {}).siteZoom) || 1);
   function ensureWmSite() {
     if (wmSiteView) return wmSiteView;
     wmSiteSession();
@@ -4986,10 +4989,12 @@ exit 1
     wc.on('dom-ready', () => {
       wc.insertCSS(WM_SITE_CSS + (wmSitePlain ? '\n.dws-list { display: none !important; }' : '')).catch(() => {});
       if (wmSitePhoneOn) wc.enableDeviceEmulation(WM_PHONE_EMU);
+      // two fingers on a trackpad zoom in on it as in Chrome (Electron has that off)
+      wc.setVisualZoomLevelLimits(1, 4).catch(() => {});
     });
     // Cmd/Ctrl + / - / 0 and Cmd/Ctrl + wheel zoom walmart.com itself
     // (owner 2026-10-23), remembered across restarts
-    wc.on('did-navigate', () => wc.setZoomFactor(Number((config.load().walmartListing || {}).siteZoom) || 1));
+    wc.on('did-navigate', () => wc.setZoomFactor(wmSiteZoomNow()));
     wc.on('zoom-changed', (_e, dir) => wmSiteZoom(dir === 'in' ? 'in' : 'out'));
     wc.on('before-input-event', (e, input) => {
       if (input.type !== 'keyDown' || !(input.control || input.meta)) return;
@@ -5039,9 +5044,11 @@ exit 1
   function wmSiteZoom(dir) {
     if (!wmSiteView) return;
     const wc = wmSiteView.webContents;
-    const cur = wc.getZoomFactor();
-    const f = Math.round(Math.min(3, Math.max(0.3, dir === 'reset' ? 1 : dir === 'in' ? cur * 1.1 : cur / 1.1)) * 100) / 100;
+    const cur = Math.round(wmSiteZoomNow() * 10);
+    const f = dir === 'reset' ? 1 : Math.min(30, Math.max(3, cur + (dir === 'in' ? 1 : -1))) / 10; // 10% a step
+    wmZoom = f;
     wc.setZoomFactor(f);
+    wmSiteState();
     clearTimeout(wmZoomSave);
     wmZoomSave = setTimeout(() => config.save({ walmartListing: { ...(config.load().walmartListing || {}), siteZoom: f } }), 400);
   }
@@ -5093,7 +5100,7 @@ exit 1
     if (action === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
     else if (action === 'forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
     else if (action === 'reload') wc.reload();
-    else if (action === 'in' || action === 'out') wmSiteZoom(action);
+    else if (action === 'in' || action === 'out' || action === 'reset') wmSiteZoom(action);
     return { ok: true };
   });
   // "List this" from the page: only that view may send it, and only an item

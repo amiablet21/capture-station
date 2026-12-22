@@ -10,6 +10,13 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 Tried: the pop-up in light and dark with sample changes on Walmart, eBay and Temu, and the app's checks. Not yet tried: a live send from a station.
 
+## v1.32.289 highlights
+
+- **Zoom the Walmart page in CB Creation** (owner 2026-12-22: "i cant zoom in on the walmart page itself here"): **−** and **+** at the foot of the sheet, beside Hide listing, make only the Walmart page smaller or bigger, 10% a step; a click on the % goes back to 100%. The computer remembers it. Two fingers on a trackpad zoom in on the page too, as in Chrome. ⌘ / Ctrl with + and − still work after a click on the page.
+- **+ Add SKUs shows symbols** (owner: "Instead of added can we put like a symbol or something"): a green tick for a SKU already on the list, a plus for one it can add, and the price now shows on both.
+
+Tried: the zoom and the pinch on a page inside the app, both symbols in light and dark, and the app's checks. Not yet tried: on a station with the live Walmart page.
+
 ## v1.32.288 highlights
 
 - **Finding and adding are apart in CB Creation** (owner 2026-12-22: "this search is being confused with finding the product instead of adding"): the search box is Find in this list and shows only the matching lines; **+ Add SKUs** beside it searches your Walmart items to add.
