@@ -9505,9 +9505,8 @@ html[data-solo] body:has(#shipPage:not([hidden]), #stockPage:not([hidden]), #wal
 .cbs-split.is-solo { grid-template-columns: minmax(0, 1fr); }
 .cbs-split.is-solo .cbs-live { display: none; }
 .cbs-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.cbs-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
-.cbs-head .dlg-title { margin: 0; white-space: nowrap; }
-.cbs-find { position: relative; flex: 0 1 250px; min-width: 120px; }
+.cbs-head { display: flex; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid var(--border); }
+.cbs-find { position: relative; flex: 0 1 340px; min-width: 120px; }
 .cbs-find .pr-search { width: 100%; }
 .cbs-drop { position: absolute; z-index: 20; left: 0; top: 38px; width: 440px; max-height: 420px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px var(--sh-a-2f3437-080); padding: 4px; }
 .cbs-drop[hidden] { display: none; }
