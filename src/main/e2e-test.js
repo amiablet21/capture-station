@@ -2314,6 +2314,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('mapping:items refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
     res = await exec(`api.mappingLink('A', 'WALMART', 'SUB', 'B')`);
     check('mapping:link refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
+    res = await exec(`api.mappingLinkOrders(['A'])`);
+    check('mapping:linkOrders refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
     res = await exec(`api.mappingUnlink('rid')`);
     check('mapping:unlink refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
     res = await exec(`api.unparkOrder('119990000000001')`);
@@ -2556,8 +2558,42 @@ module.exports = async function run({ app, win, db, clipboard }) {
     const owNone = await exec(`[document.querySelector('#chmapWmBody .chmap-none').textContent, !!document.querySelector('#chmapWmBody .chmap-typed')]`);
     check('mapping: a listing read from the marketplace itself shows with With qty on, tagged new; with that list read, no SKU is typed in',
       ow[0] === 'WM-AHEAD new' && ow[1] === false && owNone[0] === "No Walmart listing matches. Walmart's own list was checked too." && owNone[1] === false, { ow, owNone });
+    // Bulk linking (owner 2026-12-22): ticked listings show the Linnworks SKU
+    // they are named after, one Link sends them, the rest wait for a pick
+    await exec(`$('chmapWmQ').value = ''; $('chmapLwQ').value = ''; chmap.own = false; chmap.sel = null; chmap.ticks.clear(); chmap.done.clear();
+      recvItems = [{ sku: 'B-512GB-BLACK', title: '', stockItemId: 'b1' }, { sku: 'B-512GB-BLUE', title: '', stockItemId: 'b2' }, { sku: 'OPEN-BOX-B-512GB-BLUE', title: '', stockItemId: 'b3' },
+        { sku: 'TWO-IN', title: '', stockItemId: 'b4' }, { sku: 'TWOIN', title: '', stockItemId: 'b5' }];
+      chmap.items = ['B-512GB-BLACK-INT', 'B-512GB-BLACK-US', 'B-512GB-BLUE-GLOBAL-1', 'B-512GB-BLUE-CASE', 'ODD-NAME'].map(sku => ({ sku, title: '', wfs: false, qty: 1, linked: false, linkedItemId: '', rowId: '' }));
+      renderChmap()`);
+    const bkMatch = await exec(`['b 512gb black', 'B-512GB-BLACK-US', 'B-512GB-BLUE-GLOBAL-1', 'OPEN-BOX-B-512GB-BLUE-US', 'B-512GB-BLUE-CASE', 'B-512GB-BLUE-OPEN-BOX', 'TWO-IN-US', 'US'].map(x => (chmapMatch(x) || {}).sku || '')`);
+    check('mapping: a listing matches the SKU it is named after, market tag and copy number aside; a case, a grade or a name that fits two gets none',
+      bkMatch.join() === 'B-512GB-BLACK,B-512GB-BLACK,B-512GB-BLUE,OPEN-BOX-B-512GB-BLUE,,,,', bkMatch);
+    await exec(`$('chmapAll').click()`);
+    const bkT = await exec(`[$('chmapBulk').hidden, $('chmapBulkTxt').textContent, $('chmapBulkGo').textContent, [...document.querySelectorAll('#chmapWmBody tr')].map(tr => tr.cells[1].textContent.trim()).join('|')]`);
+    check('mapping: ticking all fills in the matching SKUs and says how many match',
+      bkT[0] === false && bkT[1] === '5 ticked · 3 matched by name' && bkT[2] === 'Link 3' && bkT[3] === '→ B-512GB-BLACK|→ B-512GB-BLACK|→ B-512GB-BLUE|no match|no match', bkT);
+    await exec(`$('chmapBulkGo').click()`);
+    await sleep(150);
+    const bkL = await exec(`[chmap.items.map(w => w.linked ? w.linkedSkuOverride + '/' + w.linkedItemId : '-').join('|'), [...chmap.ticks].join(), chmap.run, chmap.jobs.size]`);
+    check('mapping: Link sends the matched ones and leaves the others ticked',
+      bkL[0] === 'B-512GB-BLACK/b1|B-512GB-BLACK/b1|B-512GB-BLUE/b2|-|-' && bkL[1] === 'B-512GB-BLUE-CASE,ODD-NAME' && bkL[2] === null && bkL[3] === 0, bkL);
+    await exec(`document.querySelectorAll('#chmapLwBody .chmap-link')[1].click()`);
+    await sleep(120);
+    const bkR = await exec(`[chmap.items[3].linkedSkuOverride, chmap.items[4].linkedSkuOverride, chmap.ticks.size, $('chmapBulk').hidden]`);
+    check('mapping: Link on the right takes every ticked listing to that one SKU', bkR[0] === 'B-512GB-BLUE' && bkR[1] === 'B-512GB-BLUE' && bkR[2] === 0 && bkR[3] === true, bkR);
+    await exec(`chmap.items.forEach(w => { w.linked = false; w.linkedItemId = ''; w.linkedSkuOverride = ''; }); chmap.done.clear(); renderChmap(); $('chmapAll').click();
+      document.querySelectorAll('#chmapLwBody .chmap-link')[1].click()`);
+    await sleep(80);
+    const bkS = await exec(`[chmap.items.some(w => w.linked), document.querySelectorAll('#chmapLwBody .chmap-link')[1].textContent.trim()]`);
+    check('mapping: ticked listings named after other SKUs ask once more before they all go to one', bkS[0] === false && bkS[1] === 'Sure?', bkS);
+    await exec(`$('chmapBulkClear').click()`);
+    // Linnworks' lagging list does not undo a link made a moment ago
+    await exec(`chmap.done.set(chmapKey(chmap.chan, 'B-512GB-BLACK-US'), { target: 'B-512GB-BLACK', id: 'b1', rowId: '', at: Date.now() });
+      chmapTake({ items: chmap.items.map(w => ({ ...w })) }); renderChmap()`);
+    const bkD = await exec(`chmap.items.filter(w => w.linked).map(w => w.sku + '>' + w.linkedSkuOverride).join()`);
+    check('mapping: a list read before Linnworks caught up keeps the link just made', bkD === 'B-512GB-BLACK-US>B-512GB-BLACK', bkD);
     await exec(`$('chmapWmQ').value = ''; $('chmapDialog').close();
-      chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null; chmap.own = false;
+      chmap.done.clear(); chmap.ticks.clear(); chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null; chmap.own = false;
       recvItems = null; recvBySku = null; recvByBarcode = null; recvLookup = ${JSON.stringify(prevLookup2)};`);
 
     // screenshot of the live window for visual review
@@ -5112,6 +5148,18 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const n2 = r2.ok && r2.items.find(i => i.sku === 'WM-NEW');
         check('mapping: the linked listing reads linked to its SKU on the next load, with Walmart\'s list kept for ten minutes',
           n2 && n2.linked === true && n2.linkedSkuOverride === 'LW-TAB' && n2.ahead === 'own' && wmReads === 1 && r2.items[r2.items.length - 1].sku === 'WM-OLD', { n2, wmReads });
+        // the target's id handed over: no search by SKU, no read of the open orders inside the link
+        let finds = 0; let reads = 0;
+        const f0 = LP.findStockItemIdBySku; const o0 = LP.listOpenOrders;
+        LP.findStockItemIdBySku = async (x) => { finds += 1; return f0(x); };
+        LP.listOpenOrders = async () => { reads += 1; return []; };
+        const quick = await exec(`api.mappingLink('WM-OLD', 'WALMART', 'WSUB', 'LW-PHONE', '', false, 'sid-phone')`);
+        const quickReads = reads;
+        const oc = await exec(`api.mappingLinkOrders(['WM-OLD'])`);
+        check('mapping: a link with the item id in hand does no SKU search and no order read; the orders are checked by their own call',
+          quick.ok && quick.stockItemId === 'sid-phone' && finds === 0 && quickReads === 0 && oc.ok && oc.orders.count === 0 && reads > 0, { quick, finds, quickReads, oc, reads });
+        records.delete('sid-phone');
+        LP.findStockItemIdBySku = f0; LP.listOpenOrders = o0;
         const again = await exec(`api.mappingLink('WM-NEW', 'WALMART', 'WSUB', 'LW-TAB', '777', true)`);
         const lines = db.mappingLogRows('2000-01-01T00:00:00Z').filter(x => /WM-NEW/.test(x.data)).length;
         check('mapping: linking it again makes no second record and no second history line', again.ok && again.alreadyLinked === true && (records.get('sid-tab') || []).length === 1 && lines === 1, { again, lines });
