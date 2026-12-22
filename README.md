@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.281 highlights
+## v1.32.282 highlights
 
 - **Commission Breaks reads your incentive price list** (owner 2026-12-22: "for the commission break list, some times it look like this"): the Walmart Listing Browser export with SKU, Item ID, Before Price, During Incentive, Regular Commission and During Incentive Commission imports with + Add, beside Walmart's own file and the template. During Incentive is the break price. The list has no dates, so its breaks run until you type an Ends date or delete the file.
 - **New and open box keep their own break** where they share an Item ID: a row naming the listing's own SKU wins over one that only shares its Item ID, and a list with no condition column reads it from the SKU.
