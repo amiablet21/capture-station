@@ -1540,6 +1540,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && res.dayHeads === 0 && res.sub === false && res.rows.includes('HIST-ORDER-1') && /st-synced/.test(res.gutter)
         && /SH-TEST-SKU×2/.test(res.items) && res.trk === 'UPS 1Z999HIST' && /^Processed \d\d:\d\d/.test(res.gutTip) && res.poCell === 'HIST-ORDER-1',
       res);
+    // the date range menu at the window's right edge, Custom open (owner 2026-12-22: "this is broken")
+    res = await exec(`(() => { const box = $('capHistRange'), menu = $('capHistRangeMenu'), was = capHist.range.kind; box.querySelector('.sh-dd-btn').click(); menu.querySelector('[data-range="custom"]').click();
+      const m = menu.getBoundingClientRect(), s = menu.querySelector('.sh-custom-show').getBoundingClientRect(); const out = { left: m.left, right: m.right, bottom: m.bottom, show: s.right, w: innerWidth, h: innerHeight };
+      shDdCloseAll(); capHist.range.kind = was; menu.querySelector('.sh-custom').hidden = was !== 'custom'; menu.querySelectorAll('[data-range]').forEach(x => x.classList.toggle('sel', x.dataset.range === was)); return out; })()`);
+    check('Capture history mode: the date range menu stays inside the window with From, To and Show', res && res.left >= 0 && res.right <= res.w && res.bottom <= res.h && res.show > 0 && res.show <= res.right, res);
     // where the parcel is: a bar and a word under the tracking number (tracking:update from src/main/tracking.js)
     res = await exec(`(() => { const fire = (window.__apiHandlers || {})['tracking:update']; Object.assign(trk.map, { '1Z999HIST': { carrier: 'ups', stage: 2, kind: 'go', eta: '' } }); renderCapHist();
       const tr = [...document.querySelectorAll('#rowsBody tr.is-hist')].find(t => t.textContent.includes('HIST-ORDER-1')); const a = { word: (tr.querySelector('.trk-word') || {}).textContent || '', filled: tr.querySelectorAll('.trk-bar s.f').length };

@@ -10180,6 +10180,16 @@ function shDdCloseAll() {
   document.querySelectorAll('.sh-dd-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
 }
 
+// fixed-position: sit under the button, clamped inside the window
+function shDdPlace(btn, menu) {
+  menu.style.maxHeight = ''; menu.style.overflowY = '';
+  const r = btn.getBoundingClientRect();
+  menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)))}px`;
+  menu.style.top = `${Math.round(r.bottom + 6)}px`;
+  const over = r.bottom + 6 + menu.offsetHeight - window.innerHeight + 8;
+  if (over > 0) { menu.style.maxHeight = `${menu.offsetHeight - over}px`; menu.style.overflowY = 'auto'; }
+}
+
 // wire one dropdown: the button toggles, ticks land in `set`, then onChange
 function shDdWire(boxId, set, onChange) {
   const box = $(boxId);
@@ -10191,13 +10201,7 @@ function shDdWire(boxId, set, onChange) {
     menu.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
     if (open) {
-      // fixed-position: sit under the button, clamped inside the window
-      const r = btn.getBoundingClientRect();
-      menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)))}px`;
-      menu.style.top = `${Math.round(r.bottom + 6)}px`;
-      const over = r.bottom + 6 + menu.offsetHeight - window.innerHeight + 8;
-      if (over > 0) menu.style.maxHeight = `${menu.offsetHeight - over}px`; else menu.style.maxHeight = '';
-      menu.style.overflowY = over > 0 ? 'auto' : '';
+      shDdPlace(btn, menu);
     }
   });
   menu.addEventListener('change', (ev) => {
@@ -10252,6 +10256,7 @@ function shRangeWire(boxId, range, onChange) {
       const d = shRangeDays(range);
       menu.querySelector('.sh-from').value = range.from || d.from;
       menu.querySelector('.sh-to').value = range.to || d.to;
+      shDdPlace(btn, menu);
     }
   });
   menu.addEventListener('click', (ev) => {
@@ -10260,6 +10265,7 @@ function shRangeWire(boxId, range, onChange) {
       range.kind = mi.dataset.range;
       if (range.kind !== 'custom') { sync(); menu.hidden = true; onChange(); return; }
       sync();
+      shDdPlace(btn, menu); // From and To make it taller
       return;
     }
     if (ev.target.closest('.sh-custom-show')) {
