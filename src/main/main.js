@@ -6738,7 +6738,7 @@ exit 1
     return canceled ? '' : filePaths[0] || '';
   };
   ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
-  ipcMain.handle('listing:prepare', async (_e, { sku, kind, price } = {}) => {
+  ipcMain.handle('listing:prepare', async (_e, { sku, kind, price, prices } = {}) => {
     const gate = profitGate(); if (gate) return gate;
     if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
     const row = prLast && prLast.rows.get(String(sku || '').trim().toUpperCase());
@@ -6755,7 +6755,12 @@ exit 1
     if (!wm) return { ok: false, error: `No Walmart item number found for ${row.sku}.` };
     const folder = config.load().listingFolder || await listingFolderPick();
     if (!folder) return { ok: false, canceled: true };
-    const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0 });
+    // the page works out each variant's suggested price; which ones there are is read here
+    const others = listhand.variants(prLast.rows.values(), row.sku, kind).slice(0, 30).map((r) => {
+      const l = r.wm.find(x => wmDigits(x.itemId)) || r.wm[0];
+      return { sku: r.sku, wmSku: l.sku, itemId: wmDigits(l.itemId), price: Number((prices || {})[String(r.sku).toUpperCase()]) || 0 };
+    });
+    const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0, others });
     try { await shell.openExternal(listhand.link(folder, text)); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
     return { ok: true };
   });

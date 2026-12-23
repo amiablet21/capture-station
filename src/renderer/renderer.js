@@ -21774,7 +21774,16 @@ $('prPopBody').addEventListener('click', async (e) => {
   if (!b || b.disabled) return;
   e.stopPropagation();
   b.disabled = true;
-  const res = await api.listingPrepare(b.dataset.prprep, b.dataset.prkind, Number(b.dataset.prprice)).catch(err => ({ ok: false, error: err.message }));
+  // the suggested (or typed) price of the model's other items not listed there,
+  // which the message names as variants
+  const kind = b.dataset.prkind, prices = {};
+  const model = (s) => String(s).toUpperCase().split(/-\d+(?:GB|TB)(?:-|$)/)[0];
+  for (const r of (pr.data && pr.data.rows) || []) {
+    if (r[kind] || !r.wm.length || model(r.sku) !== model(b.dataset.prprep)) continue;
+    const k = String(r.sku).toUpperCase(), v = pr.whatIf[`${k}|${kind}`] || prSugFor(r, kind, true);
+    if (v > 0) prices[k] = v;
+  }
+  const res = await api.listingPrepare(b.dataset.prprep, kind, Number(b.dataset.prprice), prices).catch(err => ({ ok: false, error: err.message }));
   b.disabled = false;
   if (res.ok) toast('Opened in Claude. Press send there to start.', 5000);
   else if (!res.canceled) toast(res.error, 5000);

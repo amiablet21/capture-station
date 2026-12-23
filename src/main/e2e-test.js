@@ -5433,6 +5433,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
       {
         const LH = require('./listhand.js');
         const text = LH.message({ sku: 'OPEN-BOX-A B', kind: 'ebay', wmSku: 'A&B', itemId: '21107613528', price: 145.5 });
+        const vr = (sku, ebay = null) => ({ sku, ebay, wm: [{ sku }] });
+        const vs = LH.variants([vr('S26-256GB-BLACK'), vr('S26-512GB-WHITE'), vr('S26-256GB-BLUE', { price: 1 }), vr('S26-PLUS-256GB-BLACK'), vr('OPEN-BOX-S26-256GB-WHITE'), vr('S26-256GB-BLACK-CASE'), { sku: 'S26-1TB-GRAY', ebay: null, wm: [] }], 'S26-256GB-BLACK', 'ebay').map(r => r.sku).join();
+        const vt = LH.message({ sku: 'S26-256GB-BLACK', kind: 'ebay', wmSku: 'x', itemId: '1', price: 1, others: [{ sku: 'S26-512GB-WHITE', wmSku: 'W', itemId: '555', price: 800 }] });
+        check('prepare listing: names the other storages and colors not listed there, never another model, grade or case',
+          vs === 'S26-512GB-WHITE' && /- S26-512GB-WHITE: https:\/\/www\.walmart\.com\/ip\/555, suggested eBay price \$800\.00/.test(vt) && /DWS Stock shows none/.test(text), { vs, vt });
         const u = new URL(LH.link('/Users/x/Marketplace Listings', text));
         const ui = await exec(`(async () => {
           try {
