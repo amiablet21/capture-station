@@ -1,0 +1,7 @@
+# Returns sheet and Stock history
+
+Owner decisions and how each part works. Add new notes for this area here, not in CLAUDE.md.
+
+- A **Scrap** return needs the unit's serial number (or IMEI) at the front of its note: the Returns sheet's entry row, the Receive popup and a log line turned Scrap all ask for it, and the main process refuses one without it (`retScrapSerial` in `src/renderer/renderer.js`, `src/main/scrapserial.js`; change both together). Scrap lines saved without one before 2026-12-04 are left as they are. The log shows the serial as an SN chip.
+- **Search in Stock history** (v1.32.291; `#stockHistQ`, `shFindText`, `shFindSet` in `renderer.js`; owner 2026-12-22): the one-SKU dialog's box looks through each line as it reads on screen plus its note, every word typed must be in it, on top of the two filters; the strip's four numbers never follow it.
+- **Return rate in Stock history** (v1.32.259; `shReturnTile` in `renderer.js`, `stock:returns` in `main.js`; owner 2026-12-18 picked C of `variants/stock-history-return-rate.html`): the box after Cost now (it replaced Out · 7 days) is units on the Returns sheet for the SKU the customer ordered, whatever grade, over units sold, both in the dialog's 30 days; returns come from every computer (`retsync.list`), not from stock_log (its return rows sit on the graded twin). Hover shows per marketplace (sales by order source, WALMART MISSED counts as Walmart; returns by the return's source) and the grades. A return this month can be for last month's order: a plain 30-day rate.
