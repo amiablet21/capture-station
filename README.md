@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.301 highlights
+
+- **The most vanilla Walmart listing as the reference** (owner 2026-12-22: "sometimes I have more than one listing, ask it to pick the most vanilla listing"): where an item has several Walmart listings, Prepare listing and Not listed yet send all their links, the plainest first, and ask Claude to use the plain one with nothing extra bundled and say which it picked. A very long list sends fewer links per item, so it still fits in one chat.
+
+Tried: the messages with sample items, and the app's checks. Not yet tried: a real listing.
+
 ## v1.32.300 highlights
 
 - **The browser copy shows every tab again** (owner 2026-12-22: "when ever overview is chekced, it doesnt show the other tabs"): with Overview ticked, the app in a browser (Settings › General › Browser) opened on Overview with no other tabs. They now show.

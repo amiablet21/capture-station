@@ -5456,6 +5456,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const vt = LH.message({ sku: 'S26-256GB-BLACK', kind: 'ebay', wmSku: 'x', itemId: '1', price: 1, others: [{ sku: 'S26-512GB-WHITE', wmSku: 'W', itemId: '555', price: 800 }] });
         check('prepare listing: names the other storages and colors not listed there, never another model, grade or case',
           vs === 'S26-512GB-WHITE' && /- S26-512GB-WHITE: https:\/\/www\.walmart\.com\/ip\/555, suggested eBay price \$800\.00/.test(vt) && /DWS Stock shows none/.test(text), { vs, vt });
+        const pl = LH.plainest([{ sku: 'X133-64GB-GRAY-CASE' }, { sku: 'X133-64GB-GRAY-1' }, { sku: 'X133-64GB-GRAY' }], 'X133-64GB-GRAY').map(l => l.sku).join();
+        const rf = [{ wmSku: 'A', itemId: '11' }, { wmSku: 'A-CASE', itemId: '22' }];
+        const two = LH.message({ sku: 'A', kind: 'ebay', ...rf[0], refs: rf, price: 1 }), twoB = LH.bulk({ kind: 'temu', items: [{ sku: 'A', ...rf[0], refs: rf, price: 1 }] });
+        const long = LH.bulk({ kind: 'ebay', items: Array.from({ length: 40 }, (_, i) => { const r = [1, 2, 3, 4].map(n => ({ wmSku: `OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE-GLOBAL-${n}`, itemId: `2110761352${n}` })); return { sku: `OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE`, ...r[0], refs: r, price: 1765.99 }; }) });
+        check('prepare listing: several Walmart listings go along, the plainest first, and Claude picks the most vanilla',
+          pl === 'X133-64GB-GRAY,X133-64GB-GRAY-1,X133-64GB-GRAY-CASE' && /Pick the most vanilla one/.test(two) && /ip\/11 .*\n- .*ip\/22 /.test(two) && !/vanilla/.test(text)
+          && /ip\/11 \(Walmart SKU A\) or .*ip\/22 \(Walmart SKU A-CASE\)/.test(twoB) && /pick the most vanilla one/.test(twoB) && long.length < 14000, { pl, two, twoB, long: long.length });
         const u = new URL(LH.link('/Users/x/Marketplace Listings', text));
         const ui = await exec(`(async () => {
           try {
