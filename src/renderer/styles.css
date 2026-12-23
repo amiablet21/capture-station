@@ -9655,6 +9655,7 @@ html:is([data-menu="left"], [data-solo]) {
 .pr-nlq:focus { border-color: var(--accent); }
 .pr-nlt :is(th, td):first-child { width: 42px; padding-right: 0; }
 .pr-nlt th.num { width: 120px; }
+.pr-nlt.is-noprice :is(th, td):nth-child(4) { display: none; }
 .pr-nlck { display: block; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-fill); cursor: pointer; }
 .pr-nlsku { user-select: text; }
 .pr-nlt .pr-nlg td { padding-top: 6px; padding-bottom: 6px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--muted); }
