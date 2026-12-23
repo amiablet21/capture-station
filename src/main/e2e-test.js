@@ -5442,7 +5442,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         })()`);
         check('prepare listing: a Claude chat in the listing folder with the item typed in, which waits for a yes',
           u.protocol === 'claude:' && u.searchParams.get('folder') === '/Users/x/Marketplace Listings' && u.searchParams.get('q') === text
-          && /ip\/21107613528 \(Walmart SKU A&B, item ID 21107613528\)/.test(text) && /suggested eBay price by DWS Stock: \$145\.50/.test(text) && /QTY 0/.test(text) && /HTML description/.test(text) && /Open box/.test(text) && /wait for my yes/.test(text)
+          && /ip\/21107613528 \(Walmart SKU A&B, item ID 21107613528\)/.test(text) && /suggested eBay price by DWS Stock: \$145\.50/.test(text) && /QTY 0/.test(text) && /HTML description/.test(text) && /Open box/.test(text) && /Before submitting, ask for admin approval/.test(text) && /do not submit until I approve/.test(text)
           && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
           && ui && ui.btn && ui.scrap === '' && ui.noWm === '' && ui.res.ok === false, { text, ui });
       }

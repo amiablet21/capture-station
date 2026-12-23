@@ -14,7 +14,7 @@ function condition(sku) {
 
 // The owner's own words to that chat (2026-12-22: "this is usallly what i tell
 // the chat in the marektplace listings chat"), the item filled in, plus the
-// SKU and the wait for a yes ("i don't want anything listed without my say so").
+// SKU and the approval line ("before submitting, ask it for admin approval (me)").
 // Quantity is 0 at the owner's ask, never the warehouse count.
 function message({ sku, kind, wmSku, itemId, price }) {
   const at = NAME[kind];
@@ -26,7 +26,7 @@ function message({ sku, kind, wmSku, itemId, price }) {
     `Please fill in all the correct descriptions and follow the ${at} MD file for directions.`,
     price > 0 ? `Use this suggested ${at} price by DWS Stock: $${Number(price).toFixed(2)}` : 'Ask me for the price.',
     'Make the QTY 0 for now.',
-    'Use my browser. Show me the listing before you publish it, and wait for my yes.',
+    'Use my browser. Before submitting, ask for admin approval (me): show me the title, price, quantity, photos and description, and do not submit until I approve.',
   ].join('\n\n');
 }
 
