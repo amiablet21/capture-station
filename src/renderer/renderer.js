@@ -10873,7 +10873,7 @@ async function openChannelSkus(sku, stockItemId, again) {
   $('chsList').innerHTML = res.channels.length === 0
     ? '<p class="dlg-note">Nothing links here yet - no channel SKU is mapped to this item.</p>'
     : `<table class="chs-table">
-      <thead><tr><th>Marketplace</th><th>Channel SKU</th><th class="r">Price</th><th class="r">Listed</th><th class="chs-act"></th></tr></thead>
+      <thead><tr><th class="chs-ch">Marketplace</th><th>Channel SKU</th><th class="r chs-pr">Price</th><th class="r chs-qt">Listed</th><th class="chs-act"></th></tr></thead>
       <tbody>${res.channels.map(c => `
         <tr class="chs-row" data-sku="${esc(c.sku)}" data-src="${esc(c.source)}" data-sub="${esc(c.subSource)}" data-row="${esc(c.rowId || '')}">
           <td class="chs-ch" title="${esc(chName(c.source))}${c.subSource ? ' · ' + esc(c.subSource) : ''}">${chsMk(c.source, chName(c.source))}</td>
@@ -11064,19 +11064,23 @@ function chslRender() {
   }
   hits.sort((a, b) => Number(!!a.w.linked) - Number(!!b.w.linked)); // free ones first, else the marketplace order
   const shown = hits.slice(0, 60);
-  const row = (c, sku, title, right, extra) => `<tr data-chsl="${esc(chmapKey(c.chan, sku))}" data-chid="${c.chan.id}" data-sku="${esc(sku)}">
+  // the same columns as the linked listings above: no price here, and a
+  // listing linked elsewhere says so across the last three
+  const row = (c, sku, title, o) => `<tr data-chsl="${esc(chmapKey(c.chan, sku))}" data-chid="${c.chan.id}" data-sku="${esc(sku)}">
       <td class="chs-ch" title="${esc(c.label)}">${chsMk(c.chan.source, c.label)}</td>
-      <td class="mono" title="${esc(title || '')}">${esc(sku)}${extra || ''}</td>
-      <td class="chsl-act">${right}</td></tr>`;
+      <td class="mono" title="${esc(title || '')}">${esc(sku)}${o.tag || ''}</td>
+      ${o.to ? `<td class="r" colspan="3"><span class="chsl-to">${o.to}</span></td>`
+    : `<td></td><td class="r mono">${o.qty > 0 ? o.qty : '<span class="chs-none">—</span>'}</td><td class="chs-act">${o.btn}</td>`}</tr>`;
   const btn = (c, sku) => {
     const key = chmapKey(c.chan, sku);
     return `<button class="pillbtn chsl-link" type="button"${chsl.busy ? ' disabled' : ''} title="Link ${esc(sku)} to ${esc(chsItem.sku)}: Linnworks then sends it this item's stock">${chsl.busy === key ? 'Linking…' : chsl.sure === key ? 'Sure?' : 'Link'}</button>`;
   };
   let html = shown.map(({ c, w }) => {
     const to = w.linked ? (w.linkedSkuOverride || byId.get(w.linkedItemId) || '') : '';
-    return row(c, w.sku, w.title,
-      w.linked ? `<span class="chsl-to">${to === chsItem.sku ? 'linked here' : to ? `linked to <span class="mono">${esc(to)}</span>` : 'linked'}</span>` : btn(c, w.sku),
-      `${w.qty > 0 ? ` <span class="chmap-qty">×${w.qty}</span>` : ''}${chmapAheadTag(w, c.label)}`);
+    return row(c, w.sku, w.title, {
+      to: !w.linked ? '' : to === chsItem.sku ? 'linked here' : to ? `linked to <span class="mono">${esc(to)}</span>` : 'linked',
+      btn: btn(c, w.sku), qty: w.qty, tag: chmapAheadTag(w, c.label),
+    });
   }).join('');
   // a listing Linnworks has not downloaded yet can be linked by its exact
   // SKU, where the marketplace's own list was not read (eBay, Temu) and
@@ -11084,7 +11088,7 @@ function chslRender() {
   const free = q.length >= 6 && q.length <= 100 && /\d/.test(q) && !chsl.reading
     ? chsl.chans.filter(c => c.items && !c.own && !hits.some(h => h.c === c)) : [];
   if (free.length) {
-    html += `<tr class="chsl-note"><td colspan="3">Just listed it? Link this exact SKU now:</td></tr>${free.map(c => row(c, q, '', btn(c, q))).join('')}`;
+    html += `<tr class="chsl-note"><td colspan="5">Just listed it? Link this exact SKU now:</td></tr>${free.map(c => row(c, q, '', { btn: btn(c, q) })).join('')}`;
   }
   const errs = chsl.chans.filter(c => c.err).map(c => `${c.label} could not be read: ${c.err}`);
   if (chsl.err) errs.push(chsl.err);
@@ -11093,7 +11097,7 @@ function chslRender() {
   else if (!html && !chsl.err) notes.push(q ? 'No listing matches.' : 'No unlinked listing has this name. Search for one above.');
   if (hits.length > shown.length) notes.push(`${hits.length - shown.length} more. Type more of the SKU.`);
   for (const e of errs) notes.push(esc(e));
-  $('chslList').innerHTML = `${html ? `<table class="chs-table"><tbody>${html}</tbody></table>` : ''}${notes.map(n => `<p class="chsl-line">${n}</p>`).join('')}`;
+  $('chslList').innerHTML = `${html ? `<table class="chs-table"><colgroup><col class="chs-ch"><col><col class="chs-pr"><col class="chs-qt"><col class="chs-act"></colgroup><tbody>${html}</tbody></table>` : ''}${notes.map(n => `<p class="chsl-line">${n}</p>`).join('')}`;
 }
 
 $('chslOpen').addEventListener('click', () => {
