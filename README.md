@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.298 highlights
+
+- **Prepare an eBay listing from Pricing** (owner 2026-12-22: "the software automated so it will send the claude code project any listings that need to be created"): an item that is not on eBay has a **Prepare listing** button in its pop-up. Claude Code, on the computer picked in Settings, writes the title, description, photos and details from the item's Walmart page, following the owner's own listing folder. The item then says Ready to check, in the pop-up and in the table.
+- **Nothing goes live without a yes** (owner: "i don't want anything listed without my say so"): the draft opens in a window where the title, price and quantity can be changed, a change can be asked for, or the draft thrown away. Only **List it on eBay** sends Claude to eBay, in Chrome. If that run is cut off, the item says Needs you and is never tried again by itself, so it can't be listed twice.
+- **One computer does the work**: Settings › Linnworks › Make eBay listings on this computer, and the listing folder. It needs Claude Code and Chrome signed in there.
+
+Tried: the button, the draft window and the whole draft run in the app with a stand-in for Claude Code, and the app's checks. Not yet tried: a real draft or a real eBay listing.
+
 ## v1.32.296 highlights
 
 - **Stock count in Pricing's Excel export** (owner 2026-12-22: "mention in the excel sheet the stock count"): two columns after Item ID, Warehouse and WFS, the same numbers as the item's pop-up. They are the item's count, so an item with several Walmart listings shows it on each of its lines.

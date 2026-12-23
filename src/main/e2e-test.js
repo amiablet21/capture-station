@@ -5429,6 +5429,56 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       const rw = (res4 && res4.sent && res4.sent.walmart) || [];
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
+      // Prepare listing (owner 2026-12-22): a stand-in for Claude Code writes
+      // the draft; nothing is posted until List it on eBay, once per press
+      {
+        const LJ = require('./listjobs.js');
+        const ev = (u, ts, o) => ({ u, ts, id: 'J', ...o });
+        const base = [ev('1', 1, { sku: 'LJ-A', kind: 'ebay', status: 'queued' }), ev('2', 2, { status: 'ready' }), ev('3', 3, { status: 'approved', approval: 'X' })];
+        const go = LJ.next(LJ.fold(base).jobs);
+        const used = [...base, ev('4', 4, { status: 'listing', used: 'X', runner: 'MAC' })];
+        const late = LJ.next(LJ.fold([...used, ev('5', 9, { status: 'approved', approval: 'X' })]).jobs);
+        const cut = LJ.leftOver(LJ.fold(used).jobs, 'mac')[0];
+        const lost = LJ.afterList({ ok: false, error: 'It took too long and was stopped.' });
+        const live = LJ.fold([...used, ev('6', 5, LJ.afterList({ ok: true, out: { listed: true, pressed: true, itemId: '256789012345' } })), ev('7', 9, { status: 'ready' })]).jobs.get('J');
+        const bad = LJ.draftOf({ ok: true, title: 'T', description: 'd', photos: ['https://evil.example/a.jpg', 'http://i5.walmartimages.com/a.jpg'] });
+        check('prepare listing: one press of List it posts once; a cut-off or late step never posts again',
+          go && go.id === 'J' && late === null && cut && cut.status === 'needs' && cut.unsure && lost.status === 'needs' && lost.unsure && live.status === 'listed' && live.ebayId === '256789012345' && bad.error
+          && LJ.condition('SCRAP-A') === '' && LJ.condition('OPEN-BOX-A') === 'Open box' && LJ.condition('A') === 'New'
+          && LJ.problem({ draft: { title: 'x'.repeat(81) }, price: 1, qty: 1 }) && !LJ.problem({ draft: { title: 'x' }, price: 1, qty: 1 })
+          && /Do NOT open eBay/.test(LJ.preparePrompt({ sku: 'A', itemId: '1' })), { go, late, cut, lost, live, bad });
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lj-'));
+        const fake = path.join(dir, 'claude');
+        fs.writeFileSync(fake, `#!/bin/sh\ncat > "${dir}/prompt"\necho "$@" > "${dir}/args"\n[ -n "$ANTHROPIC_API_KEY" ] && exit 3\necho '{"type":"result","is_error":false,"structured_output":{"ok":true,"title":"Phone","description":"<p>Nice</p>","photos":["https://i5.walmartimages.com/a.jpg"]}}'\n`, { mode: 0o755 });
+        if (process.platform !== 'win32') {
+          const hadKey = process.env.ANTHROPIC_API_KEY; process.env.ANTHROPIC_API_KEY = 'x';
+          const got = LJ.afterPrepare(await LJ.run({ claude: fake, folder: dir, prompt: 'P-IN', schema: LJ.PREPARE_SCHEMA, timeoutMs: 15000 }));
+          if (hadKey == null) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = hadKey;
+          const args = fs.readFileSync(path.join(dir, 'args'), 'utf8');
+          check('prepare listing: Claude Code runs in the listing folder with Chrome, its answer becomes the draft',
+            got.status === 'ready' && got.draft.title === 'Phone' && fs.readFileSync(path.join(dir, 'prompt'), 'utf8') === 'P-IN' && /--chrome/.test(args) && /--disallowedTools Bash,Edit,Write/.test(args), { got, args });
+        }
+        fs.rmSync(dir, { recursive: true, force: true });
+        const ui = await exec(`(async () => {
+          const keep = { d: pr.data, p: pr.pop, j: lj.jobs };
+          try {
+            pr.data = { ...(keep.d || {}), rows: [{ sku: 'LJE2E', cost: 100, wh: 5, wfs: 0, qty: 5, kind: 'phone', wmDefault: 8, marginBy: {}, shipBy: {}, noList: {}, wm: [{ sku: 'LJE2E', price: 200, buyBox: 200, status: 'winning' }], ebay: null, temu: null }] };
+            lj.jobs = {};
+            const btn = ljButton(prRow('LJE2E'), 199.99), scrap = ljButton({ sku: 'SCRAP-A', wm: [1] }, 1);
+            const list = await api.listJobs();
+            const pre = await api.listJobPrepare('LJE2E', 199.99, 5);
+            lj.jobs = { 'LJE2E|ebay': { id: 'none', sku: 'LJE2E', kind: 'ebay', status: 'ready', condition: 'New', wmSku: 'LJE2E', price: 199.99, qty: 5, draft: { title: 'A phone', description: '<p>One</p><script>x</script><p>Two</p>', photos: ['https://i5.walmartimages.com/a.jpg'], specifics: [], notes: '' } } };
+            const cell = ljCell('LJE2E', 'ebay');
+            ljOpen('LJE2E');
+            const D = document.querySelector('#ljDlg');
+            const shown = D.open && /Draft, not live/.test(D.textContent) && D.querySelector('#ljPrice').value === '199.99' && D.querySelector('.lj-desc').textContent === 'One\\nTwo' && !!D.querySelector('[data-ljact="list"]');
+            D.close();
+            return { btn: /Prepare listing/.test(btn), scrap, list: list.ok, pre, cell: /Ready to check/.test(cell), shown };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+          finally { pr.data = keep.d; pr.pop = keep.p; lj.jobs = keep.j; }
+        })()`);
+        check('prepare listing: the button, the status and the draft window', ui && ui.btn && ui.scrap === '' && ui.list && ui.pre && ui.pre.ok === false && ui.cell && ui.shown, ui);
+      }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price
       {
