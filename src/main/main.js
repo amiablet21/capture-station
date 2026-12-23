@@ -6737,6 +6737,15 @@ exit 1
     if (!canceled && filePaths[0]) config.save({ listingFolder: filePaths[0] });
     return canceled ? '' : filePaths[0] || '';
   };
+  // Windows opens no link over 2,081 characters (Electron's openExternal): there
+  // a longer message goes on the clipboard and the chat opens empty
+  const listingOpen = async (folder, text) => {
+    let url = listhand.link(folder, text);
+    const paste = process.platform === 'win32' && url.length > 2000;
+    if (paste) { lastClipboardText = text; clipboard.writeText(text); url = listhand.link(folder, ''); }
+    try { await shell.openExternal(url); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
+    return { ok: true, paste };
+  };
   ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
   ipcMain.handle('listing:prepare', async (_e, { sku, kind, price, prices } = {}) => {
     const gate = profitGate(); if (gate) return gate;
@@ -6761,8 +6770,30 @@ exit 1
       return { sku: r.sku, wmSku: l.sku, itemId: wmDigits(l.itemId), price: Number((prices || {})[String(r.sku).toUpperCase()]) || 0 };
     });
     const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0, others });
-    try { await shell.openExternal(listhand.link(folder, text)); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
-    return { ok: true };
+    return listingOpen(folder, text);
+  });
+  // ⋯ › Not listed yet: the picked items as one chat
+  ipcMain.handle('listing:bulk', async (_e, { kind, items } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    const picked = [];
+    for (const it of (items || []).slice(0, 40)) {
+      const row = prLast && prLast.rows.get(String(it.sku || '').trim().toUpperCase());
+      // gone from Pricing, listed since, scrap, or nothing on Walmart to copy from
+      if (!row || row[kind] || !(row.wm || []).length || !listhand.condition(row.sku)) continue;
+      picked.push({ row, price: Number(it.price) || 0 });
+    }
+    if (!picked.length) return { ok: false, error: 'Refresh Pricing, then try again.' };
+    const folder = config.load().listingFolder || await listingFolderPick();
+    if (!folder) return { ok: false, canceled: true };
+    const out = [];
+    for (const { row, price } of picked) {
+      const l = row.wm.find(x => wmDigits(x.itemId)) || row.wm[0]; let id = wmDigits(l.itemId);
+      if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
+      out.push({ sku: row.sku, wmSku: l.sku, itemId: id || '', price });
+    }
+    const res = await listingOpen(folder, listhand.bulk({ kind, items: out }));
+    return res.ok ? { ...res, sent: out.map(o => o.sku) } : res;
   });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status

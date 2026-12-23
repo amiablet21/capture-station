@@ -47,8 +47,30 @@ function message({ sku, kind, wmSku, itemId, price, others = [] }) {
   ].join('\n\n');
 }
 
+// Several items in one chat (⋯ › Not listed yet; owner 2026-12-22: "bulk select
+// items that need to be listed for either ebay or temu"): the same words as
+// message, picked variants of one model kept together as one listing
+function bulk({ kind, items }) {
+  const at = NAME[kind];
+  const one = (o) => `${o.sku} (${condition(o.sku)}): ${o.itemId ? `https://www.walmart.com/ip/${o.itemId} (Walmart SKU ${o.wmSku}, item ID ${o.itemId})` : `Walmart SKU ${o.wmSku}, look up its page`}, ${o.price > 0 ? `suggested price $${Number(o.price).toFixed(2)}` : 'ask me for the price'}`;
+  const groups = new Map();
+  for (const o of items) { const k = family(o.sku) || o.sku; groups.set(k, [...(groups.get(k) || []), o]); }
+  const lines = [...groups.values()].map((g, i) => (g.length > 1 ? `${i + 1}. One listing with these variants:\n${g.map(o => `   - ${one(o)}`).join('\n')}` : `${i + 1}. ${one(g[0])}`));
+  return [
+    `I want to make these listings on ${at}, one at a time:`,
+    lines.join('\n'),
+    'Use each Walmart listing for reference when creating the listing.',
+    ...(kind === 'ebay' ? ['Please use the HTML description on file when making the description.'] : []),
+    `Please fill in all the correct descriptions and follow the ${at} MD file for directions.`,
+    `The prices are the suggested ${at} prices by DWS Stock.`,
+    'Make the QTY 0 for now.',
+    `Before making each listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition. Tell me what you found and ask me which ones to include.`,
+    'Use my browser. Before submitting each one, ask for admin approval (me): show me the title, price, quantity, photos and description, and do not submit until I approve. Then go on to the next one.',
+  ].join('\n\n');
+}
+
 // the Claude desktop app's own link: a new Code chat in that folder, the
 // message typed but not sent (support.claude.com, "Open Claude Desktop with a link")
-const link = (folder, text) => `claude://code/new?q=${encodeURIComponent(text)}&folder=${encodeURIComponent(folder)}`;
+const link = (folder, text) => `claude://code/new?${text ? `q=${encodeURIComponent(text)}&` : ''}folder=${encodeURIComponent(folder)}`;
 
-module.exports = { NAME, condition, family, variants, message, link };
+module.exports = { NAME, condition, family, variants, message, bulk, link };

@@ -338,6 +338,7 @@ const API = {
   pricingExport: (name, items) => ipcRenderer.invoke('pricing:export', { name, items }),
   listingFolder: () => ipcRenderer.invoke('listing:folder'),
   listingPrepare: (sku, kind, price, prices) => ipcRenderer.invoke('listing:prepare', { sku, kind, price, prices }),
+  listingBulk: (kind, items) => ipcRenderer.invoke('listing:bulk', { kind, items }),
   pricingCbTemplate: () => ipcRenderer.invoke('pricing:cbTemplate'),
   pricingIncList: () => ipcRenderer.invoke('pricing:incList'),
   pricingCbEnd: (src, end) => ipcRenderer.invoke('pricing:cbEnd', { src, end }),
