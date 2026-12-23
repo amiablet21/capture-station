@@ -81,5 +81,5 @@ CAPTURE_E2E=1 xvfb-run -a node_modules/electron/dist/electron --no-sandbox . --u
 - `main` was green on 2026-12-22, so don't run the full check on unmodified `main` first. Do that only if a failure looks unrelated to your change.
 - Wording, colour or spacing only: take a screenshot of that screen and look at it.
 - Stock, price, listing or order writes, database changes, and bugs that come and go: check as much as you need to.
-- Anything visible: one fresh subagent compares a screenshot of the real app with the request and the owner's picture. Fix what it finds, two rounds at most.
+- New or rearranged screens (not wording, colour or spacing): one fresh subagent compares a screenshot of the real app with the request and the owner's picture. Fix what it finds, two rounds at most.
 - Finish with a screenshot, what you checked, and anything you could not check.
