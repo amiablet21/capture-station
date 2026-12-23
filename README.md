@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.295 highlights
+
+- The sales card's chart is scaled to the period's own line, with round steps (3k, 7.5k, 15k…) and a little room above it, and is shorter (150px, was 190px). The dashed line of the days before is cut at the top where it runs higher (owner 2026-12-22: last month's $195k peak left this month's line flat: "make the scale of this better and little smaller").
+
+Tried: the preview with a high dashed line. Not yet tried: on a station.
+
 ## v1.32.294 highlights
 
 - **Export to Excel in Pricing** (owner 2026-12-22: "export this view so I can determine which items I have not yet listed on ebay and on temu"): Pricing's ⋯ menu saves what is on screen, so a search, Winning / Losing or a set under All ▾ narrows the file too. One line per Walmart listing with its Walmart SKU, item ID, cost and price. eBay and Temu each say Listed, "Listed, no price" or, in red, Not listed; filter that column for what is missing. An item ID the app doesn't hold is looked up first; one it can't find stays blank.

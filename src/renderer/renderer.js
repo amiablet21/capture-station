@@ -16902,12 +16902,12 @@ function ovsSmooth(pts) {
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = 0.18;
     // keep the curve off the floor: a control point under zero dips below the axis
-    const c1y = Math.min(OVS_H - OVS_B, p1[1] + (p2[1] - p0[1]) * t), c2y = Math.min(OVS_H - OVS_B, p2[1] - (p3[1] - p1[1]) * t);
+    const c1y = Math.max(OVS_T, Math.min(OVS_H - OVS_B, p1[1] + (p2[1] - p0[1]) * t)), c2y = Math.max(OVS_T, Math.min(OVS_H - OVS_B, p2[1] - (p3[1] - p1[1]) * t));
     d += ` C${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)},${c1y.toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
   }
   return d;
 }
-const OVS_W = 1400, OVS_H = 190, OVS_L = 64, OVS_R = 14, OVS_T = 18, OVS_B = 30;
+const OVS_W = 1400, OVS_H = 150, OVS_L = 64, OVS_R = 14, OVS_T = 18, OVS_B = 30;
 let ovsPts = null; // what the hover reads: { cur, prev, xs, ys, lab, full }
 function ovsChartHtml() {
   const d = ovs.data, today = ovs.mode === 'today';
@@ -16920,12 +16920,15 @@ function ovsChartHtml() {
   if (unitsGone) return `<div class="ovs-empty">Units go back to ${esc(ovsShort(d.unitsFrom || d.from))}, as far as the sales the app has read. Revenue covers the whole year.</div>`;
   const vals = cur.map(ovsVal), pv = prev.length === n && d.prevOk && (ovs.metric !== 'units' || d.prevUnitsOk) ? prev.map(ovsVal) : null;
   const col = ovs.only ? OVS_MK.find(m => m[0] === ovs.only)[2] : 'var(--accent)';
-  const top = Math.max(1, ...vals, ...(pv || []));
-  const steps = ovs.metric === 'units' ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000] : [100, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 250000];
-  const step = steps.find(s => s * 4 >= top) || steps[steps.length - 1];
+  // the scale follows this period's own line, with a little room above it; the dashed line before it is cut at the top
+  // (owner 2026-12-22: last month's $195k peak left this month's line flat: "make the scale of this better")
+  const top = Math.max(1, ...vals) * 1.08;
+  // the smallest round step (1, 1.5, 2, 2.5, 3, 4, 5, 7.5 × 10ⁿ) whose four lines reach the top
+  const nice = []; for (let e = ovs.metric === 'units' ? 0 : 2; e <= 7; e++) for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5]) { const v = m * 10 ** e; if (ovs.metric !== 'units' || Number.isInteger(v)) nice.push(v); }
+  const step = nice.find(s => s * 4 >= top) || nice[nice.length - 1];
   const max = step * 4;
   const W = OVS_W, H = OVS_H, L = OVS_L, R = OVS_R, T = OVS_T, B = OVS_B;
-  const xs = (i) => L + i * (W - L - R) / (n - 1), ys = (v) => T + (H - T - B) * (1 - v / max);
+  const xs = (i) => L + i * (W - L - R) / (n - 1), ys = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
   const fmt = (v) => ovs.metric === 'units' ? String(v) : v >= 1000 ? `$${v / 1000}k` : `$${v}`;
   const hourLab = (h) => `${(h % 12) || 12} ${h < 12 ? 'AM' : 'PM'}`;
   const lab = hourly ? hourLab : (i) => ovsShort(cur[i].k);
