@@ -5451,6 +5451,40 @@ module.exports = async function run({ app, win, db, clipboard }) {
           && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
           && ui && ui.btn && ui.scrap === '' && ui.noWm === '' && ui.res.ok === false, { text, ui });
       }
+      // ⋯ › Not listed yet (owner 2026-12-22): tick several, one chat
+      {
+        const LH = require('./listhand.js');
+        const it = (sku, itemId, price) => ({ sku, wmSku: `${sku}-W`, itemId, price });
+        const t = LH.bulk({ kind: 'ebay', items: [it('S26-256GB-BLACK', '111', 765.99), it('OPEN-BOX-S26-256GB-BLACK', '444', 600), it('S26-512GB-WHITE', '222', 869.99), it('DJ-MINI-4', '', 0)] });
+        const full = LH.bulk({ kind: 'ebay', items: Array.from({ length: 40 }, (_, i) => it(`OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE`, '21107613528', 1765.99)) });
+        check('not listed yet: one message, a model\'s variants as one listing, each approved before submitting',
+          /1\. One listing with these variants:\n   - S26-256GB-BLACK \(New\).*ip\/111 .*\$765\.99\n   - S26-512GB-WHITE \(New\)[^\n]*\n2\. OPEN-BOX-S26-256GB-BLACK \(Open box\)[^\n]*\n3\. DJ-MINI-4 \(New\): Walmart SKU DJ-MINI-4-W, look up its page, ask me for the price/.test(t)
+          && /QTY 0/.test(t) && /HTML description/.test(t) && /Before submitting each one, ask for admin approval/.test(t) && !/HTML/.test(LH.bulk({ kind: 'temu', items: [it('A', '1', 1)] })) && full.length < 14000, { t, full: full.length });
+        const nu = await exec(`(async () => {
+          const keep = { d: pr.data, w: pr.whatIf };
+          try {
+            const r = (sku, wh, x = {}) => ({ sku, wh, wfs: 0, cost: 100, wm: [{ sku, itemId: '1', price: 200 }], ebay: null, temu: null, ...x });
+            pr.whatIf = {};
+            pr.data = { ...(keep.d || {}), rows: [r('NLT-256GB-BLACK', 4), r('NLT-512GB-WHITE', 6), r('OPEN-BOX-NLT-256GB-BLACK', 9), r('NLT-1TB-GRAY', 1, { ebay: { price: 1 } }), r('SCRAP-NLT-256GB-BLACK', 1), r('NLX', 50), r('NLNOWM', 5, { wm: [] })] };
+            document.getElementById('prNlBtn').click();
+            const D = document.getElementById('prNlDlg'), $q = (s) => D.querySelector(s), skus = () => [...D.querySelectorAll('[data-nlsku]')].map(x => x.dataset.nlsku).join();
+            const o = { open: D.open, segs: [...D.querySelectorAll('[data-nlkind]')].map(b => b.textContent).join(), list: skus(), off: $q('[data-nlsend]').disabled, grp: $q('.pr-nlg').textContent };
+            $q('[data-nlgrp]').click();
+            o.picked = [...pr.nl.pick.ebay].join(); o.send = $q('[data-nlsend]').textContent;
+            const p = $q('[data-nlp="NLT-256GB-BLACK"]'); o.sug = p.value; p.value = '321.5'; p.dispatchEvent(new Event('input', { bubbles: true }));
+            o.typed = prNlPrice(pr.data.rows[0], 'ebay');
+            $q('[data-nlsku="NLT-256GB-BLACK"]').click(); o.half = $q('[data-nlgrp]').indeterminate;
+            $q('[data-nlkind="temu"]').click(); o.temu = skus(); o.temuPick = pr.nl.pick.temu.size;
+            o.res = await api.listingBulk('ebay', [{ sku: 'NLX', price: 1 }]);
+            D.close();
+            return o;
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+          finally { pr.data = keep.d; pr.whatIf = keep.w; pr.nl = null; }
+        })()`);
+        check('not listed yet: only what misses there, variants tick together, prices typed in place',
+          nu && nu.open && nu.segs === 'eBay 4,Temu 5' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK' && nu.off && nu.grp === 'NLT, New'
+          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Claude' && Number(nu.sug) > 0 && nu.typed === 321.5 && nu.half && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.res.ok === false, nu);
+      }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price
       {

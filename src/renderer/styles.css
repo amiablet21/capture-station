@@ -9055,10 +9055,10 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 
 /* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
    repricer/repricers/): strategies on the left, the picked one on the right ----- */
-#prRepDlg.pr-rep, #prIncDlg.pr-rep, #prMgDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
-#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open], #prMgDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
+#prRepDlg.pr-rep, #prIncDlg.pr-rep, #prMgDlg.pr-rep, #prNlDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
+#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open], #prMgDlg.pr-rep[open], #prNlDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
 @keyframes prRepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-#prRepDlg::backdrop, #prIncDlg::backdrop, #prMgDlg::backdrop { background: var(--sh-a-000000-120); }
+#prRepDlg::backdrop, #prIncDlg::backdrop, #prMgDlg::backdrop, #prNlDlg::backdrop { background: var(--sh-a-000000-120); }
 .pr-rhd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .pr-rhd h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .pr-rclose { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; }
@@ -9646,3 +9646,19 @@ html:is([data-menu="left"], [data-solo]) {
 .pr-prep { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
 .pr-prep:hover { background: var(--surface-2); }
 .pr-prep:disabled { opacity: .5; cursor: default; }
+
+/* ----- Pricing › ⋯ › Not listed yet (owner 2026-12-22, project files
+   auto-listing/bulk-listing-video.mp4); borrows the pr-r* parts ----- */
+#prNlDlg.pr-rep { width: 760px; }
+.pr-rbody.pr-nlbody { grid-template-columns: 1fr; }
+.pr-nlq { width: 170px; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); outline: none; }
+.pr-nlq:focus { border-color: var(--accent); }
+.pr-nlt :is(th, td):first-child { width: 42px; padding-right: 0; }
+.pr-nlt th.num { width: 120px; }
+.pr-nlck { display: block; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-fill); cursor: pointer; }
+.pr-nlsku { user-select: text; }
+.pr-nlt .pr-nlg td { padding-top: 6px; padding-bottom: 6px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--muted); }
+.pr-nlt tr.is-pick td { background: var(--accent-soft); }
+.pr-nlp { display: inline-flex; align-items: baseline; gap: 3px; }
+.pr-nlp i { font-style: normal; color: var(--faint); }
+.pr-nlt .pr-nlnone { padding: 22px 16px; text-align: center; }

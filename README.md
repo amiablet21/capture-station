@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.299 highlights
+
+- **Not listed yet** (owner 2026-12-22: "bulk select items that need to be listed for either ebay or temu"): a new window in Pricing's ⋯ menu. Pick eBay or Temu to see the items on Walmart that aren't there, with the warehouse count and the suggested price, which can be changed. Storages and colors of one model and condition sit together and tick together. **Send to Claude** opens one chat in the listing folder with the whole list, up to 40 items.
+- Claude makes them one at a time with quantity 0 and asks the owner's approval before submitting each one.
+- On Windows a long message is copied for pasting, because Windows can't open a link that long. Prepare listing does the same.
+
+Tried: the window and the message with sample items, and the app's checks. Not yet tried: opening the Claude app from a station, or a real listing.
+
 ## v1.32.298 highlights
 
 - **Prepare listing in Pricing** (owner 2026-12-22: "the software automated so it will send the claude code project any listings that need to be created"): an item that isn't on eBay or Temu has a **Prepare listing** button in its pop-up. It opens the Claude app in the owner's listing folder with the owner's usual message typed in: the SKU, the Walmart listing to copy from, the suggested price, and quantity 0. Claude makes the listing there, from that folder's own instructions (owner: "claude in a seperate project will get all the desctiions itself").
