@@ -5476,6 +5476,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
           && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
           && ui && ui.btn && ui.scrap === '' && ui.noWm === '' && ui.res.ok === false, { text, ui });
       }
+      // Walmart from the SKU alone, and Temu by its spreadsheet (owner 2026-12-22)
+      {
+        const LH = require('./listhand.js');
+        const w = LH.walmart({ sku: 'X230-128GB-GRAY' }), conds = ['OPEN-BOX-A', 'USED-A', 'SCRAP-A'].map(sku => /\((.*)\)/.exec(LH.walmart({ sku }).split('\n\n')[1])[1]).join();
+        const te = LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }), tb = LH.bulk({ kind: 'temu', items: [{ sku: 'A', itemId: '1', price: 9 }] });
+        const wu = await exec(`(async () => {
+          try {
+            const r = { sku: 'LHWM-1', wh: 3, wfs: 0, cost: 100, wm: [], ebay: { price: 150, listingSku: 'LHWM-1' }, temu: null, noList: {} };
+            const all = prAllPop(r);
+            return { btn: (all.match(/data-prkind="wm"/g) || []).length, only: !/data-prkind="(ebay|temu)"/.test(all), scrap: /data-prkind="wm"/.test(prPrepBtn({ sku: 'SCRAP-A', wm: [] }, 'wm')), has: prPrepBtn({ sku: 'A', wm: [{ sku: 'A' }] }, 'wm'), res: await api.listingPrepare('LHWM-1', 'wm', 0, {}) };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+        })()`);
+        check('prepare listing: an item not on Walmart sends its SKU, the barcode on the box before one is bought',
+          /SKU: X230-128GB-GRAY \(New\)/.test(w) && /section 2A/.test(w) && /GLOBAL or USA/.test(w) && !/GLOBAL or USA/.test(LH.walmart({ sku: 'X230-128GB-GRAY-GLOBAL' })) && /barcode on the box first/.test(w) && /do not submit until I approve/.test(w)
+          && conds === 'Open Box,Pre-Owned: Like New,Pre-Owned: Fair' && wu && wu.btn === 1 && wu.only && wu.scrap && wu.has === '' && wu.res.ok === false, { w, conds, wu });
+        check('prepare listing: Temu goes by its upload spreadsheet, never uploaded before a yes',
+          [te, tb].every(t => /Use the Temu upload spreadsheet/.test(t) && /do not upload until I approve/.test(t) && !/my browser/.test(t)), { te, tb });
+      }
       // ⋯ › Not listed yet (owner 2026-12-22): tick several, one chat
       {
         const LH = require('./listhand.js');

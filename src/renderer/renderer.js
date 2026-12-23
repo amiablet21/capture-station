@@ -21767,8 +21767,8 @@ function prChBox(r0, kind, solo) {
 // opens Claude in the owner's listing folder with this item typed in; Claude
 // writes the listing there, nothing is made here (src/main/listhand.js)
 function prPrepBtn(r, kind, price) {
-  if (/^SCRAP-/i.test(r.sku) || !r.wm.length) return '';
-  return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${Number(price).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
+  if (kind === 'wm' ? r.wm.length : /^SCRAP-/i.test(r.sku) || !r.wm.length) return '';
+  return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${(Number(price) || 0).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
 }
 $('prPopBody').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-prprep]');
@@ -21779,7 +21779,7 @@ $('prPopBody').addEventListener('click', async (e) => {
   // which the message names as variants
   const kind = b.dataset.prkind, prices = {};
   const model = (s) => String(s).toUpperCase().split(/-\d+(?:GB|TB)(?:-|$)/)[0];
-  for (const r of (pr.data && pr.data.rows) || []) {
+  for (const r of (kind !== 'wm' && pr.data && pr.data.rows) || []) {
     if (r[kind] || !r.wm.length || model(r.sku) !== model(b.dataset.prprep)) continue;
     const k = String(r.sku).toUpperCase(), v = pr.whatIf[`${k}|${kind}`] || prSugFor(r, kind, true);
     if (v > 0) prices[k] = v;
@@ -21905,6 +21905,9 @@ $('prNlDlg').addEventListener('focusout', (e) => {
   const k = e.target.dataset.nlp, r = k && prRow(k);
   if (r) { const p = prNlPrice(r, pr.nl.kind); e.target.value = p > 0 ? p.toFixed(2) : ''; }
 });
+// not on Walmart: just the button, which sends the SKU (no page to copy from,
+// and no suggested price without a Walmart one)
+const prWmNoBox = (r0) => prLbBox(PR_MK.wm(), '', `<table class="pr-ltab"><tr class="pr-nolist"><td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, 'wm')}</td></tr></table>`, ' is-wm is-nolist');
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
@@ -22132,9 +22135,8 @@ function prChBoxPop(r0, kind) {
 // marketplaces")
 function prAllPop(r0) {
   const boxes = [];
-  if (r0.wm.length) boxes.push(prWmBox(r0));
+  boxes.push(r0.wm.length ? prWmBox(r0) : prWmNoBox(r0));
   for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else if (r0.wm.length) boxes.push(prChNoBox(r0, kind));
-  if (!boxes.length) boxes.push('<div class="pr-faint">Not listed anywhere yet.</div>');
   return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0));
 }
 
