@@ -5444,7 +5444,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const l = (sku, itemId, price) => ({ sku, itemId, price, buyBox: 0 });
             pr.rules = []; pr.chip = 'all'; pr.q = 'pxe2e';
             pr.data = { ...(keep.d || {}), rows: [
-              { sku: 'PXE2E-A', cost: 136, wm: [l('PXE2E-A-US', '21107613528', 166.48), l('PXE2E-A-1', '20387563004', 170)], ebay: null, temu: { price: null, priceSrc: '' } },
+              { sku: 'PXE2E-A', wh: 12, wfs: 4, cost: 136, wm: [l('PXE2E-A-US', '21107613528', 166.48), l('PXE2E-A-1', '20387563004', 170)], ebay: null, temu: { price: null, priceSrc: '' } },
               { sku: 'PXE2E-B', cost: null, wm: [], ebay: { price: 145 }, temu: { price: null, priceSrc: 'wait' } },
               { sku: 'OTHER', cost: 1, wm: [l('OTHER', '1111111', 2)], ebay: null, temu: null }] };
             const btn = document.querySelector('#prMoreMenu #prExpBtn');
@@ -5457,10 +5457,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const back = fs.existsSync(xf) ? require('./shipfile.js').fileSheets(xf)[0] : null;
         fs.rmSync(xf, { force: true });
         const got = JSON.stringify(back && (back.rows || back));
-        check('pricing export: one line per Walmart listing on screen with its item ID; Not listed, no price and still loading are told apart',
+        check('pricing export: one line per Walmart listing on screen with its item ID and stock; Not listed, no price and still loading are told apart',
           px && px.btn && px.n === 2 && px.res && px.res.ok && px.res.count === 3 && px.res.noId === 0 && /^Pricing All \d{4}-\d\d-\d\d\.xlsx$/.test(offered)
-          && got.includes('"PXE2E-A","PXE2E-A-US","21107613528","136","166.48","Not listed","","Listed, no price"')
-          && got.includes('"PXE2E-A-1","20387563004"') && /"PXE2E-B","","","","","Listed","145","Listed"/.test(got) && !got.includes('OTHER'), { px, offered, got });
+          && got.includes('"PXE2E-A","PXE2E-A-US","21107613528","12","4","136","166.48","Not listed","","Listed, no price"')
+          && got.includes('"PXE2E-A-1","20387563004"') && /"PXE2E-B","","","0","0","","","Listed","145","Listed"/.test(got) && !got.includes('OTHER'), { px, offered, got });
       }
       check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
         res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
