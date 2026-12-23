@@ -24,7 +24,7 @@ function family(sku) {
 function variants(rows, sku, kind) {
   const f = family(sku), me = String(sku).trim().toUpperCase();
   if (!f) return [];
-  return [...rows].filter(r => !r[kind] && (r.wm || []).length && String(r.sku).toUpperCase() !== me && family(r.sku) === f);
+  return [...rows].filter(r => !r[kind] && String(r.sku).toUpperCase() !== me && family(r.sku) === f);
 }
 
 // An item's Walmart listings, the most vanilla first (owner 2026-12-22:
@@ -37,6 +37,8 @@ function plainest(wm, sku) {
   return [...(wm || [])].sort((a, b) => extra(a.sku) - extra(b.sku) || String(a.sku).length - String(b.sku).length);
 }
 const page = (o) => (o.itemId ? `https://www.walmart.com/ip/${o.itemId}` : `Walmart SKU ${o.wmSku}, look up its page`);
+// what an item's line says about its Walmart page, if it has one
+const where = (o) => (o.itemId ? `https://www.walmart.com/ip/${o.itemId}` : o.wmSku ? `Walmart SKU ${o.wmSku}` : 'no Walmart listing');
 const VANILLA = 'the plain item with nothing bundled that the SKU does not name';
 
 // How each marketplace's chat ends: eBay in the browser, Temu by its upload
@@ -56,18 +58,21 @@ const endingAll = (kind) => (kind === 'temu'
 // Quantity is 0 at the owner's ask, never the warehouse count.
 function message({ sku, kind, wmSku, itemId, price, refs = [], others = [] }) {
   const at = NAME[kind];
-  const other = others.map(o => `- ${o.sku}: ${o.itemId ? `https://www.walmart.com/ip/${o.itemId}` : `Walmart SKU ${o.wmSku}`}${o.price > 0 ? `, suggested ${at} price $${Number(o.price).toFixed(2)}` : ''}`);
+  // not on Walmart (owner 2026-12-22: "So it doesnt only rely on Walmart";
+  // Apple may not be allowed there): his files' section 2A finds the product
+  const none = !itemId && !refs.length;
+  const other = others.map(o => `- ${o.sku}: ${where(o)}${o.price > 0 ? `, suggested ${at} price $${Number(o.price).toFixed(2)}` : ''}`);
   return [
     `I want to make a listing on ${at}:`,
     `SKU: ${sku} (${condition(sku)})`,
-    refs.length > 1
+    none ? `There is no Walmart listing for this item. Follow section 2A of the ${at} MD file to find the product, and tell me which source you used.` : refs.length > 1
       ? `I have more than one Walmart listing for this item. Pick the most vanilla one (${VANILLA}), use it for reference when creating the listing, and tell me which one you picked:\n${refs.map(o => `- ${page(o)}${o.itemId ? ` (Walmart SKU ${o.wmSku}, item ID ${o.itemId})` : ''}`).join('\n')}`
       : `Use this Walmart listing for reference when creating the listing: https://www.walmart.com/ip/${itemId} (Walmart SKU ${wmSku}, item ID ${itemId})`,
     ...(kind === 'ebay' ? ['Please use the HTML description on file when making the description.'] : []),
     `Please fill in all the correct descriptions and follow the ${at} MD file for directions.`,
-    price > 0 ? `Use this suggested ${at} price by DWS Stock: $${Number(price).toFixed(2)}` : 'Ask me for the price.',
+    price > 0 ? `Use this suggested ${at} price by DWS Stock: $${Number(price).toFixed(2)}` : none ? 'Ask me for the price, with the Amazon price as a guide.' : 'Ask me for the price.',
     'Make the QTY 0 for now.',
-    `Before making the listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition (${condition(sku)}). ${other.length ? `DWS Stock shows these:\n${other.join('\n')}\n` : 'DWS Stock shows none. '}Check the Walmart page for more, then tell me what you found and ask me which ones to include.`,
+    `Before making the listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition (${condition(sku)}). ${other.length ? `DWS Stock shows these:\n${other.join('\n')}\n` : 'DWS Stock shows none. '}Check the ${none ? 'product' : 'Walmart'} page for more, then tell me what you found and ask me which ones to include.`,
     ending(kind),
   ].join('\n\n');
 }
@@ -102,18 +107,19 @@ function bulk({ kind, items }, most = 4) {
   const at = NAME[kind];
   const refs = (o) => (o.refs || []).slice(0, most);
   const many = items.some(o => refs(o).length > 1);
-  const one = (o) => `${o.sku} (${condition(o.sku)}): ${refs(o).length > 1 ? refs(o).map(x => `${page(x)}${x.itemId ? ` (Walmart SKU ${x.wmSku})` : ''}`).join(' or ') : o.itemId ? `https://www.walmart.com/ip/${o.itemId} (Walmart SKU ${o.wmSku}, item ID ${o.itemId})` : `Walmart SKU ${o.wmSku}, look up its page`}, ${o.price > 0 ? `suggested price $${Number(o.price).toFixed(2)}` : 'ask me for the price'}`;
+  const one = (o) => `${o.sku} (${condition(o.sku)}): ${refs(o).length > 1 ? refs(o).map(x => `${page(x)}${x.itemId ? ` (Walmart SKU ${x.wmSku})` : ''}`).join(' or ') : o.itemId ? `https://www.walmart.com/ip/${o.itemId} (Walmart SKU ${o.wmSku}, item ID ${o.itemId})` : o.wmSku ? `Walmart SKU ${o.wmSku}, look up its page` : 'no Walmart listing'}, ${o.price > 0 ? `suggested price $${Number(o.price).toFixed(2)}` : 'ask me for the price'}`;
   const groups = new Map();
   for (const o of items) { const k = family(o.sku) || o.sku; groups.set(k, [...(groups.get(k) || []), o]); }
   const lines = [...groups.values()].map((g, i) => (g.length > 1 ? `${i + 1}. One listing with these variants:\n${g.map(o => `   - ${one(o)}`).join('\n')}` : `${i + 1}. ${one(g[0])}`));
   const text = [
     `I want to make these listings on ${at}${kind === 'temu' ? '' : ', one at a time'}:`,
     lines.join('\n'),
-    'Use each Walmart listing for reference when creating the listing.',
+    ...(items.some(o => o.itemId || o.wmSku) ? ['Use each Walmart listing for reference when creating the listing.'] : []),
+    ...(items.some(o => !o.itemId && !o.wmSku) ? [`Where there is no Walmart listing, follow section 2A of the ${at} MD file to find the product, and tell me which source you used.`] : []),
     ...(many ? [`Where an item has more than one Walmart listing, pick the most vanilla one (${VANILLA}) and tell me which one you picked.`] : []),
     ...(kind === 'ebay' ? ['Please use the HTML description on file when making the description.'] : []),
     `Please fill in all the correct descriptions and follow the ${at} MD file for directions.`,
-    `The prices are the suggested ${at} prices by DWS Stock.`,
+    ...(items.some(o => o.price > 0) ? [`The prices are the suggested ${at} prices by DWS Stock.`] : []),
     'Make the QTY 0 for now.',
     `Before making each listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition. Tell me what you found and ask me which ones to include.`,
     endingAll(kind),

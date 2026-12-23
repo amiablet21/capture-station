@@ -5452,7 +5452,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const LH = require('./listhand.js');
         const text = LH.message({ sku: 'OPEN-BOX-A B', kind: 'ebay', wmSku: 'A&B', itemId: '21107613528', price: 145.5 });
         const vr = (sku, ebay = null) => ({ sku, ebay, wm: [{ sku }] });
-        const vs = LH.variants([vr('S26-256GB-BLACK'), vr('S26-512GB-WHITE'), vr('S26-256GB-BLUE', { price: 1 }), vr('S26-PLUS-256GB-BLACK'), vr('OPEN-BOX-S26-256GB-WHITE'), vr('S26-256GB-BLACK-CASE'), { sku: 'S26-1TB-GRAY', ebay: null, wm: [] }], 'S26-256GB-BLACK', 'ebay').map(r => r.sku).join();
+        const vs = LH.variants([vr('S26-256GB-BLACK'), vr('S26-512GB-WHITE'), vr('S26-256GB-BLUE', { price: 1 }), vr('S26-PLUS-256GB-BLACK'), vr('OPEN-BOX-S26-256GB-WHITE'), vr('S26-256GB-BLACK-CASE')], 'S26-256GB-BLACK', 'ebay').map(r => r.sku).join();
         const vt = LH.message({ sku: 'S26-256GB-BLACK', kind: 'ebay', wmSku: 'x', itemId: '1', price: 1, others: [{ sku: 'S26-512GB-WHITE', wmSku: 'W', itemId: '555', price: 800 }] });
         check('prepare listing: names the other storages and colors not listed there, never another model, grade or case',
           vs === 'S26-512GB-WHITE' && /- S26-512GB-WHITE: https:\/\/www\.walmart\.com\/ip\/555, suggested eBay price \$800\.00/.test(vt) && /DWS Stock shows none/.test(text), { vs, vt });
@@ -5467,14 +5467,14 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const ui = await exec(`(async () => {
           try {
             const r = { sku: 'LHE2E', wm: [{ sku: 'LHE2E', price: 200 }] };
-            return { btn: /data-prkind="temu".*Prepare listing/.test(prPrepBtn(r, 'temu', 199.99)), scrap: prPrepBtn({ ...r, sku: 'SCRAP-A' }, 'ebay', 1), noWm: prPrepBtn({ sku: 'A', wm: [] }, 'ebay', 1), res: await api.listingPrepare('LHE2E', 'ebay', 199.99) };
+            return { btn: /data-prkind="temu".*Prepare listing/.test(prPrepBtn(r, 'temu', 199.99)), scrap: prPrepBtn({ ...r, sku: 'SCRAP-A' }, 'ebay', 1), noWm: prPrepBtn({ sku: 'A', wm: [] }, 'ebay'), res: await api.listingPrepare('LHE2E', 'ebay', 199.99) };
           } catch (e) { return { err: String(e && e.stack || e) }; }
         })()`);
         check('prepare listing: a Claude chat in the listing folder with the item typed in, which waits for a yes',
           u.protocol === 'claude:' && u.searchParams.get('folder') === '/Users/x/Marketplace Listings' && u.searchParams.get('q') === text
           && /ip\/21107613528 \(Walmart SKU A&B, item ID 21107613528\)/.test(text) && /suggested eBay price by DWS Stock: \$145\.50/.test(text) && /QTY 0/.test(text) && /HTML description/.test(text) && /Open box/.test(text) && /Before submitting, ask for admin approval/.test(text) && /do not submit until I approve/.test(text)
           && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
-          && ui && ui.btn && ui.scrap === '' && ui.noWm === '' && ui.res.ok === false, { text, ui });
+          && ui && ui.btn && ui.scrap === '' && /data-prkind="ebay"/.test(ui.noWm) && ui.res.ok === false, { text, ui });
       }
       // Walmart from the SKU alone, and Temu by its spreadsheet (owner 2026-12-22)
       {
@@ -5485,12 +5485,15 @@ module.exports = async function run({ app, win, db, clipboard }) {
           try {
             const r = { sku: 'LHWM-1', wh: 3, wfs: 0, cost: 100, wm: [], ebay: { price: 150, listingSku: 'LHWM-1' }, temu: null, noList: {} };
             const all = prAllPop(r);
-            return { btn: (all.match(/data-prkind="wm"/g) || []).length, only: !/data-prkind="(ebay|temu)"/.test(all), scrap: /data-prkind="wm"/.test(prPrepBtn({ sku: 'SCRAP-A', wm: [] }, 'wm')), has: prPrepBtn({ sku: 'A', wm: [{ sku: 'A' }] }, 'wm'), res: await api.listingPrepare('LHWM-1', 'wm', 0, {}) };
+            return { btn: (all.match(/data-prkind="wm"/g) || []).length, only: /data-prkind="temu"/.test(all) && !/data-prkind="ebay"/.test(all), scrap: /data-prkind="wm"/.test(prPrepBtn({ sku: 'SCRAP-A', wm: [] }, 'wm')), has: prPrepBtn({ sku: 'A', wm: [{ sku: 'A' }] }, 'wm'), res: await api.listingPrepare('LHWM-1', 'wm', 0, {}) };
           } catch (e) { return { err: String(e && e.stack || e) }; }
         })()`);
         check('prepare listing: an item not on Walmart sends its SKU, the barcode on the box before one is bought',
           /SKU: X230-128GB-GRAY \(New\)/.test(w) && /section 2A/.test(w) && /GLOBAL or USA/.test(w) && !/GLOBAL or USA/.test(LH.walmart({ sku: 'X230-128GB-GRAY-GLOBAL' })) && /barcode on the box first/.test(w) && /do not submit until I approve/.test(w)
           && conds === 'Open Box,Pre-Owned: Like New,Pre-Owned: Fair' && wu && wu.btn === 1 && wu.only && wu.scrap && wu.has === '' && wu.res.ok === false, { w, conds, wu });
+        const an = LH.message({ sku: 'IPAD-A16-128GB-BLUE', kind: 'ebay', others: [{ sku: 'IPAD-A16-256GB-BLUE', wmSku: '', itemId: '', price: 0 }] }), ab = LH.bulk({ kind: 'temu', items: [{ sku: 'IPAD-A16-128GB-BLUE', refs: [], price: 0 }] });
+        check('prepare listing: an item not on Walmart goes to eBay and Temu by section 2A of the owner\'s files',
+          /no Walmart listing for this item\. Follow section 2A of the eBay MD file/.test(an) && /Amazon price as a guide/.test(an) && /- IPAD-A16-256GB-BLUE: no Walmart listing\n/.test(an) && /no Walmart listing, ask me for the price/.test(ab) && /section 2A of the Temu MD file/.test(ab) && ![an, ab].some(t => /undefined|walmart\.com|suggested/.test(t)), { an, ab });
         check('prepare listing: Temu goes by its upload spreadsheet, never uploaded before a yes',
           [te, tb].every(t => /Use the Temu upload spreadsheet/.test(t) && /do not upload until I approve/.test(t) && !/my browser/.test(t)), { te, tb });
       }
@@ -5515,6 +5518,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             $q('[data-nlgrp]').click();
             o.picked = [...pr.nl.pick.ebay].join(); o.send = $q('[data-nlsend]').textContent;
             const p = $q('[data-nlp="NLT-256GB-BLACK"]'); o.sug = p.value; p.value = '321.5'; p.dispatchEvent(new Event('input', { bubbles: true }));
+            o.noWmPrice = $q('[data-nlp="NLNOWM"]').value;
             o.typed = prNlPrice(pr.data.rows[0], 'ebay');
             $q('[data-nlsku="NLT-256GB-BLACK"]').click(); o.half = $q('[data-nlgrp]').indeterminate;
             $q('[data-nlkind="temu"]').click(); o.temu = skus(); o.temuPick = pr.nl.pick.temu.size;
@@ -5525,7 +5529,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; pr.nl = null; }
         })()`);
         check('not listed yet: only what misses there, variants tick together, prices typed in place',
-          nu && nu.open && nu.segs === 'eBay 4,Temu 5' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK' && nu.off && nu.grp === 'NLT, New'
+          nu && nu.open && nu.segs === 'eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.noWmPrice === '' && nu.off && nu.grp === 'NLT, New'
           && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Claude' && Number(nu.sug) > 0 && nu.typed === 321.5 && nu.half && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.res.ok === false, nu);
       }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,

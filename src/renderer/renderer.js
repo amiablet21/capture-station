@@ -21767,7 +21767,7 @@ function prChBox(r0, kind, solo) {
 // opens Claude in the owner's listing folder with this item typed in; Claude
 // writes the listing there, nothing is made here (src/main/listhand.js)
 function prPrepBtn(r, kind, price) {
-  if (kind === 'wm' ? r.wm.length : /^SCRAP-/i.test(r.sku) || !r.wm.length) return '';
+  if (kind === 'wm' ? r.wm.length : /^SCRAP-/i.test(r.sku)) return '';
   return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${(Number(price) || 0).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
 }
 $('prPopBody').addEventListener('click', async (e) => {
@@ -21780,7 +21780,7 @@ $('prPopBody').addEventListener('click', async (e) => {
   const kind = b.dataset.prkind, prices = {};
   const model = (s) => String(s).toUpperCase().split(/-\d+(?:GB|TB)(?:-|$)/)[0];
   for (const r of (kind !== 'wm' && pr.data && pr.data.rows) || []) {
-    if (r[kind] || !r.wm.length || model(r.sku) !== model(b.dataset.prprep)) continue;
+    if (r[kind] || model(r.sku) !== model(b.dataset.prprep)) continue;
     const k = String(r.sku).toUpperCase(), v = pr.whatIf[`${k}|${kind}`] || prSugFor(r, kind, true);
     if (v > 0) prices[k] = v;
   }
@@ -21810,7 +21810,7 @@ function prNlName(f) {
   const g = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : 'New';
   return `${m.replace(/^(OPEN-BOX|USED)-/, '')}${c ? ' case' : ''}, ${g}`;
 }
-const prNlRows = (kind) => pr.data.rows.filter(r => !r[kind] && r.wm.length && !r.notLinked && !/^SCRAP-/i.test(r.sku));
+const prNlRows = (kind) => pr.data.rows.filter(r => !r[kind] && !r.notLinked && !/^SCRAP-/i.test(r.sku));
 // variants of one model and condition together, most stock first, then the rest
 function prNlGroups(rows) {
   const wh = (r) => Number(r.wh) || 0, by = new Map(), solo = [];
@@ -21845,7 +21845,7 @@ function prNlRender() {
   D.querySelector('tbody').innerHTML = groups.map((g, i) => `<tr class="pr-nlg"><td>${g.solo ? '' : `<input type="checkbox" class="pr-nlck" data-nlgrp="${i}" aria-label="All ${esc(g.name)}">`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(r => {
     const k = String(r.sku).toUpperCase(), p = prNlPrice(r, N.kind);
     return `<tr><td><input type="checkbox" class="pr-nlck" data-nlsku="${esc(k)}"${g.solo ? '' : ` data-nlin="${i}"`} aria-label="${esc(r.sku)}"></td><td><span class="pr-mono pr-nlsku">${esc(r.sku)}</span>${N.sent.has(`${k}|${N.kind}`) ? '<span class="pr-rpill is-g">Sent to Claude</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num"><span class="pr-nlp"><i>$</i><input class="pr-rin pr-rnum" data-nlp="${esc(k)}" inputmode="decimal" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" aria-label="Price for ${esc(r.sku)}"></span></td></tr>`;
-  }).join('')}`).join('') || `<tr><td colspan="4" class="pr-faint pr-nlnone">${q ? 'No SKU here holds that.' : `Everything on Walmart is on ${prChName(N.kind)} too.`}</td></tr>`;
+  }).join('')}`).join('') || `<tr><td colspan="4" class="pr-faint pr-nlnone">${q ? 'No SKU here holds that.' : `Everything here is on ${prChName(N.kind)} too.`}</td></tr>`;
   prNlSync();
 }
 // ticks and the foot, without redrawing the prices being typed
@@ -21905,9 +21905,9 @@ $('prNlDlg').addEventListener('focusout', (e) => {
   const k = e.target.dataset.nlp, r = k && prRow(k);
   if (r) { const p = prNlPrice(r, pr.nl.kind); e.target.value = p > 0 ? p.toFixed(2) : ''; }
 });
-// not on Walmart: just the button, which sends the SKU (no page to copy from,
-// and no suggested price without a Walmart one)
-const prWmNoBox = (r0) => prLbBox(PR_MK.wm(), '', `<table class="pr-ltab"><tr class="pr-nolist"><td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, 'wm')}</td></tr></table>`, ' is-wm is-nolist');
+// not on this marketplace and nothing to suggest a price from (not on Walmart,
+// or no cost): just the button; Claude finds the product from the SKU
+const prNoBox = (r0, kind) => prLbBox(PR_MK[kind](), '', `<table class="pr-ltab"><tr class="pr-nolist"><td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, kind)}</td></tr></table>`, `${kind === 'wm' ? ' is-wm' : ''} is-nolist`);
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
@@ -22135,8 +22135,8 @@ function prChBoxPop(r0, kind) {
 // marketplaces")
 function prAllPop(r0) {
   const boxes = [];
-  boxes.push(r0.wm.length ? prWmBox(r0) : prWmNoBox(r0));
-  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else if (r0.wm.length) boxes.push(prChNoBox(r0, kind));
+  boxes.push(r0.wm.length ? prWmBox(r0) : prNoBox(r0, 'wm'));
+  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else boxes.push(prChNoBox(r0, kind) || prNoBox(r0, kind));
   return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0));
 }
 
