@@ -20995,7 +20995,7 @@ function prShown() {
 function prExportItems() {
   const mode = prSalesMode();
   const ch = (li) => (li ? { price: li.price || null, wait: li.priceSrc === 'wait' } : null);
-  return (mode ? prSalesSort(prShown(), mode) : prShown()).map(r => ({ sku: r.sku, cost: r.cost, wm: r.wm.map(l => ({ sku: l.sku, itemId: l.itemId || '', price: l.price || null })), ebay: ch(r.ebay), temu: ch(r.temu) }));
+  return (mode ? prSalesSort(prShown(), mode) : prShown()).map(r => ({ sku: r.sku, wh: r.wh, wfs: r.wfs, cost: r.cost, wm: r.wm.map(l => ({ sku: l.sku, itemId: l.itemId || '', price: l.price || null })), ebay: ch(r.ebay), temu: ch(r.temu) }));
 }
 async function prExport() {
   const items = pr.data ? prExportItems() : [];
