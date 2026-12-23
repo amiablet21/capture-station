@@ -4798,6 +4798,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const got = await bw.webContents.executeJavaScript('window.__got', true);
         check('web: the app runs in a browser page, key gone from the address, live updates arrive',
           page.web && page.rows > 0 && page.tabs && page.rendered === page.rows && page.dockHidden && page.url === 'http://localhost:47391/' && got > 0, { ...page, got, webLog: webLog.filter(l => !/Content Security Policy/.test(l)).slice(0, 8) });
+        // opened with Overview ticked, the other tabs still show (owner 2026-12-22),
+        // and the page takes the desktop's look unless it was changed here
+        const look0 = await exec(`(() => { const v = [localStorage.getItem('uiMenu'), localStorage.getItem('uiTheme')]; localStorage.setItem('uiMenu', 'left'); localStorage.setItem('uiTheme', 'dark'); return v; })()`);
+        const pages0 = JSON.stringify((await exec('api.getState()')).pages || {});
+        await exec(`api.setConfig({ pages: { overview: true, stock: true } })`);
+        const reopen = async () => { await bw.loadURL('http://localhost:47391/'); await sleep(1500); };
+        await reopen();
+        const ov = await bw.webContents.executeJavaScript(`({ page: activePage, tabs: !document.getElementById('pageTabs').hidden && !document.getElementById('tabStock').hidden,
+          side: [...document.querySelectorAll('#snGroups .sn-grp')].filter(b => b.offsetParent).length, menu: document.documentElement.dataset.menu, theme: document.documentElement.dataset.theme })`, true);
+        check('web: opened on Overview, every other tab still shows', ov.page === 'overview' && ov.tabs && ov.side > 2, ov);
+        check('web: opens with the desktop window\'s menu and theme', ov.menu === 'left' && ov.theme === 'dark', ov);
+        await bw.webContents.executeJavaScript(`window.uiTheme.set('light')`, true);
+        await reopen();
+        const own = await bw.webContents.executeJavaScript('document.documentElement.dataset.theme', true);
+        check('web: a theme picked in the browser stays its own', own === 'light', own);
+        await exec(`(() => { const v = ${JSON.stringify(look0)}; ['uiMenu', 'uiTheme'].forEach((k, i) => (v[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, v[i]))); })()`);
+        await bw.webContents.executeJavaScript(`['uiMenu', 'uiTheme', 'desk:uiMenu', 'desk:uiTheme'].forEach(k => localStorage.removeItem(k))`, true);
+        await exec(`api.setConfig({ pages: ${pages0} })`);
         // the Labels list's Download PDF link: a real browser download
         const dlDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dws-dl-'));
         const downloaded = new Promise((resolve) => {

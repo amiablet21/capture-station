@@ -11466,6 +11466,14 @@ const web = { server: null, error: '' };
 let labelPdfFor = null; // set once the Ship handlers exist: ({ id | tracking | po }) => { ok, pdf, filename } | { ok: false, status, error }
 const webUrl = (cfg) => `http://localhost:${cfg.web.port}/?k=${cfg.web.key}`;
 
+// how the desktop window looks now (theme, menu), for a browser tab to open the same way
+async function webLook() {
+  if (!win || win.isDestroyed()) return {};
+  const read = win.webContents.executeJavaScript(
+    `Object.fromEntries(${JSON.stringify(webserve.LOOK_KEYS)}.map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null))`).catch(() => ({}));
+  return Promise.race([read, new Promise(r => setTimeout(() => r({}), 1500))]); // never hold the page up
+}
+
 async function startWeb() {
   await stopWeb();
   let cfg = config.load();
@@ -11476,6 +11484,8 @@ async function startWeb() {
     getKey: () => config.load().web.key,
     handlers: ipcHandlers,
     eventTarget: () => (win && !win.isDestroyed() ? win.webContents : null),
+    version: app.getVersion(),
+    getLook: webLook,
     labelPdf: (q) => (labelPdfFor ? labelPdfFor(q) : { ok: false, status: 503, error: 'The app is still starting.' }),
   });
   try {

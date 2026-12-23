@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.300 highlights
+
+- **The browser copy shows every tab again** (owner 2026-12-22: "when ever overview is chekced, it doesnt show the other tabs"): with Overview ticked, the app in a browser (Settings › General › Browser) opened on Overview with no other tabs. They now show.
+- **It looks like the desktop app** (owner: "it is outdated"): the browser opens with the same menu (left or top, folded or not) and theme as the desktop window on that computer. A menu or theme changed in the browser itself stays as picked there.
+- **An open tab updates itself**: after the app updates, a tab left open loads the new version on its own, once no pop-up is open, nothing is being typed and no Pricing change is waiting. A tab opened before this version needs one refresh first.
+
+Tried: the browser copy in Chromium with Overview on and off and both menus, an open tab across a version change, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.299 highlights
 
 - **Not listed yet** (owner 2026-12-22: "bulk select items that need to be listed for either ebay or temu"): a new window in Pricing's ⋯ menu. Pick eBay or Temu to see the items on Walmart that aren't there, with the warehouse count and the suggested price, which can be changed. Storages and colors of one model and condition sit together and tick together. **Send to Claude** opens one chat in the listing folder with the whole list, up to 40 items.
