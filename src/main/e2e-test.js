@@ -5429,6 +5429,28 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       const rw = (res4 && res4.sent && res4.sent.walmart) || [];
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
+      // Prepare listing (owner 2026-12-22): only hands the item to Claude
+      {
+        const LH = require('./listhand.js');
+        const text = LH.message({ sku: 'OPEN-BOX-A B', kind: 'ebay', wmSku: 'A&B', itemId: '21107613528', price: 145.5 });
+        const vr = (sku, ebay = null) => ({ sku, ebay, wm: [{ sku }] });
+        const vs = LH.variants([vr('S26-256GB-BLACK'), vr('S26-512GB-WHITE'), vr('S26-256GB-BLUE', { price: 1 }), vr('S26-PLUS-256GB-BLACK'), vr('OPEN-BOX-S26-256GB-WHITE'), vr('S26-256GB-BLACK-CASE'), { sku: 'S26-1TB-GRAY', ebay: null, wm: [] }], 'S26-256GB-BLACK', 'ebay').map(r => r.sku).join();
+        const vt = LH.message({ sku: 'S26-256GB-BLACK', kind: 'ebay', wmSku: 'x', itemId: '1', price: 1, others: [{ sku: 'S26-512GB-WHITE', wmSku: 'W', itemId: '555', price: 800 }] });
+        check('prepare listing: names the other storages and colors not listed there, never another model, grade or case',
+          vs === 'S26-512GB-WHITE' && /- S26-512GB-WHITE: https:\/\/www\.walmart\.com\/ip\/555, suggested eBay price \$800\.00/.test(vt) && /DWS Stock shows none/.test(text), { vs, vt });
+        const u = new URL(LH.link('/Users/x/Marketplace Listings', text));
+        const ui = await exec(`(async () => {
+          try {
+            const r = { sku: 'LHE2E', wm: [{ sku: 'LHE2E', price: 200 }] };
+            return { btn: /data-prkind="temu".*Prepare listing/.test(prPrepBtn(r, 'temu', 199.99)), scrap: prPrepBtn({ ...r, sku: 'SCRAP-A' }, 'ebay', 1), noWm: prPrepBtn({ sku: 'A', wm: [] }, 'ebay', 1), res: await api.listingPrepare('LHE2E', 'ebay', 199.99) };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+        })()`);
+        check('prepare listing: a Claude chat in the listing folder with the item typed in, which waits for a yes',
+          u.protocol === 'claude:' && u.searchParams.get('folder') === '/Users/x/Marketplace Listings' && u.searchParams.get('q') === text
+          && /ip\/21107613528 \(Walmart SKU A&B, item ID 21107613528\)/.test(text) && /suggested eBay price by DWS Stock: \$145\.50/.test(text) && /QTY 0/.test(text) && /HTML description/.test(text) && /Open box/.test(text) && /Before submitting, ask for admin approval/.test(text) && /do not submit until I approve/.test(text)
+          && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
+          && ui && ui.btn && ui.scrap === '' && ui.noWm === '' && ui.res.ok === false, { text, ui });
+      }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price
       {

@@ -1855,6 +1855,7 @@ async function openSettings(group) {
   $('setPeakMult').value = String(rc.peakMultiplier ?? 10);
   $('setBuyExclude').value = rc.buyExclude ?? 'SILVER-?SHADOW|^A15-|T220';
   $('setWmMissed').checked = !!(cfg.wmMissed && cfg.wmMissed.enabled);
+  $('setListFolder').textContent = cfg.listingFolder || 'Not chosen yet';
   const sr = cfg.stockRouting || {};
   $('setRouting').checked = !!sr.enabled;
   const fsel = $('setFallbackLoc');
@@ -21761,6 +21762,36 @@ function prChBox(r0, kind, solo) {
 // ads (owner 2026-12-16: "How can there be an our price if the listing doesnt
 // exist yet? I just want to be able to see the suggested price"). Nothing to
 // send: there is no listing to price.
+// Prepare listing (owner 2026-12-22, pick-B of project files auto-listing/):
+// opens Claude in the owner's listing folder with this item typed in; Claude
+// writes the listing there, nothing is made here (src/main/listhand.js)
+function prPrepBtn(r, kind, price) {
+  if (/^SCRAP-/i.test(r.sku) || !r.wm.length) return '';
+  return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${Number(price).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
+}
+$('prPopBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-prprep]');
+  if (!b || b.disabled) return;
+  e.stopPropagation();
+  b.disabled = true;
+  // the suggested (or typed) price of the model's other items not listed there,
+  // which the message names as variants
+  const kind = b.dataset.prkind, prices = {};
+  const model = (s) => String(s).toUpperCase().split(/-\d+(?:GB|TB)(?:-|$)/)[0];
+  for (const r of (pr.data && pr.data.rows) || []) {
+    if (r[kind] || !r.wm.length || model(r.sku) !== model(b.dataset.prprep)) continue;
+    const k = String(r.sku).toUpperCase(), v = pr.whatIf[`${k}|${kind}`] || prSugFor(r, kind, true);
+    if (v > 0) prices[k] = v;
+  }
+  const res = await api.listingPrepare(b.dataset.prprep, kind, Number(b.dataset.prprice), prices).catch(err => ({ ok: false, error: err.message }));
+  b.disabled = false;
+  if (res.ok) toast('Opened in Claude. Press send there to start.', 5000);
+  else if (!res.canceled) toast(res.error, 5000);
+});
+$('setListFolderBtn').addEventListener('click', async () => {
+  const res = await api.listingFolder();
+  if (res && res.ok) $('setListFolder').textContent = res.folder || 'Not chosen yet';
+});
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
@@ -21777,7 +21808,7 @@ function prChNoBox(r0, kind) {
   const at = typed ? pr.whatIf[wk] : sug;
   const tip = `${typed ? 'Your price, to work out Profit; nothing is sent. Clear it for the suggested ' + prMoney(sug) : 'Type a price to see its Profit; nothing is sent'}. ${prMoney(sug)} makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`;
   const row = `<tr class="pr-nolist">
-    <td class="pr-lsku"><span>Not listed</span></td>
+    <td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, kind, at)}</td>
     ${prCells(kind, ['<td></td>',
       `<td><span class="pr-lsug" title="${esc(tip)}">${prPfv(`data-prwhatif="${esc(wk)}"`, at.toFixed(2), '$', '', typed ? ' is-whatif' : ' is-dflt pr-sgonly')}</span></td>`,
       `<td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>`,

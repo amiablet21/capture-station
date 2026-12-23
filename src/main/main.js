@@ -35,6 +35,7 @@ const labelshare = require('./labelshare');
 const wmmissed = require('./wmmissed');
 const channelmap = require('./channelmap');
 const mapahead = require('./mapahead');
+const listhand = require('./listhand');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -6727,6 +6728,41 @@ exit 1
     }
     out.sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
     return { ok: true, me, entries: out.slice(-200) };
+  });
+  // Prepare listing (listhand.js): an item that isn't on eBay or Temu opens
+  // in Claude, in the owner's listing folder. The folder is picked once per
+  // computer and never read from here.
+  const listingFolderPick = async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Your Claude listing folder', message: 'Choose your Claude listing folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
+    if (!canceled && filePaths[0]) config.save({ listingFolder: filePaths[0] });
+    return canceled ? '' : filePaths[0] || '';
+  };
+  ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
+  ipcMain.handle('listing:prepare', async (_e, { sku, kind, price, prices } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    const row = prLast && prLast.rows.get(String(sku || '').trim().toUpperCase());
+    if (!row) return { ok: false, error: 'Refresh Pricing, then try again.' };
+    if (row[kind]) return { ok: false, error: `${row.sku} is already on ${listhand.NAME[kind]}.` };
+    if (!listhand.condition(row.sku)) return { ok: false, error: 'Scrap is not listed.' };
+    // the Walmart page Claude copies from
+    let wm = null;
+    for (const l of row.wm || []) {
+      let id = wmDigits(l.itemId);
+      if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
+      if (id) { wm = { wmSku: l.sku, itemId: id }; break; }
+    }
+    if (!wm) return { ok: false, error: `No Walmart item number found for ${row.sku}.` };
+    const folder = config.load().listingFolder || await listingFolderPick();
+    if (!folder) return { ok: false, canceled: true };
+    // the page works out each variant's suggested price; which ones there are is read here
+    const others = listhand.variants(prLast.rows.values(), row.sku, kind).slice(0, 30).map((r) => {
+      const l = r.wm.find(x => wmDigits(x.itemId)) || r.wm[0];
+      return { sku: r.sku, wmSku: l.sku, itemId: wmDigits(l.itemId), price: Number((prices || {})[String(r.sku).toUpperCase()]) || 0 };
+    });
+    const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0, others });
+    try { await shell.openExternal(listhand.link(folder, text)); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
+    return { ok: true };
   });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status

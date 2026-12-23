@@ -1617,6 +1617,12 @@
         <button id="setWmMissedList" class="btn btn-ghost" type="button">Show the list</button>
       </div>
       <p class="dlg-note" id="setWmMissedNote">Tick this on one computer only, one that stays on. Every 15 minutes it looks for Walmart orders that shipped (a label bought on Seller Center) but never reached Linnworks, adds them there and takes the stock off. It covers orders placed from the moment it is ticked. With Dry run on, it only lists what it would add.</p>
+      <!-- where Prepare listing in Pricing opens Claude (listhand.js) -->
+      <div class="settings-row">
+        <span class="field-label">Claude listing folder</span>
+        <span id="setListFolder" class="test-result mono"></span>
+        <button id="setListFolderBtn" class="btn btn-ghost" type="button">Change</button>
+      </div>
       <div class="settings-row">
         <span class="field-label">Carrier cutoff (24h)</span>
         <input id="setShipCutoff" type="text" class="input input-time mono" placeholder="16:00" autocomplete="off" spellcheck="false" />

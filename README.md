@@ -2,6 +2,15 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.298 highlights
+
+- **Prepare listing in Pricing** (owner 2026-12-22: "the software automated so it will send the claude code project any listings that need to be created"): an item that isn't on eBay or Temu has a **Prepare listing** button in its pop-up. It opens the Claude app in the owner's listing folder with the owner's usual message typed in: the SKU, the Walmart listing to copy from, the suggested price, and quantity 0. Claude makes the listing there, from that folder's own instructions (owner: "claude in a seperate project will get all the desctiions itself").
+- **Other variants too** (owner: "see if there are any other variants that can be found that has also not yet been listed"): the message names the item's other storages and colors that aren't on that marketplace, each with its Walmart page and suggested price, and Claude asks which ones to include.
+- **Nothing is listed without a yes** (owner: "i don't want anything listed without my say so"): the message waits to be sent, and it tells Claude to ask the owner's approval before submitting.
+- The listing folder is picked once on each computer, and can be changed under Settings › Linnworks.
+
+Tried: the button and the message, and the app's checks. Not yet tried: opening the Claude app from a station, or a real listing.
+
 ## v1.32.296 highlights
 
 - **Stock count in Pricing's Excel export** (owner 2026-12-22: "mention in the excel sheet the stock count"): two columns after Item ID, Warehouse and WFS, the same numbers as the item's pop-up. They are the item's count, so an item with several Walmart listings shows it on each of its lines.

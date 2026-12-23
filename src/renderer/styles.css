@@ -9640,3 +9640,9 @@ html:is([data-menu="left"], [data-solo]) {
   .cap-head { margin: 0 0 10px; }
   .footbar, .bl-bar { padding-left: var(--page-gap); padding-right: var(--page-gap); }
 }
+
+/* Prepare listing in a Not listed box (listhand.js; owner 2026-12-22) */
+.pr-prepw { margin-top: 6px; }
+.pr-prep { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.pr-prep:hover { background: var(--surface-2); }
+.pr-prep:disabled { opacity: .5; cursor: default; }
