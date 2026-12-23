@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.305 highlights
+
+- **Listings from the dropship pad** (owner 2026-12-23: "why am I not able to check the mapping for each of them?"): click a SKU on Stock › DropShip to see the listings linked to it, the same pop-up as in the stock list.
+- **+ Link a listing** (owner 2026-12-23: "i want to be able to map listings from the pop up for the product"): that pop-up can now link a listing to the SKU it is open on. It shows the unlinked Walmart, eBay and Temu listings named after the SKU, and one search box finds any other. A listing named after a different SKU asks for a second press.
+
+Tried: the pop-up with sample listings, and the app's checks (all pass). Not yet tried: a real link in Linnworks.
+
 ## v1.32.304 highlights
 
 - **Walmart in Not listed yet** (owner 2026-12-22: "Where is walmart"): the window now has Walmart beside eBay and Temu, with the items in Pricing that aren't on Walmart. Tick up to 40 and they go to Claude in one chat. There is no price to type: Claude sets it by the rule in the Walmart file, and submits nothing until you approve.

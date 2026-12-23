@@ -5889,7 +5889,7 @@ function renderDropshipView() {
       <tr class="${hot && pad > 0 ? 'ds-hot' : warm && pad > 0 ? 'ds-warm' : ''}" data-dsrow="${esc(sku)}" title="Right-click to remove from the program">
         <td class="cell-gutter">${idx + 1}</td>
         <td class="cell-img"><button class="img-btn" data-imgsku="${esc(it.sku)}" data-sid="${esc(it.stockItemId || '')}" title="${it.image ? 'Click to add another image' : 'Click to add an image'}">${it.image ? `<img class="stock-img" src="${esc(it.image)}" loading="lazy" alt="" />` : '<span class="stock-img stock-img-none">+</span>'}</button></td>
-        <td class="mono"><span title="${esc(it.title || '')}">${esc(it.sku)}</span></td>
+        <td class="mono"><span class="sku-link" data-chsku="${esc(it.sku)}" data-chsid="${esc(it.stockItemId || '')}" title="${esc(it.title || '')}&#10;Click to see linked channel SKUs">${esc(it.sku)}</span></td>
         <td class="num mono ${Number(l.available) > 0 ? '' : 'ds-dim'}" title="Digital World Shop: ${Number(l.stockLevel) || 0} in stock · ${Number(l.inOrders) || 0} in orders · ${Number(l.available) || 0} available">${Number(l.available) || 0}</td>
         <td class="num"><button class="stock-num-btn ds-pad-btn ${pad === 0 ? 'ds-pad-zero' : ''}" data-padsku="${esc(sku)}" title="Units the app keeps at DropShip — click to change; 0 = listing dark">${pad}</button></td>
         <td class="num mono" title="${s.ds1} today · ${s.ds7} in 7d · ${s.ds30} in 30d · ${s.ds90} in 90d dropshipped">${(s.perDay || 0).toFixed(1)}/day ${trendArrow}</td>
@@ -10839,8 +10839,13 @@ function chsMk(src, name) {
   return esc(name);
 }
 let chsItem = { sku: '', stockItemId: '' }; // the item the pop-up is open on, for Unlink
-async function openChannelSkus(sku, stockItemId) {
-  chsItem = { sku, stockItemId };
+// `again`: the same pop-up reads its listings once more after a link, with
+// the table left up meanwhile
+async function openChannelSkus(sku, stockItemId, again) {
+  if (!again) {
+    chsItem = { sku, stockItemId };
+    chslReset();
+  }
   // design B (owner 2026-10-30): one table - marketplace, channel SKU,
   // price, the quantity the listing is told. No stock-sync column — but a
   // sync-off pill on NON-WFS rows only (owner 2026-11-25: a seller-fulfilled
@@ -10848,10 +10853,13 @@ async function openChannelSkus(sku, stockItemId) {
   // "off" is correct and would only read as a false warning, so WFS rows
   // stay clean.
   $('chsTitle').innerHTML = `Channel SKUs <span class="mono chs-tsku">${esc(sku)}</span>`;
-  $('chsSum').textContent = '';
-  $('chsList').innerHTML = '<div class="stock-loading"><span class="spinner" aria-label="Loading"></span></div>';
-  $('chsDialog').showModal();
+  if (!again) {
+    $('chsSum').textContent = '';
+    $('chsList').innerHTML = '<div class="stock-loading"><span class="spinner" aria-label="Loading"></span></div>';
+    $('chsDialog').showModal();
+  }
   const res = await api.getChannelSkus(stockItemId);
+  if (chsItem.stockItemId !== stockItemId) return; // another item was opened meanwhile
   if (!res.ok) {
     $('chsList').innerHTML = `<p class="dlg-note">${esc(res.error || 'Could not load channel SKUs.')}</p>`;
     return;
@@ -10930,6 +10938,7 @@ $('chsList').addEventListener('click', async (e) => {
       toast((res && res.error) || 'Could not unlink.');
       return;
     }
+    chslUnlinked(tr.dataset.src, tr.dataset.sub, tr.dataset.sku);
     tr.remove();
     chsSummary();
     if (!document.querySelector('#chsList .chs-row')) {
@@ -10962,6 +10971,184 @@ $('chsList').addEventListener('contextmenu', (e) => {
 });
 
 $('chsClose').addEventListener('click', () => $('chsDialog').close());
+
+/* ----- + Link a listing, inside the Channel SKUs pop-up ----- */
+// Owner 2026-12-23: "i want to be able to map listings from the pop up for
+// the product". The other way round from Mappings: the Linnworks SKU is the
+// one the pop-up is on, and one search box looks through Walmart's, eBay's
+// and Temu's listings together. Before anything is typed it shows the
+// unlinked listings named after this SKU (chmapMatch). The lists, the link
+// call and the open-order check are Mappings' own.
+const CHSL_ORDER = ['Walmart', 'eBay', 'Temu'];
+const chsl = {
+  chans: [], // { chan, label, items: null | [], own, err }
+  run: 0, // the read in progress; a newer one replaces it
+  reading: '', // the marketplace being read
+  err: '',
+  busy: '', // key of the listing being linked
+  sure: '', // key waiting for its second press
+};
+
+function chslReset() {
+  chsl.sure = '';
+  $('chslBox').hidden = true;
+  $('chslQ').value = '';
+  $('chslOpen').hidden = false;
+}
+
+async function chslLoad() {
+  const my = ++chsl.run;
+  chsl.err = '';
+  chsl.reading = 'the marketplaces';
+  chslRender();
+  ensureInventory().then(() => chslRender()); // names are matched against the Linnworks SKUs
+  if (!chsl.chans.length) {
+    const res = await api.mappingChannels().catch(e => ({ ok: false, error: e.message }));
+    if (my !== chsl.run) return;
+    if (!res.ok) {
+      chsl.reading = '';
+      chsl.err = res.error || 'Could not load the channel list.';
+      chslRender();
+      return;
+    }
+    chsl.chans = res.channels.map(chan => ({ chan, label: chmapChanLabel(chan), items: null, own: false, err: '' }))
+      .filter(c => CHSL_ORDER.includes(c.label))
+      .sort((a, b) => CHSL_ORDER.indexOf(a.label) - CHSL_ORDER.indexOf(b.label));
+  }
+  // one after another: each fills in as it arrives, and a list read earlier
+  // stays up until its newer copy is here
+  for (const c of chsl.chans) {
+    chsl.reading = c.label;
+    chslRender();
+    const res = await api.mappingItems(c.chan.id, c.chan.source, c.chan.subSource, false).catch(e => ({ ok: false, error: e.message }));
+    if (my !== chsl.run) return;
+    c.err = res.ok ? '' : (res.error || 'did not answer');
+    if (!res.ok) continue;
+    c.items = res.items || [];
+    c.own = !!res.own;
+    for (const w of c.items) {
+      const d = !w.linked && chmap.done.get(chmapKey(c.chan, w.sku));
+      if (d && Date.now() - d.at < 30 * 60 * 1000) Object.assign(w, { linked: true, linkedSkuOverride: d.target, linkedItemId: d.id, rowId: d.rowId });
+    }
+  }
+  chsl.reading = '';
+  chslRender();
+}
+
+// a listing unlinked in the pop-up can be linked again right away
+function chslUnlinked(source, subSource, sku) {
+  for (const c of chsl.chans) {
+    if (c.chan.source !== source || c.chan.subSource !== subSource) continue;
+    chmap.done.delete(chmapKey(c.chan, sku));
+    const w = (c.items || []).find(x => String(x.sku).toUpperCase() === String(sku).toUpperCase());
+    if (w) Object.assign(w, { linked: false, linkedItemId: '', linkedSkuOverride: '', rowId: '' });
+  }
+  chslRender();
+}
+
+function chslRender() {
+  if ($('chslBox').hidden) return;
+  const q = $('chslQ').value.trim();
+  const byId = new Map((recvItems || []).map(it => [it.stockItemId, it.sku]));
+  const hits = [];
+  for (const c of chsl.chans) {
+    for (const w of c.items || []) {
+      if (q) { if (!skuMatch(w.sku, q) && !skuMatch(w.title, q)) continue; }
+      else { // nothing typed: only what is named after this SKU and still free
+        if (w.linked) continue;
+        const m = chmapMatch(w.sku);
+        if (!m || m.sku !== chsItem.sku) continue;
+      }
+      hits.push({ c, w });
+    }
+  }
+  hits.sort((a, b) => Number(!!a.w.linked) - Number(!!b.w.linked)); // free ones first, else the marketplace order
+  const shown = hits.slice(0, 60);
+  const row = (c, sku, title, right, extra) => `<tr data-chsl="${esc(chmapKey(c.chan, sku))}" data-chid="${c.chan.id}" data-sku="${esc(sku)}">
+      <td class="chs-ch" title="${esc(c.label)}">${chsMk(c.chan.source, c.label)}</td>
+      <td class="mono" title="${esc(title || '')}">${esc(sku)}${extra || ''}</td>
+      <td class="chsl-act">${right}</td></tr>`;
+  const btn = (c, sku) => {
+    const key = chmapKey(c.chan, sku);
+    return `<button class="pillbtn chsl-link" type="button"${chsl.busy ? ' disabled' : ''} title="Link ${esc(sku)} to ${esc(chsItem.sku)}: Linnworks then sends it this item's stock">${chsl.busy === key ? 'Linking…' : chsl.sure === key ? 'Sure?' : 'Link'}</button>`;
+  };
+  let html = shown.map(({ c, w }) => {
+    const to = w.linked ? (w.linkedSkuOverride || byId.get(w.linkedItemId) || '') : '';
+    return row(c, w.sku, w.title,
+      w.linked ? `<span class="chsl-to">${to === chsItem.sku ? 'linked here' : to ? `linked to <span class="mono">${esc(to)}</span>` : 'linked'}</span>` : btn(c, w.sku),
+      `${w.qty > 0 ? ` <span class="chmap-qty">×${w.qty}</span>` : ''}${chmapAheadTag(w, c.label)}`);
+  }).join('');
+  // a listing Linnworks has not downloaded yet can be linked by its exact
+  // SKU, where the marketplace's own list was not read (eBay, Temu) and
+  // nothing there matches. Not for a word like "mint": a SKU has a digit.
+  const free = q.length >= 6 && q.length <= 100 && /\d/.test(q) && !chsl.reading
+    ? chsl.chans.filter(c => c.items && !c.own && !hits.some(h => h.c === c)) : [];
+  if (free.length) {
+    html += `<tr class="chsl-note"><td colspan="3">Just listed it? Link this exact SKU now:</td></tr>${free.map(c => row(c, q, '', btn(c, q))).join('')}`;
+  }
+  const errs = chsl.chans.filter(c => c.err).map(c => `${c.label} could not be read: ${c.err}`);
+  if (chsl.err) errs.push(chsl.err);
+  const notes = [];
+  if (chsl.reading) notes.push(`<span class="spinner" aria-hidden="true"></span>Reading ${esc(chsl.reading)}…`);
+  else if (!html && !chsl.err) notes.push(q ? 'No listing matches.' : 'No unlinked listing has this name. Search for one above.');
+  if (hits.length > shown.length) notes.push(`${hits.length - shown.length} more. Type more of the SKU.`);
+  for (const e of errs) notes.push(esc(e));
+  $('chslList').innerHTML = `${html ? `<table class="chs-table"><tbody>${html}</tbody></table>` : ''}${notes.map(n => `<p class="chsl-line">${n}</p>`).join('')}`;
+}
+
+$('chslOpen').addEventListener('click', () => {
+  $('chslOpen').hidden = true;
+  $('chslBox').hidden = false;
+  $('chslQ').focus();
+  chslLoad();
+});
+$('chslQ').addEventListener('input', () => { chsl.sure = ''; chslRender(); });
+$('chslList').addEventListener('click', async (e) => {
+  const b = e.target.closest('.chsl-link');
+  if (!b || chsl.busy) return;
+  const tr = b.closest('tr[data-chsl]');
+  const c = chsl.chans.find(x => String(x.chan.id) === tr.dataset.chid);
+  if (!c) return;
+  const sku = tr.dataset.sku;
+  const key = tr.dataset.chsl;
+  const target = { ...chsItem };
+  // named after another Linnworks SKU, or a typed SKU no list has: ask once more
+  const m = chmapMatch(sku);
+  const typed = !(c.items || []).some(x => x.sku === sku);
+  if ((typed || (m && m.sku !== target.sku)) && chsl.sure !== key) {
+    chsl.sure = key;
+    chslRender();
+    toast(m && m.sku !== target.sku ? `${sku} is named after ${m.sku}. Press again to link it to ${target.sku}.`
+      : `No ${c.label} listing has the SKU ${sku} yet. Press again to link it anyway.`, 4000);
+    setTimeout(() => { if (chsl.sure === key) { chsl.sure = ''; chslRender(); } }, 4000);
+    return;
+  }
+  chsl.sure = '';
+  chsl.busy = key;
+  chslRender();
+  const w = (c.items || []).find(x => x.sku === sku);
+  const ahead = !w || !!w.ahead;
+  const res = await api.mappingLink(sku, c.chan.source, c.chan.subSource, target.sku, (w && w.channelRefId) || '', ahead, target.stockItemId)
+    .catch(err => ({ ok: false, error: err.message }));
+  chsl.busy = '';
+  if (!res || !res.ok) {
+    chslRender();
+    toast(`${sku} was not linked: ${(res && res.error) || 'Linnworks did not take the link.'}`, 8000);
+    return;
+  }
+  const id = res.stockItemId || target.stockItemId;
+  const link = { linked: true, linkedSkuOverride: target.sku, linkedItemId: id, rowId: res.rowId || '' };
+  // a read that finished meanwhile may have swapped the list
+  const now = (c.items || []).find(x => x.sku === sku);
+  if (now) Object.assign(now, link);
+  else if (c.items) c.items.unshift({ sku, title: '', qty: 0, channelRefId: '', ahead: 'typed', aheadAt: Date.now(), ...link });
+  chmap.done.set(key, { target: target.sku, id, rowId: link.rowId, at: Date.now() });
+  const label = c.label.toLowerCase();
+  if (chLinked && chLinked[label]) chLinked[label].add(id);
+  chslRender();
+  if ($('chsDialog').open && chsItem.stockItemId === target.stockItemId) openChannelSkus(target.sku, target.stockItemId, true);
+  chmapRunDone({ ok: 1, fails: [], skus: [sku], ahead, last: { sku, target: target.sku } });
+});
 
 /* ---------- bulk stock update (owner 2026-09-17, reworked same day:
    "no excel import — I just want to write the SKU on the left column and

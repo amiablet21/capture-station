@@ -6579,6 +6579,19 @@ tr.os-open > td { background: var(--accent-soft); }
 .chs-unlink { padding: 3px 11px; opacity: .55; }
 .chs-row:hover .chs-unlink, .chs-unlink:focus-visible, .chs-unlink.is-confirm { opacity: 1; }
 .chs-unlink:hover, .chs-unlink.is-confirm { border-color: var(--neg-text); color: var(--neg-text); box-shadow: none; }
+/* + Link a listing: a search under the table, same rows (owner 2026-12-23) */
+.chsl-open { margin-top: 10px; }
+.chsl-open[hidden], .chsl-box[hidden] { display: none; }
+.chsl-box { margin-top: 12px; }
+.chsl-box .input { width: 100%; }
+.chsl-list { margin-top: 8px; min-height: 0; max-height: 30vh; padding: 0; }
+.chsl-list .chs-table td { padding: 8px 12px; }
+.chsl-list .chs-ch { width: 1%; white-space: nowrap; }
+.chsl-act { width: 1%; text-align: right; white-space: nowrap; }
+.chsl-to { color: var(--muted); font-size: 12px; }
+.chsl-line { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; color: var(--muted); font-size: 12.5px; }
+.chsl-note td { color: var(--muted); font-size: 12.5px; }
+#chsDialog:has(.chsl-box:not([hidden])) .chs-list:not(.chsl-list) { max-height: 32vh; }
 .chs-hint { margin-right: auto; align-self: center; color: var(--muted); font-size: 12px; }
 
 /* ---------- Send to WFS from a Stock row (owner 2026-11-07; approved
