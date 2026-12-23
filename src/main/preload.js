@@ -335,6 +335,7 @@ const API = {
   pricingOverrides: () => ipcRenderer.invoke('pricing:overrides'),
   pricingListFile: (dropped) => ipcRenderer.invoke('pricing:listFile', dropped || null),
   pricingBreaksAdd: (breaks, file, name) => ipcRenderer.invoke('pricing:breaksAdd', { breaks, file, name }),
+  pricingExport: (name, items) => ipcRenderer.invoke('pricing:export', { name, items }),
   pricingCbTemplate: () => ipcRenderer.invoke('pricing:cbTemplate'),
   pricingIncList: () => ipcRenderer.invoke('pricing:incList'),
   pricingCbEnd: (src, end) => ipcRenderer.invoke('pricing:cbEnd', { src, end }),
