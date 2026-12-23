@@ -6754,22 +6754,23 @@ exit 1
     if (!row) return { ok: false, error: 'Refresh Pricing, then try again.' };
     if (row[kind]) return { ok: false, error: `${row.sku} is already on ${listhand.NAME[kind]}.` };
     if (!listhand.condition(row.sku)) return { ok: false, error: 'Scrap is not listed.' };
-    // the Walmart page Claude copies from
-    let wm = null;
-    for (const l of row.wm || []) {
+    // the Walmart pages Claude picks its reference from, the plainest first
+    const refs = [];
+    for (const l of listhand.plainest(row.wm, row.sku).slice(0, 8)) {
       let id = wmDigits(l.itemId);
       if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
-      if (id) { wm = { wmSku: l.sku, itemId: id }; break; }
+      if (id && !refs.some(x => x.itemId === id)) refs.push({ wmSku: l.sku, itemId: id });
     }
+    const wm = refs[0];
     if (!wm) return { ok: false, error: `No Walmart item number found for ${row.sku}.` };
     const folder = config.load().listingFolder || await listingFolderPick();
     if (!folder) return { ok: false, canceled: true };
     // the page works out each variant's suggested price; which ones there are is read here
     const others = listhand.variants(prLast.rows.values(), row.sku, kind).slice(0, 30).map((r) => {
-      const l = r.wm.find(x => wmDigits(x.itemId)) || r.wm[0];
+      const ls = listhand.plainest(r.wm, r.sku), l = ls.find(x => wmDigits(x.itemId)) || ls[0];
       return { sku: r.sku, wmSku: l.sku, itemId: wmDigits(l.itemId), price: Number((prices || {})[String(r.sku).toUpperCase()]) || 0 };
     });
-    const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0, others });
+    const text = listhand.message({ sku: row.sku, kind, ...wm, refs, price: Number(price) || 0, others });
     return listingOpen(folder, text);
   });
   // ⋯ › Not listed yet: the picked items as one chat
@@ -6788,9 +6789,10 @@ exit 1
     if (!folder) return { ok: false, canceled: true };
     const out = [];
     for (const { row, price } of picked) {
-      const l = row.wm.find(x => wmDigits(x.itemId)) || row.wm[0]; let id = wmDigits(l.itemId);
-      if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
-      out.push({ sku: row.sku, wmSku: l.sku, itemId: id || '', price });
+      const ls = listhand.plainest(row.wm, row.sku), refs = [];
+      for (const l of ls) { const id = wmDigits(l.itemId); if (id && !refs.some(x => x.itemId === id)) refs.push({ wmSku: l.sku, itemId: id }); }
+      if (!refs.length) { let id = ''; try { id = await wmItemIdFor(ls[0].sku); } catch { id = ''; } refs.push({ wmSku: ls[0].sku, itemId: id || '' }); }
+      out.push({ sku: row.sku, ...refs[0], refs, price });
     }
     const res = await listingOpen(folder, listhand.bulk({ kind, items: out }));
     return res.ok ? { ...res, sent: out.map(o => o.sku) } : res;
