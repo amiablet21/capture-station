@@ -175,9 +175,7 @@ const DEFAULTS = {
   // and for ONE computer only. since: when it was switched on; orders placed
   // before that are left alone.
   wmMissed: { enabled: false, since: '' },
-  // the one computer where Claude Code writes and posts listings (listjobs.js):
-  // folder = the owner's listing instructions, claude = its path when not in the usual places
-  listJobs: { enabled: false, folder: '', claude: '' },
+  listingFolder: '', // the owner's Claude Code listing folder on this computer (listhand.js)
   // Daily carrier cutoff (24h HH:MM): "Due today" chips turn red as it nears.
   shipCutoff: '16:00',
   // Auto-drop Linnworks open orders onto the Capture page as pending rows.

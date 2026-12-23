@@ -414,9 +414,6 @@
     <div class="pr-review-res" id="prReviewRes" hidden></div>
     <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="prReviewBack">Back</button><button type="button" class="btn btn-primary" id="prReviewSend"></button></div>
   </dialog>
-  <!-- the draft Claude Code wrote, checked before it goes on eBay (owner
-       2026-12-22; project files auto-listing/3-check.png) -->
-  <dialog id="ljDlg" class="pr-review lj-dlg"><div id="ljBody"></div></dialog>
   <!-- New list: B of variants/pricing-newlist.html (owner 2026-12-15: "I like
        B"): a file first, pasting as the other way; the picker opens only from
        Choose file (owner: "I would rather press a button"). -->
@@ -1620,14 +1617,12 @@
         <button id="setWmMissedList" class="btn btn-ghost" type="button">Show the list</button>
       </div>
       <p class="dlg-note" id="setWmMissedNote">Tick this on one computer only, one that stays on. Every 15 minutes it looks for Walmart orders that shipped (a label bought on Seller Center) but never reached Linnworks, adds them there and takes the stock off. It covers orders placed from the moment it is ticked. With Dry run on, it only lists what it would add.</p>
-      <!-- owner 2026-12-22: Claude Code writes and posts the listings prepared
-           in Pricing (listjobs.js). One computer only: the last one ticked -->
+      <!-- where Prepare listing in Pricing opens Claude (listhand.js) -->
       <div class="settings-row">
-        <label class="check"><input id="setListJobs" type="checkbox" /> Make eBay listings on this computer</label>
-        <button id="setListFolder" class="btn btn-ghost" type="button">Listing folder</button>
-        <span id="setListState" class="test-result"></span>
+        <span class="field-label">Claude listing folder</span>
+        <span id="setListFolder" class="test-result mono"></span>
+        <button id="setListFolderBtn" class="btn btn-ghost" type="button">Change</button>
       </div>
-      <p class="dlg-note">Tick this on the computer where Claude Code and Chrome are signed in. Prepare listing in Pricing sends drafts here. Nothing goes on eBay until you press List it on eBay.</p>
       <div class="settings-row">
         <span class="field-label">Carrier cutoff (24h)</span>
         <input id="setShipCutoff" type="text" class="input input-time mono" placeholder="16:00" autocomplete="off" spellcheck="false" />

@@ -1855,8 +1855,7 @@ async function openSettings(group) {
   $('setPeakMult').value = String(rc.peakMultiplier ?? 10);
   $('setBuyExclude').value = rc.buyExclude ?? 'SILVER-?SHADOW|^A15-|T220';
   $('setWmMissed').checked = !!(cfg.wmMissed && cfg.wmMissed.enabled);
-  $('setListJobs').checked = !!(cfg.listJobs && cfg.listJobs.enabled);
-  ljSetupShow();
+  $('setListFolder').textContent = cfg.listingFolder || 'Not chosen yet';
   const sr = cfg.stockRouting || {};
   $('setRouting').checked = !!sr.enabled;
   const fsel = $('setFallbackLoc');
@@ -2020,7 +2019,6 @@ $('settingsSave').addEventListener('click', async () => {
     },
     dryRun: $('setDryRun').checked,
     wmMissed: { enabled: $('setWmMissed').checked },
-    listJobs: { enabled: $('setListJobs').checked },
     carrierServices: carrierServicesPatch(),
     shipCutoff: /^\d{1,2}:\d{2}$/.test($('setShipCutoff').value.trim()) ? $('setShipCutoff').value.trim() : '16:00',
     stockRouting: {
@@ -20420,8 +20418,6 @@ document.addEventListener('click', (e) => {
 function prShareWatch() {
   if (pr.shareT) return;
   prPushPoll();
-  ljPoll();
-  setInterval(() => { if (!$('pricingPage').hidden && !document.hidden) ljPoll(); }, 10000);
   pr.pushT = setInterval(() => { if (!$('pricingPage').hidden && !document.hidden) prPushPoll(); }, 15000);
   pr.shareT = setInterval(async () => {
     if ($('pricingPage').hidden || document.hidden) return;
@@ -21042,7 +21038,7 @@ function prRowHtml(r, mode = '') {
   }
   const mk = (kind) => {
     const li = r[kind];
-    if (!li) return `<td class="pr-faint">${ljCell(k, kind) || 'not listed'}</td>`;
+    if (!li) return '<td class="pr-faint">not listed</td>';
     const key = `${k}|${kind}`;
     const ed = key in pr.edits.ch;
     const v = prChPrice(r, kind);
@@ -21767,133 +21763,26 @@ function prChBox(r0, kind, solo) {
 // exist yet? I just want to be able to see the suggested price"). Nothing to
 // send: there is no listing to price.
 // Prepare listing (owner 2026-12-22, pick-B of project files auto-listing/):
-// Claude Code writes an eBay draft from the item's Walmart page, on the
-// computer picked in Settings (src/main/listjobs.js); it goes on eBay only
-// from List it on eBay in the draft window.
-const lj = { jobs: {}, sig: '', open: null, ask: null, busy: false };
-const LJ_STATE = { queued: ['Waiting', ''], preparing: ['Preparing…', ''], ready: ['Ready to check', ' is-ready'], approved: ['Listing…', ''], listing: ['Listing…', ''], listed: ['Listed', ' is-ok'], needs: ['Needs you', ' is-bad'] };
-async function ljPoll() {
-  const res = await api.listJobs().catch(() => null);
-  if (!res || !res.ok) return;
-  const sig = JSON.stringify([res.jobs, res.runner]);
-  if (sig === lj.sig) return;
-  lj.sig = sig; lj.jobs = res.jobs; lj.runner = res.runner; lj.setup = res.me === res.runner || String(res.me).toUpperCase() === res.runner ? res.setup : null;
-  if (!pr.data) return;
-  // never over something being typed
-  const a = document.activeElement;
-  const typing = a && a.matches && a.matches('#pricingPage input, #prPopDlg input');
-  if (typing) { lj.sig = ''; return; }
-  prRender();
-  if ($('prPopDlg').open) prPopRender();
-  if ($('ljDlg').open && !$('ljDlg').contains(a)) ljRender();
-}
-const ljJob = (sku, kind = 'ebay') => lj.jobs[`${String(sku).toUpperCase()}|${kind}`] || null;
-function ljTag(j) {
-  const [t, c] = LJ_STATE[j.status] || ['', ''];
-  return `<button type="button" class="lj-tag${c}" data-ljopen="${esc(j.sku)}" title="${esc(j.why || 'The eBay listing Claude is making')}">${t}</button>`;
-}
-function ljCell(sku, kind) { const j = ljJob(sku, kind); return j ? ljTag(j) : ''; }
-function ljButton(r, price) {
-  const j = ljJob(r.sku);
-  if (j) return `<div class="lj-act">${ljTag(j)}</div>`;
+// opens Claude in the owner's listing folder with this item typed in; Claude
+// writes the listing there, nothing is made here (src/main/listhand.js)
+function prPrepBtn(r, kind, price) {
   if (/^SCRAP-/i.test(r.sku) || !r.wm.length) return '';
-  return `<div class="lj-act"><button type="button" class="lj-prep" data-ljprep="${esc(r.sku)}" data-ljprice="${Number(price).toFixed(2)}">Prepare listing</button></div>`;
+  return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${Number(price).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
 }
-const ljText = (html) => {
-  const d = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  d.querySelectorAll('style, script').forEach(x => x.remove());
-  d.querySelectorAll('br, p, div, li, h1, h2, h3, h4, tr').forEach(x => x.append('\n'));
-  return d.body.textContent.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-};
-function ljRender() {
-  const j = ljJob(lj.open);
-  if (!j) { if ($('ljDlg').open) $('ljDlg').close(); return; }
-  const [t, c] = LJ_STATE[j.status];
-  const d = j.draft;
-  const ready = j.status === 'ready';
-  const row = (name, v) => `<div class="lj-row"><span>${name}</span><div>${v}</div></div>`;
-  const say = j.status === 'queued' || j.status === 'preparing'
-    ? `Claude is writing this draft on ${esc(lj.runner || 'the listing computer')}. You can keep working; it will say Ready to check here.${lj.setup && lj.setup.problem ? ` <b>${esc(lj.setup.problem)}</b>` : ''}`
-    : j.status === 'approved' || j.status === 'listing' ? 'Claude is putting it on eBay in Chrome. Leave its tab alone until this says Listed.'
-    : j.status === 'listed' ? `It is live on eBay, item ${esc(j.ebayId)}. It shows here as listed once Linnworks has downloaded it.`
-    : j.status === 'needs' ? esc(j.why) : '';
-  let body = say ? `<p class="lj-say${j.status === 'needs' ? ' is-bad' : ''}">${say}</p>` : '';
-  if (d && (ready || j.status === 'needs')) {
-    const dis = ready ? '' : ' disabled';
-    // first, so it is read before List it is pressed
-    body += (d.notes ? row('Not sure about', `<b>${esc(d.notes)}</b>`) : '')
-      + row('Photos', `<div class="lj-ph">${d.photos.map(p => `<img src="${esc(p)}" alt="" loading="lazy" />`).join('')}</div>`)
-      + row('Title', `<input id="ljTitle" class="input" type="text" value="${esc(d.title)}" spellcheck="false"${dis} /><small id="ljLen"></small>`)
-      + row('Price', `<label class="lj-money">$<input id="ljPrice" class="input" inputmode="decimal" value="${Number(j.price) > 0 ? Number(j.price).toFixed(2) : ''}"${dis} /></label>`)
-      + row('Quantity', `<input id="ljQty" class="input lj-qty" inputmode="numeric" value="${esc(j.qty)}"${dis} />`)
-      + row('Condition', esc(j.condition))
-      + row('Description', `<div class="lj-desc">${esc(ljText(d.description))}</div>`)
-      + (d.specifics.length ? row('Details', `<div class="lj-spec">${d.specifics.map(x => `<span>${esc(x.name)}</span><b>${esc(x.value)}</b>`).join('')}</div>`) : '')
-      + row('Copied from', `Your Walmart listing <button type="button" class="lj-lnk" data-ljwm="1">${esc(j.wmSku)}</button>`);
-  }
-  if (ready && lj.ask != null) body += row('What to change', `<textarea id="ljAsk" class="input" rows="2" placeholder="e.g. Take the last photo out">${esc(lj.ask)}</textarea>`);
-  const b = (act, label, k = 'btn-ghost') => `<button type="button" class="btn ${k}" data-ljact="${act}"${lj.busy ? ' disabled' : ''}>${label}</button>`;
-  let acts = '';
-  if (ready) acts = `${b('discard', 'Discard')}<i></i>${lj.ask == null ? b('ask', 'Ask for a change') + b('list', 'List it on eBay', 'btn-primary') : b('unask', 'Back') + b('change', 'Send to Claude', 'btn-primary')}`;
-  else if (j.status === 'needs') acts = `${b('discard', 'Discard')}<i></i>${b('retry', j.stage === 'list' ? 'Back to the draft' : 'Try again', 'btn-primary')}`;
-  else if (j.status === 'listed') acts = `<i></i>${b('open', 'Open on eBay', 'btn-primary')}`;
-  else if (j.status === 'queued' || j.status === 'preparing') acts = `${b('discard', 'Discard')}<i></i>`;
-  $('ljBody').innerHTML = `<div class="lj-hd"><h3>${esc(j.sku)} on eBay</h3><span class="lj-tag${c}">${ready ? 'Draft, not live' : t}</span><button type="button" class="pr-lx" data-ljact="close" aria-label="Close">×</button></div>${body}<div class="lj-acts">${acts}</div>`;
-  ljLen();
-}
-function ljLen() {
-  const i = $('ljTitle'); if (!i) return;
-  const n = i.value.trim().length;
-  $('ljLen').textContent = `${n} / 80`; $('ljLen').classList.toggle('is-bad', n > 80 || !n);
-}
-function ljOpen(sku) {
-  lj.open = sku; lj.ask = null; ljRender();
-  if (ljJob(sku) && !$('ljDlg').open) $('ljDlg').showModal();
-}
-document.addEventListener('click', async (e) => {
-  const p = e.target.closest('[data-ljprep]'), o = e.target.closest('[data-ljopen]');
-  if (o) { e.stopPropagation(); ljOpen(o.dataset.ljopen); return; }
-  if (!p || p.disabled) return;
-  p.disabled = true;
-  const r = prRow(p.dataset.ljprep);
-  const res = await api.listJobPrepare(p.dataset.ljprep, Number(p.dataset.ljprice), r ? r.wh : 0).catch(err => ({ ok: false, error: err.message }));
-  p.disabled = false;
-  if (!res.ok) { toast(res.error, 5000); return; }
-  await ljPoll();
+$('prPopBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-prprep]');
+  if (!b || b.disabled) return;
+  e.stopPropagation();
+  b.disabled = true;
+  const res = await api.listingPrepare(b.dataset.prprep, b.dataset.prkind, Number(b.dataset.prprice)).catch(err => ({ ok: false, error: err.message }));
+  b.disabled = false;
+  if (res.ok) toast('Opened in Claude. Press send there to start.', 5000);
+  else if (!res.canceled) toast(res.error, 5000);
 });
-$('ljDlg').addEventListener('input', (e) => { if (e.target.id === 'ljTitle') ljLen(); if (e.target.id === 'ljAsk') lj.ask = e.target.value; });
-$('ljDlg').addEventListener('click', async (e) => {
-  const j = ljJob(lj.open);
-  if (e.target.closest('[data-ljwm]')) { const w = await api.pricingWmOpen(j.wmSku, j.itemId); if (w && !w.ok) toast(w.error); return; }
-  const b = e.target.closest('[data-ljact]');
-  if (!b || lj.busy) return;
-  const act = b.dataset.ljact;
-  if (act === 'close') { $('ljDlg').close(); return; }
-  if (!j) return;
-  if (act === 'open') { api.listJobOpen(j.id); return; }
-  const typed = $('ljTitle') ? { title: $('ljTitle').value, price: $('ljPrice').value.replace(/[$,\s]/g, ''), qty: $('ljQty').value.replace(/[,\s]/g, '') } : {};
-  if (act === 'ask' || act === 'unask') {
-    lj.ask = act === 'ask' ? '' : null;
-    // what was typed stays while the note opens and closes
-    if (typed.title != null) { j.draft.title = typed.title; j.price = typed.price; j.qty = typed.qty; }
-    ljRender(); if (act === 'ask') $('ljAsk').focus(); return;
-  }
-  lj.busy = true; b.disabled = true;
-  const res = await api.listJobAct({ id: j.id, act, ask: lj.ask, ...typed }).catch(err => ({ ok: false, error: err.message }));
-  lj.busy = false;
-  if (!res.ok) { b.disabled = false; toast(res.error, 5000); return; }
-  $('ljDlg').close();
-  if (document.activeElement) document.activeElement.blur();
-  lj.sig = ''; await ljPoll();
-  if (act === 'retry') ljOpen(j.sku);
+$('setListFolderBtn').addEventListener('click', async () => {
+  const res = await api.listingFolder();
+  if (res && res.ok) $('setListFolder').textContent = res.folder || 'Not chosen yet';
 });
-async function ljSetupShow() {
-  const s = await api.listJobsSetup().catch(() => null);
-  if (!s || !s.ok) return;
-  const other = s.runner && s.runner !== String(s.me).toUpperCase();
-  $('setListState').textContent = `${s.folder || 'No folder chosen'}${s.enabled && s.problem ? ` · ${s.problem}` : ''}${other ? ` · ${s.runner} makes them now` : ''}`;
-}
-$('setListFolder').addEventListener('click', async () => { await api.listJobsFolder(); ljSetupShow(); });
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
@@ -21910,7 +21799,7 @@ function prChNoBox(r0, kind) {
   const at = typed ? pr.whatIf[wk] : sug;
   const tip = `${typed ? 'Your price, to work out Profit; nothing is sent. Clear it for the suggested ' + prMoney(sug) : 'Type a price to see its Profit; nothing is sent'}. ${prMoney(sug)} makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`;
   const row = `<tr class="pr-nolist">
-    <td class="pr-lsku"><span>Not listed</span>${kind === 'ebay' ? ljButton(r0, at) : ''}</td>
+    <td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, kind, at)}</td>
     ${prCells(kind, ['<td></td>',
       `<td><span class="pr-lsug" title="${esc(tip)}">${prPfv(`data-prwhatif="${esc(wk)}"`, at.toFixed(2), '$', '', typed ? ' is-whatif' : ' is-dflt pr-sgonly')}</span></td>`,
       `<td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>`,

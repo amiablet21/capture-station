@@ -9641,35 +9641,8 @@ html:is([data-menu="left"], [data-solo]) {
   .footbar, .bl-bar { padding-left: var(--page-gap); padding-right: var(--page-gap); }
 }
 
-/* Prepare listing (listjobs.js; owner 2026-12-22) */
-.lj-act { margin-top: 6px; }
-.lj-prep { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-.lj-prep:hover { background: var(--surface-2); }
-.lj-prep:disabled { opacity: .5; cursor: default; }
-.lj-tag { font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.5; border: none; border-radius: 999px; padding: 1px 9px; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
-button.lj-tag { cursor: pointer; }
-.lj-tag.is-ready { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
-.lj-tag.is-ok { background: var(--badge-green-bg); color: var(--badge-green-text); }
-.lj-tag.is-bad { background: var(--badge-red-bg); color: var(--badge-red-text); }
-.lj-dlg { width: min(780px, 94vw); max-height: 90vh; overflow: auto; padding: 22px 26px; }
-.lj-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.lj-hd h3 { margin: 0; font-size: 17px; font-weight: 600; }
-.lj-hd .pr-lx { margin-left: auto; }
-.lj-say { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-.lj-say.is-bad { color: var(--badge-red-text); }
-.lj-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: start; margin-bottom: 12px; font-size: 13px; }
-.lj-row > span { color: var(--muted); padding-top: 3px; }
-.lj-row .input { width: 100%; box-sizing: border-box; }
-.lj-row small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
-.lj-row small.is-bad { color: var(--badge-red-text); }
-.lj-money { display: flex; align-items: center; gap: 6px; }
-.lj-row .lj-money .input, .lj-row .lj-qty { width: 110px; text-align: right; }
-.lj-ph { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-.lj-ph img { width: 84px; height: 84px; object-fit: contain; flex: none; border: 1px solid var(--border); border-radius: 8px; background: white; }
-.lj-desc { max-height: 150px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-.lj-spec { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; }
-.lj-spec span { color: var(--muted); }
-.lj-spec b { font-weight: 500; }
-.lj-lnk { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.lj-acts { display: flex; gap: 8px; margin-top: 18px; position: sticky; bottom: -22px; background: var(--surface); padding: 12px 0 22px; margin-bottom: -22px; }
-.lj-acts i { flex: 1; }
+/* Prepare listing in a Not listed box (listhand.js; owner 2026-12-22) */
+.pr-prepw { margin-top: 6px; }
+.pr-prep { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.pr-prep:hover { background: var(--surface-2); }
+.pr-prep:disabled { opacity: .5; cursor: default; }

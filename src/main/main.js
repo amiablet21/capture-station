@@ -35,7 +35,7 @@ const labelshare = require('./labelshare');
 const wmmissed = require('./wmmissed');
 const channelmap = require('./channelmap');
 const mapahead = require('./mapahead');
-const listjobs = require('./listjobs');
+const listhand = require('./listhand');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -2042,9 +2042,6 @@ async function runWmMissed(manual) {
   return res;
 }
 
-// Settings › Make eBay listings on this computer; set once the Pricing handlers exist
-let ljEnable = () => {};
-
 function startWmMissed() {
   const tick = () => { runWmMissed(false).catch(() => { /* the next pass tries again */ }); };
   setTimeout(tick, 60 * 1000); // once start-up has settled
@@ -3780,15 +3777,12 @@ exit 1
       patch.wmMissed = { enabled: !!patch.wmMissed.enabled };
       if (patch.wmMissed.enabled && (!was.enabled || !was.since)) patch.wmMissed.since = new Date().toISOString();
     }
-    const wasLister = !!(config.load().listJobs || {}).enabled;
-    if (patch.listJobs) patch.listJobs = { enabled: !!patch.listJobs.enabled }; // the folder is set by its own button
     const wasWebOn = !!(config.load().web || {}).enabled; // load() is the live object save() changes
     const serverKey = (v) => [!!(v || {}).enabled, Number((v || {}).port) || 0, String((v || {}).backupDir || '')];
     const wasServer = JSON.stringify(serverKey(config.load().server));
     const cfg = config.save(patch);
     if (patch && patch.returnsSync) startRetSync(); // folder/station changed
     if (patch.web && patch.web.enabled !== undefined && !!patch.web.enabled !== wasWebOn) startWeb();
-    if (patch.listJobs && patch.listJobs.enabled !== wasLister) ljEnable(patch.listJobs.enabled);
     const nowServer = JSON.stringify(serverKey(config.load().server));
     if (patch.server && nowServer !== wasServer) startOfficeServer(); // on/off, port or backup folder changed
     pushState();
@@ -6735,148 +6729,34 @@ exit 1
     out.sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
     return { ok: true, me, entries: out.slice(-200) };
   });
-  // Prepare listing (listjobs.js): the button in Pricing's pop-up writes a
-  // job; the computer picked in Settings works through them with Claude Code
-  const LJ_FILE = 'listing-jobs.jsonl';
-  const ljFold = () => listjobs.fold([...retsync.readAux(listjobs.PREFIX), ...ljOwn()]);
-  function ljOwn() {
-    let raw = '';
-    try { raw = fs.readFileSync(path.join(app.getPath('userData'), LJ_FILE), 'utf8'); } catch { return []; }
-    return raw.split('\n').map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter(Boolean);
-  }
-  // written here first, so a step is never lost to a folder that is away
-  function ljPut(ev) {
-    const e = { u: require('crypto').randomUUID(), ts: Date.now(), ...ev };
-    fs.appendFileSync(path.join(app.getPath('userData'), LJ_FILE), JSON.stringify(e) + '\n');
-    retsync.appendAux(listjobs.PREFIX, e);
-    return e;
-  }
-  let ljBusy = null; // { id, kind, child }
-  const ljSetup = () => {
-    const c = config.load().listJobs || {};
-    const claude = listjobs.findClaude(c.claude);
-    let folder = false;
-    try { folder = !!c.folder && fs.statSync(c.folder).isDirectory(); } catch { /* moved or renamed */ }
-    return { enabled: !!c.enabled, folder: c.folder || '', claude, problem: !folder ? 'Choose the listing folder.' : !claude ? 'Claude Code was not found on this computer.' : '' };
+  // Prepare listing (listhand.js): an item that isn't on eBay or Temu opens
+  // in Claude, in the owner's listing folder. The folder is picked once per
+  // computer and never read from here.
+  const listingFolderPick = async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Your Claude listing folder', message: 'Choose your Claude listing folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
+    if (!canceled && filePaths[0]) config.save({ listingFolder: filePaths[0] });
+    return canceled ? '' : filePaths[0] || '';
   };
-  async function ljTick() {
-    const cfg = config.load();
-    if (ljBusy || cfg.captureOnly || !(cfg.listJobs || {}).enabled) return;
-    const { jobs, runner } = ljFold();
-    const me = prStation();
-    if (!runner || runner !== String(me).toUpperCase()) return;
-    const s = ljSetup();
-    if (s.problem) return;
-    const j = listjobs.next(jobs);
-    if (!j) return;
-    const posting = j.status === 'approved';
-    if (posting && cfg.dryRun) { ljPut({ id: j.id, status: 'needs', stage: 'list', used: j.approval, why: `Dry run is on on ${me}, so nothing was listed.` }); return; }
-    ljBusy = { id: j.id, posting, child: null };
-    try {
-      // on record before Claude starts: a crash from here on is never a silent second try
-      ljPut({ id: j.id, status: posting ? 'listing' : 'preparing', runner: me, ...(posting ? { used: j.approval } : {}) });
-      const res = await listjobs.run({
-        claude: s.claude, folder: s.folder,
-        prompt: posting ? listjobs.listPrompt(j) : listjobs.preparePrompt(j),
-        schema: posting ? listjobs.LIST_SCHEMA : listjobs.PREPARE_SCHEMA,
-        timeoutMs: (posting ? 30 : 20) * 60000,
-        onChild: (c) => { if (ljBusy) ljBusy.child = c; },
-      });
-      const now = ljFold().jobs.get(j.id);
-      if (now && now.status === 'discarded') return; // thrown away while it was written
-      ljPut({ id: j.id, ...(posting ? listjobs.afterList(res) : listjobs.afterPrepare(res)) });
-    } finally { ljBusy = null; }
-    setTimeout(() => ljTick().catch(() => {}), 500);
-  }
-  function startListJobs() {
-    const { jobs } = ljFold();
-    for (const ev of listjobs.leftOver(jobs, prStation())) ljPut(ev);
-    setInterval(() => ljTick().catch(() => {}), 20000);
-  }
-  let ljStarted = false;
-  if ((config.load().listJobs || {}).enabled) setTimeout(() => { if (!ljStarted) { ljStarted = true; startListJobs(); } }, 15000); // once the shared folder is read
-  ipcMain.handle('listjobs:list', () => {
+  ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
+  ipcMain.handle('listing:prepare', async (_e, { sku, kind, price } = {}) => {
     const gate = profitGate(); if (gate) return gate;
-    const { jobs, runner } = ljFold();
-    const out = {};
-    for (const j of jobs.values()) {
-      const k = `${String(j.sku).toUpperCase()}|${j.kind}`;
-      const cur = listjobs.current(jobs, j.sku, j.kind);
-      if (cur === j) out[k] = j;
-    }
-    return { ok: true, runner, me: prStation(), setup: ljSetup(), jobs: out };
-  });
-  ipcMain.handle('listjobs:setup', () => ({ ok: true, runner: ljFold().runner, me: prStation(), ...ljSetup() }));
-  ipcMain.handle('listjobs:folder', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Listing folder', properties: ['openDirectory'] });
-    if (!canceled && filePaths[0]) config.save({ listJobs: { folder: filePaths[0] } });
-    return { ok: true, ...ljSetup() };
-  });
-  ljEnable = (on) => {
-    ljPut({ op: 'runner', name: prStation(), on: !!on });
-    if (on && !ljStarted) { ljStarted = true; startListJobs(); }
-  };
-  ipcMain.handle('listjobs:prepare', async (_e, { sku, price, qty } = {}) => {
-    const gate = profitGate(); if (gate) return gate;
-    const k = String(sku || '').trim().toUpperCase();
-    const row = prLast && prLast.rows.get(k);
+    if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    const row = prLast && prLast.rows.get(String(sku || '').trim().toUpperCase());
     if (!row) return { ok: false, error: 'Refresh Pricing, then try again.' };
-    if (row.ebay) return { ok: false, error: `${row.sku} is already on eBay.` };
-    const condition = listjobs.condition(row.sku);
-    if (!condition) return { ok: false, error: 'Scrap is not listed.' };
-    const { jobs, runner } = ljFold();
-    if (!runner) return { ok: false, setup: true, error: 'First pick the computer that makes listings: Settings › Linnworks › Make eBay listings on this computer.' };
-    if (listjobs.current(jobs, k, 'ebay')) return { ok: false, error: 'This listing is already being prepared.' };
-    // the Walmart page the draft is copied from
+    if (row[kind]) return { ok: false, error: `${row.sku} is already on ${listhand.NAME[kind]}.` };
+    if (!listhand.condition(row.sku)) return { ok: false, error: 'Scrap is not listed.' };
+    // the Walmart page Claude copies from
     let wm = null;
     for (const l of row.wm || []) {
       let id = wmDigits(l.itemId);
       if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
-      if (id) { wm = { sku: l.sku, id }; break; }
+      if (id) { wm = { wmSku: l.sku, itemId: id }; break; }
     }
-    if (!wm) return { ok: false, error: 'There is no Walmart page to copy this item from.' };
-    if (listjobs.current(ljFold().jobs, k, 'ebay')) return { ok: false, error: 'This listing is already being prepared.' };
-    ljPut({ id: require('crypto').randomUUID(), sku: row.sku, kind: 'ebay', status: 'queued', condition, wmSku: wm.sku, itemId: wm.id, price: Number(price) > 0 ? Math.round(Number(price) * 100) / 100 : null, qty: Math.max(0, Math.floor(Number(qty) || 0)), by: prStation() });
-    ljTick().catch(() => {});
-    return { ok: true };
-  });
-  // act: list | change | retry | discard, with what is typed in the draft window
-  ipcMain.handle('listjobs:act', (_e, { id, act, title, price, qty, ask } = {}) => {
-    const gate = profitGate(); if (gate) return gate;
-    const j = ljFold().jobs.get(String(id || ''));
-    if (!j) return { ok: false, error: 'That draft is gone.' };
-    const typed = j.draft && title != null ? { draft: { ...j.draft, title: String(title).trim().replace(/\s+/g, ' ') }, price: Number(price) || 0, qty: Number(qty) || 0 } : {};
-    if (act === 'discard') {
-      if (['approved', 'listing', 'listed'].includes(j.status)) return { ok: false, error: 'It is already being listed.' };
-      ljPut({ id: j.id, status: 'discarded' });
-      if (ljBusy && ljBusy.id === j.id && !ljBusy.posting && ljBusy.child) ljBusy.child.kill();
-      return { ok: true };
-    }
-    if (act === 'retry') {
-      if (j.status !== 'needs') return { ok: false, error: 'It has moved on. Look again.' };
-      // back to the draft: only List it posts again
-      ljPut({ id: j.id, status: j.stage === 'list' ? 'ready' : 'queued', why: '' });
-    } else if (act === 'change') {
-      if (j.status !== 'ready') return { ok: false, error: 'It has moved on. Look again.' };
-      const note = String(ask || '').trim().slice(0, 1000);
-      if (!note) return { ok: false, error: 'Type what to change.' };
-      ljPut({ id: j.id, status: 'queued', ask: note, ...typed });
-    } else if (act === 'list') {
-      if (j.status !== 'ready') return { ok: false, error: 'It has moved on. Look again.' };
-      if (config.load().dryRun) return { ok: false, error: 'Dry run is on, so nothing is listed.' };
-      const bad = listjobs.problem({ ...j, ...typed });
-      if (bad) return { ok: false, error: bad };
-      const row = prLast && prLast.rows.get(String(j.sku).toUpperCase());
-      if (row && row.ebay) return { ok: false, error: `${j.sku} is already on eBay.` };
-      ljPut({ id: j.id, status: 'approved', approval: require('crypto').randomUUID(), approvedBy: prStation(), ...typed });
-    } else return { ok: false, error: 'Unknown action.' };
-    ljTick().catch(() => {});
-    return { ok: true };
-  });
-  ipcMain.handle('listjobs:open', (_e, id) => {
-    const j = ljFold().jobs.get(String(id || ''));
-    if (!j || !/^\d{9,15}$/.test(String(j.ebayId || ''))) return { ok: false, error: 'No eBay item number.' };
-    shell.openExternal(`https://www.ebay.com/itm/${j.ebayId}`).catch(() => {});
+    if (!wm) return { ok: false, error: `No Walmart item number found for ${row.sku}.` };
+    const folder = config.load().listingFolder || await listingFolderPick();
+    if (!folder) return { ok: false, canceled: true };
+    const text = listhand.message({ sku: row.sku, kind, ...wm, price: Number(price) || 0 });
+    try { await shell.openExternal(listhand.link(folder, text)); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
     return { ok: true };
   });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
