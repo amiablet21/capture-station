@@ -5506,6 +5506,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
         check('not listed yet: one message, a model\'s variants as one listing, each approved before submitting',
           /1\. One listing with these variants:\n   - S26-256GB-BLACK \(New\).*ip\/111 .*\$765\.99\n   - S26-512GB-WHITE \(New\)[^\n]*\n2\. OPEN-BOX-S26-256GB-BLACK \(Open box\)[^\n]*\n3\. DJ-MINI-4 \(New\): Walmart SKU DJ-MINI-4-W, look up its page, ask me for the price/.test(t)
           && /QTY 0/.test(t) && /HTML description/.test(t) && /Before submitting each one, ask for admin approval/.test(t) && !/HTML/.test(LH.bulk({ kind: 'temu', items: [it('A', '1', 1)] })) && full.length < 14000, { t, full: full.length });
+        const wb = LH.walmartBulk({ items: [{ sku: 'X230-128GB-GRAY' }, { sku: 'SCRAP-X230-128GB-GRAY-GLOBAL' }] });
+        check('not listed yet: Walmart goes by the SKUs alone, each approved before submitting',
+          /1\. X230-128GB-GRAY \(New\)\n2\. SCRAP-X230-128GB-GRAY-GLOBAL \(Pre-Owned: Fair\)/.test(wb) && /section 2A/.test(wb) && /barcode on the box first/.test(wb) && /do not submit until I approve/.test(wb) && /GLOBAL or USA spec/.test(wb), wb);
         const nu = await exec(`(async () => {
           const keep = { d: pr.data, w: pr.whatIf };
           try {
@@ -5522,6 +5525,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             o.typed = prNlPrice(pr.data.rows[0], 'ebay');
             $q('[data-nlsku="NLT-256GB-BLACK"]').click(); o.half = $q('[data-nlgrp]').indeterminate;
             $q('[data-nlkind="temu"]').click(); o.temu = skus(); o.temuPick = pr.nl.pick.temu.size;
+            $q('[data-nlkind="wm"]').click(); o.wm = skus(); o.wmPrice = getComputedStyle($q('.pr-nlt th:nth-child(4)')).display; $q('[data-nlsku]').click(); o.wmSend = $q('[data-nlsend]').textContent; o.wmRes = await api.listingBulk('wm', [{ sku: 'NLNOWM' }]);
             o.res = await api.listingBulk('ebay', [{ sku: 'NLX', price: 1 }]);
             D.close();
             return o;
@@ -5529,8 +5533,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; pr.nl = null; }
         })()`);
         check('not listed yet: only what misses there, variants tick together, prices typed in place',
-          nu && nu.open && nu.segs === 'eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.noWmPrice === '' && nu.off && nu.grp === 'NLT, New'
-          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Claude' && Number(nu.sug) > 0 && nu.typed === 321.5 && nu.half && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.res.ok === false, nu);
+          nu && nu.open && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.noWmPrice === '' && nu.off && nu.grp === 'NLT, New'
+          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Claude' && Number(nu.sug) > 0 && nu.typed === 321.5 && nu.half && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmPrice === 'none' && nu.wmSend === 'Send 1 to Claude' && nu.wmRes.ok === false && nu.res.ok === false, nu);
       }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price

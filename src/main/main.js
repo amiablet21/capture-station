@@ -6782,17 +6782,23 @@ exit 1
   // ⋯ › Not listed yet: the picked items as one chat
   ipcMain.handle('listing:bulk', async (_e, { kind, items } = {}) => {
     const gate = profitGate(); if (gate) return gate;
-    if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    if (kind !== 'wm' && !listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
     const picked = [];
     for (const it of (items || []).slice(0, 40)) {
       const row = prLast && prLast.rows.get(String(it.sku || '').trim().toUpperCase());
       // gone from Pricing, listed since, or scrap
-      if (!row || row[kind] || !listhand.condition(row.sku)) continue;
+      // (Walmart takes scrap too, as Pre-Owned: Fair)
+      if (!row || (kind === 'wm' ? row.wm.length : row[kind] || !listhand.condition(row.sku))) continue;
       picked.push({ row, price: Number(it.price) || 0 });
     }
     if (!picked.length) return { ok: false, error: 'Refresh Pricing, then try again.' };
     const folder = config.load().listingFolder || await listingFolderPick();
     if (!folder) return { ok: false, canceled: true };
+    if (kind === 'wm') {
+      const items = picked.map(({ row }) => ({ sku: row.sku }));
+      const res = await listingOpen(folder, listhand.walmartBulk({ items }));
+      return res.ok ? { ...res, sent: items.map(o => o.sku) } : res;
+    }
     const out = [];
     for (const { row, price } of picked) {
       const ls = listhand.plainest(row.wm, row.sku), refs = [];

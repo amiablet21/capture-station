@@ -21807,10 +21807,13 @@ function prNlFam(sku) {
 }
 function prNlName(f) {
   const [m, c] = f.split('|');
-  const g = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : 'New';
-  return `${m.replace(/^(OPEN-BOX|USED)-/, '')}${c ? ' case' : ''}, ${g}`;
+  const g = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : /^SCRAP-/.test(m) ? 'Scrap' : 'New';
+  return `${m.replace(/^(OPEN-BOX|USED|SCRAP)-/, '')}${c ? ' case' : ''}, ${g}`;
 }
-const prNlRows = (kind) => pr.data.rows.filter(r => !r[kind] && !r.notLinked && !/^SCRAP-/i.test(r.sku));
+// Walmart (owner 2026-12-22: "Where is walmart") takes scrap too, and has no
+// price here: Claude prices it by the owner's Walmart file
+const prNlRows = (kind) => pr.data.rows.filter(r => !r.notLinked && (kind === 'wm' ? !r.wm.length : !r[kind] && !/^SCRAP-/i.test(r.sku)));
+const prNlAt = (kind) => (kind === 'wm' ? 'Walmart' : prChName(kind));
 // variants of one model and condition together, most stock first, then the rest
 function prNlGroups(rows) {
   const wh = (r) => Number(r.wh) || 0, by = new Map(), solo = [];
@@ -21824,13 +21827,13 @@ function prNlGroups(rows) {
   if (solo.length) out.push({ name: 'Others', rows: solo.sort(sort), solo: true });
   return out;
 }
-const prNlPrice = (r, kind) => { const w = pr.whatIf[`${String(r.sku).toUpperCase()}|${kind}`]; return w > 0 ? w : prSugFor(r, kind, true); };
+const prNlPrice = (r, kind) => { const w = pr.whatIf[`${String(r.sku).toUpperCase()}|${kind}`]; return kind === 'wm' ? 0 : w > 0 ? w : prSugFor(r, kind, true); };
 function prNlOpen() {
   if (!pr.data) { toast('The prices are still loading.'); return; }
-  pr.nl = { kind: 'ebay', q: '', pick: { ebay: new Set(), temu: new Set() }, sent: (pr.nl && pr.nl.sent) || new Set(), busy: false };
+  pr.nl = { kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, sent: (pr.nl && pr.nl.sent) || new Set(), busy: false };
   $('prNlDlg').innerHTML = `<div class="pr-rhd"><h3>Not listed yet</h3><span class="pr-headsp"></span>
       <input type="search" class="pr-nlq" placeholder="Search SKU" aria-label="Search SKU" spellcheck="false">
-      <div class="pr-rseg">${['ebay', 'temu'].map(k => `<button type="button" data-nlkind="${k}"></button>`).join('')}</div>
+      <div class="pr-rseg">${['wm', 'ebay', 'temu'].map(k => `<button type="button" data-nlkind="${k}"></button>`).join('')}</div>
       <button type="button" class="pr-rclose" data-nlclose aria-label="Close">×</button></div>
     <div class="pr-rbody pr-nlbody"><div class="pr-rbox"><div class="pr-rscroll"><table class="pr-rt pr-nlt"><thead><tr><th></th><th>SKU</th><th class="num">Warehouse</th><th class="num">Price</th></tr></thead><tbody></tbody></table></div></div></div>
     <div class="pr-rft"><span class="pr-faint" data-nln></span><button type="button" class="pr-rlink" data-nlclear hidden>Clear</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-nlclose>Cancel</button><button type="button" class="btn btn-primary" data-nlsend></button></div>`;
@@ -21839,13 +21842,14 @@ function prNlOpen() {
 }
 function prNlRender() {
   const N = pr.nl, D = $('prNlDlg'), q = N.q.trim().toUpperCase();
-  D.querySelectorAll('[data-nlkind]').forEach(b => { b.classList.toggle('is-on', b.dataset.nlkind === N.kind); b.textContent = `${prChName(b.dataset.nlkind)} ${prNlRows(b.dataset.nlkind).length}`; });
+  D.querySelectorAll('[data-nlkind]').forEach(b => { b.classList.toggle('is-on', b.dataset.nlkind === N.kind); b.textContent = `${prNlAt(b.dataset.nlkind)} ${prNlRows(b.dataset.nlkind).length}`; });
+  D.querySelector('.pr-nlt').classList.toggle('is-noprice', N.kind === 'wm');
   // grouped before the search, so a group's name and place never change with it
   const groups = prNlGroups(prNlRows(N.kind)).map(g => ({ ...g, rows: g.rows.filter(r => !q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q))) })).filter(g => g.rows.length);
   D.querySelector('tbody').innerHTML = groups.map((g, i) => `<tr class="pr-nlg"><td>${g.solo ? '' : `<input type="checkbox" class="pr-nlck" data-nlgrp="${i}" aria-label="All ${esc(g.name)}">`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(r => {
     const k = String(r.sku).toUpperCase(), p = prNlPrice(r, N.kind);
     return `<tr><td><input type="checkbox" class="pr-nlck" data-nlsku="${esc(k)}"${g.solo ? '' : ` data-nlin="${i}"`} aria-label="${esc(r.sku)}"></td><td><span class="pr-mono pr-nlsku">${esc(r.sku)}</span>${N.sent.has(`${k}|${N.kind}`) ? '<span class="pr-rpill is-g">Sent to Claude</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num"><span class="pr-nlp"><i>$</i><input class="pr-rin pr-rnum" data-nlp="${esc(k)}" inputmode="decimal" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" aria-label="Price for ${esc(r.sku)}"></span></td></tr>`;
-  }).join('')}`).join('') || `<tr><td colspan="4" class="pr-faint pr-nlnone">${q ? 'No SKU here holds that.' : `Everything here is on ${prChName(N.kind)} too.`}</td></tr>`;
+  }).join('')}`).join('') || `<tr><td colspan="4" class="pr-faint pr-nlnone">${q ? 'No SKU here holds that.' : `Everything here is on ${prNlAt(N.kind)} too.`}</td></tr>`;
   prNlSync();
 }
 // ticks and the foot, without redrawing the prices being typed

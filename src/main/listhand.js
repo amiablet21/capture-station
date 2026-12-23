@@ -86,8 +86,9 @@ function walmartCondition(sku) {
   const s = String(sku || '').trim().toUpperCase();
   return s.startsWith('OPEN-BOX-') ? 'Open Box' : s.startsWith('USED-') ? 'Pre-Owned: Like New' : s.startsWith('SCRAP-') ? 'Pre-Owned: Fair' : 'New';
 }
+const namesSpec = (sku) => /-(GLOBAL|INT|US|USA)(-|$)/i.test(sku);
 function walmart({ sku }) {
-  const spec = /-(GLOBAL|INT|US|USA)(-|$)/i.test(sku);
+  const spec = namesSpec(sku);
   return [
     'I want to make a listing on Walmart:',
     `SKU: ${sku} (${walmartCondition(sku)})`,
@@ -95,6 +96,18 @@ function walmart({ sku }) {
     spec ? 'Ask me for the quantity if you need it.' : 'Ask me if it is GLOBAL or USA spec, and the quantity if you need it.',
     "If the item is not on Walmart yet, ask me for the barcode on the box first. If I don't have one, tell me the cost of a GS1 barcode and wait for my yes before buying it.",
     'Use my browser if the item is already on Walmart, or the spreadsheet if it is not. Before submitting, ask for admin approval (me), and do not submit until I approve.',
+  ].join('\n\n');
+}
+
+// the same for several SKUs (owner 2026-12-22 on Not listed yet: "Where is walmart")
+function walmartBulk({ items }) {
+  return [
+    'I want to make these listings on Walmart, one at a time:',
+    items.map((o, i) => `${i + 1}. ${o.sku} (${walmartCondition(o.sku)})`).join('\n'),
+    'There are no reference listings. For each one, follow section 2A of the Walmart MD file to find the product, and section 7 for the price and the 10% margin check.',
+    `${items.every(o => namesSpec(o.sku)) ? 'Ask me' : 'Ask me which ones are GLOBAL or USA spec where the SKU does not say, and'} for the quantities if you need them.${items.length > 1 ? ' Ask for all of them at once.' : ''}`,
+    "If an item is not on Walmart yet, ask me for the barcode on the box first. If I don't have one, tell me the cost of a GS1 barcode and wait for my yes before buying it.",
+    'Use my browser for items already on Walmart, or the spreadsheet for the ones that are not. Before submitting each one, ask for admin approval (me), and do not submit until I approve. Then go on to the next one.',
   ].join('\n\n');
 }
 
@@ -131,4 +144,4 @@ function bulk({ kind, items }, most = 4) {
 // message typed but not sent (support.claude.com, "Open Claude Desktop with a link")
 const link = (folder, text) => `claude://code/new?${text ? `q=${encodeURIComponent(text)}&` : ''}folder=${encodeURIComponent(folder)}`;
 
-module.exports = { NAME, condition, family, variants, plainest, message, walmart, bulk, link };
+module.exports = { NAME, condition, family, variants, plainest, message, walmart, walmartBulk, bulk, link };

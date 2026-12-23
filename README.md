@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.304 highlights
+
+- **Walmart in Not listed yet** (owner 2026-12-22: "Where is walmart"): the window now has Walmart beside eBay and Temu, with the items in Pricing that aren't on Walmart. Tick up to 40 and they go to Claude in one chat. There is no price to type: Claude sets it by the rule in the Walmart file, and submits nothing until you approve.
+
+Tried: the message with sample items, and the app's checks. Not yet tried: a real listing.
+
 ## v1.32.303 highlights
 
 - **Prepare listing no longer needs a Walmart listing** (owner 2026-12-22: "So it doesnt only rely on Walmart"): an item that isn't on Walmart now has the button for eBay and Temu too, and is in Not listed yet. Claude finds the product by section 2A of the eBay or Temu file and asks you for the price, with Amazon's as a guide. An item with no cost gets the button as well.
