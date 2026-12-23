@@ -5429,6 +5429,39 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       const rw = (res4 && res4.sent && res4.sent.walmart) || [];
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
+      // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
+      // only what is on screen, "Not listed" apart from a listing with no price
+      {
+        const { dialog: dlg, shell: sh } = require('electron');
+        const was = [dlg.showSaveDialog, sh.showItemInFolder];
+        const xf = path.join(require('os').tmpdir(), `prexp-${process.pid}.xlsx`);
+        let offered = '';
+        dlg.showSaveDialog = async (_w, o) => { offered = path.basename(o.defaultPath); return { canceled: false, filePath: xf }; };
+        sh.showItemInFolder = () => {};
+        const px = await exec(`(async () => {
+          const keep = { d: pr.data, q: pr.q, r: pr.rules, c: pr.chip, e: pr.edits };
+          try {
+            const l = (sku, itemId, price) => ({ sku, itemId, price, buyBox: 0 });
+            pr.rules = []; pr.chip = 'all'; pr.q = 'pxe2e';
+            pr.data = { ...(keep.d || {}), rows: [
+              { sku: 'PXE2E-A', cost: 136, wm: [l('PXE2E-A-US', '21107613528', 166.48), l('PXE2E-A-1', '20387563004', 170)], ebay: null, temu: { price: null, priceSrc: '' } },
+              { sku: 'PXE2E-B', cost: null, wm: [], ebay: { price: 145 }, temu: { price: null, priceSrc: 'wait' } },
+              { sku: 'OTHER', cost: 1, wm: [l('OTHER', '1111111', 2)], ebay: null, temu: null }] };
+            const btn = document.querySelector('#prMoreMenu #prExpBtn');
+            const items = prExportItems();
+            return { btn: !!btn, n: items.length, res: await api.pricingExport(prSetName(), items) };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+          finally { pr.data = keep.d; pr.q = keep.q; pr.rules = keep.r; pr.chip = keep.c; pr.edits = keep.e; }
+        })()`);
+        [dlg.showSaveDialog, sh.showItemInFolder] = was;
+        const back = fs.existsSync(xf) ? require('./shipfile.js').fileSheets(xf)[0] : null;
+        fs.rmSync(xf, { force: true });
+        const got = JSON.stringify(back && (back.rows || back));
+        check('pricing export: one line per Walmart listing on screen with its item ID; Not listed, no price and still loading are told apart',
+          px && px.btn && px.n === 2 && px.res && px.res.ok && px.res.count === 3 && px.res.noId === 0 && /^Pricing All \d{4}-\d\d-\d\d\.xlsx$/.test(offered)
+          && got.includes('"PXE2E-A","PXE2E-A-US","21107613528","136","166.48","Not listed","","Listed, no price"')
+          && got.includes('"PXE2E-A-1","20387563004"') && /"PXE2E-B","","","","","Listed","145","Listed"/.test(got) && !got.includes('OTHER'), { px, offered, got });
+      }
       check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
         res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
       // ⋯ › Incentive + CB takes only commission-break files (owner

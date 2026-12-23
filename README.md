@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.294 highlights
+
+- **Export to Excel in Pricing** (owner 2026-12-22: "export this view so I can determine which items I have not yet listed on ebay and on temu"): Pricing's ⋯ menu saves what is on screen, so a search, Winning / Losing or a set under All ▾ narrows the file too. One line per Walmart listing with its Walmart SKU, item ID, cost and price. eBay and Temu each say Listed, "Listed, no price" or, in red, Not listed; filter that column for what is missing. An item ID the app doesn't hold is looked up first; one it can't find stays blank.
+
+Tried: the export with sample items, and the app's checks. Not yet tried: on a station with live listings.
+
 ## v1.32.293 highlights
 
 - **The date range menu is no longer cut off** (owner 2026-12-22: "this is broken"): Last 7 days in Orders › History opened past the window's right edge, hiding half of From and To and the Show button. It now stays inside the window, and scrolls where the window is too short for it. The same menu in the History window got the same fix.

@@ -60,26 +60,28 @@ const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 function colLetter(i) { let s = ''; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
 
 // Style ids (cellXfs order below): 0 body text, 1 header, 2 body number,
-// 3 body currency, 4 body centered text, 5 body number with two decimals
+// 3 body currency, 4 body centered text, 5 body number with two decimals,
+// 6 red text on light red (a 'flag' column's "Not listed")
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>
-<fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFB3261E"/><name val="Arial"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE8E6"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD9D9D9"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="7">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
 <xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
-// columns: [{ header, width, kind: 'text'|'int'|'money'|'center'|'dec' }]
+// columns: [{ header, width, kind: 'text'|'int'|'money'|'center'|'dec'|'flag' }]
 // rows: arrays of cell values in column order ('' / null = empty cell)
 const STYLE_OF = { int: 2, money: 3, center: 4, dec: 5 };
 function cellXml(ref, v, kind) {
@@ -88,7 +90,7 @@ function cellXml(ref, v, kind) {
     const n = Number(v);
     if (Number.isFinite(n)) return `<c r="${ref}" s="${STYLE_OF[kind]}"><v>${n}</v></c>`;
   }
-  return `<c r="${ref}" s="${kind === 'center' ? 4 : 0}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+  return `<c r="${ref}" s="${kind === 'center' ? 4 : kind === 'flag' && v === 'Not listed' ? 6 : 0}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
 }
 // one sheet's XML (frozen header row, autofilter, sized columns)
 function sheetXml(columns, rows) {

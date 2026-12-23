@@ -7074,6 +7074,33 @@ exit 1
       return { ok: false, error: e.message };
     }
   });
+  // ⋯ › Export to Excel: the rows on screen, one line per Walmart listing
+  // (src/main/pricingexport.js). A listing without an item number is looked
+  // up the way a sellers read does, for 20 seconds at most; the rest stay blank.
+  ipcMain.handle('pricing:export', async (_e, { name, items } = {}) => {
+    const gate = profitGate();
+    if (gate) return gate;
+    if (!Array.isArray(items) || !items.length) return { ok: false, error: 'Nothing on screen to export.' };
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    const file = `Pricing ${String(name || 'All').replace(/[\\/:*?"<>|]/g, '-')} ${day}.xlsx`;
+    const pick = await dialog.showSaveDialog(win, { title: 'Export Pricing', defaultPath: path.join(app.getPath('downloads'), file), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+    if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+    try {
+      const need = items.flatMap(r => r.wm || []).filter(l => l.sku && !l.itemId);
+      let late = false, timer;
+      const stop = new Promise((res) => { timer = setTimeout(() => { late = true; res(); }, 20000); });
+      await Promise.race([stop, (async () => {
+        for (const l of need) { if (late) return; const id = await wmItemIdFor(l.sku).catch(() => ''); if (!late) l.itemId = id; }
+      })()]);
+      clearTimeout(timer);
+      const px = require('./pricingexport.js');
+      fs.writeFileSync(pick.filePath, px.workbook(items));
+      shell.showItemInFolder(pick.filePath);
+      return { ok: true, file: pick.filePath, count: px.rows(items).length, noId: need.filter(l => !l.itemId).length };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   // Review → Send. walmart: [{ sku, min?, max? }] (listing SKU; a side not
   // sent keeps its current value); channels: [{ sku, kind: 'ebay'|'temu',
   // price }] (Linnworks SKU). Strategy and the Linnworks ids come from the

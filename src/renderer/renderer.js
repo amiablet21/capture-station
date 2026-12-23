@@ -20987,6 +20987,22 @@ function prShown() {
   const pos = (r) => Math.min(...prSkusOf(r).map(x => at.has(x) ? at.get(x) : Infinity));
   return out.map(r => [pos(r), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
+// ⋯ › Export to Excel: what is on screen, in its order, at the prices the
+// marketplaces have (a price typed but not sent stays out of the file)
+function prExportItems() {
+  const mode = prSalesMode();
+  const ch = (li) => (li ? { price: li.price || null, wait: li.priceSrc === 'wait' } : null);
+  return (mode ? prSalesSort(prShown(), mode) : prShown()).map(r => ({ sku: r.sku, cost: r.cost, wm: r.wm.map(l => ({ sku: l.sku, itemId: l.itemId || '', price: l.price || null })), ebay: ch(r.ebay), temu: ch(r.temu) }));
+}
+async function prExport() {
+  const items = pr.data ? prExportItems() : [];
+  if (!items.length) { toast('Nothing on screen to export.'); return; }
+  const tab = pr.chip === 'all' ? '' : `${pr.chip === 'losing' ? ' Losing' : ' Winning'}${pr.chipSub === 'small' ? ' small margin' : ''}`;
+  const res = await api.pricingExport(prSetName() + tab, items).catch(e => ({ ok: false, error: e.message }));
+  if (!res || res.canceled) return;
+  if (!res.ok) { toast(res.error || 'Could not export.', 5000); return; }
+  toast(`Exported ${res.count} line${res.count === 1 ? '' : 's'}${res.noId ? `. ${res.noId} without an item ID` : ''}`, 5000);
+}
 // Check Buy Box checks only what is on screen when a search, a tab or a
 // filter narrows the list (owner 2026-12-12: "for certain items, not everything")
 function prBbScope() {
@@ -23164,6 +23180,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
   if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
   if (t.id === 'prMgBtn') { prMenusClose(); prMgOpen(); return; }
+  if (t.id === 'prExpBtn') { prMenusClose(); prExport(); return; }
   if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
   if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }
   if (t.closest('#prMoreMenu')) $('prMoreMenu').hidden = true;
