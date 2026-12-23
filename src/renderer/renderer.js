@@ -419,8 +419,9 @@ function render() {
     if (SN_SOLO) {
       setTimeout(snSoloOpen, 0); // a New Window opens on its own page, never Overview
     } else if (!state.captureOnly && pageEnabled.overview && activePage === 'capture') {
+      // carry on drawing: the tabs below still need showing, and in a browser
+      // tab no second state push comes to do it (owner 2026-12-22)
       showPage('overview');
-      return;
     }
   }
   wmMissedButton();
