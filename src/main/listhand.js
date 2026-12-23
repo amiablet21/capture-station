@@ -39,6 +39,17 @@ function plainest(wm, sku) {
 const page = (o) => (o.itemId ? `https://www.walmart.com/ip/${o.itemId}` : `Walmart SKU ${o.wmSku}, look up its page`);
 const VANILLA = 'the plain item with nothing bundled that the SKU does not name';
 
+// How each marketplace's chat ends: eBay in the browser, Temu by its upload
+// spreadsheet (owner 2026-12-22: "these are all good"). Nothing goes up without
+// the owner's approval.
+const SHOW = 'show me the title, price, quantity, photos and description';
+const ending = (kind) => (kind === 'temu'
+  ? `Use the Temu upload spreadsheet. Before uploading, ask for admin approval (me): ${SHOW}, and do not upload until I approve.`
+  : `Use my browser. Before submitting, ask for admin approval (me): ${SHOW}, and do not submit until I approve.`);
+const endingAll = (kind) => (kind === 'temu'
+  ? `Use the Temu upload spreadsheet, with all of these in one file. Before uploading, ask for admin approval (me): ${SHOW} of each one, and do not upload until I approve.`
+  : `Use my browser. Before submitting each one, ask for admin approval (me): ${SHOW}, and do not submit until I approve. Then go on to the next one.`);
+
 // The owner's own words to that chat (2026-12-22: "this is usallly what i tell
 // the chat in the marektplace listings chat"), the item filled in, plus the
 // SKU and the approval line ("before submitting, ask it for admin approval (me)").
@@ -57,7 +68,28 @@ function message({ sku, kind, wmSku, itemId, price, refs = [], others = [] }) {
     price > 0 ? `Use this suggested ${at} price by DWS Stock: $${Number(price).toFixed(2)}` : 'Ask me for the price.',
     'Make the QTY 0 for now.',
     `Before making the listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition (${condition(sku)}). ${other.length ? `DWS Stock shows these:\n${other.join('\n')}\n` : 'DWS Stock shows none. '}Check the Walmart page for more, then tell me what you found and ask me which ones to include.`,
-    'Use my browser. Before submitting, ask for admin approval (me): show me the title, price, quantity, photos and description, and do not submit until I approve.',
+    ending(kind),
+  ].join('\n\n');
+}
+
+// An item with no Walmart listing: there is no page to copy from, so Claude
+// finds the product from the SKU (section 2A of the owner's Walmart file) and
+// prices it by section 7. Used goes up as Like New and scrap as Fair, on the
+// new item's page (owner 2026-12-22). A barcode is asked for before one is
+// bought ("i have one I will tell you (if the box itself already has it)").
+function walmartCondition(sku) {
+  const s = String(sku || '').trim().toUpperCase();
+  return s.startsWith('OPEN-BOX-') ? 'Open Box' : s.startsWith('USED-') ? 'Pre-Owned: Like New' : s.startsWith('SCRAP-') ? 'Pre-Owned: Fair' : 'New';
+}
+function walmart({ sku }) {
+  const spec = /-(GLOBAL|INT|US|USA)(-|$)/i.test(sku);
+  return [
+    'I want to make a listing on Walmart:',
+    `SKU: ${sku} (${walmartCondition(sku)})`,
+    'There is no reference listing. Follow section 2A of the Walmart MD file to find the product, and section 7 for the price and the 10% margin check.',
+    spec ? 'Ask me for the quantity if you need it.' : 'Ask me if it is GLOBAL or USA spec, and the quantity if you need it.',
+    "If the item is not on Walmart yet, ask me for the barcode on the box first. If I don't have one, tell me the cost of a GS1 barcode and wait for my yes before buying it.",
+    'Use my browser if the item is already on Walmart, or the spreadsheet if it is not. Before submitting, ask for admin approval (me), and do not submit until I approve.',
   ].join('\n\n');
 }
 
@@ -75,7 +107,7 @@ function bulk({ kind, items }, most = 4) {
   for (const o of items) { const k = family(o.sku) || o.sku; groups.set(k, [...(groups.get(k) || []), o]); }
   const lines = [...groups.values()].map((g, i) => (g.length > 1 ? `${i + 1}. One listing with these variants:\n${g.map(o => `   - ${one(o)}`).join('\n')}` : `${i + 1}. ${one(g[0])}`));
   const text = [
-    `I want to make these listings on ${at}, one at a time:`,
+    `I want to make these listings on ${at}${kind === 'temu' ? '' : ', one at a time'}:`,
     lines.join('\n'),
     'Use each Walmart listing for reference when creating the listing.',
     ...(many ? [`Where an item has more than one Walmart listing, pick the most vanilla one (${VANILLA}) and tell me which one you picked.`] : []),
@@ -84,7 +116,7 @@ function bulk({ kind, items }, most = 4) {
     `The prices are the suggested ${at} prices by DWS Stock.`,
     'Make the QTY 0 for now.',
     `Before making each listing, see if there are any other variants (storage or color) that are also not listed on ${at} yet. Only the same model and the same condition. Tell me what you found and ask me which ones to include.`,
-    'Use my browser. Before submitting each one, ask for admin approval (me): show me the title, price, quantity, photos and description, and do not submit until I approve. Then go on to the next one.',
+    endingAll(kind),
   ].join('\n\n');
   return text.length > 13500 && most > 1 ? bulk({ kind, items }, most - 1) : text;
 }
@@ -93,4 +125,4 @@ function bulk({ kind, items }, most = 4) {
 // message typed but not sent (support.claude.com, "Open Claude Desktop with a link")
 const link = (folder, text) => `claude://code/new?${text ? `q=${encodeURIComponent(text)}&` : ''}folder=${encodeURIComponent(folder)}`;
 
-module.exports = { NAME, condition, family, variants, plainest, message, bulk, link };
+module.exports = { NAME, condition, family, variants, plainest, message, walmart, bulk, link };

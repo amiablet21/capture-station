@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.302 highlights
+
+- **Prepare listing on Walmart** (owner 2026-12-22: "these are all good", "push please"): click the SKU of an item that is on eBay or Temu but not on Walmart, and its pop-up has a Walmart box with Prepare listing. It opens Claude in the listing folder with the SKU and its condition. Claude finds the product, checks the price and the 10% margin, asks for the barcode on the box before one is bought, and submits nothing until you approve.
+- **Temu goes by the upload spreadsheet**: Prepare listing and Not listed yet now tell Claude to fill in Temu's spreadsheet, and to upload nothing until you approve.
+
+Tried: the messages with sample items, and the app's checks. Not yet tried: a real listing.
+
 ## v1.32.301 highlights
 
 - **The most vanilla Walmart listing as the reference** (owner 2026-12-22: "sometimes I have more than one listing, ask it to pick the most vanilla listing"): where an item has several Walmart listings, Prepare listing and Not listed yet send all their links, the plainest first, and ask Claude to use the plain one with nothing extra bundled and say which it picked. A very long list sends fewer links per item, so it still fits in one chat.

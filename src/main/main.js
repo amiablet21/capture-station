@@ -6749,9 +6749,15 @@ exit 1
   ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
   ipcMain.handle('listing:prepare', async (_e, { sku, kind, price, prices } = {}) => {
     const gate = profitGate(); if (gate) return gate;
-    if (!listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    if (kind !== 'wm' && !listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
     const row = prLast && prLast.rows.get(String(sku || '').trim().toUpperCase());
     if (!row) return { ok: false, error: 'Refresh Pricing, then try again.' };
+    // Walmart: nothing to copy from, so only the SKU goes along
+    if (kind === 'wm') {
+      if (row.wm.length) return { ok: false, error: `${row.sku} is already on Walmart.` };
+      const dir = config.load().listingFolder || await listingFolderPick();
+      return dir ? listingOpen(dir, listhand.walmart({ sku: row.sku })) : { ok: false, canceled: true };
+    }
     if (row[kind]) return { ok: false, error: `${row.sku} is already on ${listhand.NAME[kind]}.` };
     if (!listhand.condition(row.sku)) return { ok: false, error: 'Scrap is not listed.' };
     // the Walmart pages Claude picks its reference from, the plainest first
