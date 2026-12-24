@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.312 highlights
+
+- **Search a SKU without its dashes** (owner 2026-12-23: "Dont make it nceccessary to put the - when searching a SKu up"): "s26 fe", "s26-fe" and "s26fe" all find S26-FE. It works in Pricing and its windows, Stock and its views, the phone page, Orders, History, Returns, Recovery, Shelf, Stock history, WFS shipments, wholesale invoices and CB Creation.
+
+Tried: the app's checks, with sample SKUs. Not yet tried: on a station.
+
 ## v1.32.311 highlights
 
 - **Invoices saves by itself, with one button** (owner 2026-12-23, on Credit memo, Print, PDF and Save in a row: "im pretty sure this can be optimized"): every change is saved a moment after you stop typing, so there is no Save button. The bar has **Print**, and the arrow beside it holds **Save as PDF** and **Make credit memo**. If an invoice can't be saved, for example because its number is already used, it says so and asks before you leave it.

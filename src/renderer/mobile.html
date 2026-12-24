@@ -481,6 +481,13 @@
   });
 
   /* ---------------- Stock ---------------- */
+  // the desktop's skuMatch (renderer.js): no dashes needed; change both together
+  function skuMatch(hay, q) {
+    const h = String(hay || '').toLowerCase();
+    const parts = h.split(/[^a-z0-9]+/).filter(Boolean);
+    return String(q).split(/[\s-]+/).every(t => !t || h.includes(t)
+      || parts.some((_, i) => parts.slice(i).join('').startsWith(t)));
+  }
   function stockRows() {
     if (!stockData || !stockData.ok) return [];
     const q = $('sq').value.trim().toLowerCase();
@@ -488,7 +495,7 @@
       if (sview === 'wfs' && !(it.wfs > 0)) return false;
       if (sview === 'ds' && !it.ds) return false;
       if (sview === 'low' && !(it.min > 0 && it.avail < it.min)) return false;
-      if (q && !(it.sku.toLowerCase().includes(q) || it.title.toLowerCase().includes(q))) return false;
+      if (q && !skuMatch(it.sku, q) && !skuMatch(it.title, q)) return false;
       return true;
     });
   }
