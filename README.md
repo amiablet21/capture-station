@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.308 highlights
+
+- **Room for the search bar on Returns** (owner 2026-12-23: "for this tab specifically there is no space for the the search bar"): the search box, Users and the two buttons above the Returns log are now as tall as Pricing's, the search is wider, and the row has the same space above it and below it. In a narrow window the search gives way and the title stays on one line.
+
+Tried: the page in light and dark, wide and narrow, with sample data. Not yet tried: on a station.
+
 ## v1.32.306 highlights
 
 - **Add several SKUs in one go in CB Creation** (owner 2026-12-23: "allow me to add more than one at a time"): + Add SKUs stays open after each pick, on the same search and at the same place in the list. A SKU you just added gets a solid green tick, and a click on that tick takes it off again. The foot counts what you added; **Done** (or Esc) closes it and goes to the first new line's During. On the keyboard, Enter adds the marked SKU and moves to the next.
