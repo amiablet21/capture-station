@@ -11177,7 +11177,7 @@ $('bulkApply').addEventListener('click', async () => {
 // Linnworks, twice in the list); Create asks once more, then stock:createSkus
 // makes them one after another and each line shows how it went. No opening
 // stock here: units go in through Bulk import.
-const BSKU_F = ['sku', 'title', 'barcode', 'retail', 'cost'];
+const BSKU_F = ['sku', 'title', 'barcode', 'retail', 'cost', 'desc'];
 let bskuConfirm = false;
 function bskuExisting() {
   const items = recvItems || (stockCache && stockCache.items) || null;
@@ -11192,6 +11192,7 @@ function bskuAddRow(v = {}) {
     <input class="input mono" data-bk="barcode" placeholder="optional" autocomplete="off" spellcheck="false" />
     <input class="input mono is-n" data-bk="retail" placeholder="0.00" autocomplete="off" inputmode="decimal" />
     <input class="input mono is-n" data-bk="cost" placeholder="0.00" autocomplete="off" inputmode="decimal" />
+    <span class="bsku-desc"><textarea class="input" data-bk="desc" rows="1" placeholder="optional"></textarea></span>
     <span class="bsku-st"></span>
     <button type="button" class="bulk-g-x" title="Remove this line" tabindex="-1">✕</button>`;
   for (const k of BSKU_F) row.querySelector(`[data-bk="${k}"]`).value = v[k] ? String(v[k]) : '';
@@ -11210,6 +11211,7 @@ function bskuProblem(l, existing, seen) {
   if (existing && existing.has(l.sku)) return 'Already in Linnworks';
   if (seen.has(l.sku)) return 'Twice in this list';
   for (const k of ['retail', 'cost']) if (l[k + 'Raw'] && !(Number(String(l[k + 'Raw']).replace(/[$,\s]/g, '')) >= 0)) return `${k === 'retail' ? 'Retail' : 'Cost'} is not a number`;
+  if (l.desc.length > 2000) return 'Description too long';
   return '';
 }
 function bskuLines() {
@@ -11219,7 +11221,7 @@ function bskuLines() {
   for (const row of document.querySelectorAll('#bskuRows .bsku-row')) {
     if (row.classList.contains('is-done')) continue;
     if (bskuEmpty(row)) continue;
-    const l = { row, sku: bskuVal(row, 'sku').toUpperCase(), title: bskuVal(row, 'title'), barcode: bskuVal(row, 'barcode'), retailRaw: bskuVal(row, 'retail'), costRaw: bskuVal(row, 'cost') };
+    const l = { row, sku: bskuVal(row, 'sku').toUpperCase(), title: bskuVal(row, 'title'), barcode: bskuVal(row, 'barcode'), retailRaw: bskuVal(row, 'retail'), costRaw: bskuVal(row, 'cost'), desc: bskuVal(row, 'desc') };
     l.retail = bskuMoney(l.retailRaw); l.cost = bskuMoney(l.costRaw);
     l.problem = bskuProblem(l, existing, seen);
     seen.add(l.sku);
@@ -11279,7 +11281,7 @@ async function bskuLoadFile(path) {
   const res = await api.skusFile(path || null);
   if (!res || res.canceled) return;
   if (!res.ok) { bskuMsg(res.error || 'Could not read that file.', 'fail'); return; }
-  bskuFill(res.lines.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail || '', cost: l.cost || '' })));
+  bskuFill(res.lines.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail || '', cost: l.cost || '', desc: l.desc || '' })));
   toast(`${res.lines.length} line${res.lines.length === 1 ? '' : 's'} from ${res.file}`);
 }
 $('bskuFile').addEventListener('click', () => bskuLoadFile());
@@ -11315,17 +11317,31 @@ $('bskuRows').addEventListener('click', (e) => {
   bskuConfirm = false;
   bskuRefresh();
 });
+// a spreadsheet's copied cells: a cell with a line break in it comes in quotes
+function bskuCells(text) {
+  const rows = [[]];
+  const re = /(?:"((?:[^"]|"")*[\n\t](?:[^"]|"")*)"(?=[\t\n]|$)|([^\t\n]*))([\t\n]|$)/y;
+  const s = text.replace(/\r\n?/g, '\n');
+  while (re.lastIndex <= s.length) {
+    const m = re.exec(s);
+    if (!m) break;
+    rows[rows.length - 1].push((m[1] != null ? m[1].replace(/""/g, '"') : m[2]).trim());
+    if (!m[3]) break;
+    if (m[3] === '\n') rows.push([]);
+  }
+  return rows.filter(r => r.some(Boolean));
+}
 // pasted spreadsheet columns, starting at the cell pasted into: one line
 // per row; a heading row (SKU, Title...) is skipped
 $('bskuRows').addEventListener('paste', (e) => {
   const text = e.clipboardData ? e.clipboardData.getData('text') : '';
   if (!text || (!text.includes('\n') && !text.includes('\t'))) return;
+  // plain text with line breaks pasted into a Description is that description
+  if (e.target.dataset.bk === 'desc' && !/<table/i.test(e.clipboardData.getData('text/html'))) return;
   e.preventDefault();
   const at = Math.max(0, BSKU_F.indexOf(e.target.dataset.bk || 'sku'));
   const list = [];
-  for (const ln of text.split(/\r?\n/)) {
-    if (!ln.trim()) continue;
-    const parts = ln.split('\t').map(s => s.trim());
+  for (const parts of bskuCells(text)) {
     if (/^(linnworks\s*)?sku$/i.test(parts[0] || '') && list.length === 0) continue;
     const v = {};
     parts.forEach((p, i) => { const k = BSKU_F[at + i]; if (k) v[k] = k === 'sku' ? p.toUpperCase() : p; });
@@ -11374,19 +11390,20 @@ $('bskuCreate').addEventListener('click', async () => {
   $('bskuCreate').disabled = true;
   $('bskuCreate').textContent = `Creating ${ready.length}…`;
   for (const l of ready) { const st = l.row.querySelector('.bsku-st'); st.textContent = 'Creating…'; st.className = 'bsku-st'; }
-  const res = await api.createSkus(ready.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail, cost: l.cost })));
+  const res = await api.createSkus(ready.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail, cost: l.cost, desc: l.desc })));
   if (!res || !res.ok) { bskuRefresh(); bskuMsg((res && res.error) || 'Could not create the SKUs.', 'fail'); return; }
-  let made = 0, failed = 0;
+  let made = 0, failed = 0, noDesc = 0;
   for (const r of res.results || []) {
     const l = ready.find(x => x.sku === r.sku);
     if (!l) continue;
     const st = l.row.querySelector('.bsku-st');
     if (r.ok) {
       made++;
-      st.textContent = r.dryRun ? 'Dry run: not made' : '✓ Created';
+      st.textContent = r.dryRun ? 'Dry run: not made' : r.descError ? 'No description' : '✓ Created';
+      if (r.descError) { noDesc++; st.title = `The SKU was made, its description was not saved: ${r.descError}`; }
       st.className = 'bsku-st is-ok';
       l.row.classList.add('is-done');
-      l.row.querySelectorAll('input').forEach(i => { i.disabled = true; });
+      l.row.querySelectorAll('input, textarea').forEach(i => { i.disabled = true; });
       if (!r.dryRun && recvItems) {
         const item = { sku: r.sku, title: l.title, barcode: l.barcode, stockItemId: r.stockItemId, retailPrice: l.retail, purchasePrice: 0, cost: l.cost, image: '', category: '', levels: [] };
         recvItems.push(item);
@@ -11404,7 +11421,7 @@ $('bskuCreate').addEventListener('click', async () => {
   bskuRefresh();
   // after bskuRefresh, which clears the note
   if (res.dryRun) bskuMsg(`Dry run is on, so nothing was made in Linnworks. ${made} line${made === 1 ? '' : 's'} would have been.`, 'warn');
-  else bskuMsg(`${made} SKU${made === 1 ? '' : 's'} created in Linnworks${failed ? `, ${failed} not created (see the line)` : ''}.`, failed ? 'fail' : 'ok');
+  else bskuMsg(`${made} SKU${made === 1 ? '' : 's'} created in Linnworks${failed ? `, ${failed} not created (see the line)` : ''}.${noDesc ? ` ${noDesc} without ${noDesc === 1 ? 'its' : 'their'} description, which did not save: add it with the pencil on the Stock row.` : ''}`, failed || noDesc ? 'fail' : 'ok');
   if (made && !res.dryRun) { toast(`Created ${made} SKU${made === 1 ? '' : 's'}`); if (activePage === 'stock') loadStock(); }
 });
 $('bskuDialog').addEventListener('close', () => focusScan());

@@ -434,8 +434,9 @@ class LinnworksClient {
   }
 
   // Empty text takes the description off. Answers with what Linnworks holds after.
-  async setDescription(stockItemId, text) {
-    const row = await this.itemPropRow(stockItemId, DESC_PROP);
+  // fresh = an item made a moment ago, which holds none yet: no reads around it.
+  async setDescription(stockItemId, text, { fresh = false } = {}) {
+    const row = fresh ? null : await this.itemPropRow(stockItemId, DESC_PROP);
     if (!text) {
       if (row) {
         await this.call('Inventory/DeleteInventoryItemExtendedProperties', {
@@ -454,7 +455,7 @@ class LinnworksClient {
         }],
       });
     }
-    return this.getDescription(stockItemId);
+    return fresh ? text : this.getDescription(stockItemId);
   }
 
   // The item's cost (owner 2026-10-05): the Linnworks purchase price, so it

@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.324 highlights
+
+- **Create SKUs takes descriptions** (owner 2026-12-24: "for the bulk create SKUS, I dont' see see the description otion, make sure it is also in the template as well"): an optional **Description** column at the end of the lines, and a **Description (optional)** column at the end of the template. It opens to a few lines while you type in it, and it is read from a file and from pasted cells, line breaks included. It is kept in the same place as the one in Edit item. If Linnworks refuses a description, its SKU is still made and the line says so.
+
+Tried: the window with Linnworks faked, the template filled in and read back, a CSV, and the app's checks. Not yet tried: real SKUs in Linnworks.
+
 ## v1.32.323 highlights
 
 - **CB Creation's Walmart page leaves at once** when Settings or any other pop-up opens, or another page is picked (owner 2026-12-24: "when I open settings or switch tabs its there momentairily"). A pop-up only had it put away by a check that runs every half second, so it sat over the pop-up until then. It also comes back right away once the pop-up closes.

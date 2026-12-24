@@ -1098,6 +1098,17 @@ module.exports = async function run({ app, win, db, clipboard }) {
       const btn = $('bskuCreate').textContent; $('bskuDialog').close(); return { st, titled, btn }; })()`);
     check('Create SKUs: lines checked live, a missing title filled from the SKU',
       bsk && bsk.st[0] === 'Ready' && /Letters/.test(bsk.st[1]) && /Twice/.test(bsk.st[2]) && bsk.st[3] === 'Ready' && /No Title/i.test(bsk.titled) && bsk.btn === 'Create 2 SKUs', bsk);
+    {
+      const bs = require('./bulkskus.js');
+      const tpl = bs.rowsFromSheet([['SKU', 'Title', 'Barcode (optional)', 'Retail (optional)', 'Cost (optional)', 'Description (optional)'], ['a-1', 'One', '', '', 5, 'Gray.\r\nWith charger.'], ['A-2', 'Two', '', '', '', '']]);
+      const old = bs.rowsFromSheet([['SKU', 'Description'], ['A-3', 'Its name']]);
+      check('Create SKUs: a sheet\'s Description is read beside its Title; with no Title column it is still the title',
+        tpl[0].sku === 'A-1' && tpl[0].title === 'One' && tpl[0].cost === 5 && tpl[0].desc === 'Gray.\nWith charger.' && tpl[1].desc === '' && !bs.lineProblem(tpl[1])
+          && old[0].title === 'Its name' && old[0].desc === '' && /2,000/.test(bs.lineProblem({ ...tpl[0], desc: 'x'.repeat(2001) })), { tpl, old });
+      const cells = await exec(`bskuCells('A-1\\tOne 8.0" tab\\t\\t\\t\\t"Gray.\\nSays ""new""."\\r\\nA-2\\tTwo\\r\\n')`);
+      check('Create SKUs: pasted cells keep a description\'s line break in its own line',
+        cells.length === 2 && cells[0].length === 6 && cells[0][1] === 'One 8.0" tab' && cells[0][5] === 'Gray.\nSays "new".' && cells[1].join() === 'A-2,Two', cells);
+    }
     const invList = JSON.stringify([{ sku: 'S25-128GB-NAVY' }]);
     const v = await exec(`[
       validateNewSku({ sku: '', title: 'T', qty: 0 }, ${invList}),
@@ -5386,6 +5397,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
           if (/Delete/.test(name)) props = props.filter(p => !body.inventoryItemExtendedPropertyIds.includes(p.pkRowId));
           return null;
         };
+        const freshCalls = [];
+        const f = new lwMod.LinnworksClient({});
+        f.call = async (name, body) => { freshCalls.push([name, body]); return null; };
+        await f.setDescription('sid-new', 'Hi', { fresh: true });
+        check('item description: on a SKU made a moment ago it is one call, nothing read',
+          freshCalls.length === 1 && freshCalls[0][0] === 'Inventory/CreateInventoryItemExtendedProperties' && freshCalls[0][1].inventoryItemExtendedProperties[0].fkStockItemId === 'sid-new'
+            && freshCalls[0][1].inventoryItemExtendedProperties[0].PropertyValue === 'Hi', freshCalls);
         const none = await c.getDescription('sid-1');
         const made = await c.setDescription('sid-1', 'Gray, Wi-Fi only.\nWith charger.');
         const same = await c.setDescription('sid-1', 'Gray, Wi-Fi only.\nWith charger.');
