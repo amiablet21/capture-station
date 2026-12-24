@@ -9489,27 +9489,22 @@ exit 1
       pw.destroy();
     }
   });
-  /* ---- Ship › Pickup manifest, Dropship labels, Insurance, Serial scan and
-     Returns › Return scan (owner 2026-12-23: the Package Manifest app):
+  /* ---- Ship › Manifest (owner 2026-12-23: the Package Manifest app):
      manifest.js, dropshiplabels.js, insurance.js. Read only on Linnworks and
      Walmart. ---- */
   const manifest = require('./manifest');
-  const pmStore = manifest.create(app.getPath('userData'), retsync);
-  const pmOn = (page) => { const c = config.load(); return !c.captureOnly && !!(c.pages && c.pages[page]); };
-  const pmCall = (name, page, fn) => ipcMain.handle(name, async (_e, p) => {
-    p = p || {};
-    const need = typeof page === 'function' ? page(p) : page;
-    if (!pmOn(need)) return { ok: false, error: `${need === 'ship' ? 'Ship' : 'Returns'} is off on this computer.` };
-    try { return await fn(p); } catch (e) { return { ok: false, error: e.message }; }
+  const pmStore = manifest.create(app.getPath('userData'));
+  const pmCall = (name, fn) => ipcMain.handle(name, async (_e, p) => {
+    const c = config.load();
+    if (c.captureOnly || !(c.pages && c.pages.ship)) return { ok: false, error: 'Ship is off on this computer.' };
+    try { return await fn(p || {}); } catch (e) { return { ok: false, error: e.message }; }
   });
   const pmBusiness = () => {
-    const s = (config.load().ups || {}).shipFrom || {};
-    return { name: s.company || 'Digital World Shop', address: [s.line1, s.line2, s.city, [s.state, s.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') };
+    const c = config.load(), s = (c.ups || {}).shipFrom || {}, m = c.manifest || {};
+    return { name: m.businessName || s.company || 'Digital World Shop', address: m.businessAddress || [s.line1, s.line2, s.city, [s.state, s.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') };
   };
-  const pmMarket = (s) => (/^walmart/i.test(s || '') ? 'Walmart' : /^ebay/i.test(s || '') ? 'eBay' : /^temu/i.test(s || '') ? 'Temu' : String(s || ''));
-  const pmUtc = (s) => (s && !/(Z|[+-]\d\d:?\d\d)$/i.test(s) ? `${s}Z` : String(s || '')); // Linnworks times are UTC
   // Walmart's own orders of the last days, for the tracking numbers of labels
-  // bought on Seller Center and for Insurance. Kept ten minutes, in memory.
+  // bought on Seller Center. Kept ten minutes, in memory.
   let pmWm = { days: 0, at: 0, orders: [], read: null };
   function pmWalmart(days) {
     const w = config.load().walmart || {};
@@ -9531,44 +9526,42 @@ exit 1
     return pmIdx.map;
   }
   function pmIndexRead() {
+    labelshare.refresh();
     const cfg = config.load();
     const day = db.localDay(new Date(Date.now() - 30 * 86400000));
     const home = cfg.linnworks.locationId, away = (cfg.stockRouting || {}).fallbackLocationId;
     const caps = [...db.rowsInDays(day, '9999-99-99'), ...foreignCaptures(day, '9999-99-99')].filter(r => r.tracking);
     const itemsOf = new Map(caps.filter(r => (r.items || []).length).map(r => [String(r.order_number), r]));
     const labels = [...db.shipLabelsForShare(day), ...labelshare.listFar(day)].filter(l => l.kind === 'ship' && l.tracking && !l.voided_at && !l.test);
-    labelshare.refresh();
     salesCacheLoad();
     const sales = new Map();
     for (const l of salesCache.lines) {
       if (!l.tracking || String(l.processedOn) < day) continue;
       const k = `${l.orderId}`;
-      if (!sales.has(k)) sales.set(k, { tracking: l.tracking, carrier: l.carrier, order: l.reference, market: pmMarket(l.source), items: [], at: pmUtc(l.processedOn), dropship: !!away && away !== home && l.locationId === away, out: l.locationId === home });
+      if (!sales.has(k)) sales.set(k, { tracking: l.tracking, order: l.reference, items: [], dropship: !!away && away !== home && l.locationId === away });
       sales.get(k).items.push({ sku: l.sku, qty: l.qty });
     }
-    const wm = pmWm.orders.map(o => require('./wmmissed').readOrder(o)).flatMap(f => f.lines.filter(l => l.tracking).map(l => ({ tracking: l.tracking, carrier: l.carrier, order: f.po, market: 'Walmart', sku: l.sku, qty: l.live })));
+    const wm = pmWm.orders.map(o => require('./wmmissed').readOrder(o)).flatMap(f => f.lines.filter(l => l.tracking).map(l => ({ tracking: l.tracking, order: f.po, sku: l.sku, qty: l.live })));
     const wmBy = new Map();
     for (const l of wm) { const e = wmBy.get(l.tracking) || { ...l, items: [] }; e.items.push({ sku: l.sku, qty: l.qty }); wmBy.set(l.tracking, e); }
     return manifest.index([
-      ...labels.map(l => { const r = itemsOf.get(String(l.reference)) || {}; return { tracking: l.tracking, carrier: l.carrier || (l.account_id === 'wm' ? '' : 'UPS'), order: l.reference, market: l.source || pmMarket(r.channel), items: r.items, at: l.created_at, out: true }; }),
-      ...caps.map(r => ({ tracking: r.tracking, carrier: r.carrier, order: r.order_number, market: pmMarket(r.channel), items: r.items, at: r.synced_at || r.created_at, dropship: !!(orderMeta[String(r.order_number)] || {}).dropship, out: true })),
+      ...labels.map(l => { const r = itemsOf.get(String(l.reference)) || {}; return { tracking: l.tracking, order: l.reference, items: r.items }; }),
+      ...caps.map(r => ({ tracking: r.tracking, order: r.order_number, items: r.items, dropship: !!(orderMeta[String(r.order_number)] || {}).dropship })),
       ...sales.values(),
       ...wmBy.values(),
     ]);
   }
   function pmReturnsIndex() {
-    return manifest.index(retsync.list().filter(r => r.tracking).map(r => ({ tracking: r.tracking, order: r.order_number, market: pmMarket(r.source), items: r.items })));
+    return manifest.index(retsync.list().filter(r => r.tracking).map(r => ({ tracking: r.tracking, order: r.order_number, items: r.items })));
   }
-  const pmListPage = (p) => (p.list === 'returns' ? 'returns' : 'ship');
+  // each line with the SKU its tracking number belongs to, for the Description
   function pmState(list) {
     const idx = list === 'returns' ? pmReturnsIndex() : pmIndex();
-    const rows = pmStore.rows(list).map(r => { const e = idx.get(r.t.toUpperCase()) || {}; return { ...r, sku: manifest.skuText(e.items), order: e.order || '', market: e.market || '' }; });
-    const m = config.load().manifest || {};
-    const which = m.carrier === 'FedEx' ? 'FedEx' : 'UPS';
-    return { ok: true, list, rows, carrier: which, left: list === 'returns' ? [] : manifest.notScanned(idx, pmStore.seen(), which, db.localDay(new Date()), (iso) => db.localDay(new Date(iso))) };
+    const rows = pmStore.rows(list).map(r => ({ ...r, sku: manifest.skuText((idx.get(r.t.toUpperCase()) || {}).items) }));
+    return { ok: true, list, rows, scanned: pmStore.scanned(list), carrier: (config.load().manifest || {}).carrier === 'FedEx' ? 'FedEx' : 'UPS', business: pmBusiness() };
   }
   // the newest processed orders and Walmart's own, read behind the page
-  pmCall('manifest:list', pmListPage, async ({ list, fresh }) => {
+  pmCall('manifest:list', async ({ list, fresh }) => {
     if (fresh && list !== 'returns') {
       const day = db.localDay(new Date());
       await Promise.allSettled([querySales(day, day), pmWalmart(7)]);
@@ -9576,11 +9569,12 @@ exit 1
     }
     return pmState(list);
   });
-  pmCall('manifest:add', pmListPage, ({ list, values }) => { pmStore.add(list, [].concat(values || [])); return pmState(list); });
-  pmCall('manifest:remove', pmListPage, ({ list, ids }) => { pmStore.remove(list, [].concat(ids || [])); return pmState(list); });
-  pmCall('manifest:note', pmListPage, ({ list, id, note }) => { pmStore.note(list, id, note); return { ok: true }; });
-  pmCall('manifest:clear', pmListPage, ({ list }) => { pmStore.clear(list); return pmState(list); });
-  pmCall('manifest:carrier', pmListPage, ({ list, carrier }) => { config.save({ manifest: { carrier: carrier === 'FedEx' ? 'FedEx' : 'UPS' } }); return pmState(list); });
+  pmCall('manifest:add', ({ list, values }) => { pmStore.add(list, [].concat(values || [])); return pmState(list); });
+  pmCall('manifest:remove', ({ list, ids }) => { pmStore.remove(list, [].concat(ids || [])); return pmState(list); });
+  pmCall('manifest:blank', ({ list }) => { pmStore.blank(list); return pmState(list); });
+  pmCall('manifest:set', ({ list, id, t, note, on }) => { pmStore.set(list, id, { t, note, on }); return pmState(list); });
+  pmCall('manifest:clear', ({ list }) => { pmStore.clear(list); return pmState(list); });
+  pmCall('manifest:carrier', ({ list, carrier }) => { config.save({ manifest: { carrier: carrier === 'FedEx' ? 'FedEx' : 'UPS' } }); return pmState(list); });
   async function pmPrint(html) {
     const pw = new BrowserWindow({ show: false, width: 850, height: 1100, webPreferences: { sandbox: true, contextIsolation: true } });
     try {
@@ -9593,52 +9587,41 @@ exit 1
   }
   // the email first, then the driver's sheet; an email that fails never holds
   // up the paper. Doubles stop both, whatever the page thought.
-  pmCall('manifest:send', pmListPage, async ({ list }) => {
-    const { rows, carrier } = pmState(list);
-    if (!rows.length) return { ok: false, error: 'Nothing scanned yet.' };
+  pmCall('manifest:send', async ({ list, name, address, date, time, notes }) => {
+    const { rows: all, carrier, business: b } = pmState(list);
+    const rows = all.filter(r => r.t); // an added row left empty is no package
+    if (!rows.length) return { ok: false, error: 'Scan at least one package first.' };
     if (manifest.duplicates(rows).length) return { ok: false, duplicates: true, error: 'Take out the duplicates first.' };
     const settings = config.load().manifest || {};
-    const business = pmBusiness();
+    const business = { name: name === undefined ? b.name : String(name), address: address === undefined ? b.address : String(address) };
+    const now = manifest.today();
+    const when = { date: date || now.date, time: time || now.time };
     let emailed = false;
     let error = manifest.emailMissing(settings);
     if (!error) {
-      try { await manifest.send(settings, manifest.payload({ kind: list, rows, carrier, business, settings })); emailed = true; } catch (e) { error = `Not emailed: ${e.message}.`; }
+      try { await manifest.send(settings, manifest.payload({ kind: list, rows, carrier, business, settings, ...when })); emailed = true; } catch (e) { error = `Not emailed: ${e.message}.`; }
     }
     if (list === 'returns') return emailed ? { ok: true, emailed, to: settings.toEmail } : { ok: false, error };
     let printed = false;
-    try { printed = await pmPrint(manifest.manifestHtml({ carrier, business, rows })); } catch (e) { return { ok: false, emailed, error: `${emailed ? 'Emailed, but not printed' : 'Not printed'}: ${e.message}${error ? ` ${error}` : ''}` }; }
+    try { printed = await pmPrint(manifest.manifestHtml({ carrier, business, rows, ...when, notes })); } catch (e) { return { ok: false, emailed, error: `${emailed ? 'Emailed, but not printed' : 'Not printed'}: ${e.message}${error ? ` ${error}` : ''}` }; }
     return { ok: true, emailed, printed, to: settings.toEmail, error };
   });
-  pmCall('serials:print', 'ship', async ({ title, headers, rows }) => {
+  pmCall('serials:print', async ({ title, headers, rows }) => {
     if (!Array.isArray(rows) || !rows.length) return { ok: false, error: 'Nothing scanned yet.' };
     if (manifest.duplicates(rows, (r) => r[0]).length) return { ok: false, error: 'Take out the duplicates first.' };
     return { ok: true, printed: await pmPrint(manifest.sheetHtml({ title: String(title || 'Scan'), headers: [].concat(headers || []), rows })) };
   });
 
-  // Insurance: Walmart packages shipped in these days, worth more than `min`
-  const insPick = async ({ days, min }) => {
-    const n = [1, 2, 7, 30].includes(Number(days)) ? Number(days) : 1;
-    const start = new Date(); start.setHours(0, 0, 0, 0);
-    const back = (d) => { const x = new Date(start); x.setDate(x.getDate() - d); return x.getTime(); };
-    const [from, to] = n === 2 ? [back(1), start.getTime()] : [back(n - 1), Infinity]; // 2 = yesterday
-    const all = require('./insurance').shipments(await pmWalmart(n + 14), from, to); // an order can wait days for its label
-    return { all, over: all.filter(s => s.value > (Number(min) || 0)) };
-  };
-  pmCall('insurance:list', 'ship', async (p) => {
-    if (p.refresh) pmWm.at = 0;
-    const { all, over } = await insPick(p);
-    return { ok: true, total: all.length, rows: over.map(s => ({ t: s.tracking, sku: manifest.skuText(s.items), order: [...s.pos].join(' / '), name: s.name, place: [s.city, s.state].filter(Boolean).join(', '), value: s.value })) };
-  });
-  pmCall('insurance:file', 'ship', async (p) => {
-    const from = (config.load().ups || {}).shipFrom || {};
-    if (!from.line1 || !from.zip) return { ok: false, error: 'Set the ship-from address first (Settings › Shipping).' };
-    const { over } = await insPick(p);
-    if (!over.length) return { ok: false, error: 'No package is over that amount.' };
-    const pick = await dialog.showSaveDialog(win, { title: 'Save the InsureShield file', defaultPath: path.join(app.getPath('downloads'), `SmartUpload_${db.localDay(new Date())}.xlsx`), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+  // Insurance: Seller Center's PO file in, InsureShield's SmartUpload file out
+  pmCall('insurance:read', ({ name, data }) => ({ ok: true, file: String(name || ''), ...require('./insurance').read(require('./shipfile').xlsxSheets(Buffer.from(String(data || ''), 'base64'))) }));
+  pmCall('insurance:file', async ({ shipments, service, from }) => {
+    const list = [].concat(shipments || []);
+    if (!list.length) return { ok: false, error: 'No shipment is over that amount.' };
+    const pick = await dialog.showSaveDialog(win, { title: 'Save the SmartUpload file', defaultPath: path.join(app.getPath('downloads'), `SmartUpload_${db.localDay(new Date())}.xlsx`), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
     if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
-    fs.writeFileSync(pick.filePath, require('./insurance').workbook(over, from));
+    fs.writeFileSync(pick.filePath, require('./insurance').workbook(list, service, from || {}));
     shell.showItemInFolder(pick.filePath);
-    return { ok: true, count: over.length };
+    return { ok: true, count: list.length };
   });
 
   // Dropship labels: the PDFs stay in memory until the list is cleared
@@ -9650,7 +9633,7 @@ exit 1
     const s = small.getSize(1);
     return { data: small.toBitmap({ scaleFactor: 1 }), width: s.width, height: s.height };
   };
-  pmCall('droplabels:add', 'ship', async ({ files }) => {
+  pmCall('droplabels:add', async ({ files }) => {
     const out = { ok: true, items: [], doubles: [], bad: [] };
     for (const f of [].concat(files || [])) {
       const bytes = Buffer.from(String(f.data || ''), 'base64');
@@ -9665,15 +9648,15 @@ exit 1
     }
     return out;
   });
-  pmCall('droplabels:forget', 'ship', ({ ids }) => { for (const id of ids || [...dlFiles.keys()]) dlFiles.delete(id); return { ok: true }; });
+  pmCall('droplabels:forget', ({ ids }) => { for (const id of ids || [...dlFiles.keys()]) dlFiles.delete(id); return { ok: true }; });
   // the order behind a label's last four digits; Walmart is asked when the
   // app's own records don't know it
-  pmCall('droplabels:find', 'ship', async ({ last4 }) => {
+  pmCall('droplabels:find', async ({ last4 }) => {
     let hit = manifest.byLast4(pmIndex(), last4);
     if (hit.count !== 1) { await pmWalmart(14).catch(() => {}); hit = manifest.byLast4(pmIndex(true), last4); }
     return { ok: true, ...hit };
   });
-  pmCall('droplabels:combine', 'ship', async ({ items, hide, stamp }) => {
+  pmCall('droplabels:combine', async ({ items, hide, stamp }) => {
     const list = [].concat(items || []).map(i => ({ bytes: (dlFiles.get(i.id) || {}).bytes, type: i.type, skus: (i.skus || []).map(s => ({ sku: String(s.sku || '').trim(), qty: Math.max(1, parseInt(s.qty, 10) || 1) })) }));
     if (!list.length) return { ok: false, error: 'Add a label first.' };
     if (list.some(i => !i.bytes)) return { ok: false, error: 'A label is no longer in memory. Clear the list and add them again.' };
@@ -9684,7 +9667,7 @@ exit 1
     shell.showItemInFolder(pick.filePath);
     return { ok: true, count: list.length, unmarked: unmarked.map(n => n + 1) };
   });
-  pmCall('droplabels:copy', 'ship', ({ text, html }) => { clipboard.write({ text: String(text || ''), html: String(html || '') }); return { ok: true }; });
+  pmCall('droplabels:copy', ({ text, html }) => { clipboard.write({ text: String(text || ''), html: String(html || '') }); return { ok: true }; });
 
   /* ---- Customers (owner 2026-12-14) ---- */
   const cuOff = () => !cuOn(config.load());

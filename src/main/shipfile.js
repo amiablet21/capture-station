@@ -156,7 +156,10 @@ function recordsFromRows(rows) {
 // as arrays of cell strings — the returns-history import parses these
 function fileSheets(filePath) {
   if (/\.csv$/i.test(filePath)) return [parseCsv(fs.readFileSync(filePath, 'utf8'))];
-  const zip = readZip(fs.readFileSync(filePath));
+  return xlsxSheets(fs.readFileSync(filePath));
+}
+function xlsxSheets(buf) {
+  const zip = readZip(buf);
   const shared = parseSharedStrings((zip.read('xl/sharedStrings.xml') || '').toString());
   return [...zip.entries.keys()]
     .filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
@@ -205,4 +208,4 @@ function applyShipped(db, records) {
   return summary;
 }
 
-module.exports = { extractShipped, applyShipped, recordsFromRows, parseCsv, fileSheets, readZip };
+module.exports = { extractShipped, applyShipped, recordsFromRows, parseCsv, fileSheets, xlsxSheets, readZip };
