@@ -5783,10 +5783,12 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const m = o.money['E2E-CB-2'];
         o.profit = [row().querySelector('.cbs-pf').innerText.split(' | ')[0], prMoney(419.99 - 419.99 * m.rate / 100 - 300 - m.ship)];
         o.noCost = document.querySelector('#cbBody tr[data-cbk="E2E-CB-1"] .cbs-pf').innerText;
-        // double-click the SKU: its cost and commission, Profit following; Esc keeps nothing, Enter saves
+        // right-click the SKU: its cost and commission, Profit following; Esc keeps nothing, Enter saves
         const pf = () => row().querySelector('.cbs-pf').innerText.split(' | ')[0];
         const ed = async (cost, cut, key) => {
-          row().querySelector('.cbs-sku b').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+          row().querySelector('.cbs-sku b').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); o.edDbl = !$('cbEd').hidden;
+          row().querySelector('.cbs-sku b').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+          o.edMark = $('cbEdCost').selectionStart + ',' + $('cbEdCost').selectionEnd + ',' + $('cbEdCost').value.length + ',' + (document.activeElement === $('cbEdCost'));
           const was = [$('cbEd').hidden, $('cbEdCost').value, $('cbEdCut').value].join('|');
           $('cbEdCost').value = cost; $('cbEdCut').value = cut;
           $('cbEdCut').dispatchEvent(new Event('input', { bubbles: true }));
@@ -5891,7 +5893,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
       check('cb creation: Add SKUs stays open to add several, a second click takes one off, Done goes to the first new line (owner 2026-12-23)', cbLive && JSON.stringify(cbLive.many) === JSON.stringify([false, 'e2e-cb', '3 added', 3, '867', '2 added', '86', '3 added', '867', true, '8during']), cbLive && cbLive.many);
       check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
-      check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
+      check('cb creation: right-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
+      check('cb creation: a double click opens nothing, and the cost opens with the cursor at its end and nothing marked (owner 2026-12-23)', cbLive && cbLive.edDbl === false && cbLive.edMark === '6,6,6,true', cbLive && [cbLive.edDbl, cbLive.edMark]);
       check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);
       // the same through the shared folder: this computer's steps go in its own
       // file there, another computer's file is read back into the draft
