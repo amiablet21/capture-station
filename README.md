@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.306 highlights
+
+- **Add several SKUs in one go in CB Creation** (owner 2026-12-23: "allow me to add more than one at a time"): + Add SKUs stays open after each pick, on the same search and at the same place in the list. A SKU you just added gets a solid green tick, and a click on that tick takes it off again. The foot counts what you added; **Done** (or Esc) closes it and goes to the first new line's During. On the keyboard, Enter adds the marked SKU and moves to the next.
+
+Tried: the search in light and dark with sample SKUs, and the app's checks. Not yet tried: on a station.
+
 ## v1.32.304 highlights
 
 - **Walmart in Not listed yet** (owner 2026-12-22: "Where is walmart"): the window now has Walmart beside eBay and Temu, with the items in Pricing that aren't on Walmart. Tick up to 40 and they go to Claude in one chat. There is no price to type: Claude sets it by the rule in the Walmart file, and submits nothing until you approve.
