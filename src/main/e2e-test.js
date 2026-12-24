@@ -5067,6 +5067,80 @@ module.exports = async function run({ app, win, db, clipboard }) {
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: cuWas.captureOnly, pages: cuWas.pages })}).then(() => refresh())`);
     }
 
+    // Returns › Invoices (owner 2026-12-23): a PO# fills the invoice from
+    // Walmart, else Linnworks; typed on in place; kept on this computer.
+    // Walmart and Linnworks are faked at the clients.
+    {
+      const invoices = require('./invoices');
+      const { WalmartClient } = require('./walmart');
+      const { LinnworksClient } = require('./linnworks');
+      const line = (n, sku, price, cur = 'USD', status = 'Delivered') => ({
+        lineNumber: String(n), item: { sku, productName: `Tablet ${sku}`, condition: 'New' }, orderLineQuantity: { amount: '1' },
+        charges: { charge: [{ chargeType: 'PRODUCT', chargeAmount: { currency: cur, amount: price }, tax: { taxAmount: { currency: cur, amount: 9 } } }, { chargeType: 'SHIPPING', chargeAmount: { currency: cur, amount: 5 } }] },
+        orderLineStatuses: { orderLineStatus: [{ status, statusQuantity: { amount: '1' }, trackingInfo: { trackingNumber: '1ZW1234X5678901234', carrierName: { carrier: 'UPS' } } }] },
+      });
+      const wmOrder = (lines) => ({
+        purchaseOrderId: '100000000000001', customerOrderId: '200000000000002', orderDate: new Date(2026, 11, 16, 12).getTime(), orderLines: { orderLine: lines },
+        shippingInfo: { postalAddress: { name: 'Jordan Example', address1: '742 Sample Avenue', address2: 'Apt 2', city: 'Springfield', state: 'IL', postalCode: '62704' } },
+      });
+      const lwOrder = {
+        reference: '02-10000-10001', external: '', currency: 'USD', orderedOn: '2026-12-15', tracking: '9400100000000000000001',
+        party: { name: 'Riley Sample', line1: '1 Test Road', line2: '', city: 'Dallas', state: 'TX', zip: '75001' }, items: [{ sku: 'X135-64GB-GRAY', title: 'Tablet', quantity: 2, lineTotal: 200 }],
+      };
+      const gone = Object.assign(new Error('no such order'), { status: 404 });
+      const w = invoices.fromWalmart(wmOrder([line(1, 'A', 120.96), line(2, 'A', 120.96), line(3, 'B', 50), line(4, 'C', 70, 'USD', 'Cancelled')]));
+      check('Invoices: a Walmart order fills the sale price before tax and shipping, same items as one line, cancelled ones out',
+        w.items.length === 2 && w.items[0].qty === 2 && w.items[0].price === 120.96 && w.items[1].price === 50 && w.date === '12/16/2026'
+          && w.city === 'Springfield, IL 62704' && w.address === '742 Sample Avenue, Apt 2' && w.tracking === 'UPS 1ZW1234X5678901234' && w.order === '200000000000002', w);
+      const mx = invoices.fromWalmart(wmOrder([line(1, 'A', 7975.49, 'MXN')]));
+      check('Invoices: pesos are never read as dollars', mx.currency === 'MXN' && mx.items[0].price === 0, mx);
+      const lw = await invoices.lookup('02-10000-10001', { walmart: async () => { throw new Error('not asked'); }, linnworks: async () => lwOrder });
+      check('Invoices: an eBay order fills from Linnworks', lw.ok && lw.invoice.from === 'Linnworks' && lw.invoice.items[0].price === 100 && lw.invoice.date === '12/15/2026', lw);
+      const other = await invoices.lookup('100000000000009', { walmart: async () => { throw gone; }, linnworks: async () => lwOrder });
+      const down = await invoices.lookup('100000000000009', { walmart: async () => { throw new Error('timeout'); }, linnworks: async () => null });
+      check('Invoices: another order\'s customer never fills in, and "not found" is only said when both answered',
+        other.ok === false && other.notFound === true && down.ok === false && down.down === true && !down.notFound, { other, down });
+
+      const was = structuredClone(require('./config').load());
+      const real = [WalmartClient.prototype.rawOrder, LinnworksClient.prototype.findOrderForLabel];
+      WalmartClient.prototype.rawOrder = async (po) => { if (po !== '100000000000001') throw gone; return wmOrder([line(1, 'A', 120.96)]); };
+      LinnworksClient.prototype.findOrderForLabel = async () => null;
+      try {
+        await exec(`api.setConfig({ captureOnly: false, pages: { returns: true }, walmart: { clientId: 'e2e', clientSecret: 'e2e' } }).then(() => refresh())`);
+        await exec(`showPage('invoices')`);
+        await sleep(700);
+        const fill = async (po) => { await exec(`$('ivPo').value = '${po}'; ivFill()`); };
+        await fill('100000000000009');
+        const none = await exec(`({ po: iv.cur.po, note: $('ivNote').textContent, customer: iv.cur.customer })`);
+        check('Invoices: a PO# nobody has leaves a blank invoice with the PO# on it', none.po === '100000000000009' && /No order found/.test(none.note) && !none.customer, none);
+        await fill('100000000000001');
+        // typed on the paper: the price, then the name, which is on it twice
+        const typed = await exec(`(() => {
+          const put = (sel, v) => { const el = $('ivSheet').querySelector(sel); el.focus(); el.textContent = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.blur(); };
+          put('[data-ivf="price"]', '1,200.5'); put('[data-ivf="customer"]', 'Jordan <b>E</b>');
+          return { total: $('ivSheet').querySelector('[data-ivsum]').textContent, names: [...$('ivSheet').querySelectorAll('[data-ivf="customer"]')].map(e => e.textContent), price: iv.cur.items[0].price };
+        })()`);
+        check('Invoices: what is typed on the paper changes the total and both names', typed.total === '$1,200.50' && typed.price === 1200.5 && typed.names.every(n => n === 'Jordan <b>E</b>'), typed);
+        const saved = await exec(`ivSave().then(() => ({ n: iv.list.length, dirty: iv.dirty, note: $('ivNote').textContent, no: iv.cur.number }))`);
+        const store = invoices.create(app.getPath('userData'));
+        check('Invoices: Save keeps it on this computer', saved.n === 1 && !saved.dirty && store.list().invoices[0].customer === 'Jordan <b>E</b>', saved);
+        await exec(`$('ivCredit').click()`);
+        await sleep(300);
+        const cm = await exec(`({ type: iv.cur.type, no: iv.cur.number, rel: iv.cur.related, total: invoiceSheet.total(iv.cur) })`);
+        check('Invoices: Credit memo starts from the invoice', cm.type === 'credit' && cm.no === saved.no.replace('INV', 'CM') && cm.rel === saved.no && cm.total === 1200.5, cm);
+        await exec('iv.dirty = false');
+        await fill('100000000000001');
+        const again = await exec(`({ no: iv.cur.number, n: iv.list.length })`);
+        check('Invoices: a PO# with an invoice opens that one', again.no === saved.no && again.n === 1, { again, saved });
+        const paper = require('../renderer/invoicesheet').html(store.list().invoices[0], false);
+        check('Invoices: the printed paper is plain and escaped', !/contenteditable|<button|<b>E/.test(paper) && paper.includes('Jordan &lt;b&gt;E'), paper.slice(0, 300));
+      } finally {
+        [WalmartClient.prototype.rawOrder, LinnworksClient.prototype.findOrderForLabel] = real;
+        await exec(`iv.dirty = false; showPage('capture')`);
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: was.captureOnly, pages: was.pages, walmart: { clientId: '', clientSecret: '' } })}).then(() => refresh())`);
+      }
+    }
+
     // Mappings: a listing Linnworks has not downloaded yet (owner 2026-12-15).
     // Walmart's own item list is read beside Linnworks'; a link made ahead
     // is kept in the stock history and read back from it. Linnworks and

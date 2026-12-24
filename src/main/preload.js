@@ -196,6 +196,12 @@ const API = {
   walmartTest: (creds) => ipcRenderer.invoke('walmart:test', creds),
   // HubX stock tab (owner 2026-12-12), read only
   hubxList: (refresh) => ipcRenderer.invoke('hubx:list', { refresh: !!refresh }),
+  // Returns › Invoices (owner 2026-12-23), kept on this computer
+  invoicesList: () => ipcRenderer.invoke('invoices:list'),
+  invoicesFill: (po) => ipcRenderer.invoke('invoices:fill', { po }),
+  invoicesSave: (invoice, setVendor) => ipcRenderer.invoke('invoices:save', { invoice, setVendor: !!setVendor }),
+  invoicesDelete: (id) => ipcRenderer.invoke('invoices:delete', { id }),
+  invoicesPaper: (id, pdf) => ipcRenderer.invoke('invoices:paper', { id, pdf: !!pdf }),
   // Customers (owner 2026-12-14)
   customersList: () => ipcRenderer.invoke('customers:list'),
   customersScan: () => ipcRenderer.invoke('customers:scan'),

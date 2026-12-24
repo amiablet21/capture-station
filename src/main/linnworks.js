@@ -132,6 +132,10 @@ function labelOrder(o, status, ref) {
     // before a label is made for an order that is already shipped)
     tracking: t((o.ShippingInfo || {}).TrackingNumber),
     processedOn: '', // filled by findOrderForLabel for an order that is already processed
+    // the marketplace's second number (Walmart's customer order #) and the
+    // order's currency, for Returns › Invoices
+    external: t(gi.ExternalReferenceNum),
+    currency: t(o.TotalsInfo && o.TotalsInfo.Currency),
     orderedOn: dayOf(gi.ReceivedDate),
     deliverBy: dayOf(sd.To) || dayOf(sd.From),
     shipBy: dayOf(gi.DespatchByDate),
