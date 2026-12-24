@@ -6,6 +6,7 @@
   <title>DWS Stock</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="invoicesheet.css" />
   <script src="theme.js"></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
     <dialog id="returnsMenuDlg" class="tab-menu">
       <button class="tab-menu-item" data-page="returns">Returns log</button>
       <button class="tab-menu-item" data-page="shelf">Shelf</button>
+      <button class="tab-menu-item" data-page="invoices">Invoices</button>
     </dialog>
     <!-- Stock page Actions dropdown (anchored under #stockActionsBtn) -->
     <dialog id="stockActionsDlg" class="tab-menu stock-actions-menu">
@@ -268,6 +270,32 @@
     </div>
   </section>
 
+  <!-- Returns › Invoices (owner 2026-12-23, look A of
+       variants/returns-invoices-looks.html): a PO# fills the invoice, and
+       anything on it is typed in place (iv… in renderer.js) -->
+  <section id="invoicesPage" class="wlp" hidden>
+    <div class="wlp-card cu-card">
+      <div class="cu-cols">
+        <div class="cu-side iv-side">
+          <div class="cu-lh"><h2 class="cu-lt">Invoices</h2><span class="cu-count" id="ivCount"></span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" id="ivNew">+ New</button></div>
+          <div class="cu-list" id="ivList"></div>
+        </div>
+        <div class="cu-main">
+          <div class="iv-top">
+            <form class="hx-sbox" id="ivForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ivPo" class="input hx-search" placeholder="PO#, then Enter" spellcheck="false" autocomplete="off" maxlength="60" aria-label="PO# to fill the invoice from" /></form>
+            <span class="iv-note" id="ivNote" role="status"></span>
+            <span class="pr-headsp"></span>
+            <button type="button" class="btn btn-ghost" id="ivCredit">Credit memo</button>
+            <button type="button" class="btn btn-ghost" id="ivPrint">Print</button>
+            <button type="button" class="btn btn-ghost" id="ivPdf">PDF</button>
+            <button type="button" class="btn btn-primary" id="ivSave">Save</button>
+          </div>
+          <div class="iv-pane" id="ivPane"><div id="ivSheet"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <dialog id="cuDlg" class="dlg cu-dlg">
     <div class="dlg-body">
       <h2 class="dlg-title" id="cuDlgTitle">New customer</h2>
@@ -306,6 +334,7 @@
         <div class="cbs-add" id="cbAdd" role="dialog" aria-label="Add SKUs" hidden>
           <label class="pr-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cbQ" type="search" placeholder="Search your Walmart items to add" spellcheck="false" autocomplete="off" aria-label="Search your Walmart items to add" /></label>
           <div class="cbs-drop" id="cbDrop"></div>
+          <div class="cbs-addft" id="cbAddFt" hidden><span id="cbAddN" aria-live="polite"></span><button type="button" class="btn btn-primary" id="cbAddDone">Done</button></div>
         </div>
         <span class="pr-headsp"></span>
         <button type="button" class="btn btn-ghost" id="cbImport" title="Your incentive price list or Walmart's commission-break file">Import</button>
@@ -354,6 +383,7 @@
             <button type="button" role="menuitem" id="prRepBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17 9 11.5l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></svg><span>Repricers</span></button>
             <button type="button" role="menuitem" id="prIncBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg><span>Commission Breaks</span></button>
             <button type="button" role="menuitem" id="prMgBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg><span>Margins</span></button>
+            <button type="button" role="menuitem" id="prNlBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h7M17.5 12v7M14 15.5h7"/></svg><span>Not listed yet</span></button>
             <button type="button" role="menuitem" id="prExpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></svg><span>Export to Excel</span></button>
             <button type="button" role="menuitem" id="prViewBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>View</span></button>
             <button type="button" role="menuitem" id="prSettingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
@@ -407,6 +437,7 @@
   <dialog id="prRepDlg" class="pr-rep" aria-label="Repricers"></dialog>
   <dialog id="prIncDlg" class="pr-rep" aria-label="Commission Breaks"></dialog>
   <dialog id="prMgDlg" class="pr-rep" aria-label="Margins"></dialog>
+  <dialog id="prNlDlg" class="pr-rep" aria-label="Not listed yet"></dialog>
   <dialog id="prReviewDlg" class="pr-review">
     <h3 class="dlg-title" id="prReviewTitle"></h3>
     <p class="pr-review-p" id="prReviewP"></p>
@@ -1617,6 +1648,12 @@
         <button id="setWmMissedList" class="btn btn-ghost" type="button">Show the list</button>
       </div>
       <p class="dlg-note" id="setWmMissedNote">Tick this on one computer only, one that stays on. Every 15 minutes it looks for Walmart orders that shipped (a label bought on Seller Center) but never reached Linnworks, adds them there and takes the stock off. It covers orders placed from the moment it is ticked. With Dry run on, it only lists what it would add.</p>
+      <!-- where Prepare listing in Pricing opens Claude (listhand.js) -->
+      <div class="settings-row">
+        <span class="field-label">Claude listing folder</span>
+        <span id="setListFolder" class="test-result mono"></span>
+        <button id="setListFolderBtn" class="btn btn-ghost" type="button">Change</button>
+      </div>
       <div class="settings-row">
         <span class="field-label">Carrier cutoff (24h)</span>
         <input id="setShipCutoff" type="text" class="input input-time mono" placeholder="16:00" autocomplete="off" spellcheck="false" />
@@ -2617,6 +2654,7 @@
     <button type="button" id="pageFindNext" class="find-btn" title="Next (Enter)" aria-label="Next match">▾</button>
     <button type="button" id="pageFindClose" class="find-btn" title="Close (Esc)" aria-label="Close find">✕</button>
   </div>
+  <script src="invoicesheet.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

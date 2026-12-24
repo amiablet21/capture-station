@@ -35,6 +35,7 @@ const labelshare = require('./labelshare');
 const wmmissed = require('./wmmissed');
 const channelmap = require('./channelmap');
 const mapahead = require('./mapahead');
+const listhand = require('./listhand');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -531,6 +532,14 @@ async function withWalmartWfs(cfg, itemsPromise) {
   const [items, byItem] = await Promise.all([itemsPromise, walmartWfsByItem(cfg).catch(() => null)]);
   applyWfs(items, byItem);
   return items;
+}
+
+// an invoice of Returns › Invoices as a page to print: the page's own sheet
+// (renderer/invoicesheet.js and .css) with half-inch margins
+function invoicePaper(inv) {
+  const r = path.join(__dirname, '..', 'renderer');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${String(inv.number).replace(/[^\w .-]/g, '')}</title><style>${fs.readFileSync(path.join(r, 'invoicesheet.css'), 'utf8')}
+@page { size: Letter; margin: 0.5in; } body { margin: 0; } .ivs { width: auto; min-height: 0; padding: 0; }</style></head><body>${require('../renderer/invoicesheet').html(inv, false)}</body></html>`;
 }
 
 // the customer's paper: a printable invoice as a PDF the owner picks a
@@ -6728,6 +6737,86 @@ exit 1
     out.sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
     return { ok: true, me, entries: out.slice(-200) };
   });
+  // Prepare listing (listhand.js): an item that isn't on eBay or Temu opens
+  // in Claude, in the owner's listing folder. The folder is picked once per
+  // computer and never read from here.
+  const listingFolderPick = async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Your Claude listing folder', message: 'Choose your Claude listing folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
+    if (!canceled && filePaths[0]) config.save({ listingFolder: filePaths[0] });
+    return canceled ? '' : filePaths[0] || '';
+  };
+  // Windows opens no link over 2,081 characters (Electron's openExternal): there
+  // a longer message goes on the clipboard and the chat opens empty
+  const listingOpen = async (folder, text) => {
+    let url = listhand.link(folder, text);
+    const paste = process.platform === 'win32' && url.length > 2000;
+    if (paste) { lastClipboardText = text; clipboard.writeText(text); url = listhand.link(folder, ''); }
+    try { await shell.openExternal(url); } catch { return { ok: false, error: 'The Claude app could not be opened on this computer.' }; }
+    return { ok: true, paste };
+  };
+  ipcMain.handle('listing:folder', async () => { await listingFolderPick(); return { ok: true, folder: config.load().listingFolder || '' }; });
+  ipcMain.handle('listing:prepare', async (_e, { sku, kind, price, prices } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    if (kind !== 'wm' && !listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    const row = prLast && prLast.rows.get(String(sku || '').trim().toUpperCase());
+    if (!row) return { ok: false, error: 'Refresh Pricing, then try again.' };
+    // Walmart: nothing to copy from, so only the SKU goes along
+    if (kind === 'wm') {
+      if (row.wm.length) return { ok: false, error: `${row.sku} is already on Walmart.` };
+      const dir = config.load().listingFolder || await listingFolderPick();
+      return dir ? listingOpen(dir, listhand.walmart({ sku: row.sku })) : { ok: false, canceled: true };
+    }
+    if (row[kind]) return { ok: false, error: `${row.sku} is already on ${listhand.NAME[kind]}.` };
+    if (!listhand.condition(row.sku)) return { ok: false, error: 'Scrap is not listed.' };
+    // the Walmart pages Claude picks its reference from, the plainest first
+    const refs = [];
+    for (const l of listhand.plainest(row.wm, row.sku).slice(0, 8)) {
+      let id = wmDigits(l.itemId);
+      if (!id) { try { id = await wmItemIdFor(l.sku); } catch { id = ''; } }
+      if (id && !refs.some(x => x.itemId === id)) refs.push({ wmSku: l.sku, itemId: id });
+    }
+    const wm = refs[0];
+    if (!wm && row.wm.length) return { ok: false, error: `No Walmart item number found for ${row.sku}.` };
+    const folder = config.load().listingFolder || await listingFolderPick();
+    if (!folder) return { ok: false, canceled: true };
+    // the page works out each variant's suggested price; which ones there are is read here
+    const others = listhand.variants(prLast.rows.values(), row.sku, kind).slice(0, 30).map((r) => {
+      const ls = listhand.plainest(r.wm, r.sku), l = ls.find(x => wmDigits(x.itemId)) || ls[0];
+      return { sku: r.sku, wmSku: l ? l.sku : '', itemId: l ? wmDigits(l.itemId) : '', price: Number((prices || {})[String(r.sku).toUpperCase()]) || 0 };
+    });
+    const text = listhand.message({ sku: row.sku, kind, ...wm, refs, price: Number(price) || 0, others });
+    return listingOpen(folder, text);
+  });
+  // ⋯ › Not listed yet: the picked items as one chat
+  ipcMain.handle('listing:bulk', async (_e, { kind, items } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    if (kind !== 'wm' && !listhand.NAME[kind]) return { ok: false, error: 'Unknown marketplace.' };
+    const picked = [];
+    for (const it of (items || []).slice(0, 40)) {
+      const row = prLast && prLast.rows.get(String(it.sku || '').trim().toUpperCase());
+      // gone from Pricing, listed since, or scrap
+      // (Walmart takes scrap too, as Pre-Owned: Fair)
+      if (!row || (kind === 'wm' ? row.wm.length : row[kind] || !listhand.condition(row.sku))) continue;
+      picked.push({ row, price: Number(it.price) || 0 });
+    }
+    if (!picked.length) return { ok: false, error: 'Refresh Pricing, then try again.' };
+    const folder = config.load().listingFolder || await listingFolderPick();
+    if (!folder) return { ok: false, canceled: true };
+    if (kind === 'wm') {
+      const items = picked.map(({ row }) => ({ sku: row.sku }));
+      const res = await listingOpen(folder, listhand.walmartBulk({ items }));
+      return res.ok ? { ...res, sent: items.map(o => o.sku) } : res;
+    }
+    const out = [];
+    for (const { row, price } of picked) {
+      const ls = listhand.plainest(row.wm, row.sku), refs = [];
+      for (const l of ls) { const id = wmDigits(l.itemId); if (id && !refs.some(x => x.itemId === id)) refs.push({ wmSku: l.sku, itemId: id }); }
+      if (!refs.length && ls.length) { let id = ''; try { id = await wmItemIdFor(ls[0].sku); } catch { id = ''; } refs.push({ wmSku: ls[0].sku, itemId: id || '' }); }
+      out.push({ sku: row.sku, ...refs[0], refs, price });
+    }
+    const res = await listingOpen(folder, listhand.bulk({ kind, items: out }));
+    return res.ok ? { ...res, sent: out.map(o => o.sku) } : res;
+  });
   ipcMain.handle('pricing:overrides', () => ({ ok: true, ov: prOverrides() }));
   // Load a list's SKUs from a spreadsheet. Walmart's commission-break status
   // file is read as-is (its Walmart SKU column, rows not rejected) and its
@@ -9312,6 +9401,61 @@ exit 1
     writeWfsCsv();
     return id;
   }
+  /* ---- Returns › Invoices (owner 2026-12-23): invoices.js; read only on
+     Walmart and Linnworks, saved on this computer ---- */
+  const ivOff = () => { const c = config.load(); return c.captureOnly || !(c.pages && c.pages.returns); };
+  const ivStore = require('./invoices').create(app.getPath('userData'));
+  const ivCall = (name, fn) => ipcMain.handle(name, async (_e, p) => {
+    if (ivOff()) return { ok: false, error: 'Returns is off on this computer.' };
+    try { return await fn(p || {}); } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ivCall('invoices:list', () => {
+    const d = ivStore.list();
+    // before the first save, your details start from the Ship tab's ship-from
+    const s = (config.load().ups || {}).shipFrom || {};
+    const vendor = d.vendor || {
+      vendorName: s.company || 'Digital World Shop', vendorAddress: [s.line1, s.line2].filter(Boolean).join(', '),
+      vendorCity: [s.city, [s.state, s.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), vendorPhone: s.phone || '', vendorEmail: s.email || '',
+    };
+    return { ok: true, ...d, vendor };
+  });
+  ivCall('invoices:fill', ({ po }) => {
+    const cfg = config.load();
+    const w = cfg.walmart || {};
+    return require('./invoices').lookup(po, {
+      walmart: w.clientId && w.clientSecret ? (ref) => new walmart.WalmartClient(w).rawOrder(ref) : null,
+      linnworks: (ref) => new LinnworksClient(cfg.linnworks).findOrderForLabel(ref, [cfg.linnworks.locationId, (cfg.stockRouting || {}).fallbackLocationId]),
+    });
+  });
+  ivCall('invoices:save', ({ invoice, setVendor }) => ({ ok: true, ...ivStore.save(invoice, setVendor) }));
+  ivCall('invoices:delete', ({ id }) => ({ ok: true, ...ivStore.remove(id) }));
+  // the saved invoice on paper: the system print dialog, or a PDF
+  ivCall('invoices:paper', async ({ id, pdf }) => {
+    const inv = ivStore.list().invoices.find(x => x.id === id);
+    if (!inv) return { ok: false, error: 'Save the invoice first.' };
+    let file = '';
+    if (pdf) {
+      const pick = await dialog.showSaveDialog(win, { title: 'Save as PDF', defaultPath: path.join(app.getPath('documents'), `${inv.number.replace(/[^\w.-]+/g, '_')}.pdf`), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+      if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+      file = pick.filePath;
+    }
+    const pw = new BrowserWindow({ show: false, width: 850, height: 1100, webPreferences: { sandbox: true, contextIsolation: true } });
+    try {
+      await loadPrintPage(pw, invoicePaper(inv));
+      if (pdf) {
+        fs.writeFileSync(file, await pw.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }));
+        shell.openPath(file);
+        return { ok: true, path: file };
+      }
+      const printed = await new Promise((resolve, reject) => {
+        pw.webContents.print({ silent: false, printBackground: true, pageSize: 'Letter' },
+          (success, reason) => (success || /cancel/i.test(reason || '') ? resolve(success) : reject(new Error(reason || 'Print failed'))));
+      });
+      return { ok: true, printed };
+    } finally {
+      pw.destroy();
+    }
+  });
   /* ---- Customers (owner 2026-12-14) ---- */
   const cuOff = () => !cuOn(config.load());
   ipcMain.handle('customers:list', () => {
@@ -11399,6 +11543,14 @@ const web = { server: null, error: '' };
 let labelPdfFor = null; // set once the Ship handlers exist: ({ id | tracking | po }) => { ok, pdf, filename } | { ok: false, status, error }
 const webUrl = (cfg) => `http://localhost:${cfg.web.port}/?k=${cfg.web.key}`;
 
+// how the desktop window looks now (theme, menu), for a browser tab to open the same way
+async function webLook() {
+  if (!win || win.isDestroyed()) return {};
+  const read = win.webContents.executeJavaScript(
+    `Object.fromEntries(${JSON.stringify(webserve.LOOK_KEYS)}.map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null))`).catch(() => ({}));
+  return Promise.race([read, new Promise(r => setTimeout(() => r({}), 1500))]); // never hold the page up
+}
+
 async function startWeb() {
   await stopWeb();
   let cfg = config.load();
@@ -11409,6 +11561,8 @@ async function startWeb() {
     getKey: () => config.load().web.key,
     handlers: ipcHandlers,
     eventTarget: () => (win && !win.isDestroyed() ? win.webContents : null),
+    version: app.getVersion(),
+    getLook: webLook,
     labelPdf: (q) => (labelPdfFor ? labelPdfFor(q) : { ok: false, status: 503, error: 'The app is still starting.' }),
   });
   try {

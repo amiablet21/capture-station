@@ -408,7 +408,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -419,8 +419,9 @@ function render() {
     if (SN_SOLO) {
       setTimeout(snSoloOpen, 0); // a New Window opens on its own page, never Overview
     } else if (!state.captureOnly && pageEnabled.overview && activePage === 'capture') {
+      // carry on drawing: the tabs below still need showing, and in a browser
+      // tab no second state push comes to do it (owner 2026-12-22)
       showPage('overview');
-      return;
     }
   }
   wmMissedButton();
@@ -1855,6 +1856,7 @@ async function openSettings(group) {
   $('setPeakMult').value = String(rc.peakMultiplier ?? 10);
   $('setBuyExclude').value = rc.buyExclude ?? 'SILVER-?SHADOW|^A15-|T220';
   $('setWmMissed').checked = !!(cfg.wmMissed && cfg.wmMissed.enabled);
+  $('setListFolder').textContent = cfg.listingFolder || 'Not chosen yet';
   const sr = cfg.stockRouting || {};
   $('setRouting').checked = !!sr.enabled;
   const fsel = $('setFallbackLoc');
@@ -2101,7 +2103,7 @@ let snSoloReady = false; // its first page is open: from here the title follows 
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
-const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage' };
+const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', invoices: 'invoicesPage' };
 let showPageSettle = 0; // rapid tab flights only do heavy work where they land
 function pageFadeIn(page) {
   const el = $(PAGE_SECTIONS[page] || 'rowsRow');
@@ -2147,6 +2149,7 @@ function showPage(page) {
   if (switching && page === 'stock') $('stockList').scrollTop = stockPendingSearch === null ? stockLeftScroll : 0;
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
+  $('invoicesPage').hidden = page !== 'invoices';
   $('recoveryPage').hidden = page !== 'recovery';
   $('shipPage').hidden = page !== 'ship';
   $('walmartPage').hidden = page !== 'walmart';
@@ -2159,7 +2162,7 @@ function showPage(page) {
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
   $('tabStock').classList.toggle('is-active', page === 'stock');
-  $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf');
+  $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf' || page === 'invoices');
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
   $('tabShip').classList.toggle('is-active', page === 'ship');
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
@@ -2203,6 +2206,8 @@ function showPage(page) {
         const ae = document.activeElement;
         if (activePage === 'stock' && (!ae || ae === document.body)) $('stockSearch').focus();
       });
+    } else if (page === 'invoices') {
+      ivEnter();
     } else if (page === 'shelf') {
       enterShelf();
     } else if (page === 'ship') {
@@ -2268,13 +2273,13 @@ $('tabPricing').addEventListener('click', () => showPage('pricing'));
 $('cbBack').addEventListener('click', () => showPage('pricing')); // with the tabs on top; the left menu has Prices
 $('tabHubx').addEventListener('click', () => showPage('hubx'));
 $('tabCustomers').addEventListener('click', () => showPage('customers'));
-// Returns is a dropdown (Returns log | Shelf): first click lands on the log
+// Returns is a dropdown (Returns log | Shelf | Invoices): first click lands on the log
 // as always; the caret — or a click while already on either page — opens the
 // in-app menu (a <dialog>, so the native marketplace pane yields while it is
 // open exactly like every other dialog — replaced the native popup, owner
 // 2026-09-12 "make it a dropdown")
 $('tabReturns').addEventListener('click', (e) => {
-  const wantMenu = e.target.closest('.tab-caret') || activePage === 'returns' || activePage === 'shelf';
+  const wantMenu = e.target.closest('.tab-caret') || activePage === 'returns' || activePage === 'shelf' || activePage === 'invoices';
   if (!wantMenu) { showPage('returns'); return; }
   const dlg = $('returnsMenuDlg');
   const shelfOn = !!(state && state.pages && state.pages.stock);
@@ -19991,9 +19996,10 @@ const SN_GROUPS = [
   { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: ['prices', 'cb', 'history'].map(t => (t === 'cb' ? { label: 'CB Creation', page: 'cb' } : {
     label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
   })) },
-  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
+  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf', 'invoices'], subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
+    { label: 'Invoices', page: 'invoices' },
   ] },
   { tab: 'tabRecovery', label: 'Recovery', icon: 'recovery', pages: ['recovery'], subs: ['import', 'reconcile', 'wfs', 'profit'].map(k => ({
     label: { import: 'Import', reconcile: 'Reconcile', wfs: 'WFS Inventory', profit: 'Profit' }[k], src: `#recoveryPage [data-rcsub="${k}"]`, on: () => rc.sub === k,
@@ -21764,6 +21770,155 @@ function prChBox(r0, kind, solo) {
 // ads (owner 2026-12-16: "How can there be an our price if the listing doesnt
 // exist yet? I just want to be able to see the suggested price"). Nothing to
 // send: there is no listing to price.
+// Prepare listing (owner 2026-12-22, pick-B of project files auto-listing/):
+// opens Claude in the owner's listing folder with this item typed in; Claude
+// writes the listing there, nothing is made here (src/main/listhand.js)
+function prPrepBtn(r, kind, price) {
+  if (kind === 'wm' ? r.wm.length : /^SCRAP-/i.test(r.sku)) return '';
+  return `<div class="pr-prepw"><button type="button" class="pr-prep" data-prprep="${esc(r.sku)}" data-prkind="${kind}" data-prprice="${(Number(price) || 0).toFixed(2)}" title="Opens Claude in your listing folder with this item typed in. Nothing is listed until you say yes there.">Prepare listing</button></div>`;
+}
+$('prPopBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-prprep]');
+  if (!b || b.disabled) return;
+  e.stopPropagation();
+  b.disabled = true;
+  // the suggested (or typed) price of the model's other items not listed there,
+  // which the message names as variants
+  const kind = b.dataset.prkind, prices = {};
+  const model = (s) => String(s).toUpperCase().split(/-\d+(?:GB|TB)(?:-|$)/)[0];
+  for (const r of (kind !== 'wm' && pr.data && pr.data.rows) || []) {
+    if (r[kind] || model(r.sku) !== model(b.dataset.prprep)) continue;
+    const k = String(r.sku).toUpperCase(), v = pr.whatIf[`${k}|${kind}`] || prSugFor(r, kind, true);
+    if (v > 0) prices[k] = v;
+  }
+  const res = await api.listingPrepare(b.dataset.prprep, kind, Number(b.dataset.prprice), prices).catch(err => ({ ok: false, error: err.message }));
+  b.disabled = false;
+  if (res.ok) toast(prPrepSaid(res), 6000);
+  else if (!res.canceled) toast(res.error, 5000);
+});
+$('setListFolderBtn').addEventListener('click', async () => {
+  const res = await api.listingFolder();
+  if (res && res.ok) $('setListFolder').textContent = res.folder || 'Not chosen yet';
+});
+const prPrepSaid = (res) => (res.paste ? 'Claude is open and the message is copied. Paste it there and press send.' : 'Opened in Claude. Press send there to start.');
+
+// ⋯ › Not listed yet (owner 2026-12-22: "bulk select items that need to be
+// listed for either ebay or temu", as in project files auto-listing/
+// bulk-listing-video.mp4): the items missing on one marketplace, ticked and
+// sent to Claude as one chat. Prices are the pop-up's own what-if prices.
+const PR_NL_MAX = 40; // one chat's message has to stay under Claude's length limit
+// the item without its storage and color; mirrors family in src/main/listhand.js
+function prNlFam(sku) {
+  const m = /^((?:OPEN-BOX-|USED-|SCRAP-)?.+?)-\d+(?:GB|TB)(?:-|$)(.*)$/.exec(String(sku || '').trim().toUpperCase());
+  return m ? `${m[1]}${/(^|-)CASE(-|$)/.test(m[2]) ? '|CASE' : ''}` : '';
+}
+function prNlName(f) {
+  const [m, c] = f.split('|');
+  const g = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : /^SCRAP-/.test(m) ? 'Scrap' : 'New';
+  return `${m.replace(/^(OPEN-BOX|USED|SCRAP)-/, '')}${c ? ' case' : ''}, ${g}`;
+}
+// Walmart (owner 2026-12-22: "Where is walmart") takes scrap too, and has no
+// price here: Claude prices it by the owner's Walmart file
+const prNlRows = (kind) => pr.data.rows.filter(r => !r.notLinked && (kind === 'wm' ? !r.wm.length : !r[kind] && !/^SCRAP-/i.test(r.sku)));
+const prNlAt = (kind) => (kind === 'wm' ? 'Walmart' : prChName(kind));
+// variants of one model and condition together, most stock first, then the rest
+function prNlGroups(rows) {
+  const wh = (r) => Number(r.wh) || 0, by = new Map(), solo = [];
+  for (const r of rows) { const f = prNlFam(r.sku); if (f) by.set(f, [...(by.get(f) || []), r]); else solo.push(r); }
+  const out = [];
+  for (const [f, g] of by) { if (g.length > 1) out.push({ name: prNlName(f), rows: g }); else solo.push(g[0]); }
+  const sum = (g) => g.rows.reduce((a, r) => a + wh(r), 0);
+  const sort = (a, b) => wh(b) - wh(a) || String(a.sku).localeCompare(b.sku, 'en', { numeric: true });
+  out.forEach(g => g.rows.sort(sort));
+  out.sort((a, b) => sum(b) - sum(a) || a.name.localeCompare(b.name));
+  if (solo.length) out.push({ name: 'Others', rows: solo.sort(sort), solo: true });
+  return out;
+}
+const prNlPrice = (r, kind) => { const w = pr.whatIf[`${String(r.sku).toUpperCase()}|${kind}`]; return kind === 'wm' ? 0 : w > 0 ? w : prSugFor(r, kind, true); };
+function prNlOpen() {
+  if (!pr.data) { toast('The prices are still loading.'); return; }
+  pr.nl = { kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, sent: (pr.nl && pr.nl.sent) || new Set(), busy: false };
+  $('prNlDlg').innerHTML = `<div class="pr-rhd"><h3>Not listed yet</h3><span class="pr-headsp"></span>
+      <input type="search" class="pr-nlq" placeholder="Search SKU" aria-label="Search SKU" spellcheck="false">
+      <div class="pr-rseg">${['wm', 'ebay', 'temu'].map(k => `<button type="button" data-nlkind="${k}"></button>`).join('')}</div>
+      <button type="button" class="pr-rclose" data-nlclose aria-label="Close">×</button></div>
+    <div class="pr-rbody pr-nlbody"><div class="pr-rbox"><div class="pr-rscroll"><table class="pr-rt pr-nlt"><thead><tr><th></th><th>SKU</th><th class="num">Warehouse</th><th class="num">Price</th></tr></thead><tbody></tbody></table></div></div></div>
+    <div class="pr-rft"><span class="pr-faint" data-nln></span><button type="button" class="pr-rlink" data-nlclear hidden>Clear</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-nlclose>Cancel</button><button type="button" class="btn btn-primary" data-nlsend></button></div>`;
+  prNlRender();
+  $('prNlDlg').showModal();
+}
+function prNlRender() {
+  const N = pr.nl, D = $('prNlDlg'), q = N.q.trim().toUpperCase();
+  D.querySelectorAll('[data-nlkind]').forEach(b => { b.classList.toggle('is-on', b.dataset.nlkind === N.kind); b.textContent = `${prNlAt(b.dataset.nlkind)} ${prNlRows(b.dataset.nlkind).length}`; });
+  D.querySelector('.pr-nlt').classList.toggle('is-noprice', N.kind === 'wm');
+  // grouped before the search, so a group's name and place never change with it
+  const groups = prNlGroups(prNlRows(N.kind)).map(g => ({ ...g, rows: g.rows.filter(r => !q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q))) })).filter(g => g.rows.length);
+  D.querySelector('tbody').innerHTML = groups.map((g, i) => `<tr class="pr-nlg"><td>${g.solo ? '' : `<input type="checkbox" class="pr-nlck" data-nlgrp="${i}" aria-label="All ${esc(g.name)}">`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(r => {
+    const k = String(r.sku).toUpperCase(), p = prNlPrice(r, N.kind);
+    return `<tr><td><input type="checkbox" class="pr-nlck" data-nlsku="${esc(k)}"${g.solo ? '' : ` data-nlin="${i}"`} aria-label="${esc(r.sku)}"></td><td><span class="pr-mono pr-nlsku">${esc(r.sku)}</span>${N.sent.has(`${k}|${N.kind}`) ? '<span class="pr-rpill is-g">Sent to Claude</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num"><span class="pr-nlp"><i>$</i><input class="pr-rin pr-rnum" data-nlp="${esc(k)}" inputmode="decimal" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" aria-label="Price for ${esc(r.sku)}"></span></td></tr>`;
+  }).join('')}`).join('') || `<tr><td colspan="4" class="pr-faint pr-nlnone">${q ? 'No SKU here holds that.' : `Everything here is on ${prNlAt(N.kind)} too.`}</td></tr>`;
+  prNlSync();
+}
+// ticks and the foot, without redrawing the prices being typed
+function prNlSync() {
+  const N = pr.nl, D = $('prNlDlg'), pick = N.pick[N.kind], n = pick.size;
+  D.querySelectorAll('[data-nlsku]').forEach(c => { c.checked = pick.has(c.dataset.nlsku); c.closest('tr').classList.toggle('is-pick', c.checked); });
+  D.querySelectorAll('[data-nlgrp]').forEach(c => { const m = [...D.querySelectorAll(`[data-nlin="${c.dataset.nlgrp}"]`)], on = m.filter(x => x.checked).length; c.checked = on === m.length; c.indeterminate = on > 0 && on < m.length; });
+  D.querySelector('[data-nln]').textContent = n ? `${n} picked` : '';
+  D.querySelector('[data-nlclear]').hidden = !n;
+  const b = D.querySelector('[data-nlsend]');
+  b.textContent = N.busy ? 'Opening Claude…' : n ? `Send ${n} to Claude` : 'Send to Claude';
+  b.disabled = N.busy || !n;
+}
+$('prNlDlg').addEventListener('click', async (e) => {
+  const N = pr.nl;
+  if (!N) return;
+  if (e.target === $('prNlDlg')) { $('prNlDlg').close(); return; }
+  const t = e.target.closest('button');
+  if (!t) return;
+  if ('nlclose' in t.dataset) { $('prNlDlg').close(); return; }
+  if (t.dataset.nlkind) { N.kind = t.dataset.nlkind; prNlRender(); $('prNlDlg').querySelector('.pr-rscroll').scrollTop = 0; return; }
+  if ('nlclear' in t.dataset) { N.pick[N.kind].clear(); prNlSync(); return; }
+  if (!('nlsend' in t.dataset) || N.busy) return;
+  const kind = N.kind;
+  const items = prNlGroups(prNlRows(kind)).flatMap(g => g.rows).filter(r => N.pick[kind].has(String(r.sku).toUpperCase())).map(r => ({ sku: r.sku, price: prNlPrice(r, kind) || 0 }));
+  N.busy = true; prNlSync();
+  const res = await api.listingBulk(kind, items).catch(err => ({ ok: false, error: err.message }));
+  N.busy = false;
+  if (res.ok) {
+    for (const s of res.sent) { const k = String(s).toUpperCase(); N.sent.add(`${k}|${kind}`); N.pick[kind].delete(k); }
+    $('prNlDlg').close();
+    toast(prPrepSaid(res), 6000);
+    return;
+  }
+  prNlSync();
+  if (!res.canceled) toast(res.error, 5000);
+});
+$('prNlDlg').addEventListener('change', (e) => {
+  const N = pr.nl, d = e.target.dataset;
+  if (!N || (!d.nlsku && d.nlgrp == null)) return;
+  const pick = N.pick[N.kind];
+  const keys = d.nlsku ? [d.nlsku] : [...$('prNlDlg').querySelectorAll(`[data-nlin="${d.nlgrp}"]`)].map(c => c.dataset.nlsku);
+  if (!e.target.checked) keys.forEach(k => pick.delete(k));
+  else if (new Set([...pick, ...keys]).size > PR_NL_MAX) toast(`Up to ${PR_NL_MAX} in one chat. Send these first.`, 4000);
+  else keys.forEach(k => pick.add(k));
+  prNlSync();
+});
+$('prNlDlg').addEventListener('input', (e) => {
+  const N = pr.nl, t = e.target;
+  if (!N) return;
+  if (t.classList.contains('pr-nlq')) { N.q = t.value; prNlRender(); return; }
+  if (!t.dataset.nlp) return;
+  const v = Number(t.value.replace(/[$,\s]/g, '')), k = `${t.dataset.nlp}|${N.kind}`;
+  if (v > 0) pr.whatIf[k] = v; else delete pr.whatIf[k]; // empty goes back to the suggested price
+});
+$('prNlDlg').addEventListener('focusout', (e) => {
+  const k = e.target.dataset.nlp, r = k && prRow(k);
+  if (r) { const p = prNlPrice(r, pr.nl.kind); e.target.value = p > 0 ? p.toFixed(2) : ''; }
+});
+// not on this marketplace and nothing to suggest a price from (not on Walmart,
+// or no cost): just the button; Claude finds the product from the SKU
+const prNoBox = (r0, kind) => prLbBox(PR_MK[kind](), '', `<table class="pr-ltab"><tr class="pr-nolist"><td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, kind)}</td></tr></table>`, `${kind === 'wm' ? ' is-wm' : ''} is-nolist`);
 function prChNoBox(r0, kind) {
   const sug = prSugFor(r0, kind, true);
   if (!(sug > 0)) return '';
@@ -21780,7 +21935,7 @@ function prChNoBox(r0, kind) {
   const at = typed ? pr.whatIf[wk] : sug;
   const tip = `${typed ? 'Your price, to work out Profit; nothing is sent. Clear it for the suggested ' + prMoney(sug) : 'Type a price to see its Profit; nothing is sent'}. ${prMoney(sug)} makes Walmart's average Profit, ${prMoney(prWmAvg(r0))}`;
   const row = `<tr class="pr-nolist">
-    <td class="pr-lsku"><span>Not listed</span></td>
+    <td class="pr-lsku"><span>Not listed</span>${prPrepBtn(r0, kind, at)}</td>
     ${prCells(kind, ['<td></td>',
       `<td><span class="pr-lsug" title="${esc(tip)}">${prPfv(`data-prwhatif="${esc(wk)}"`, at.toFixed(2), '$', '', typed ? ' is-whatif' : ' is-dflt pr-sgonly')}</span></td>`,
       `<td>${kind === 'ebay' ? prPfv(`data-prov="ebayAd" data-prkey="${esc(k)}"`, ad, '', '%') : ''}</td>`,
@@ -21991,9 +22146,8 @@ function prChBoxPop(r0, kind) {
 // marketplaces")
 function prAllPop(r0) {
   const boxes = [];
-  if (r0.wm.length) boxes.push(prWmBox(r0));
-  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else if (r0.wm.length) boxes.push(prChNoBox(r0, kind));
-  if (!boxes.length) boxes.push('<div class="pr-faint">Not listed anywhere yet.</div>');
+  boxes.push(r0.wm.length ? prWmBox(r0) : prNoBox(r0, 'wm'));
+  for (const kind of ['ebay', 'temu']) if (r0[kind]) boxes.push(prChBox(r0, kind)); else boxes.push(prChNoBox(r0, kind) || prNoBox(r0, kind));
   return prBxFrame(r0, '', boxes.join(''), 'all', prItemBox(r0));
 }
 
@@ -23183,6 +23337,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
   if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
   if (t.id === 'prMgBtn') { prMenusClose(); prMgOpen(); return; }
+  if (t.id === 'prNlBtn') { prMenusClose(); prNlOpen(); return; }
   if (t.id === 'prExpBtn') { prMenusClose(); prExport(); return; }
   if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
   if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }
@@ -24011,7 +24166,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
 const CB_COLS = [['itemId', 'Item ID', 94], ['before', 'Before', 90], ['during', 'During', 78], ['pc', '% Change', 82], ['pf', 'Profit', 128]];
 const cbHid = new Set((() => { try { return JSON.parse(localStorage.getItem('cbCols') || '[]').filter(k => CB_COLS.some(c => c[0] === k)); } catch { return []; } })());
 const cbHidN = () => [...cbHid].filter(k => k !== 'itemId').length;
-const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1 };
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1, added: new Set() };
 var cbDragging = () => false; // set by the divider below
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
@@ -24419,61 +24574,95 @@ $('cbFind').addEventListener('keydown', (e) => {
 $('cbBody').addEventListener('click', (e) => { if (e.target.closest('[data-cbaddit]')) { e.stopPropagation(); cbAddOpen(cb.find); } });
 function cbAddOpen(q) {
   $('cbAdd').hidden = false;
+  cb.added.clear(); cbAddFoot();
   $('cbQ').value = q || '';
   $('cbQ').focus();
   cb.at = 0; cbCatLoad(); cbDrop(); cbSiteSync();
 }
-function cbAddClose() {
+// go: on to the first new line's During, else the focus stays where it is
+function cbAddClose(go) {
   if ($('cbAdd').hidden) return;
   $('cbAdd').hidden = true; $('cbQ').value = '';
   cbSiteSync();
+  if (!go) return;
+  const i = cb.rows.findIndex(r => cb.added.has(cbKey(r.sku)));
+  if (i >= 0) cbFocus(i, 'during'); else $('cbAddBtn').focus();
 }
-$('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(); });
+function cbAddFoot() {
+  const n = cb.added.size;
+  $('cbAddFt').hidden = !n;
+  $('cbAddN').textContent = `${n} added`;
+}
+$('cbAddDone').addEventListener('click', () => cbAddClose(true));
+$('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(true); });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#cbAdd, #cbAddBtn')) cbAddClose(); }, true);
 // a round tick = on this list already, a plus = adds it (owner 2026-12-22: "Instead of added can we put like a symbol")
 const CB_IN = '<i class="cbs-mk is-in" role="img" aria-label="On this list" title="On this list already. Click to go to it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg></i>';
+const CB_NEW = CB_IN.replace('is-in', 'is-in is-new').replace('On this list already. Click to go to it', 'Added. Click to take it off again');
 const CB_PLUS = '<i class="cbs-mk" role="img" aria-label="Add" title="Add to this list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M12 7v10"/></svg></i>';
 function cbDrop() {
   const q = $('cbQ').value.trim(), box = $('cbDrop');
   if ($('cbAdd').hidden) return;
   if (!q) { cb.hits = []; box.innerHTML = '<div class="cbs-msg">Type a SKU, item ID or name.</div>'; return; }
   const words = q.toUpperCase().split(/\s+/);
-  const has = new Set(cb.rows.map(r => cbKey(r.sku)));
+  const has = new Set([...cb.rows.map(r => cbKey(r.sku)), ...cb.added]); // added: also while it is still saving
+  const top = box.scrollTop;
   const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return words.every(w => t.includes(w)); })
     .sort((a, b) => (cbKey(b.sku).startsWith(words[0]) - cbKey(a.sku).startsWith(words[0])) || cbKey(a.sku).localeCompare(cbKey(b.sku), 'en', { numeric: true }));
   const fresh = all.filter(it => !has.has(cbKey(it.sku)));
-  cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)) }));
+  cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)), fresh: cb.added.has(cbKey(it.sku)) }));
   if (fresh.length > 1) cb.hits.push({ all: fresh });
   if (cb.cat && !all.length && !has.has(cbKey(q)) && !/\s/.test(q)) cb.hits.push({ typed: q });
   if (cb.at >= cb.hits.length) cb.at = 0;
   const line = (h, i) => { const c = `cbs-hit${i === cb.at ? ' is-at' : ''}`;
     return h.all ? `<button type="button" class="${c} is-all" data-cbhit="${i}">Add all ${h.all.length}</button>`
       : h.typed ? `<button type="button" class="${c}" data-cbhit="${i}">Not in your Walmart items. Add “${esc(h.typed)}” anyway</button>`
-        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span class="is-pr">${h.it.price ? `$${cbM(h.it.price)}` : ''}</span>${h.in ? CB_IN : CB_PLUS}</button>`; };
+        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span class="is-pr">${h.it.price ? `$${cbM(h.it.price)}` : ''}</span>${h.fresh ? CB_NEW : h.in ? CB_IN : CB_PLUS}</button>`; };
   box.innerHTML = (cb.catErr && !cb.cat ? `<div class="cbs-msg">${esc(cb.catErr)}</div>` : '')
     + (!cb.cat && cb.catP ? '<div class="cbs-msg">Reading your Walmart items…</div>' : cb.hits.map(line).join('') || (cb.cat ? '<div class="cbs-msg">Nothing found.</div>' : ''));
+  box.scrollTop = top; // picking one keeps the list where it is
   const on = box.querySelector('.is-at');
   if (on) on.scrollIntoView({ block: 'nearest' });
 }
+// one picked is added at once and the search stays open for the next (owner 2026-12-23: "allow me to add more than one at a time")
 async function cbHit(i) {
   const h = cb.hits[i];
   if (!h) return;
+  cb.at = i;
+  if (h.fresh) { // a slip: off again
+    cb.added.delete(cbKey(h.it.sku));
+    cb.rows = cb.rows.filter(r => cbKey(r.sku) !== cbKey(h.it.sku));
+    cbDrop(); cbAddFoot();
+    cbTake(await api.cbDel(cb.d, [h.it.sku]));
+    return;
+  }
   if (h.in) { cbAddClose(); cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
   const list = h.all ? h.all : h.typed ? [{ sku: h.typed, itemId: '' }] : [h.it];
-  // one picked: the search closes on its During cell; "Add all" keeps the page
-  cbAddClose();
   if (cb.find) cbFindSet(''); // the new line among all of them
-  await cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
-  cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during');
+  for (const it of list) cb.added.add(cbKey(it.sku));
+  if (h.typed) $('cbQ').value = '';
+  const saved = cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
+  if (h.all) cbAddClose(); else { cbDrop(); cbAddFoot(); }
+  if (await saved) { if (h.all) cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during'); return; }
+  // it did not save: off the sheet, a plus again
+  const off = new Set(list.map(it => cbKey(it.sku)));
+  for (const k of off) cb.added.delete(k);
+  cb.rows = cb.rows.filter(r => !off.has(cbKey(r.sku)));
+  cbRender(); cbDrop(); cbAddFoot();
 }
 $('cbQ').addEventListener('input', () => { cb.at = 0; cbCatLoad(); cbDrop(); });
 $('cbQ').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = cb.hits.length; if (n) { cb.at = (cb.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; cbDrop(); } }
-  else if (e.key === 'Enter') { e.preventDefault(); cbHit(cb.at); }
-  else if (e.key === 'Escape') { e.preventDefault(); cbAddClose(); $('cbAddBtn').focus(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const h = cb.hits[cb.at];
+    if (e.repeat || !h) return;
+    cbHit(cb.at);
+    if (h.it && !h.in && cb.hits[cb.at + 1] && cb.hits[cb.at + 1].it) { cb.at++; cbDrop(); } // on to the next
+  } else if (e.key === 'Escape') { e.preventDefault(); cbAddClose(true); }
 });
 $('cbDrop').addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps its focus
-$('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b) cbHit(Number(b.dataset.cbhit)); });
+$('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b && e.detail < 2) cbHit(Number(b.dataset.cbhit)); });
 
 /* the sheet */
 // the line above or below that shows; the last one stays
@@ -24722,4 +24911,197 @@ async function cbEnter() {
     if (r && r.ok && (r.shared !== cb.shared || JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts))) { cbFold(r); cbRender(); }
     if (!cb.ed && ++cb.turn % 4 === 0) cbMoneyLoad(true); // and the costs they typed, once a minute
   }, 15000);
+}
+
+// ---------- Returns › Invoices (owner 2026-12-23: "it will allow me to
+// autofill the invoice information based on the PO#"; look A of
+// variants/returns-invoices-looks.html: no form, the invoice itself is typed
+// on). The paper is invoicesheet.js; src/main/invoices.js fills from the PO#
+// (Walmart, then Linnworks) and keeps them on this computer. ----------
+const iv = { list: [], vendor: {}, cur: null, dirty: false, vendorTyped: false, loaded: false, busy: 0 };
+const ivToday = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`; };
+const ivSaved = () => iv.list.some(x => x.id === iv.cur.id);
+function ivNumber(pre) {
+  for (;;) { const n = `${pre}-${Math.floor(100000 + Math.random() * 900000)}`; if (!iv.list.some(x => x.number === n)) return n; }
+}
+function ivBlank() {
+  return {
+    id: crypto.randomUUID(), type: 'invoice', number: ivNumber('INV'), related: '', po: '', order: '', date: ivToday(), customer: '', address: '', city: '', tracking: '',
+    terms: 'Payment is due upon receipt.', notes: 'Thank you for your business!', items: [{ desc: '', qty: 1, price: 0 }], ...iv.vendor,
+  };
+}
+function ivShow(inv, { dirty = false, note = '', bad = false } = {}) {
+  iv.cur = structuredClone(inv);
+  iv.dirty = dirty; iv.vendorTyped = false;
+  $('ivPo').value = inv.po || '';
+  ivSay(note, bad);
+  ivDraw();
+  ivSide();
+  $('ivPane').scrollTop = 0;
+}
+function ivSay(text, bad) { $('ivNote').textContent = text; $('ivNote').title = text; $('ivNote').classList.toggle('is-bad', !!bad); }
+function ivDraw() { $('ivSheet').innerHTML = invoiceSheet.html(iv.cur, true); ivZoom(); }
+// the whole paper shows in a narrow window
+function ivZoom() { const w = $('ivPane').clientWidth - 44; if (w > 0) $('ivSheet').style.zoom = Math.min(1, w / 818); }
+new ResizeObserver(ivZoom).observe($('ivPane'));
+function ivWhen(ts) {
+  const d = new Date(ts), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) });
+}
+function ivSide() {
+  const c = iv.cur;
+  const rows = ivSaved() ? iv.list : [c, ...iv.list];
+  $('ivCount').textContent = iv.list.length || '';
+  $('ivList').innerHTML = rows.map(x => {
+    const on = x.id === c.id, r = on ? c : x;
+    return `<div class="iv-rowbox"><button type="button" class="cu-row${on ? ' is-on' : ''}" data-iv="${esc(x.id)}"><span class="cu-t"><span class="cu-r1"><b>${esc(r.customer) || (x.savedAt ? 'No customer' : r.type === 'credit' ? 'New credit memo' : 'New invoice')}</b><span class="iv-amt">${r.type === 'credit' ? '−' : ''}${invoiceSheet.money(invoiceSheet.total(r))}</span></span><small><span class="iv-no">${esc(r.number)}</span><span class="cu-d">${!x.savedAt || (on && iv.dirty) ? 'not saved' : esc(ivWhen(x.savedAt))}</span></small></span></button>${x.savedAt ? `<button type="button" class="iv-del" data-ivrm="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(r.number)}">×</button>` : ''}</div>`;
+  }).join('');
+  $('ivCredit').hidden = c.type === 'credit';
+  $('ivSave').disabled = ivSaved() && !iv.dirty;
+  $('ivSave').textContent = ivSaved() && !iv.dirty ? 'Saved' : 'Save';
+}
+const ivLeave = () => !iv.dirty || confirm(`${iv.cur.number} isn't saved. Leave it and lose the changes?`);
+
+// typing on the paper
+const ivMoney = (s) => Math.round((parseFloat(String(s).replace(/[^\d.]/g, '')) || 0) * 100) / 100;
+$('ivSheet').addEventListener('input', (e) => {
+  const el = e.target.closest('[data-ivf]');
+  if (!el) return;
+  const k = el.dataset.ivf, i = el.dataset.ivi, v = el.textContent.replace(/\u00a0/g, ' ');
+  if (!v) el.replaceChildren(); // a leftover <br> would hide the hint
+  if (i == null) iv.cur[k] = v;
+  else iv.cur.items[i][k] = k === 'price' ? ivMoney(v) : k === 'qty' ? Math.max(0, parseFloat(v) || 0) : v;
+  // the customer is on the paper twice
+  if (i == null) for (const o of $('ivSheet').querySelectorAll(`[data-ivf="${k}"]`)) if (o !== el) o.textContent = v;
+  if (k.startsWith('vendor')) iv.vendorTyped = true;
+  iv.dirty = true;
+  ivSums();
+  ivSide();
+});
+function ivSums() {
+  iv.cur.items.forEach((it, i) => { const a = $('ivSheet').querySelector(`[data-ivamt="${i}"]`); if (a) a.textContent = invoiceSheet.money(it.qty * it.price); });
+  for (const s of $('ivSheet').querySelectorAll('[data-ivsum]')) s.textContent = invoiceSheet.money(invoiceSheet.total(iv.cur));
+}
+// Enter ends a one-line value; the item and the footer can have several lines
+$('ivSheet').addEventListener('keydown', (e) => {
+  const el = e.target.closest('[data-ivf]');
+  if (el && e.key === 'Enter' && !['desc', 'terms', 'notes'].includes(el.dataset.ivf)) { e.preventDefault(); el.blur(); }
+});
+$('ivSheet').addEventListener('focusin', (e) => {
+  const el = e.target.closest('[data-ivf="price"], [data-ivf="qty"]');
+  if (el) getSelection().selectAllChildren(el); // a number is typed over
+});
+$('ivSheet').addEventListener('focusout', (e) => {
+  const el = e.target.closest('[data-ivi]');
+  if (!el) return;
+  const it = iv.cur.items[el.dataset.ivi];
+  if (it && el.dataset.ivf === 'price') el.textContent = invoiceSheet.money(it.price);
+  if (it && el.dataset.ivf === 'qty') el.textContent = it.qty;
+});
+$('ivSheet').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-ivdel]');
+  if (!del && !e.target.closest('[data-ivadd]')) return;
+  if (del) iv.cur.items.splice(Number(del.dataset.ivdel), 1); else iv.cur.items.push({ desc: '', qty: 1, price: 0 });
+  iv.dirty = true;
+  ivDraw(); ivSide();
+  if (!del) $('ivSheet').querySelector(`[data-ivf="desc"][data-ivi="${iv.cur.items.length - 1}"]`).focus();
+});
+
+// PO# -> a filled invoice
+async function ivFill() {
+  const po = $('ivPo').value.trim();
+  if (!po || !iv.cur) return;
+  if (!ivLeave()) return;
+  const have = iv.list.find(x => x.type === 'invoice' && x.po === po);
+  if (have) { ivShow(have, { note: 'This PO# already has an invoice, so here it is.' }); return; }
+  const turn = ++iv.busy;
+  ivSay('Looking for the order…');
+  const res = await api.invoicesFill(po).catch(e => ({ ok: false, error: e.message }));
+  if (turn !== iv.busy) return; // another PO# or invoice was picked meanwhile
+  const inv = ivBlank();
+  if (!res || !res.ok) {
+    if (!res || !res.notFound) { ivSay((res && res.error) || 'Could not look it up.', true); return; } // a failed read changes nothing
+    ivShow({ ...inv, po }, { note: `${res.error} Type the rest in.`, bad: true });
+    return;
+  }
+  const f = res.invoice;
+  for (const k of ['po', 'order', 'customer', 'address', 'city', 'tracking']) inv[k] = f[k] || '';
+  inv.po = inv.po || po;
+  inv.date = f.date || inv.date;
+  if (f.items.length) inv.items = f.items;
+  const noPrice = f.items.some(i => !i.price);
+  ivShow(inv, {
+    dirty: true, bad: f.cancelled || noPrice || !f.customer,
+    note: f.cancelled ? 'This order was cancelled on Walmart.' : f.currency ? `This order is in ${f.currency}. Type the price in dollars.`
+      : noPrice ? `${f.from} has no price for this order. Type it in.` : !f.customer ? `${f.from} has no customer name for this order. Type it in.` : `Filled from ${f.from}. Click anything to change it.`,
+  });
+}
+$('ivForm').addEventListener('submit', (e) => { e.preventDefault(); ivFill(); });
+
+async function ivSave(quiet) {
+  if (!iv.cur) return false;
+  if (ivSaved() && !iv.dirty) return true;
+  const id = iv.cur.id;
+  const sent = JSON.stringify(iv.cur);
+  const res = await api.invoicesSave(iv.cur, iv.vendorTyped).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { ivSay((res && res.error) || 'Could not save it.', true); return false; }
+  iv.list = res.invoices; iv.vendor = res.vendor || iv.vendor;
+  // typed on, or left, while it saved: that stays as it is
+  if (iv.cur.id === id && JSON.stringify(iv.cur) === sent) { iv.dirty = false; iv.vendorTyped = false; if (!quiet) ivSay('Saved on this computer.'); }
+  ivSide();
+  return true;
+}
+$('ivSave').addEventListener('click', () => ivSave());
+document.addEventListener('keydown', (e) => {
+  if (activePage !== 'invoices' || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+  const k = String(e.key).toLowerCase();
+  if (k === 's') { e.preventDefault(); ivSave(); } else if (k === 'p') { e.preventDefault(); ivPaper(false); }
+});
+$('ivNew').addEventListener('click', () => { if (iv.cur && ivLeave()) { iv.busy++; ivShow(ivBlank()); $('ivPo').focus(); } });
+$('ivList').addEventListener('click', async (e) => {
+  const rm = e.target.closest('[data-ivrm]');
+  if (rm) {
+    const x = iv.list.find(r => r.id === rm.dataset.ivrm);
+    if (!x || !confirm(`Delete ${x.number}${x.customer ? ` for ${x.customer}` : ''}? It can't be brought back.`)) return;
+    const res = await api.invoicesDelete(x.id).catch(err => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) { ivSay((res && res.error) || 'Could not delete it.', true); return; }
+    iv.list = res.invoices;
+    if (iv.cur.id === x.id) ivShow(ivBlank()); else ivSide();
+    return;
+  }
+  const b = e.target.closest('[data-iv]');
+  const x = b && iv.list.find(r => r.id === b.dataset.iv);
+  if (!x || x.id === iv.cur.id || !ivLeave()) return;
+  iv.busy++;
+  ivShow(x);
+});
+// a credit memo for the invoice on screen, which is saved first
+$('ivCredit').addEventListener('click', async () => {
+  if (!iv.cur || !(await ivSave(true))) return;
+  const c = iv.cur;
+  const base = `CM-${c.number.replace(/^INV-?/i, '')}`;
+  let number = base;
+  for (let n = 2; iv.list.some(x => x.number === number); n++) number = `${base}-${n}`;
+  iv.busy++;
+  ivShow({ ...c, id: crypto.randomUUID(), type: 'credit', number, related: c.number, date: ivToday(), terms: 'Credit issued against the original invoice referenced above.', notes: '', savedAt: 0 },
+    { dirty: true, note: 'Change the price for a partial credit.' });
+});
+// what goes to a customer is kept: it saves first
+async function ivPaper(pdf) {
+  if (!iv.cur || !(await ivSave(true))) return;
+  const res = await api.invoicesPaper(iv.cur.id, pdf).catch(e => ({ ok: false, error: e.message }));
+  if (res && res.canceled) return;
+  if (!res || !res.ok) ivSay((res && res.error) || 'Could not print it.', true);
+  else if (pdf) ivSay('PDF saved.');
+}
+$('ivPrint').addEventListener('click', () => ivPaper(false));
+$('ivPdf').addEventListener('click', () => ivPaper(true));
+
+async function ivEnter() {
+  const res = await api.invoicesList().catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { ivSay((res && res.error) || 'Could not read the invoices.', true); return; }
+  iv.list = res.invoices; iv.vendor = res.vendor || {};
+  if (!iv.cur) ivShow(ivBlank()); else ivSide();
+  if (activePage === 'invoices' && !$('ivPo').value) $('ivPo').focus();
 }

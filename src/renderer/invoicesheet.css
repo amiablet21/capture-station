@@ -1,0 +1,38 @@
+/* The invoice's paper (invoicesheet.js), on screen and in print. It is white
+   paper with black ink in dark mode too, so its colours are plain hex here. */
+.ivs { width: 816px; min-height: 1056px; box-sizing: border-box; margin: 0 auto; padding: 48px; background: #fff; color: #1c1917; font: 13px/1.6 Arial, Helvetica, sans-serif; text-align: left; }
+.ivs * { box-sizing: border-box; margin: 0; padding: 0; }
+.ivs .ivs-g { color: #78716c; }
+.ivs-hd { display: flex; justify-content: space-between; gap: 32px; margin-bottom: 40px; }
+.ivs-hd > div:first-child { max-width: 55%; min-width: 0; }
+.ivs h1 { font-size: 24px; font-weight: 400; line-height: 1.25; margin-bottom: 12px; }
+.ivs h2 { font-size: 36px; font-weight: 400; line-height: 1.1; letter-spacing: .2em; margin: 0 -.2em 16px 0; text-align: right; }
+.ivs h2.is-long { font-size: 28px; letter-spacing: .12em; margin-right: -.12em; white-space: nowrap; }
+.ivs-from { color: #57534e; }
+.ivs-meta { border-top: 1px solid #d6d3d1; padding-top: 12px; min-width: 230px; }
+.ivs-meta > div { display: flex; justify-content: space-between; gap: 24px; padding: 4px 0; }
+.ivs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+.ivs-two > div { min-width: 0; overflow-wrap: anywhere; }
+.ivs-who { font-weight: 500; }
+.ivs h3 { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #a8a29e; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e7e5e4; }
+.ivs table { width: 100%; border-collapse: collapse; }
+.ivs th { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #78716c; text-align: left; padding: 8px 0; border-bottom: 2px solid #1c1917; }
+.ivs td { padding: 12px 0; border-bottom: 1px solid #e7e5e4; vertical-align: top; }
+.ivs tr { break-inside: avoid; }
+.ivs .ivs-r { text-align: right; position: relative; }
+.ivs-n { width: 32px; } .ivs-q { width: 64px; } .ivs-m { width: 112px; }
+.ivs .ivs-d { white-space: pre-line; padding-right: 16px; overflow-wrap: anywhere; }
+.ivs-tt { width: 288px; margin: 40px 0 48px auto; break-inside: avoid; }
+.ivs-tt > div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e7e5e4; }
+.ivs-tt > div:last-child { border: 0; font-size: 16px; padding-top: 14px; }
+.ivs-ft { border-top: 1px solid #e7e5e4; padding-top: 24px; color: #57534e; break-inside: avoid; }
+/* typed in place, on the page only */
+.ivs-e { display: inline-block; min-width: 1.2em; max-width: 100%; border-radius: 3px; outline: none; cursor: text; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ivs-e:empty::before { content: attr(data-ph); color: #b8b3ad; }
+.ivs-e:hover { background: #f1f5fb; box-shadow: 0 0 0 4px #f1f5fb; }
+.ivs-e:focus { background: #eef3fb; box-shadow: 0 0 0 4px #eef3fb, 0 0 0 5px #1e3a66; }
+.ivs .ivs-x { position: absolute; left: 100%; top: 9px; width: 26px; height: 26px; border: 0; background: none; color: #a8a29e; font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; }
+.ivs tr:hover .ivs-x, .ivs .ivs-x:focus-visible { opacity: 1; }
+.ivs .ivs-x:hover { color: #9f2f2d; }
+.ivs .ivs-add { border: 0; background: none; padding: 8px 0 0; font: 12px Arial, Helvetica, sans-serif; color: #a8a29e; cursor: pointer; }
+.ivs .ivs-add:hover { color: #1e3a66; }

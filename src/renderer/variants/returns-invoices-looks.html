@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-menu="left" data-theme="light">
+<head>
+<meta charset="UTF-8"><title>Invoices under Returns, three looks (mock-up)</title>
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<!-- Mock-up, Imran 2026-12-23, after "I dont like how this looks tbh" on the PO# box of
+     returns-invoices.html: #A the paper is the form, #B quiet lines, #C a list with a pop-up.
+     Every name, address and number is made up. -->
+<style>
+.iv-side { width: 250px; }
+.iv-lh { padding: 10px 12px 8px; } .iv-lh .btn { padding: 3px 10px; font-size: 12px; }
+.iv-row { padding: 8px 12px 8px 9px; } .iv-row b { font-size: 12.5px; }
+.iv-row small { justify-content: space-between; margin-top: 2px; }
+.iv-amt { font-family: var(--mono); color: var(--text); font-size: 11.5px; }
+.iv-bar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.iv-bar b { font-size: 13.5px; } .iv-bar .st { font-size: 11.5px; color: var(--faint); }
+.iv-bar .btn { padding: 5px 12px; font-size: 12.5px; }
+.iv-body { flex: 1; min-height: 0; display: flex; }
+.iv-form { width: 380px; flex: none; overflow-y: auto; border-right: 1px solid var(--border); padding: 14px 16px; }
+.iv-po { background: var(--accent-soft); border-radius: 8px; padding: 11px 12px 9px; }
+.iv-po label { display: block; font-size: 12px; font-weight: 600; color: var(--accent-soft-text); margin-bottom: 5px; }
+.iv-po .r { display: flex; gap: 7px; } .iv-po .input { flex: 1; min-width: 0; font-family: var(--mono); }
+.iv-po p { font-size: 11.5px; color: var(--muted); margin-top: 6px; } .iv-po p.ok { color: var(--pos-text); }
+.iv-po u { cursor: pointer; }
+.iv-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 15px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.iv-sec a { font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--accent); cursor: pointer; }
+.iv-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .iv-g .field { margin: 0; grid-column: span 3; gap: 2px; min-width: 0; }
+.iv-g .w { grid-column: 1 / -1; } .iv-g .t { grid-column: span 2; }
+.iv-g .field-label { font-size: 11.5px; } .iv-g .input { width: 100%; padding: 5px 8px; font-size: 12.5px; resize: none; }
+.iv-from { font-size: 12.5px; line-height: 1.5; color: var(--muted); } .iv-from b { color: var(--text); font-weight: 600; }
+.iv-tot { display: flex; justify-content: space-between; margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--border); font-weight: 600; }
+.iv-pane { flex: 1; min-width: 0; overflow: auto; background: var(--canvas); padding: 18px; }
+/* the paper itself is white in dark mode too, and is Invoice Studio's own layout */
+.sheet { width: 816px; min-height: 1010px; background: #fff; color: #1c1917; font: 13px/1.6 Arial, Helvetica, sans-serif; padding: 48px; border: 1px solid #e7e5e4; margin: 0 auto; }
+.sheet .hd { display: flex; justify-content: space-between; margin-bottom: 40px; } .sheet h1 { font: 24px/1.25 Arial; margin-bottom: 12px; } .sheet h2 { font: 36px/1.1 Arial; letter-spacing: .2em; margin-bottom: 16px; text-align: right; }
+.sheet h2.long { font-size: 28px; letter-spacing: .12em; white-space: nowrap; }
+.sheet .g { color: #78716c; } .sheet .meta { border-top: 1px solid #d6d3d1; padding-top: 12px; min-width: 230px; } .sheet .meta div { display: flex; justify-content: space-between; padding: 4px 0; } .sheet .meta span:last-child { font-weight: 500; }
+.sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; } .sheet h3 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a8a29e; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e7e5e4; }
+.sheet table { width: 100%; border-collapse: collapse; margin-bottom: 40px; } .sheet th { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #78716c; text-align: left; padding: 8px 0; border-bottom: 2px solid #1c1917; } .sheet td { padding: 12px 0; border-bottom: 1px solid #e7e5e4; vertical-align: top; white-space: pre-line; } .sheet .n { text-align: right; }
+.sheet .tt { width: 288px; margin: 0 0 48px auto; } .sheet .tt div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e7e5e4; } .sheet .tt div:last-child { border: 0; font-size: 16px; padding-top: 14px; }
+.sheet .ft { border-top: 1px solid #e7e5e4; padding-top: 24px; color: #57534e; }
+
+.top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.top .btn, .pop .btn { padding: 5px 12px; font-size: 12.5px; }
+.top .hx-search { width: 270px; font-size: 12.5px; padding-top: 5px; padding-bottom: 5px; }
+.top .ok { font-size: 12px; color: var(--faint); } .sp { flex: 1; }
+.top h2 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; margin-right: 6px; }
+.A .iv-pane { padding: 22px; } .A .iv-side { width: 230px; }
+.A [data-e] { border-radius: 3px; box-shadow: 0 0 0 4px transparent; }
+.A [data-e].hot { background: #eef3fb; box-shadow: 0 0 0 4px #eef3fb, 0 0 0 5px #1E3A66; }
+.ln { display: flex; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
+.ln span:first-child { width: 92px; flex: none; color: var(--muted); font-size: 12.5px; } .ln .v { flex: 1; min-width: 0; white-space: pre-line; } .ln .mono { font-size: 12.5px; }
+.ln.big { border: 0; font-weight: 600; padding-top: 14px; } .ln.big span:first-child { color: var(--text); font-size: 13px; } .ln.big .v { text-align: right; font-size: 15px; }
+.B .iv-form { padding: 8px 20px; width: 370px; }
+.tb { width: 100%; border-collapse: collapse; font-size: 13px; } .tb th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); } .tb td { padding: 10px 14px; border-bottom: 1px solid var(--border-soft); } .tb .n { text-align: right; } .tb tr.on td { background: var(--accent-soft); }
+.veil { position: fixed; inset: 0; background: rgba(20,20,20,.38); display: grid; place-items: center; z-index: 20; }
+.pop { background: var(--surface); border-radius: 12px; width: 960px; height: 800px; display: flex; flex-direction: column; overflow: hidden; }
+.pop .iv-pane { padding: 18px; } .pop .iv-form { width: 350px; padding: 8px 18px; }
+</style>
+</head>
+<body>
+<aside class="sidenav" id="sideNav"><div class="sn-brand"><img class="brand-mark" src="../phone-icon.png" width="30" height="30" alt=""><div class="sn-brand-t"><div class="sn-name">DWS Stock</div><div class="sn-today">Wed, Dec 23</div></div></div><nav class="sn-groups" id="nav"></nav></aside>
+<section class="wlp" id="page"></section>
+<script>
+const st = 'filled', look = location.hash.slice(1) || 'A', $ = (id) => document.getElementById(id);
+const I = { overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>', orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', stock: '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>', pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>' };
+$('nav').innerHTML = ['Orders', 'Stock', 'Pricing', 'Returns', 'Recovery', 'Ship'].map(n => { const on = n === 'Returns', car = !['Stock', 'Ship'].includes(n);
+  return `<button class="sn-grp ${on ? 'is-on is-expanded' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n.toLowerCase()]}</svg><span>${n}</span>${car ? '<span class="sn-car">›</span>' : ''}</button>` + (on ? '<div class="sn-sub is-open"><div class="sn-sub-in"><button class="sn-it">Returns log</button><button class="sn-it">Shelf</button><button class="sn-it is-on">Invoices</button></div></div>' : ''); }).join('');
+const credit = st === 'credit', empty = st === 'empty';
+const PO = '100000000000001', item = 'Samsung Galaxy Tab A7 Lite 8.7" 32GB (Wi-Fi), Gray\nT220-32GB-GRAY | Condition: New';
+const no = (credit ? 'CM-' : 'INV-') + (empty ? '483921' : '483920'), price = empty ? '0.00' : '120.96';
+const rows = [
+  ...(credit ? [[no, 'Jordan Example', 'not saved', '$120.96', 'Credit', 1]] : []),
+  [credit ? 'INV-483920' : no, empty ? 'New invoice' : 'Jordan Example', credit ? 'just now' : 'not saved', empty ? '' : '$120.96', '', !credit],
+  ['INV-471206', 'Riley Sample', '2h ago', '$389.00', ''], ['CM-466018', 'Casey Placeholder', 'Dec 21', '$74.50', 'Credit'], ['INV-466018', 'Casey Placeholder', 'Dec 21', '$149.00', ''], ['INV-452377', 'Morgan Test', 'Dec 18', '$1,196.00', '']];
+const e = (v) => v;
+const m = (a, b) => (b ? `<div><span class="g">${a}</span><span>${b}</span></div>` : '');
+const who = empty ? '' : '<b data-e class="hot" style="font-weight:500">Jordan Example</b><br>742 Sample Avenue<br>Springfield, IL 62704';
+const sheet = `<div class="sheet"><div class="hd"><div><h1>Digital World Shop</h1><div class="g">Your address<br>City, state, ZIP<br>Phone<br>Email</div></div><div><h2 class="${credit ? 'long' : ''}">${credit ? 'CREDIT MEMO' : 'INVOICE'}</h2><div class="meta">${m(credit ? 'Credit Memo #' : 'Invoice #', no)}${m('Date', credit || empty ? '12/23/2026' : '12/16/2026')}${credit ? m('Original Invoice #', 'INV-483920') : ''}${m('PO #', e(PO))}</div></div></div>`
+ + `<div class="two"><div><h3>Bill To</h3>${who}</div><div><h3>Ship To</h3>${who}${empty ? '' : '<br><span class="g">Tracking #:</span> UPS 1ZW1234X5678901234<br><span class="g">Order #:</span> 200000000000002'}</div></div>
+ <table><thead><tr><th style="width:32px">#</th><th>Description</th><th class="n" style="width:64px">Qty</th><th class="n" style="width:112px">Rate</th><th class="n" style="width:112px">Amount</th></tr></thead><tbody><tr><td class="g">1</td><td>${e(item) || '—'}</td><td class="n">1</td><td class="n">$${price}</td><td class="n">$${price}</td></tr></tbody></table>
+ <div class="tt"><div><span class="g">Subtotal</span><span>$${price}</span></div><div><span>${credit ? 'Total Credit' : 'Total'}</span><span>$${price}</span></div></div>
+ <div class="ft"><b>Terms:</b> ${credit ? 'Credit issued against the original invoice referenced above.' : 'Payment is due upon receipt.'}${credit ? '' : '<p class="g">Thank you for your business!</p>'}</div></div>`;
+
+const side = `<div class="cu-side iv-side"><div class="cu-lh iv-lh"><h2 class="cu-lt" style="font-size:13.5px">Invoices</h2><span class="cu-count">4</span></div><div class="cu-list">${rows.map(r => `<button class="cu-row iv-row ${r[5] ? 'is-on' : ''}"><span class="cu-t"><span class="cu-r1"><b>${r[1]}</b><span class="iv-amt">${r[3]}</span></span><small><span>${r[0]}</span><span class="cu-d">${r[2]}</span></small></span></button>`).join('')}</div></div>`;
+const po = (v) => `<div class="hx-sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input hx-search" placeholder="PO# for a new invoice" value="${v}"></div>`;
+const acts = '<button class="btn btn-ghost">Credit memo</button><button class="btn btn-ghost">Print / PDF</button><button class="btn btn-primary">Save</button>';
+const ln = (l, v, c = '') => `<div class="ln"><span>${l}</span><span class="v ${c}">${v}</span></div>`;
+const lines = ln('Invoice #', no, 'mono') + ln('Date', '12/16/2026') + ln('Customer', 'Jordan Example') + ln('Address', '742 Sample Avenue\nSpringfield, IL 62704') + ln('Tracking #', 'UPS 1ZW1234X5678901234', 'mono') + ln('Item', item) + ln('Qty', '1') + ln('Unit price', '$120.96') + '<div class="ln big"><span>Total</span><span class="v">$120.96</span></div>';
+const pane = `<div class="iv-pane"><div class="z">${sheet}</div></div>`;
+const card = (h) => `<div class="wlp-card cu-card ${look}">${h}</div>`;
+$('page').innerHTML = look === 'A' ? card(`<div class="cu-cols">${side}<div class="cu-main"><div class="top">${po(PO)}<span class="ok">Click anything on the invoice to change it</span><span class="sp"></span>${acts}</div><div class="iv-body">${pane}</div></div></div>`)
+  : look === 'B' ? card(`<div class="cu-cols">${side}<div class="cu-main"><div class="top">${po(PO)}<span class="sp"></span>${acts}</div><div class="iv-body"><div class="iv-form">${lines}</div>${pane}</div></div></div>`)
+  : card(`<div class="top"><h2>Invoices</h2>${po('')}<span class="sp"></span></div><table class="tb"><thead><tr><th>Invoice</th><th>Customer</th><th>PO#</th><th>Item</th><th>Date</th><th class="n">Total</th></tr></thead><tbody>${rows.slice(1).map((r, i) => `<tr><td class="mono">${r[0]}${r[4] ? ' <span class="cu-ch cu-yellow">Credit</span>' : ''}</td><td>${r[1]}</td><td class="mono">10000000000000${i + 2}</td><td>${['X230-256GB-GRAY', 'X135-64GB-GRAY', 'X135-64GB-GRAY', 'X230-256GB-GRAY'][i]}</td><td>${['Dec 23', 'Dec 21', 'Dec 21', 'Dec 18'][i]}</td><td class="n mono">${r[3]}</td></tr>`).join('')}</tbody></table>`) + `<div class="veil"><div class="pop"><div class="top"><h2>New invoice</h2><span class="ok">PO# ${PO}</span><span class="sp"></span>${acts}</div><div class="iv-body"><div class="iv-form">${lines}</div>${pane}</div></div></div>`;
+const z = document.querySelector('.z'), pw = document.querySelector('.iv-pane'); z.style.zoom = Math.min(1, (pw.clientWidth - 40) / 818);
+</script>
+</body></html>

@@ -4798,6 +4798,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const got = await bw.webContents.executeJavaScript('window.__got', true);
         check('web: the app runs in a browser page, key gone from the address, live updates arrive',
           page.web && page.rows > 0 && page.tabs && page.rendered === page.rows && page.dockHidden && page.url === 'http://localhost:47391/' && got > 0, { ...page, got, webLog: webLog.filter(l => !/Content Security Policy/.test(l)).slice(0, 8) });
+        // opened with Overview ticked, the other tabs still show (owner 2026-12-22),
+        // and the page takes the desktop's look unless it was changed here
+        const look0 = await exec(`(() => { const v = [localStorage.getItem('uiMenu'), localStorage.getItem('uiTheme')]; localStorage.setItem('uiMenu', 'left'); localStorage.setItem('uiTheme', 'dark'); return v; })()`);
+        const pages0 = JSON.stringify((await exec('api.getState()')).pages || {});
+        await exec(`api.setConfig({ pages: { overview: true, stock: true } })`);
+        const reopen = async () => { await bw.loadURL('http://localhost:47391/'); await sleep(1500); };
+        await reopen();
+        const ov = await bw.webContents.executeJavaScript(`({ page: activePage, tabs: !document.getElementById('pageTabs').hidden && !document.getElementById('tabStock').hidden,
+          side: [...document.querySelectorAll('#snGroups .sn-grp')].filter(b => b.offsetParent).length, menu: document.documentElement.dataset.menu, theme: document.documentElement.dataset.theme })`, true);
+        check('web: opened on Overview, every other tab still shows', ov.page === 'overview' && ov.tabs && ov.side > 2, ov);
+        check('web: opens with the desktop window\'s menu and theme', ov.menu === 'left' && ov.theme === 'dark', ov);
+        await bw.webContents.executeJavaScript(`window.uiTheme.set('light')`, true);
+        await reopen();
+        const own = await bw.webContents.executeJavaScript('document.documentElement.dataset.theme', true);
+        check('web: a theme picked in the browser stays its own', own === 'light', own);
+        await exec(`(() => { const v = ${JSON.stringify(look0)}; ['uiMenu', 'uiTheme'].forEach((k, i) => (v[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, v[i]))); })()`);
+        await bw.webContents.executeJavaScript(`['uiMenu', 'uiTheme', 'desk:uiMenu', 'desk:uiTheme'].forEach(k => localStorage.removeItem(k))`, true);
+        await exec(`api.setConfig({ pages: ${pages0} })`);
         // the Labels list's Download PDF link: a real browser download
         const dlDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dws-dl-'));
         const downloaded = new Promise((resolve) => {
@@ -5047,6 +5065,80 @@ module.exports = async function run({ app, win, db, clipboard }) {
         check('the Customers page answers once ticked', false, list);
       }
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: cuWas.captureOnly, pages: cuWas.pages })}).then(() => refresh())`);
+    }
+
+    // Returns › Invoices (owner 2026-12-23): a PO# fills the invoice from
+    // Walmart, else Linnworks; typed on in place; kept on this computer.
+    // Walmart and Linnworks are faked at the clients.
+    {
+      const invoices = require('./invoices');
+      const { WalmartClient } = require('./walmart');
+      const { LinnworksClient } = require('./linnworks');
+      const line = (n, sku, price, cur = 'USD', status = 'Delivered') => ({
+        lineNumber: String(n), item: { sku, productName: `Tablet ${sku}`, condition: 'New' }, orderLineQuantity: { amount: '1' },
+        charges: { charge: [{ chargeType: 'PRODUCT', chargeAmount: { currency: cur, amount: price }, tax: { taxAmount: { currency: cur, amount: 9 } } }, { chargeType: 'SHIPPING', chargeAmount: { currency: cur, amount: 5 } }] },
+        orderLineStatuses: { orderLineStatus: [{ status, statusQuantity: { amount: '1' }, trackingInfo: { trackingNumber: '1ZW1234X5678901234', carrierName: { carrier: 'UPS' } } }] },
+      });
+      const wmOrder = (lines) => ({
+        purchaseOrderId: '100000000000001', customerOrderId: '200000000000002', orderDate: new Date(2026, 11, 16, 12).getTime(), orderLines: { orderLine: lines },
+        shippingInfo: { postalAddress: { name: 'Jordan Example', address1: '742 Sample Avenue', address2: 'Apt 2', city: 'Springfield', state: 'IL', postalCode: '62704' } },
+      });
+      const lwOrder = {
+        reference: '02-10000-10001', external: '', currency: 'USD', orderedOn: '2026-12-15', tracking: '9400100000000000000001',
+        party: { name: 'Riley Sample', line1: '1 Test Road', line2: '', city: 'Dallas', state: 'TX', zip: '75001' }, items: [{ sku: 'X135-64GB-GRAY', title: 'Tablet', quantity: 2, lineTotal: 200 }],
+      };
+      const gone = Object.assign(new Error('no such order'), { status: 404 });
+      const w = invoices.fromWalmart(wmOrder([line(1, 'A', 120.96), line(2, 'A', 120.96), line(3, 'B', 50), line(4, 'C', 70, 'USD', 'Cancelled')]));
+      check('Invoices: a Walmart order fills the sale price before tax and shipping, same items as one line, cancelled ones out',
+        w.items.length === 2 && w.items[0].qty === 2 && w.items[0].price === 120.96 && w.items[1].price === 50 && w.date === '12/16/2026'
+          && w.city === 'Springfield, IL 62704' && w.address === '742 Sample Avenue, Apt 2' && w.tracking === 'UPS 1ZW1234X5678901234' && w.order === '200000000000002', w);
+      const mx = invoices.fromWalmart(wmOrder([line(1, 'A', 7975.49, 'MXN')]));
+      check('Invoices: pesos are never read as dollars', mx.currency === 'MXN' && mx.items[0].price === 0, mx);
+      const lw = await invoices.lookup('02-10000-10001', { walmart: async () => { throw new Error('not asked'); }, linnworks: async () => lwOrder });
+      check('Invoices: an eBay order fills from Linnworks', lw.ok && lw.invoice.from === 'Linnworks' && lw.invoice.items[0].price === 100 && lw.invoice.date === '12/15/2026', lw);
+      const other = await invoices.lookup('100000000000009', { walmart: async () => { throw gone; }, linnworks: async () => lwOrder });
+      const down = await invoices.lookup('100000000000009', { walmart: async () => { throw new Error('timeout'); }, linnworks: async () => null });
+      check('Invoices: another order\'s customer never fills in, and "not found" is only said when both answered',
+        other.ok === false && other.notFound === true && down.ok === false && down.down === true && !down.notFound, { other, down });
+
+      const was = structuredClone(require('./config').load());
+      const real = [WalmartClient.prototype.rawOrder, LinnworksClient.prototype.findOrderForLabel];
+      WalmartClient.prototype.rawOrder = async (po) => { if (po !== '100000000000001') throw gone; return wmOrder([line(1, 'A', 120.96)]); };
+      LinnworksClient.prototype.findOrderForLabel = async () => null;
+      try {
+        await exec(`api.setConfig({ captureOnly: false, pages: { returns: true }, walmart: { clientId: 'e2e', clientSecret: 'e2e' } }).then(() => refresh())`);
+        await exec(`showPage('invoices')`);
+        await sleep(700);
+        const fill = async (po) => { await exec(`$('ivPo').value = '${po}'; ivFill()`); };
+        await fill('100000000000009');
+        const none = await exec(`({ po: iv.cur.po, note: $('ivNote').textContent, customer: iv.cur.customer })`);
+        check('Invoices: a PO# nobody has leaves a blank invoice with the PO# on it', none.po === '100000000000009' && /No order found/.test(none.note) && !none.customer, none);
+        await fill('100000000000001');
+        // typed on the paper: the price, then the name, which is on it twice
+        const typed = await exec(`(() => {
+          const put = (sel, v) => { const el = $('ivSheet').querySelector(sel); el.focus(); el.textContent = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.blur(); };
+          put('[data-ivf="price"]', '1,200.5'); put('[data-ivf="customer"]', 'Jordan <b>E</b>');
+          return { total: $('ivSheet').querySelector('[data-ivsum]').textContent, names: [...$('ivSheet').querySelectorAll('[data-ivf="customer"]')].map(e => e.textContent), price: iv.cur.items[0].price };
+        })()`);
+        check('Invoices: what is typed on the paper changes the total and both names', typed.total === '$1,200.50' && typed.price === 1200.5 && typed.names.every(n => n === 'Jordan <b>E</b>'), typed);
+        const saved = await exec(`ivSave().then(() => ({ n: iv.list.length, dirty: iv.dirty, note: $('ivNote').textContent, no: iv.cur.number }))`);
+        const store = invoices.create(app.getPath('userData'));
+        check('Invoices: Save keeps it on this computer', saved.n === 1 && !saved.dirty && store.list().invoices[0].customer === 'Jordan <b>E</b>', saved);
+        await exec(`$('ivCredit').click()`);
+        await sleep(300);
+        const cm = await exec(`({ type: iv.cur.type, no: iv.cur.number, rel: iv.cur.related, total: invoiceSheet.total(iv.cur) })`);
+        check('Invoices: Credit memo starts from the invoice', cm.type === 'credit' && cm.no === saved.no.replace('INV', 'CM') && cm.rel === saved.no && cm.total === 1200.5, cm);
+        await exec('iv.dirty = false');
+        await fill('100000000000001');
+        const again = await exec(`({ no: iv.cur.number, n: iv.list.length })`);
+        check('Invoices: a PO# with an invoice opens that one', again.no === saved.no && again.n === 1, { again, saved });
+        const paper = require('../renderer/invoicesheet').html(store.list().invoices[0], false);
+        check('Invoices: the printed paper is plain and escaped', !/contenteditable|<button|<b>E/.test(paper) && paper.includes('Jordan &lt;b&gt;E'), paper.slice(0, 300));
+      } finally {
+        [WalmartClient.prototype.rawOrder, LinnworksClient.prototype.findOrderForLabel] = real;
+        await exec(`iv.dirty = false; showPage('capture')`);
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: was.captureOnly, pages: was.pages, walmart: { clientId: '', clientSecret: '' } })}).then(() => refresh())`);
+      }
     }
 
     // Mappings: a listing Linnworks has not downloaded yet (owner 2026-12-15).
@@ -5429,6 +5521,95 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       const rw = (res4 && res4.sent && res4.sent.walmart) || [];
       const off = rw.find(w => w.sku === 'T290-32GB-BLACK-1'), on = rw.find(w => w.sku === 'SAMT290');
+      // Prepare listing (owner 2026-12-22): only hands the item to Claude
+      {
+        const LH = require('./listhand.js');
+        const text = LH.message({ sku: 'OPEN-BOX-A B', kind: 'ebay', wmSku: 'A&B', itemId: '21107613528', price: 145.5 });
+        const vr = (sku, ebay = null) => ({ sku, ebay, wm: [{ sku }] });
+        const vs = LH.variants([vr('S26-256GB-BLACK'), vr('S26-512GB-WHITE'), vr('S26-256GB-BLUE', { price: 1 }), vr('S26-PLUS-256GB-BLACK'), vr('OPEN-BOX-S26-256GB-WHITE'), vr('S26-256GB-BLACK-CASE')], 'S26-256GB-BLACK', 'ebay').map(r => r.sku).join();
+        const vt = LH.message({ sku: 'S26-256GB-BLACK', kind: 'ebay', wmSku: 'x', itemId: '1', price: 1, others: [{ sku: 'S26-512GB-WHITE', wmSku: 'W', itemId: '555', price: 800 }] });
+        check('prepare listing: names the other storages and colors not listed there, never another model, grade or case',
+          vs === 'S26-512GB-WHITE' && /- S26-512GB-WHITE: https:\/\/www\.walmart\.com\/ip\/555, suggested eBay price \$800\.00/.test(vt) && /DWS Stock shows none/.test(text), { vs, vt });
+        const pl = LH.plainest([{ sku: 'X133-64GB-GRAY-CASE' }, { sku: 'X133-64GB-GRAY-1' }, { sku: 'X133-64GB-GRAY' }], 'X133-64GB-GRAY').map(l => l.sku).join();
+        const rf = [{ wmSku: 'A', itemId: '11' }, { wmSku: 'A-CASE', itemId: '22' }];
+        const two = LH.message({ sku: 'A', kind: 'ebay', ...rf[0], refs: rf, price: 1 }), twoB = LH.bulk({ kind: 'temu', items: [{ sku: 'A', ...rf[0], refs: rf, price: 1 }] });
+        const long = LH.bulk({ kind: 'ebay', items: Array.from({ length: 40 }, (_, i) => { const r = [1, 2, 3, 4].map(n => ({ wmSku: `OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE-GLOBAL-${n}`, itemId: `2110761352${n}` })); return { sku: `OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE`, ...r[0], refs: r, price: 1765.99 }; }) });
+        check('prepare listing: several Walmart listings go along, the plainest first, and Claude picks the most vanilla',
+          pl === 'X133-64GB-GRAY,X133-64GB-GRAY-1,X133-64GB-GRAY-CASE' && /Pick the most vanilla one/.test(two) && /ip\/11 .*\n- .*ip\/22 /.test(two) && !/vanilla/.test(text)
+          && /ip\/11 \(Walmart SKU A\) or .*ip\/22 \(Walmart SKU A-CASE\)/.test(twoB) && /pick the most vanilla one/.test(twoB) && long.length < 14000, { pl, two, twoB, long: long.length });
+        const u = new URL(LH.link('/Users/x/Marketplace Listings', text));
+        const ui = await exec(`(async () => {
+          try {
+            const r = { sku: 'LHE2E', wm: [{ sku: 'LHE2E', price: 200 }] };
+            return { btn: /data-prkind="temu".*Prepare listing/.test(prPrepBtn(r, 'temu', 199.99)), scrap: prPrepBtn({ ...r, sku: 'SCRAP-A' }, 'ebay', 1), noWm: prPrepBtn({ sku: 'A', wm: [] }, 'ebay'), res: await api.listingPrepare('LHE2E', 'ebay', 199.99) };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+        })()`);
+        check('prepare listing: a Claude chat in the listing folder with the item typed in, which waits for a yes',
+          u.protocol === 'claude:' && u.searchParams.get('folder') === '/Users/x/Marketplace Listings' && u.searchParams.get('q') === text
+          && /ip\/21107613528 \(Walmart SKU A&B, item ID 21107613528\)/.test(text) && /suggested eBay price by DWS Stock: \$145\.50/.test(text) && /QTY 0/.test(text) && /HTML description/.test(text) && /Open box/.test(text) && /Before submitting, ask for admin approval/.test(text) && /do not submit until I approve/.test(text)
+          && /follow the Temu MD file/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 })) && !/HTML/.test(LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }))
+          && ui && ui.btn && ui.scrap === '' && /data-prkind="ebay"/.test(ui.noWm) && ui.res.ok === false, { text, ui });
+      }
+      // Walmart from the SKU alone, and Temu by its spreadsheet (owner 2026-12-22)
+      {
+        const LH = require('./listhand.js');
+        const w = LH.walmart({ sku: 'X230-128GB-GRAY' }), conds = ['OPEN-BOX-A', 'USED-A', 'SCRAP-A'].map(sku => /\((.*)\)/.exec(LH.walmart({ sku }).split('\n\n')[1])[1]).join();
+        const te = LH.message({ sku: 'A', kind: 'temu', itemId: '1', price: 9 }), tb = LH.bulk({ kind: 'temu', items: [{ sku: 'A', itemId: '1', price: 9 }] });
+        const wu = await exec(`(async () => {
+          try {
+            const r = { sku: 'LHWM-1', wh: 3, wfs: 0, cost: 100, wm: [], ebay: { price: 150, listingSku: 'LHWM-1' }, temu: null, noList: {} };
+            const all = prAllPop(r);
+            return { btn: (all.match(/data-prkind="wm"/g) || []).length, only: /data-prkind="temu"/.test(all) && !/data-prkind="ebay"/.test(all), scrap: /data-prkind="wm"/.test(prPrepBtn({ sku: 'SCRAP-A', wm: [] }, 'wm')), has: prPrepBtn({ sku: 'A', wm: [{ sku: 'A' }] }, 'wm'), res: await api.listingPrepare('LHWM-1', 'wm', 0, {}) };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+        })()`);
+        check('prepare listing: an item not on Walmart sends its SKU, the barcode on the box before one is bought',
+          /SKU: X230-128GB-GRAY \(New\)/.test(w) && /section 2A/.test(w) && /GLOBAL or USA/.test(w) && !/GLOBAL or USA/.test(LH.walmart({ sku: 'X230-128GB-GRAY-GLOBAL' })) && /barcode on the box first/.test(w) && /do not submit until I approve/.test(w)
+          && conds === 'Open Box,Pre-Owned: Like New,Pre-Owned: Fair' && wu && wu.btn === 1 && wu.only && wu.scrap && wu.has === '' && wu.res.ok === false, { w, conds, wu });
+        const an = LH.message({ sku: 'IPAD-A16-128GB-BLUE', kind: 'ebay', others: [{ sku: 'IPAD-A16-256GB-BLUE', wmSku: '', itemId: '', price: 0 }] }), ab = LH.bulk({ kind: 'temu', items: [{ sku: 'IPAD-A16-128GB-BLUE', refs: [], price: 0 }] });
+        check('prepare listing: an item not on Walmart goes to eBay and Temu by section 2A of the owner\'s files',
+          /no Walmart listing for this item\. Follow section 2A of the eBay MD file/.test(an) && /Amazon price as a guide/.test(an) && /- IPAD-A16-256GB-BLUE: no Walmart listing\n/.test(an) && /no Walmart listing, ask me for the price/.test(ab) && /section 2A of the Temu MD file/.test(ab) && ![an, ab].some(t => /undefined|walmart\.com|suggested/.test(t)), { an, ab });
+        check('prepare listing: Temu goes by its upload spreadsheet, never uploaded before a yes',
+          [te, tb].every(t => /Use the Temu upload spreadsheet/.test(t) && /do not upload until I approve/.test(t) && !/my browser/.test(t)), { te, tb });
+      }
+      // ⋯ › Not listed yet (owner 2026-12-22): tick several, one chat
+      {
+        const LH = require('./listhand.js');
+        const it = (sku, itemId, price) => ({ sku, wmSku: `${sku}-W`, itemId, price });
+        const t = LH.bulk({ kind: 'ebay', items: [it('S26-256GB-BLACK', '111', 765.99), it('OPEN-BOX-S26-256GB-BLACK', '444', 600), it('S26-512GB-WHITE', '222', 869.99), it('DJ-MINI-4', '', 0)] });
+        const full = LH.bulk({ kind: 'ebay', items: Array.from({ length: 40 }, (_, i) => it(`OPEN-BOX-LONG-MODEL-${i}-256GB-GRAPHITE`, '21107613528', 1765.99)) });
+        check('not listed yet: one message, a model\'s variants as one listing, each approved before submitting',
+          /1\. One listing with these variants:\n   - S26-256GB-BLACK \(New\).*ip\/111 .*\$765\.99\n   - S26-512GB-WHITE \(New\)[^\n]*\n2\. OPEN-BOX-S26-256GB-BLACK \(Open box\)[^\n]*\n3\. DJ-MINI-4 \(New\): Walmart SKU DJ-MINI-4-W, look up its page, ask me for the price/.test(t)
+          && /QTY 0/.test(t) && /HTML description/.test(t) && /Before submitting each one, ask for admin approval/.test(t) && !/HTML/.test(LH.bulk({ kind: 'temu', items: [it('A', '1', 1)] })) && full.length < 14000, { t, full: full.length });
+        const wb = LH.walmartBulk({ items: [{ sku: 'X230-128GB-GRAY' }, { sku: 'SCRAP-X230-128GB-GRAY-GLOBAL' }] });
+        check('not listed yet: Walmart goes by the SKUs alone, each approved before submitting',
+          /1\. X230-128GB-GRAY \(New\)\n2\. SCRAP-X230-128GB-GRAY-GLOBAL \(Pre-Owned: Fair\)/.test(wb) && /section 2A/.test(wb) && /barcode on the box first/.test(wb) && /do not submit until I approve/.test(wb) && /GLOBAL or USA spec/.test(wb), wb);
+        const nu = await exec(`(async () => {
+          const keep = { d: pr.data, w: pr.whatIf };
+          try {
+            const r = (sku, wh, x = {}) => ({ sku, wh, wfs: 0, cost: 100, wm: [{ sku, itemId: '1', price: 200 }], ebay: null, temu: null, ...x });
+            pr.whatIf = {};
+            pr.data = { ...(keep.d || {}), rows: [r('NLT-256GB-BLACK', 4), r('NLT-512GB-WHITE', 6), r('OPEN-BOX-NLT-256GB-BLACK', 9), r('NLT-1TB-GRAY', 1, { ebay: { price: 1 } }), r('SCRAP-NLT-256GB-BLACK', 1), r('NLX', 50), r('NLNOWM', 5, { wm: [] })] };
+            document.getElementById('prNlBtn').click();
+            const D = document.getElementById('prNlDlg'), $q = (s) => D.querySelector(s), skus = () => [...D.querySelectorAll('[data-nlsku]')].map(x => x.dataset.nlsku).join();
+            const o = { open: D.open, segs: [...D.querySelectorAll('[data-nlkind]')].map(b => b.textContent).join(), list: skus(), off: $q('[data-nlsend]').disabled, grp: $q('.pr-nlg').textContent };
+            $q('[data-nlgrp]').click();
+            o.picked = [...pr.nl.pick.ebay].join(); o.send = $q('[data-nlsend]').textContent;
+            const p = $q('[data-nlp="NLT-256GB-BLACK"]'); o.sug = p.value; p.value = '321.5'; p.dispatchEvent(new Event('input', { bubbles: true }));
+            o.noWmPrice = $q('[data-nlp="NLNOWM"]').value;
+            o.typed = prNlPrice(pr.data.rows[0], 'ebay');
+            $q('[data-nlsku="NLT-256GB-BLACK"]').click(); o.half = $q('[data-nlgrp]').indeterminate;
+            $q('[data-nlkind="temu"]').click(); o.temu = skus(); o.temuPick = pr.nl.pick.temu.size;
+            $q('[data-nlkind="wm"]').click(); o.wm = skus(); o.wmPrice = getComputedStyle($q('.pr-nlt th:nth-child(4)')).display; $q('[data-nlsku]').click(); o.wmSend = $q('[data-nlsend]').textContent; o.wmRes = await api.listingBulk('wm', [{ sku: 'NLNOWM' }]);
+            o.res = await api.listingBulk('ebay', [{ sku: 'NLX', price: 1 }]);
+            D.close();
+            return o;
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+          finally { pr.data = keep.d; pr.whatIf = keep.w; pr.nl = null; }
+        })()`);
+        check('not listed yet: only what misses there, variants tick together, prices typed in place',
+          nu && nu.open && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.noWmPrice === '' && nu.off && nu.grp === 'NLT, New'
+          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Claude' && Number(nu.sug) > 0 && nu.typed === 321.5 && nu.half && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmPrice === 'none' && nu.wmSend === 'Send 1 to Claude' && nu.wmRes.ok === false && nu.res.ok === false, nu);
+      }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price
       {
@@ -5587,7 +5768,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         {
           const see = () => [...document.querySelectorAll('#cbBody tr[data-cbk]')].filter(t => t.offsetParent).map(t => t.dataset.cbk.slice(-1)).join('');
           const type = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
-          const keep = cb.cat; cb.cat = [{ sku: 'E2E-CB-1', itemId: '1', title: '', price: 0 }, { sku: 'E2E-CB-8', itemId: '88888', title: 'Blue tablet', price: 5 }];
+          const keep = cb.cat; cb.cat = [{ sku: 'E2E-CB-1', itemId: '1', title: '', price: 0 }, { sku: 'E2E-CB-8', itemId: '88888', title: 'Blue tablet', price: 5 }, { sku: 'E2E-CB-6', itemId: '66666', title: '', price: 5 }, { sku: 'E2E-CB-7', itemId: '77777', title: '', price: 5 }];
           type('cbFind', 'cb-2'); const one = see() + '|' + $('cbFoot').textContent.slice(0, 11);
           type('cbFind', '1234567892'); const byId = see();
           type('cbFind', 'cb-8'); const none = see() + '|' + document.querySelector('#cbBody .cbs-none').textContent;
@@ -5596,6 +5777,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
           type('cbQ', 'e2e-cb-2'); type('cbQ', 'e2e-cb-1'); o.tick = $('cbDrop').textContent + '|' + document.querySelectorAll('#cbDrop .cbs-mk.is-in svg').length; type('cbQ', 'cb-8');
           const add = [$('cbAdd').hidden, $('cbQ').value, $('cbDrop').querySelectorAll('[data-cbhit]').length].join();
           $('cbDrop').querySelector('[data-cbhit]').click(); await wait(300);
+          // several in one go: the search stays open, a second click takes one off again, Done goes to the first new line
+          {
+            const hit = (s) => [...$('cbDrop').querySelectorAll('[data-cbhit]')].find(b => b.textContent.startsWith(s));
+            const on = async () => (await api.cbList()).drafts.find(d => d.id === d1).rows.map(r => r.sku.slice(-1)).filter(x => '678'.includes(x)).join('');
+            const foot = () => ($('cbAddFt').hidden ? '' : $('cbAddN').textContent);
+            type('cbQ', 'e2e-cb');
+            hit('E2E-CB-6').click(); hit('E2E-CB-7').click(); await wait(300);
+            o.many = [$('cbAdd').hidden, $('cbQ').value, foot(), document.querySelectorAll('#cbDrop .is-new').length, await on()];
+            hit('E2E-CB-7').click(); await wait(300);
+            o.many.push(foot(), await on());
+            $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+            while (cb.hits[cb.at].it.sku !== 'E2E-CB-7') $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+            $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(300);
+            o.many.push(foot(), await on());
+            $('cbAddDone').click(); await wait(50);
+            o.many.push($('cbAdd').hidden, document.activeElement.closest('tr').dataset.cbk.slice(-1) + document.activeElement.dataset.cbf);
+            await api.cbDel(d1, ['E2E-CB-6', 'E2E-CB-7']); cbTake(await api.cbList());
+          }
           o.find = [one, byId, none, add, see().includes('8') + '|' + $('cbFind').value + '|' + $('cbAdd').hidden, (await api.cbList()).drafts.find(d => d.id === d1).rows.find(r => r.sku === 'E2E-CB-8').itemId];
           await api.cbDel(d1, ['E2E-CB-8']); cbTake(await api.cbList()); cb.cat = keep; cb.titles = null;
         }
@@ -5649,6 +5848,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && cbLive.view.shown === '110111' && cbLive.view.kept === '["before","itemId"]' && cbLive.view.ids && cbLive.view.foot === 'Columns · 2 hidden' && cbLive.view.all && cbLive.view.shut && cbLive.gone, cbLive && cbLive.view);
       check('cb creation: − and + in the foot zoom the Walmart page, a click on the % puts it back, gone while the listing is hidden (owner 2026-12-22)', cbLive && cbLive.zoom === '100%,110%,120%,110%,100%,90%,100%|0', cbLive && cbLive.zoom);
       check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
+      check('cb creation: Add SKUs stays open to add several, a second click takes one off, Done goes to the first new line (owner 2026-12-23)', cbLive && JSON.stringify(cbLive.many) === JSON.stringify([false, 'e2e-cb', '3 added', 3, '867', '2 added', '86', '3 added', '867', true, '8during']), cbLive && cbLive.many);
       check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
       check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
       check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);

@@ -1291,9 +1291,14 @@ body.ret-compact .ret-sheet { min-width: 0; }
 /* Returns log: one flat stack, log style — roomier rows, condition as a
    pastel badge, horizontal dividers only (no vertical gridlines) */
 
-.ret-log-bar { display: flex; align-items: center; gap: 12px; }
+/* room around the row and controls as tall as Pricing's (owner 2026-12-23:
+   "for this tab specifically there is no space for the the search bar") */
+.ret-log-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.ret-log-bar .recv-past-head { padding: 0 2px; white-space: nowrap; }
+.ret-log-bar .ret-sync-pill { height: 34px; }
+.ret-log-bar .stock-refresh-ico { width: 34px; height: 34px; padding: 0; justify-content: center; flex: none; }
 .ret-log-count { color: var(--muted); font-weight: 400; }
-.ret-log-search { margin-left: auto; width: 280px; font-size: 12.5px; padding: 5px 10px; }
+.ret-log-search { margin-left: auto; flex: 0 1 320px; min-width: 140px; height: 34px; font-size: 13px; padding: 0 12px; }
 
 /* shared returns folder: the log bar's sync dot + station chips, the
    Received-By station subline, and the arrival wash (owner 2026-09-14) */
@@ -9055,10 +9060,10 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 
 /* ----- Pricing › ⋯ › Repricers (owner 2026-12-16, project files
    repricer/repricers/): strategies on the left, the picked one on the right ----- */
-#prRepDlg.pr-rep, #prIncDlg.pr-rep, #prMgDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
-#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open], #prMgDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
+#prRepDlg.pr-rep, #prIncDlg.pr-rep, #prMgDlg.pr-rep, #prNlDlg.pr-rep { position: fixed; inset: 0; margin: auto; width: 1040px; max-width: 94vw; height: 640px; max-height: 90vh; padding: 0; border: 0; border-radius: 14px; background: var(--canvas); color: var(--text); box-shadow: 0 24px 60px var(--sh-a-000000-120); overflow: hidden; }
+#prRepDlg.pr-rep[open], #prIncDlg.pr-rep[open], #prMgDlg.pr-rep[open], #prNlDlg.pr-rep[open] { display: flex; flex-direction: column; animation: prRepIn .18s ease-out; }
 @keyframes prRepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-#prRepDlg::backdrop, #prIncDlg::backdrop, #prMgDlg::backdrop { background: var(--sh-a-000000-120); }
+#prRepDlg::backdrop, #prIncDlg::backdrop, #prMgDlg::backdrop, #prNlDlg::backdrop { background: var(--sh-a-000000-120); }
 .pr-rhd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .pr-rhd h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .pr-rclose { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; }
@@ -9527,6 +9532,9 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .cbs-hit .is-pr { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .cbs-mk { flex: none; align-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--accent); }
 .cbs-mk.is-in { background: var(--pos-bg); color: var(--pos-text); }
+.cbs-mk.is-new { background: var(--pos-text); color: var(--surface); }
+.cbs-addft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 8px 2px 0 9px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.cbs-addft[hidden] { display: none; }
 .cbs-mk svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cbs-hit.is-all { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
 .cbs-msg { padding: 9px; color: var(--muted); font-size: 12.5px; }
@@ -9640,3 +9648,51 @@ html:is([data-menu="left"], [data-solo]) {
   .cap-head { margin: 0 0 10px; }
   .footbar, .bl-bar { padding-left: var(--page-gap); padding-right: var(--page-gap); }
 }
+
+/* Prepare listing in a Not listed box (listhand.js; owner 2026-12-22) */
+.pr-prepw { margin-top: 6px; }
+.pr-prep { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.pr-prep:hover { background: var(--surface-2); }
+.pr-prep:disabled { opacity: .5; cursor: default; }
+
+/* ----- Pricing › ⋯ › Not listed yet (owner 2026-12-22, project files
+   auto-listing/bulk-listing-video.mp4); borrows the pr-r* parts ----- */
+#prNlDlg.pr-rep { width: 760px; }
+.pr-rbody.pr-nlbody { grid-template-columns: 1fr; }
+.pr-nlq { width: 170px; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--surface); outline: none; }
+.pr-nlq:focus { border-color: var(--accent); }
+.pr-nlt :is(th, td):first-child { width: 42px; padding-right: 0; }
+.pr-nlt th.num { width: 120px; }
+.pr-nlt.is-noprice :is(th, td):nth-child(4) { display: none; }
+.pr-nlck { display: block; width: 15px; height: 15px; margin: 0; accent-color: var(--accent-fill); cursor: pointer; }
+.pr-nlsku { user-select: text; }
+.pr-nlt .pr-nlg td { padding-top: 6px; padding-bottom: 6px; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--muted); }
+.pr-nlt tr.is-pick td { background: var(--accent-soft); }
+.pr-nlp { display: inline-flex; align-items: baseline; gap: 3px; }
+.pr-nlp i { font-style: normal; color: var(--faint); }
+.pr-nlt .pr-nlnone { padding: 22px 16px; text-align: center; }
+
+/* ----- Returns › Invoices (owner 2026-12-23, look A of
+   variants/returns-invoices-looks.html); the list borrows the Customers
+   parts, the paper is invoicesheet.css ----- */
+#invoicesPage .cu-side { width: 240px; }
+#invoicesPage .cu-lh { padding: 10px 12px 8px; }
+#invoicesPage .cu-lt { font-size: 13.5px; }
+#invoicesPage #ivNew { padding: 3px 10px; font-size: 12px; }
+#invoicesPage .cu-row { padding: 8px 12px 8px 9px; }
+#invoicesPage .cu-r1 b { font-size: 12.5px; }
+#invoicesPage .cu-t small { justify-content: space-between; margin-top: 2px; }
+.iv-no { overflow: hidden; text-overflow: ellipsis; }
+.iv-amt { font: 11.5px var(--mono); }
+.iv-rowbox { position: relative; }
+.iv-del { position: absolute; right: 6px; bottom: 5px; width: 22px; height: 22px; border: none; border-radius: 5px; background: var(--surface); color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; }
+.iv-rowbox:hover .iv-del, .iv-del:focus-visible { opacity: 1; }
+.iv-del:hover { background: var(--neg-bg); color: var(--neg-text); }
+.iv-top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.iv-top .btn { padding: 5px 12px; font-size: 12.5px; flex: none; }
+.iv-top .hx-sbox { flex: none; }
+.iv-top .hx-search { width: 220px; font: 12.5px var(--mono); padding-top: 6px; padding-bottom: 6px; }
+.iv-note { min-width: 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.iv-note.is-bad { color: var(--neg-text); }
+.iv-pane { flex: 1; min-height: 0; overflow: auto; background: var(--canvas); padding: 22px; }
+.iv-pane .ivs { border: 1px solid var(--border); }

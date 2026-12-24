@@ -2,11 +2,80 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.297 highlights
+## v1.32.310 highlights
 
 - The sales card's chart is scaled to the period's own line, with round steps (3k, 7.5k, 15k…) and a little room above it, and is shorter (150px, was 190px). The dashed line of the days before is cut at the top where it runs higher (owner 2026-12-22: last month's $195k peak left this month's line flat: "make the scale of this better and little smaller").
 
 Tried: the preview with a high dashed line. Not yet tried: on a station.
+
+## v1.32.309 highlights
+
+- **Invoices, under Returns** (owner 2026-12-23: "it will allow me to autofill the invoice information based on the PO#"): type a PO# and press Enter, and the invoice fills in from Walmart, or from Linnworks for eBay, Temu and anything Walmart doesn't have. There is no form: click anything on the invoice to change it. **Credit memo** starts one from the invoice on screen, **Print** and **PDF** save it first, and your company details stay for the next one. Only the sale price is filled in, never tax or shipping. Invoices are kept on the computer that made them.
+- A PO# that isn't found goes on a blank invoice to type in. If Walmart or Linnworks doesn't answer, the page says so instead.
+
+Tried: made-up Walmart and Linnworks orders, saving, a credit memo, a PDF, light and dark, and the app's checks. Not yet tried: a real order, or a real printer.
+
+## v1.32.308 highlights
+
+- **Room for the search bar on Returns** (owner 2026-12-23: "for this tab specifically there is no space for the the search bar"): the search box, Users and the two buttons above the Returns log are now as tall as Pricing's, the search is wider, and the row has the same space above it and below it. In a narrow window the search gives way and the title stays on one line.
+
+Tried: the page in light and dark, wide and narrow, with sample data. Not yet tried: on a station.
+
+## v1.32.306 highlights
+
+- **Add several SKUs in one go in CB Creation** (owner 2026-12-23: "allow me to add more than one at a time"): + Add SKUs stays open after each pick, on the same search and at the same place in the list. A SKU you just added gets a solid green tick, and a click on that tick takes it off again. The foot counts what you added; **Done** (or Esc) closes it and goes to the first new line's During. On the keyboard, Enter adds the marked SKU and moves to the next.
+
+Tried: the search in light and dark with sample SKUs, and the app's checks. Not yet tried: on a station.
+
+## v1.32.304 highlights
+
+- **Walmart in Not listed yet** (owner 2026-12-22: "Where is walmart"): the window now has Walmart beside eBay and Temu, with the items in Pricing that aren't on Walmart. Tick up to 40 and they go to Claude in one chat. There is no price to type: Claude sets it by the rule in the Walmart file, and submits nothing until you approve.
+
+Tried: the message with sample items, and the app's checks. Not yet tried: a real listing.
+
+## v1.32.303 highlights
+
+- **Prepare listing no longer needs a Walmart listing** (owner 2026-12-22: "So it doesnt only rely on Walmart"): an item that isn't on Walmart now has the button for eBay and Temu too, and is in Not listed yet. Claude finds the product by section 2A of the eBay or Temu file and asks you for the price, with Amazon's as a guide. An item with no cost gets the button as well.
+
+Tried: the messages with sample items, and the app's checks. Not yet tried: a real listing.
+
+## v1.32.302 highlights
+
+- **Prepare listing on Walmart** (owner 2026-12-22: "these are all good", "push please"): click the SKU of an item that is on eBay or Temu but not on Walmart, and its pop-up has a Walmart box with Prepare listing. It opens Claude in the listing folder with the SKU and its condition. Claude finds the product, checks the price and the 10% margin, asks for the barcode on the box before one is bought, and submits nothing until you approve.
+- **Temu goes by the upload spreadsheet**: Prepare listing and Not listed yet now tell Claude to fill in Temu's spreadsheet, and to upload nothing until you approve.
+
+Tried: the messages with sample items, and the app's checks. Not yet tried: a real listing.
+
+## v1.32.301 highlights
+
+- **The most vanilla Walmart listing as the reference** (owner 2026-12-22: "sometimes I have more than one listing, ask it to pick the most vanilla listing"): where an item has several Walmart listings, Prepare listing and Not listed yet send all their links, the plainest first, and ask Claude to use the plain one with nothing extra bundled and say which it picked. A very long list sends fewer links per item, so it still fits in one chat.
+
+Tried: the messages with sample items, and the app's checks. Not yet tried: a real listing.
+
+## v1.32.300 highlights
+
+- **The browser copy shows every tab again** (owner 2026-12-22: "when ever overview is chekced, it doesnt show the other tabs"): with Overview ticked, the app in a browser (Settings › General › Browser) opened on Overview with no other tabs. They now show.
+- **It looks like the desktop app** (owner: "it is outdated"): the browser opens with the same menu (left or top, folded or not) and theme as the desktop window on that computer. A menu or theme changed in the browser itself stays as picked there.
+- **An open tab updates itself**: after the app updates, a tab left open loads the new version on its own, once no pop-up is open, nothing is being typed and no Pricing change is waiting. A tab opened before this version needs one refresh first.
+
+Tried: the browser copy in Chromium with Overview on and off and both menus, an open tab across a version change, and the app's checks. Not yet tried: on a station.
+
+## v1.32.299 highlights
+
+- **Not listed yet** (owner 2026-12-22: "bulk select items that need to be listed for either ebay or temu"): a new window in Pricing's ⋯ menu. Pick eBay or Temu to see the items on Walmart that aren't there, with the warehouse count and the suggested price, which can be changed. Storages and colors of one model and condition sit together and tick together. **Send to Claude** opens one chat in the listing folder with the whole list, up to 40 items.
+- Claude makes them one at a time with quantity 0 and asks the owner's approval before submitting each one.
+- On Windows a long message is copied for pasting, because Windows can't open a link that long. Prepare listing does the same.
+
+Tried: the window and the message with sample items, and the app's checks. Not yet tried: opening the Claude app from a station, or a real listing.
+
+## v1.32.298 highlights
+
+- **Prepare listing in Pricing** (owner 2026-12-22: "the software automated so it will send the claude code project any listings that need to be created"): an item that isn't on eBay or Temu has a **Prepare listing** button in its pop-up. It opens the Claude app in the owner's listing folder with the owner's usual message typed in: the SKU, the Walmart listing to copy from, the suggested price, and quantity 0. Claude makes the listing there, from that folder's own instructions (owner: "claude in a seperate project will get all the desctiions itself").
+- **Other variants too** (owner: "see if there are any other variants that can be found that has also not yet been listed"): the message names the item's other storages and colors that aren't on that marketplace, each with its Walmart page and suggested price, and Claude asks which ones to include.
+- **Nothing is listed without a yes** (owner: "i don't want anything listed without my say so"): the message waits to be sent, and it tells Claude to ask the owner's approval before submitting.
+- The listing folder is picked once on each computer, and can be changed under Settings › Linnworks.
+
+Tried: the button and the message, and the app's checks. Not yet tried: opening the Claude app from a station, or a real listing.
 
 ## v1.32.296 highlights
 
