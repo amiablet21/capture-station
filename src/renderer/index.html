@@ -285,10 +285,15 @@
             <form class="hx-sbox" id="ivForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ivPo" class="input hx-search" placeholder="PO#, then Enter" spellcheck="false" autocomplete="off" maxlength="60" aria-label="PO# to fill the invoice from" /></form>
             <span class="iv-note" id="ivNote" role="status"></span>
             <span class="pr-headsp"></span>
-            <button type="button" class="btn btn-ghost" id="ivCredit">Credit memo</button>
-            <button type="button" class="btn btn-ghost" id="ivPrint">Print</button>
-            <button type="button" class="btn btn-ghost" id="ivPdf">PDF</button>
-            <button type="button" class="btn btn-primary" id="ivSave">Save</button>
+            <!-- one button: it saves by itself (owner 2026-12-23 on four of them: "this can be optimized") -->
+            <div class="iv-do">
+              <button type="button" class="btn btn-primary" id="ivPrint">Print</button>
+              <button type="button" class="btn btn-primary" id="ivMore" aria-label="PDF and credit memo" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+              <div class="pr-menu iv-menu" id="ivMenu" role="menu" hidden>
+                <button type="button" role="menuitem" id="ivPdf">Save as PDF</button>
+                <button type="button" role="menuitem" id="ivCredit">Make credit memo</button>
+              </div>
+            </div>
           </div>
           <div class="iv-pane" id="ivPane"><div id="ivSheet"></div></div>
         </div>

@@ -5121,18 +5121,18 @@ module.exports = async function run({ app, win, db, clipboard }) {
           return { total: $('ivSheet').querySelector('[data-ivsum]').textContent, names: [...$('ivSheet').querySelectorAll('[data-ivf="customer"]')].map(e => e.textContent), price: iv.cur.items[0].price };
         })()`);
         check('Invoices: what is typed on the paper changes the total and both names', typed.total === '$1,200.50' && typed.price === 1200.5 && typed.names.every(n => n === 'Jordan <b>E</b>'), typed);
-        const saved = await exec(`ivSave().then(() => ({ n: iv.list.length, dirty: iv.dirty, note: $('ivNote').textContent, no: iv.cur.number }))`);
+        await sleep(400);
+        const saved = await exec(`({ n: iv.list.length, dirty: iv.dirty, note: $('ivNote').textContent, no: iv.cur.number })`);
         const store = invoices.create(app.getPath('userData'));
-        check('Invoices: Save keeps it on this computer', saved.n === 1 && !saved.dirty && store.list().invoices[0].customer === 'Jordan <b>E</b>', saved);
+        check('Invoices: what is typed saves by itself on this computer', saved.n === 1 && !saved.dirty && store.list().invoices[0].customer === 'Jordan <b>E</b>', saved);
         await exec(`$('ivCredit').click()`);
         await sleep(300);
         const cm = await exec(`({ type: iv.cur.type, no: iv.cur.number, rel: iv.cur.related, total: invoiceSheet.total(iv.cur) })`);
         check('Invoices: Credit memo starts from the invoice', cm.type === 'credit' && cm.no === saved.no.replace('INV', 'CM') && cm.rel === saved.no && cm.total === 1200.5, cm);
-        await exec('iv.dirty = false');
         await fill('100000000000001');
         const again = await exec(`({ no: iv.cur.number, n: iv.list.length })`);
-        check('Invoices: a PO# with an invoice opens that one', again.no === saved.no && again.n === 1, { again, saved });
-        const paper = require('../renderer/invoicesheet').html(store.list().invoices[0], false);
+        check('Invoices: a PO# with an invoice opens that one', again.no === saved.no && again.n === 2, { again, saved });
+        const paper = require('../renderer/invoicesheet').html(store.list().invoices.find(x => x.type === 'invoice'), false);
         check('Invoices: the printed paper is plain and escaped', !/contenteditable|<button|<b>E/.test(paper) && paper.includes('Jordan &lt;b&gt;E'), paper.slice(0, 300));
       } finally {
         [WalmartClient.prototype.rawOrder, LinnworksClient.prototype.findOrderForLabel] = real;
