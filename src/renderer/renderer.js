@@ -430,6 +430,7 @@ function render() {
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
   const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, manifest: !!pages.ship, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   pageEnabled.cb = pageEnabled.pricing; // CB Creation is Pricing's; every page needs a line here, or the next update sends it to Orders (owner 2026-12-23)
+  pageEnabled.listings = pageEnabled.pricing;
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -1791,7 +1792,7 @@ function setSecretField(id, saved) {
 }
 
 // one group on screen at a time; the last one picked stays for the session
-const SET_GROUPS = ['general', 'linnworks', 'shipping', 'stock', 'returns', 'advanced'];
+const SET_GROUPS = ['general', 'linnworks', 'shipping', 'stock', 'returns', 'grokbot', 'advanced'];
 let setGroup = 'general';
 function showSetGroup(g) {
   setGroup = SET_GROUPS.includes(g) ? g : 'general';
@@ -1853,6 +1854,9 @@ async function openSettings(group) {
   setSecretField('setWmSecret', (cfg.walmart || {}).hasClientSecret);
   setSecretField('setHxId', (cfg.hubx || {}).hasClientId);
   setSecretField('setHxSecret', (cfg.hubx || {}).hasClientSecret);
+  setSecretField('setGbUrl', (cfg.grokBot || {}).hasWebhookUrl);
+  setSecretField('setGbKey', (cfg.grokBot || {}).hasWebhookKey);
+  $('setGbRes').textContent = ''; $('setGbRes').className = 'test-result';
   $('setHxLive').checked = !!(cfg.hubx || {}).live;
   $('setHxRes').textContent = '';
   $('setWmRes').textContent = ''; $('setWmRes').className = 'test-result';
@@ -2023,6 +2027,7 @@ $('settingsSave').addEventListener('click', async () => {
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
     hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
+    grokBot: { webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() },
     web: { enabled: $('setWebOn').checked },
     server: { enabled: $('setSrvOn').checked },
     receiving: { webhookUrl: $('setRecvWebhook').value.trim() },
@@ -2124,7 +2129,7 @@ let snSoloReady = false; // its first page is open: from here the title follows 
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
-const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', invoices: 'invoicesPage', manifest: 'manifestPage' };
+const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', listings: 'listingsPage', invoices: 'invoicesPage', manifest: 'manifestPage' };
 let showPageSettle = 0; // rapid tab flights only do heavy work where they land
 function pageFadeIn(page) {
   const el = $(PAGE_SECTIONS[page] || 'rowsRow');
@@ -2179,6 +2184,8 @@ function showPage(page) {
   $('walmartPage').hidden = page !== 'walmart';
   $('pricingPage').hidden = page !== 'pricing';
   $('cbPage').hidden = page !== 'cb';
+  $('listingsPage').hidden = page !== 'listings';
+  if (page !== 'listings' && typeof lsWatch === 'function') lsWatch(false);
   $('hubxPage').hidden = page !== 'hubx';
   $('customersPage').hidden = page !== 'customers';
   wlSiteSync(); // walmart.com is a native view: it leaves with the page
@@ -2190,7 +2197,7 @@ function showPage(page) {
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
   $('tabShip').classList.toggle('is-active', SHIP_PAGES.includes(page));
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
-  $('tabPricing').classList.toggle('is-active', page === 'pricing' || page === 'cb');
+  $('tabPricing').classList.toggle('is-active', page === 'pricing' || page === 'cb' || page === 'listings');
   $('tabHubx').classList.toggle('is-active', page === 'hubx');
   $('tabCustomers').classList.toggle('is-active', page === 'customers');
   // the VISUAL switch is instant (pill, fade, hidden flags); each page's
@@ -2244,6 +2251,8 @@ function showPage(page) {
       prEnter();
     } else if (page === 'cb') {
       cbEnter();
+    } else if (page === 'listings') {
+      lsEnter();
     } else if (page === 'hubx') {
       hxEnter();
     } else if (page === 'customers') {
@@ -11177,7 +11186,7 @@ $('bulkApply').addEventListener('click', async () => {
 // Linnworks, twice in the list); Create asks once more, then stock:createSkus
 // makes them one after another and each line shows how it went. No opening
 // stock here: units go in through Bulk import.
-const BSKU_F = ['sku', 'title', 'barcode', 'retail', 'cost'];
+const BSKU_F = ['sku', 'title', 'barcode', 'retail', 'cost', 'desc'];
 let bskuConfirm = false;
 function bskuExisting() {
   const items = recvItems || (stockCache && stockCache.items) || null;
@@ -11192,6 +11201,7 @@ function bskuAddRow(v = {}) {
     <input class="input mono" data-bk="barcode" placeholder="optional" autocomplete="off" spellcheck="false" />
     <input class="input mono is-n" data-bk="retail" placeholder="0.00" autocomplete="off" inputmode="decimal" />
     <input class="input mono is-n" data-bk="cost" placeholder="0.00" autocomplete="off" inputmode="decimal" />
+    <span class="bsku-desc"><textarea class="input" data-bk="desc" rows="1" placeholder="optional"></textarea></span>
     <span class="bsku-st"></span>
     <button type="button" class="bulk-g-x" title="Remove this line" tabindex="-1">✕</button>`;
   for (const k of BSKU_F) row.querySelector(`[data-bk="${k}"]`).value = v[k] ? String(v[k]) : '';
@@ -11210,6 +11220,7 @@ function bskuProblem(l, existing, seen) {
   if (existing && existing.has(l.sku)) return 'Already in Linnworks';
   if (seen.has(l.sku)) return 'Twice in this list';
   for (const k of ['retail', 'cost']) if (l[k + 'Raw'] && !(Number(String(l[k + 'Raw']).replace(/[$,\s]/g, '')) >= 0)) return `${k === 'retail' ? 'Retail' : 'Cost'} is not a number`;
+  if (l.desc.length > 2000) return 'Description too long';
   return '';
 }
 function bskuLines() {
@@ -11219,7 +11230,7 @@ function bskuLines() {
   for (const row of document.querySelectorAll('#bskuRows .bsku-row')) {
     if (row.classList.contains('is-done')) continue;
     if (bskuEmpty(row)) continue;
-    const l = { row, sku: bskuVal(row, 'sku').toUpperCase(), title: bskuVal(row, 'title'), barcode: bskuVal(row, 'barcode'), retailRaw: bskuVal(row, 'retail'), costRaw: bskuVal(row, 'cost') };
+    const l = { row, sku: bskuVal(row, 'sku').toUpperCase(), title: bskuVal(row, 'title'), barcode: bskuVal(row, 'barcode'), retailRaw: bskuVal(row, 'retail'), costRaw: bskuVal(row, 'cost'), desc: bskuVal(row, 'desc') };
     l.retail = bskuMoney(l.retailRaw); l.cost = bskuMoney(l.costRaw);
     l.problem = bskuProblem(l, existing, seen);
     seen.add(l.sku);
@@ -11279,7 +11290,7 @@ async function bskuLoadFile(path) {
   const res = await api.skusFile(path || null);
   if (!res || res.canceled) return;
   if (!res.ok) { bskuMsg(res.error || 'Could not read that file.', 'fail'); return; }
-  bskuFill(res.lines.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail || '', cost: l.cost || '' })));
+  bskuFill(res.lines.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail || '', cost: l.cost || '', desc: l.desc || '' })));
   toast(`${res.lines.length} line${res.lines.length === 1 ? '' : 's'} from ${res.file}`);
 }
 $('bskuFile').addEventListener('click', () => bskuLoadFile());
@@ -11315,17 +11326,31 @@ $('bskuRows').addEventListener('click', (e) => {
   bskuConfirm = false;
   bskuRefresh();
 });
+// a spreadsheet's copied cells: a cell with a line break in it comes in quotes
+function bskuCells(text) {
+  const rows = [[]];
+  const re = /(?:"((?:[^"]|"")*[\n\t](?:[^"]|"")*)"(?=[\t\n]|$)|([^\t\n]*))([\t\n]|$)/y;
+  const s = text.replace(/\r\n?/g, '\n');
+  while (re.lastIndex <= s.length) {
+    const m = re.exec(s);
+    if (!m) break;
+    rows[rows.length - 1].push((m[1] != null ? m[1].replace(/""/g, '"') : m[2]).trim());
+    if (!m[3]) break;
+    if (m[3] === '\n') rows.push([]);
+  }
+  return rows.filter(r => r.some(Boolean));
+}
 // pasted spreadsheet columns, starting at the cell pasted into: one line
 // per row; a heading row (SKU, Title...) is skipped
 $('bskuRows').addEventListener('paste', (e) => {
   const text = e.clipboardData ? e.clipboardData.getData('text') : '';
   if (!text || (!text.includes('\n') && !text.includes('\t'))) return;
+  // plain text with line breaks pasted into a Description is that description
+  if (e.target.dataset.bk === 'desc' && !/<table/i.test(e.clipboardData.getData('text/html'))) return;
   e.preventDefault();
   const at = Math.max(0, BSKU_F.indexOf(e.target.dataset.bk || 'sku'));
   const list = [];
-  for (const ln of text.split(/\r?\n/)) {
-    if (!ln.trim()) continue;
-    const parts = ln.split('\t').map(s => s.trim());
+  for (const parts of bskuCells(text)) {
     if (/^(linnworks\s*)?sku$/i.test(parts[0] || '') && list.length === 0) continue;
     const v = {};
     parts.forEach((p, i) => { const k = BSKU_F[at + i]; if (k) v[k] = k === 'sku' ? p.toUpperCase() : p; });
@@ -11374,19 +11399,20 @@ $('bskuCreate').addEventListener('click', async () => {
   $('bskuCreate').disabled = true;
   $('bskuCreate').textContent = `Creating ${ready.length}…`;
   for (const l of ready) { const st = l.row.querySelector('.bsku-st'); st.textContent = 'Creating…'; st.className = 'bsku-st'; }
-  const res = await api.createSkus(ready.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail, cost: l.cost })));
+  const res = await api.createSkus(ready.map(l => ({ sku: l.sku, title: l.title, barcode: l.barcode, retail: l.retail, cost: l.cost, desc: l.desc })));
   if (!res || !res.ok) { bskuRefresh(); bskuMsg((res && res.error) || 'Could not create the SKUs.', 'fail'); return; }
-  let made = 0, failed = 0;
+  let made = 0, failed = 0, noDesc = 0;
   for (const r of res.results || []) {
     const l = ready.find(x => x.sku === r.sku);
     if (!l) continue;
     const st = l.row.querySelector('.bsku-st');
     if (r.ok) {
       made++;
-      st.textContent = r.dryRun ? 'Dry run: not made' : '✓ Created';
+      st.textContent = r.dryRun ? 'Dry run: not made' : r.descError ? 'No description' : '✓ Created';
+      if (r.descError) { noDesc++; st.title = `The SKU was made, its description was not saved: ${r.descError}`; }
       st.className = 'bsku-st is-ok';
       l.row.classList.add('is-done');
-      l.row.querySelectorAll('input').forEach(i => { i.disabled = true; });
+      l.row.querySelectorAll('input, textarea').forEach(i => { i.disabled = true; });
       if (!r.dryRun && recvItems) {
         const item = { sku: r.sku, title: l.title, barcode: l.barcode, stockItemId: r.stockItemId, retailPrice: l.retail, purchasePrice: 0, cost: l.cost, image: '', category: '', levels: [] };
         recvItems.push(item);
@@ -11404,7 +11430,7 @@ $('bskuCreate').addEventListener('click', async () => {
   bskuRefresh();
   // after bskuRefresh, which clears the note
   if (res.dryRun) bskuMsg(`Dry run is on, so nothing was made in Linnworks. ${made} line${made === 1 ? '' : 's'} would have been.`, 'warn');
-  else bskuMsg(`${made} SKU${made === 1 ? '' : 's'} created in Linnworks${failed ? `, ${failed} not created (see the line)` : ''}.`, failed ? 'fail' : 'ok');
+  else bskuMsg(`${made} SKU${made === 1 ? '' : 's'} created in Linnworks${failed ? `, ${failed} not created (see the line)` : ''}.${noDesc ? ` ${noDesc} without ${noDesc === 1 ? 'its' : 'their'} description, which did not save: add it with the pencil on the Stock row.` : ''}`, failed || noDesc ? 'fail' : 'ok');
   if (made && !res.dryRun) { toast(`Created ${made} SKU${made === 1 ? '' : 's'}`); if (activePage === 'stock') loadStock(); }
 });
 $('bskuDialog').addEventListener('close', () => focusScan());
@@ -18460,6 +18486,14 @@ $('setHxTest').addEventListener('click', async () => {
   out.textContent = res.ok ? `Connected · ${res.total.toLocaleString()} items` : res.error;
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
+$('setGbTest').addEventListener('click', async () => {
+  const out = $('setGbRes');
+  out.className = 'test-result';
+  out.textContent = 'Connecting…';
+  const res = await api.grokBotTest({ webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() });
+  out.textContent = res.ok ? 'Connected' : (res.error || 'Could not connect');
+  out.classList.add(res.ok ? 'is-ok' : 'is-fail');
+});
 
 $('setUpsSame').addEventListener('click', () => {
   const from = document.querySelector('.ups-addr[data-addr="shipFrom"]');
@@ -20067,6 +20101,188 @@ const SN_ICON = {
 };
 const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
+/* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
+const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0 };
+const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
+const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], working: ['Working', 'is-work'], in_review: ['In review', 'is-rev'], done: ['Done', 'is-done'], error: ['Error', 'is-err'] };
+function lsActive() { return ls.active; }
+function lsKindMk(kind) { return kind === 'wm' ? 'walmart' : kind; }
+function lsAgo(iso) {
+  const t = Date.parse(iso || '') || 0;
+  if (!t) return '';
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 45) return 'Just now';
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
+  if (s < 86400) return `${Math.max(1, Math.round(s / 3600))} hr ago`;
+  return `${Math.max(1, Math.round(s / 86400))} d ago`;
+}
+function lsRows() {
+  if (!pr.data) return [];
+  return prNlRows(ls.kind).slice().sort((a, b) => (Number(b.wh) || 0) - (Number(a.wh) || 0) || String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
+}
+async function lsBoard() {
+  const res = await api.listingBoardGet().catch(() => null);
+  if (res && res.ok) { ls.jobs = res.jobs || []; ls.active = Number(res.active) || 0; }
+  const ready = await api.grokBotReady().catch(() => null);
+  if (ready && ready.ok) ls.ready = !!ready.ready;
+  lsQueueN();
+  if (typeof snSoon === 'function') snSoon();
+}
+function lsQueueN() {
+  const n = ls.active, el = $('lsQueueN');
+  if (!el) return;
+  el.hidden = !n;
+  el.textContent = n ? String(n) : '';
+}
+function lsOpen(tab) {
+  ls.tab = tab === 'queue' ? 'queue' : 'none';
+  showPage('listings');
+}
+async function lsEnter() {
+  if (!pr.data) await prLoad(false);
+  await lsBoard();
+  lsRender();
+  lsWatch(true);
+}
+function lsWatch(on) {
+  clearInterval(ls.poll);
+  ls.poll = 0;
+  if (!on) return;
+  ls.poll = setInterval(() => { if (activePage === 'listings') lsBoard().then(() => { if (ls.tab === 'queue') lsQueueRender(); else lsNeed(); }); }, 20000);
+}
+function lsNeed() {
+  const el = $('lsNeed');
+  if (el) el.hidden = !!ls.ready;
+}
+function lsRender() {
+  lsNeed();
+  for (const b of document.querySelectorAll('#listingsPage [data-lstab]')) b.classList.toggle('is-on', b.dataset.lstab === ls.tab);
+  $('lsNone').hidden = ls.tab !== 'none';
+  $('lsQueue').hidden = ls.tab !== 'queue';
+  lsQueueN();
+  if (ls.tab === 'queue') lsQueueRender();
+  else lsNoneRender();
+}
+function lsNoneRender() {
+  const kinds = ['wm', 'ebay', 'temu'];
+  $('lsMk').innerHTML = kinds.map((k) => `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}">${LS_MK[k]} <b>${pr.data ? prNlRows(k).length : 0}</b></button>`).join('');
+  const q = ls.q.trim();
+  const rows = lsRows().filter((r) => skuFind(r.sku, q));
+  const pick = ls.pick[ls.kind];
+  $('lsRows').innerHTML = rows.map((r) => {
+    const k = String(r.sku).toUpperCase();
+    const on = pick.has(k);
+    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td><span class="ls-sku">${esc(r.sku)}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num">${prMoney(r.cost)}</td></tr>`;
+  }).join('');
+  const empty = $('lsEmpty');
+  empty.hidden = !!rows.length;
+  empty.textContent = !pr.data ? 'The prices are still loading.' : q ? 'No SKU here holds that.' : `Everything here is on ${LS_MK[ls.kind]} too.`;
+  $('lsRows').closest('table').hidden = !rows.length;
+  const n = pick.size;
+  const send = $('lsSend');
+  send.textContent = `Send to Grok Bot (${n})`;
+  send.disabled = ls.busy || !n;
+  const all = $('lsAll');
+  const shown = rows.map((r) => String(r.sku).toUpperCase());
+  const onN = shown.filter((k) => pick.has(k)).length;
+  all.checked = shown.length > 0 && onN === shown.length;
+  all.indeterminate = onN > 0 && onN < shown.length;
+}
+function lsQueueRender() {
+  const box = $('lsCards');
+  const jobs = ls.jobs || [];
+  if (!jobs.length) { box.innerHTML = '<p class="ls-noneq">Nothing in the queue.</p>'; return; }
+  box.innerHTML = `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>`;
+}
+function lsCard(j) {
+  const mk = j.marketplace === 'walmart' ? 'wm' : j.marketplace;
+  const logo = (PR_MK[mk] || PR_MK.ebay)();
+  const [label, cls] = LS_PILL[j.status] || LS_PILL.working;
+  const step = Math.max(0, Math.min(6, Number(j.step) || 0));
+  const bars = Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('');
+  const ask = j.status === 'needs_review';
+  const question = ask ? (j.question || j.statusText) : '';
+  const statusText = j.statusText && j.statusText !== question ? j.statusText : '';
+  return `<article class="ls-cardj${ask ? ' is-ask' : ''}" data-lsjob="${esc(j.jobId)}">
+    <div class="ls-top">${logo}<span class="ls-title">${esc(j.title || '')}</span><span class="ls-pill ${cls}">${label}</span></div>
+    <div class="ls-mid"><span class="ls-steps" aria-hidden="true">${bars}</span><span class="ls-stepn">${step}/6</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></div>
+    ${statusText ? `<p class="ls-txt">${esc(statusText)}</p>` : ''}
+    ${ask ? `<div class="ls-ask">${question ? `<p class="ls-q">${esc(question)}</p>` : ''}<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div></div>` : ''}
+  </article>`;
+}
+async function lsSend() {
+  if (ls.busy) return;
+  const pick = ls.pick[ls.kind];
+  const rows = lsRows().filter((r) => pick.has(String(r.sku).toUpperCase()));
+  if (!rows.length) return;
+  if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
+  ls.busy = true; lsNoneRender();
+  const skus = rows.map((r) => ({ sku: r.sku, stock: Number(r.wh) || 0, cost: Number(r.cost) || 0 }));
+  const res = await api.listingBoardSend(lsKindMk(ls.kind), skus).catch((err) => ({ ok: false, error: err.message }));
+  ls.busy = false;
+  if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
+  if (res && res.ok) {
+    pick.clear();
+    toast(`Sent ${skus.length} SKU${skus.length === 1 ? '' : 's'} to Grok Bot`);
+    ls.tab = 'queue';
+    lsRender();
+    snSoon();
+    return;
+  }
+  if (res && res.needSettings) { ls.ready = false; lsNeed(); }
+  lsNoneRender();
+  toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
+}
+async function lsReply(jobId, action, message) {
+  if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
+  const job = ls.jobs.find((j) => j.jobId === jobId);
+  if (job) job.statusText = 'Sent to Grok Bot...';
+  lsQueueRender();
+  const res = await api.listingBoardReply(jobId, action, message).catch((err) => ({ ok: false, error: err.message }));
+  if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
+  if (res && res.needSettings) { ls.ready = false; lsNeed(); }
+  if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
+  lsQueueRender();
+  snSoon();
+}
+$('listingsPage').addEventListener('click', async (e) => {
+  const tab = e.target.closest('[data-lstab]');
+  if (tab) { ls.tab = tab.dataset.lstab; lsRender(); if (ls.tab === 'queue') lsBoard().then(lsQueueRender); return; }
+  const mk = e.target.closest('[data-lskind]');
+  if (mk) { ls.kind = mk.dataset.lskind; lsNoneRender(); return; }
+  if (e.target.id === 'lsSend') { lsSend(); return; }
+  const row = e.target.closest('[data-lssku]');
+  if (row && e.target.tagName !== 'INPUT') {
+    const k = row.dataset.lssku, pick = ls.pick[ls.kind];
+    if (pick.has(k)) pick.delete(k); else pick.add(k);
+    lsNoneRender();
+    return;
+  }
+  const card = e.target.closest('[data-lsjob]');
+  if (!card) return;
+  if (e.target.closest('[data-lsapprove]')) { lsReply(card.dataset.lsjob, 'approve', 'Approved'); return; }
+  if (e.target.closest('[data-lssend]')) {
+    const inp = card.querySelector('[data-lsreply]');
+    lsReply(card.dataset.lsjob, 'reply', inp ? inp.value : '');
+  }
+});
+$('listingsPage').addEventListener('change', (e) => {
+  if (e.target.id === 'lsAll') {
+    const pick = ls.pick[ls.kind];
+    const shown = [...$('lsRows').querySelectorAll('[data-lsck]')].map((c) => c.dataset.lsck);
+    if (e.target.checked) shown.forEach((k) => pick.add(k)); else shown.forEach((k) => pick.delete(k));
+    lsNoneRender();
+    return;
+  }
+  const ck = e.target.closest('[data-lsck]');
+  if (!ck) return;
+  const pick = ls.pick[ls.kind];
+  if (ck.checked) pick.add(ck.dataset.lsck); else pick.delete(ck.dataset.lsck);
+  lsNoneRender();
+});
+$('lsQ').addEventListener('input', () => { ls.q = $('lsQ').value; lsNoneRender(); });
+setInterval(() => { if (state && state.pages && state.pages.pricing !== false) lsBoard(); }, 20000);
+
 const SN_GROUPS = [
   // no What to buy line: the page's name is that screen (owner 2026-12-20: "kind of unncessary")
   { tab: 'tabOverview', label: 'Overview', icon: 'overview', pages: ['overview'], home: '.ov-menuhead [data-ovtab="buy"]', homeOn: () => ovTab === 'buy', subs: [
@@ -20080,9 +20296,12 @@ const SN_GROUPS = [
   // Stock is one line (owner 2026-12-11: "these are unnecessary"); Mappings,
   // WFS Shipments, Bulk import and the exports stay under the page's Actions
   { tab: 'tabStock', label: 'Stock', icon: 'stock', pages: ['stock'], subs: [] },
-  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: ['prices', 'cb', 'history'].map(t => (t === 'cb' ? { label: 'CB Creation', page: 'cb' } : {
-    label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
-  })) },
+  { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb', 'listings'], subs: [
+    { label: 'Prices', src: '#pricingPage [data-prtab="prices"]', at: 'pricing', on: () => activePage === 'pricing' && pr.tab === 'prices' },
+    { label: 'CB Creation', page: 'cb' },
+    { label: 'Listings', page: 'listings', count: () => lsActive() || null },
+    { label: 'History', src: '#pricingPage [data-prtab="history"]', at: 'pricing', on: () => activePage === 'pricing' && pr.tab === 'history' },
+  ] },
   { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: RETURNS_PAGES, subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
@@ -20250,7 +20469,7 @@ function snSoon() { if (snQueued) return; snQueued = true; requestAnimationFrame
   for (const el of [$('pageTabs'), snQ('.ov-menuhead .rc-subtabs'), snQ('#recoveryPage .rc-subtabs'), snQ('#walmartPage .wlp-tabs'), snQ('#pricingPage .wlp-tabs'), $('capHistBtn'), $('stockActWholesale'), $('orderCount'), $('dayCountLabel')]) {
     if (el) mo.observe(el, deep);
   }
-  for (const id of ['returnsPage', 'shelfPage', 'cbPage']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  for (const id of ['returnsPage', 'shelfPage', 'cbPage', 'listingsPage']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   snSync();
 })();
 $('snSettings').addEventListener('click', () => $('settingsBtn').click());
@@ -23426,7 +23645,7 @@ $('pricingPage').addEventListener('click', (e) => {
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
   if (t.id === 'prIncBtn') { prMenusClose(); prIvOpen(); return; }
   if (t.id === 'prMgBtn') { prMenusClose(); prMgOpen(); return; }
-  if (t.id === 'prNlBtn') { prMenusClose(); prNlOpen(); return; }
+  if (t.id === 'prNlBtn') { prMenusClose(); lsOpen('none'); return; }
   if (t.id === 'prExpBtn') { prMenusClose(); prExport(); return; }
   if (t.id === 'prViewBtn') { prMenusClose(); prViewRender(); $('prViewPop').hidden = false; return; }
   if (t.dataset.prview) { const [k, val] = t.dataset.prview.split(':'); prViewSet(k, val); return; }

@@ -2,6 +2,25 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.326 highlights
+
+- **The Mac build defaults to an Intel runner** (`macos-15-intel`) so a stuck Apple Silicon queue does not cancel the universal DMG. The DMG still runs on Intel and Apple Silicon.
+
+Tried: the workflow file. Not yet tried: a tagged Mac release on that runner.
+
+## v1.32.325 highlights
+
+- **Pricing › Listings** sits under CB Creation. **Not listed** shows SKUs missing on Walmart, eBay or Temu; tick them and **Send to Grok Bot**. **Queue** reads `listing-board.json` in the shared returns-sync folder and shows each job, with Approve or a reply when Grok Bot needs a yes.
+- **Settings › Grok Bot** holds the webhook URL and key on this computer only. Test connection sends a ping. Nothing is listed until Grok Bot asks and you approve.
+
+Tried: the Listings page and a stand-in webhook in the app's checks. Not yet tried: the real Grok Bot webhook.
+
+## v1.32.324 highlights
+
+- **Create SKUs takes descriptions** (owner 2026-12-24: "for the bulk create SKUS, I dont' see see the description otion, make sure it is also in the template as well"): an optional **Description** column at the end of the lines, and a **Description (optional)** column at the end of the template. It opens to a few lines while you type in it, and it is read from a file and from pasted cells, line breaks included. It is kept in the same place as the one in Edit item. If Linnworks refuses a description, its SKU is still made and the line says so.
+
+Tried: the window with Linnworks faked, the template filled in and read back, a CSV, and the app's checks. Not yet tried: real SKUs in Linnworks.
+
 ## v1.32.323 highlights
 
 - **CB Creation's Walmart page leaves at once** when Settings or any other pop-up opens, or another page is picked (owner 2026-12-24: "when I open settings or switch tabs its there momentairily"). A pop-up only had it put away by a check that runs every half second, so it sat over the pop-up until then. It also comes back right away once the pop-up closes.

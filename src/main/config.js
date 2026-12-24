@@ -62,6 +62,16 @@ function encryptManifest(m) {
   }
 }
 
+// Grok Bot's listing webhook and its key (grokBotEnc)
+function encryptGrokBot(g) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.encryptString(JSON.stringify({ webhookUrl: (g && g.webhookUrl) || '', webhookKey: (g && g.webhookKey) || '' })).toString('base64');
+  } catch {
+    return null;
+  }
+}
+
 function decryptCreds(b64) {
   try {
     return JSON.parse(safeStorage.decryptString(Buffer.from(b64, 'base64')));
@@ -177,6 +187,9 @@ const DEFAULTS = {
   // sends the emails, its password, who gets them, and the sheet's heading.
   // The first two are encrypted like the other credentials (manifestEnc).
   manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '', carrier: 'UPS', businessName: '', businessAddress: '' },
+  // Pricing › Listings: Grok Bot's webhook. Encrypted like the other
+  // credentials (grokBotEnc). Empty until Settings › Grok Bot is filled in.
+  grokBot: { webhookUrl: '', webhookKey: '' },
   // Low-stock alerting: optional webhook POSTed once per SKU when Available
   // crosses below the minimum level (re-armed when it recovers above).
   lowStock: { webhookUrl: '' },
@@ -343,6 +356,12 @@ function load() {
     if (m) stored.manifest = { ...(stored.manifest || {}), ...m };
     delete stored.manifestEnc;
   }
+  if (stored.grokBotEnc) {
+    let g = null;
+    try { g = JSON.parse(safeStorage.decryptString(Buffer.from(stored.grokBotEnc, 'base64'))); } catch { /* other machine */ }
+    if (g) stored.grokBot = { ...(stored.grokBot || {}), ...g };
+    delete stored.grokBotEnc;
+  }
   // migration: Temu shipped with no order URL; fill in the real one for
   // configs saved before it was known (a blank means "never set", not
   // "deliberately cleared" — clearing it just makes the PO# copy instead)
@@ -444,6 +463,11 @@ function save(patch) {
   if (mEnc) {
     persisted.manifestEnc = mEnc;
     persisted.manifest = { ...(persisted.manifest || {}), webhookUrl: '', token: '' };
+  }
+  const gEnc = encryptGrokBot(cfg.grokBot);
+  if (gEnc) {
+    persisted.grokBotEnc = gEnc;
+    persisted.grokBot = { ...(persisted.grokBot || {}), webhookUrl: '', webhookKey: '' };
   }
   const lEnc = encryptLink(cfg.serverLink);
   if (lEnc) {

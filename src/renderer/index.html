@@ -514,6 +514,38 @@
     </div>
   </section>
 
+  <!-- Pricing › Listings: SKUs not on a marketplace, sent to Grok Bot, and the queue of those jobs -->
+  <section id="listingsPage" class="wlp" hidden>
+    <div class="wlp-card ls-card">
+      <div class="ls-head">
+        <h2 class="dlg-title">Listings</h2>
+        <div class="ls-tabs" role="tablist">
+          <button type="button" class="ls-tab is-on" data-lstab="none" role="tab">Not listed</button>
+          <button type="button" class="ls-tab" data-lstab="queue" role="tab">Queue <b id="lsQueueN" hidden></b></button>
+        </div>
+      </div>
+      <div id="lsNeed" class="ls-need" hidden>Set the Grok Bot webhook URL and key in Settings › Grok Bot.</div>
+      <div id="lsNone" class="ls-pane">
+        <div class="ls-bar">
+          <div class="ls-mk" id="lsMk"></div>
+          <label class="pr-search ls-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lsQ" type="search" placeholder="Search SKU..." spellcheck="false" autocomplete="off" aria-label="Search SKU" /></label>
+          <span class="pr-headsp"></span>
+          <button type="button" class="btn btn-primary" id="lsSend" disabled>Send to Grok Bot (0)</button>
+        </div>
+        <div class="ls-scroll">
+          <table class="ls-table">
+            <thead><tr><th class="ls-ck"><input type="checkbox" id="lsAll" aria-label="Select all" /></th><th>SKU</th><th class="num">Stock</th><th class="num">Cost</th></tr></thead>
+            <tbody id="lsRows"></tbody>
+          </table>
+          <p id="lsEmpty" class="ls-empty" hidden></p>
+        </div>
+      </div>
+      <div id="lsQueue" class="ls-pane" hidden>
+        <div class="ls-scroll" id="lsCards"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="pricingPage" class="wlp" hidden>
     <div class="wlp-card">
       <div class="wl-head">
@@ -1627,6 +1659,7 @@
       <button type="button" data-p="shipping"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M255.42,117l-14-35A15.93,15.93,0,0,0,226.58,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A7.94,7.94,0,0,0,255.42,117ZM192,88h34.58l9.6,24H192ZM32,72H176v64H32ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208Zm112,0a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm48-24H223a32.06,32.06,0,0,0-31-24V128h48Z"/></svg>Shipping</button>
       <button type="button" data-p="stock"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"/></svg>Stock</button>
       <button type="button" data-p="returns"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z"/></svg>Returns</button>
+      <button type="button" data-p="grokbot"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,80H40A16,16,0,0,0,24,96V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V96A16,16,0,0,0,216,80Zm0,112H40V96H216ZM72,128a12,12,0,1,1,12,12A12,12,0,0,1,72,128Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,128ZM128,40a8,8,0,0,1,8,8V64h24a8,8,0,0,1,0,16H96a8,8,0,0,1,0-16h24V48A8,8,0,0,1,128,40Z"/></svg>Grok Bot</button>
       <button type="button" data-p="advanced"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"/></svg>Advanced</button>
     </nav>
     <div class="set-pane" id="setPane">
@@ -1975,6 +2008,20 @@
         <button id="openRcArchiveBtn" class="btn btn-ghost" type="button">Open folder</button>
       </div>
       </section>
+      <section class="set-sec" data-p="grokbot" hidden>
+        <div class="set-h">Grok Bot</div>
+      <h3 class="dlg-section">Webhook</h3>
+      <p class="dlg-note">Pricing › Listings sends SKUs here. The URL and key stay on this computer.</p>
+      <label class="field">
+        <span class="field-label">Webhook URL</span>
+        <input id="setGbUrl" type="text" class="input mono" placeholder="https://" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span class="field-label">Webhook key</span>
+        <input id="setGbKey" type="password" class="input mono" autocomplete="off" />
+      </label>
+      <div class="settings-row"><button id="setGbTest" class="btn btn-secondary" type="button">Test connection</button><span id="setGbRes" class="test-result"></span></div>
+      </section>
       <section class="set-sec" data-p="advanced" hidden>
         <div class="set-h">Advanced</div>
       <h3 class="dlg-section">Patterns · one per line, name = regex</h3>
@@ -2232,13 +2279,13 @@
       <div class="bsku-head">
         <h2 class="dlg-title">Create SKUs</h2>
         <span class="bsku-tools">
-        <button id="bskuTpl" class="btn btn-ghost" type="button" title="An Excel file with the SKU, Title, Barcode, Retail and Cost headings: fill it in, then Choose file or drop it here">Download template</button>
-        <button id="bskuFile" class="btn btn-ghost" type="button" title="Excel or CSV: SKU in column A (or under a SKU heading), title beside it; Barcode, Retail and Cost columns are read when they have headings">Choose file</button>
+        <button id="bskuTpl" class="btn btn-ghost" type="button" title="An Excel file with the SKU, Title, Barcode, Retail, Cost and Description headings: fill it in, then Choose file or drop it here">Download template</button>
+        <button id="bskuFile" class="btn btn-ghost" type="button" title="Excel or CSV: SKU in column A (or under a SKU heading), title beside it; Barcode, Retail, Cost and Description columns are read when they have headings">Choose file</button>
         </span>
       </div>
-      <p class="dlg-note bsku-hint">Type one SKU per line, paste columns from a spreadsheet (SKU, Title, Barcode, Retail, Cost), or fill in the template and choose or drop it here. Name each SKU exactly as the marketplace listing will be.</p>
+      <p class="dlg-note bsku-hint">Type one SKU per line, paste columns from a spreadsheet (SKU, Title, Barcode, Retail, Cost, Description), or fill in the template and choose or drop it here. Name each SKU exactly as the marketplace listing will be.</p>
       <div class="bulk-grid bsku-grid" id="bskuGrid">
-        <div class="bsku-head-row bsku-row"><span>SKU</span><span>Title</span><span>Barcode</span><span class="bulk-g-r">Retail</span><span class="bulk-g-r">Cost</span><span></span><span></span></div>
+        <div class="bsku-head-row bsku-row"><span>SKU</span><span>Title</span><span>Barcode</span><span class="bulk-g-r">Retail</span><span class="bulk-g-r">Cost</span><span>Description</span><span></span><span></span></div>
         <div id="bskuRows"></div>
       </div>
       <p class="dlg-note test-result" id="bskuMsg" hidden></p>
