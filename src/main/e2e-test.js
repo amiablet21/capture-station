@@ -5819,7 +5819,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
             document.querySelector('#lsRows [data-lsgrp="0"]').click();
             o.picked = [...ls.pick.ebay].join(); o.send = document.getElementById('lsSend').textContent;
             document.querySelector('[data-lskind="temu"]').click(); o.temu = skus(); o.temuPick = ls.pick.temu.size;
-            document.querySelector('[data-lskind="wm"]').click(); o.wm = skus();
+            o.sug = [...document.querySelectorAll('[data-lssku="NLT-1TB-GRAY"] .ls-sug')].map(c => c.textContent === prMoney(prSugFor(pr.data.rows[3], 'temu', true))).join();
+            document.querySelector('[data-lskind="wm"]').click(); o.wm = skus(); o.sugWm = getComputedStyle(document.querySelector('#lsRows .ls-sug')).display;
             o.wmRes = await api.listingBulk('wm', [{ sku: 'NLNOWM' }]);
             o.res = await api.listingBulk('ebay', [{ sku: 'NLX', price: 1 }]);
             o.need = (await api.listingBoardSend('ebay', [{ sku: 'NLX', stock: 50, cost: 100 }]));
@@ -5828,7 +5829,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; ls.pick.ebay.clear(); ls.pick.temu.clear(); ls.pick.wm.clear(); showPage('pricing'); }
         })()`);
         check('listings: Not listed yet opens the Listings page, only what misses there, send stays off until a SKU is ticked',
-          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT, New'
+          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT, New' && nu.sug === 'true' && nu.sugWm === 'none'
           && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Grok Bot' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
       }
       // Pricing › Listings: send SKUs to Grok Bot and answer a job that needs a yes
@@ -6170,8 +6171,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
             const seen = [cbShown], dlg = document.createElement('dialog');
             document.body.append(dlg);
             dlg.showModal(); seen.push(cbShown); dlg.close(); await wait(120); seen.push(cbShown); dlg.remove();
-            showPage('stock'); seen.push(cbShown); showPage('cb'); await wait(120); seen.push(cbShown);
-            cb.sel = sel; r.itemId = id; cbLiveRender(); await wait(60);
+            showPage('stock'); seen.push(cbShown); showPage('cb'); await wait(300);
+            // coming back reads the list again, so the line is a new one without the made-up item ID
+            const r2 = cbRow(cb.sel); r2.itemId = '1234567891'; cb.live = '1234567891'; cbLiveRender(); await wait(120); seen.push(cbShown);
+            cb.sel = sel; r.itemId = r2.itemId = id; cbLiveRender(); await wait(60);
             o.leaves = seen.join() + '|' + cbShown;
           }
           cb.open = open; cb.live = live; cbLiveRender();

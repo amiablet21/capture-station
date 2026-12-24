@@ -20186,11 +20186,15 @@ function lsNoneRender() {
   const pick = ls.pick[ls.kind], queued = lsQueued();
   const groups = lsGroups();
   const focus = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {};
+  // the pop-ups' own Suggested price for an item not listed there (owner 2026-12-24:
+  // "include the suggested selling price column"); Walmart has none, so no column
+  const sug = (r) => { const p = ls.kind === 'wm' ? 0 : prSugFor(r, ls.kind, true); return p > 0 ? prMoney(p) : '<span class="pr-faint">—</span>'; };
+  $('lsRows').closest('table').classList.toggle('is-wm', ls.kind === 'wm');
   const line = (r) => {
     const k = lsKey(r), on = pick.has(k);
-    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td></tr>`;
+    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td><td class="num ls-sug">${sug(r)}</td></tr>`;
   };
-  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(line).join('')}`).join('');
+  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="${ls.kind === 'wm' ? 3 : 4}">${esc(g.name)}</td></tr>${g.rows.map(line).join('')}`).join('');
   const mark = (box, rows) => {
     const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
     box.checked = can.length > 0 && n === can.length;
