@@ -202,6 +202,23 @@ const API = {
   invoicesSave: (invoice, setVendor) => ipcRenderer.invoke('invoices:save', { invoice, setVendor: !!setVendor }),
   invoicesDelete: (id) => ipcRenderer.invoke('invoices:delete', { id }),
   invoicesPaper: (id, pdf) => ipcRenderer.invoke('invoices:paper', { id, pdf: !!pdf }),
+  // Ship › Pickup manifest, Dropship labels, Insurance, Serial scan and
+  // Returns › Return scan (owner 2026-12-23)
+  manifestList: (list, fresh) => ipcRenderer.invoke('manifest:list', { list, fresh: !!fresh }),
+  manifestAdd: (list, values) => ipcRenderer.invoke('manifest:add', { list, values }),
+  manifestRemove: (list, ids) => ipcRenderer.invoke('manifest:remove', { list, ids }),
+  manifestNote: (list, id, note) => ipcRenderer.invoke('manifest:note', { list, id, note }),
+  manifestClear: (list) => ipcRenderer.invoke('manifest:clear', { list }),
+  manifestCarrier: (list, carrier) => ipcRenderer.invoke('manifest:carrier', { list, carrier }),
+  manifestSend: (list) => ipcRenderer.invoke('manifest:send', { list }),
+  serialsPrint: (sheet) => ipcRenderer.invoke('serials:print', sheet),
+  insuranceList: (p) => ipcRenderer.invoke('insurance:list', p),
+  insuranceFile: (p) => ipcRenderer.invoke('insurance:file', p),
+  dropLabelsAdd: (files) => ipcRenderer.invoke('droplabels:add', { files }),
+  dropLabelsForget: (ids) => ipcRenderer.invoke('droplabels:forget', { ids }),
+  dropLabelsFind: (last4) => ipcRenderer.invoke('droplabels:find', { last4 }),
+  dropLabelsCombine: (p) => ipcRenderer.invoke('droplabels:combine', p),
+  dropLabelsCopy: (p) => ipcRenderer.invoke('droplabels:copy', p),
   // Customers (owner 2026-12-14)
   customersList: () => ipcRenderer.invoke('customers:list'),
   customersScan: () => ipcRenderer.invoke('customers:scan'),

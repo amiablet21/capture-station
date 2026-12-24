@@ -428,7 +428,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, retscan: !!pages.returns, manifest: !!pages.ship, droplabels: !!pages.ship, insurance: !!pages.ship, serials: !!pages.ship, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   pageEnabled.cb = pageEnabled.pricing; // CB Creation is Pricing's; every page needs a line here, or the next update sends it to Orders (owner 2026-12-23)
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
@@ -1851,6 +1851,10 @@ async function openSettings(group) {
   fillServerSettings();
   setSecretField('setWmId', (cfg.walmart || {}).hasClientId);
   setSecretField('setWmSecret', (cfg.walmart || {}).hasClientSecret);
+  setSecretField('setPmHook', (cfg.manifest || {}).hasWebhookUrl);
+  setSecretField('setPmToken', (cfg.manifest || {}).hasToken);
+  $('setPmTo').value = (cfg.manifest || {}).toEmail || '';
+  $('setPmCc').value = (cfg.manifest || {}).ccEmails || '';
   setSecretField('setHxId', (cfg.hubx || {}).hasClientId);
   setSecretField('setHxSecret', (cfg.hubx || {}).hasClientSecret);
   $('setHxLive').checked = !!(cfg.hubx || {}).live;
@@ -2022,6 +2026,7 @@ $('settingsSave').addEventListener('click', async () => {
     customers: { bigOrderUnits: Math.max(2, Math.min(999, Math.round(Number($('setCuBig').value) || 5))) },
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
+    manifest: { webhookUrl: $('setPmHook').value.trim(), token: $('setPmToken').value.trim(), toEmail: $('setPmTo').value.trim(), ccEmails: $('setPmCc').value.trim() },
     hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
     web: { enabled: $('setWebOn').checked },
     server: { enabled: $('setSrvOn').checked },
@@ -2124,7 +2129,7 @@ let snSoloReady = false; // its first page is open: from here the title follows 
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
-const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', invoices: 'invoicesPage' };
+const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', invoices: 'invoicesPage', manifest: 'manifestPage', retscan: 'manifestPage', droplabels: 'droplabelsPage', insurance: 'insurancePage', serials: 'serialsPage' };
 let showPageSettle = 0; // rapid tab flights only do heavy work where they land
 function pageFadeIn(page) {
   const el = $(PAGE_SECTIONS[page] || 'rowsRow');
@@ -2153,6 +2158,8 @@ function applyPageChrome() {
   updateScanPanel();
 }
 
+const RETURNS_PAGES = ['returns', 'shelf', 'invoices', 'retscan'];
+const SHIP_PAGES = ['ship', 'manifest', 'droplabels', 'insurance', 'serials'];
 function showPage(page) {
   if (page !== 'capture' && typeof os !== 'undefined' && os && !os.creating) osClose(); // the Ship drawer belongs to Orders
   const switching = activePage !== page;
@@ -2171,6 +2178,10 @@ function showPage(page) {
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
   $('invoicesPage').hidden = page !== 'invoices';
+  $('manifestPage').hidden = page !== 'manifest' && page !== 'retscan';
+  $('droplabelsPage').hidden = page !== 'droplabels';
+  $('insurancePage').hidden = page !== 'insurance';
+  $('serialsPage').hidden = page !== 'serials';
   $('recoveryPage').hidden = page !== 'recovery';
   $('shipPage').hidden = page !== 'ship';
   $('walmartPage').hidden = page !== 'walmart';
@@ -2183,9 +2194,9 @@ function showPage(page) {
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
   $('tabStock').classList.toggle('is-active', page === 'stock');
-  $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf' || page === 'invoices');
+  $('tabReturns').classList.toggle('is-active', RETURNS_PAGES.includes(page));
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
-  $('tabShip').classList.toggle('is-active', page === 'ship');
+  $('tabShip').classList.toggle('is-active', SHIP_PAGES.includes(page));
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
   $('tabPricing').classList.toggle('is-active', page === 'pricing' || page === 'cb');
   $('tabHubx').classList.toggle('is-active', page === 'hubx');
@@ -2227,6 +2238,14 @@ function showPage(page) {
         const ae = document.activeElement;
         if (activePage === 'stock' && (!ae || ae === document.body)) $('stockSearch').focus();
       });
+    } else if (page === 'manifest' || page === 'retscan') {
+      pmEnter();
+    } else if (page === 'droplabels') {
+      dlEnter();
+    } else if (page === 'insurance') {
+      insEnter();
+    } else if (page === 'serials') {
+      ssEnter();
     } else if (page === 'invoices') {
       ivEnter();
     } else if (page === 'shelf') {
@@ -2288,7 +2307,10 @@ $('rcCodeForm').addEventListener('submit', async (e) => {
   $('rcCodeDlg').close();
   showPage('recovery');
 });
-$('tabShip').addEventListener('click', () => showPage('ship'));
+$('tabShip').addEventListener('click', (e) => {
+  if (e.target.closest('.tab-caret') || SHIP_PAGES.includes(activePage)) tabMenuOpen('shipMenuDlg', 'tabShip');
+  else showPage('ship');
+});
 $('tabWalmart').addEventListener('click', () => showPage('walmart'));
 $('tabPricing').addEventListener('click', () => showPage('pricing'));
 $('cbBack').addEventListener('click', () => showPage('pricing')); // with the tabs on top; the left menu has Prices
@@ -2300,9 +2322,12 @@ $('tabCustomers').addEventListener('click', () => showPage('customers'));
 // open exactly like every other dialog — replaced the native popup, owner
 // 2026-09-12 "make it a dropdown")
 $('tabReturns').addEventListener('click', (e) => {
-  const wantMenu = e.target.closest('.tab-caret') || activePage === 'returns' || activePage === 'shelf' || activePage === 'invoices';
+  const wantMenu = e.target.closest('.tab-caret') || RETURNS_PAGES.includes(activePage);
   if (!wantMenu) { showPage('returns'); return; }
-  const dlg = $('returnsMenuDlg');
+  tabMenuOpen('returnsMenuDlg', 'tabReturns');
+});
+function tabMenuOpen(id, tab) {
+  const dlg = $(id);
   const shelfOn = !!(state && state.pages && state.pages.stock);
   for (const b of dlg.querySelectorAll('.tab-menu-item')) {
     b.hidden = b.dataset.page === 'shelf' && !shelfOn;
@@ -2310,17 +2335,19 @@ $('tabReturns').addEventListener('click', (e) => {
   }
   dlg.showModal();
   // anchor under the tab, clamped so a narrow window never clips the menu
-  const r = $('tabReturns').getBoundingClientRect();
+  const r = $(tab).getBoundingClientRect();
   dlg.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - dlg.offsetWidth - 8)))}px`;
   dlg.style.top = `${Math.round(r.bottom + 4)}px`;
-});
+}
 // a click on an item picks it; a click on the backdrop (the dialog itself)
 // dismisses; Esc closes natively
-$('returnsMenuDlg').addEventListener('click', (e) => {
-  const item = e.target.closest('.tab-menu-item');
-  $('returnsMenuDlg').close();
-  if (item) showPage(item.dataset.page);
-});
+for (const id of ['returnsMenuDlg', 'shipMenuDlg']) {
+  $(id).addEventListener('click', (e) => {
+    const item = e.target.closest('.tab-menu-item');
+    $(id).close();
+    if (item) showPage(item.dataset.page);
+  });
+}
 
 /* ---------- page scale: the Overview grows with the window ---------- */
 // Owner 2026-10-12: the Overview read "super condensed" on a 2000px
@@ -20055,15 +20082,22 @@ const SN_GROUPS = [
   { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: ['prices', 'cb', 'history'].map(t => (t === 'cb' ? { label: 'CB Creation', page: 'cb' } : {
     label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
   })) },
-  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf', 'invoices'], subs: [
+  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: RETURNS_PAGES, subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
     { label: 'Invoices', page: 'invoices' },
+    { label: 'Return scan', page: 'retscan' },
   ] },
   { tab: 'tabRecovery', label: 'Recovery', icon: 'recovery', pages: ['recovery'], subs: ['import', 'reconcile', 'wfs', 'profit'].map(k => ({
     label: { import: 'Import', reconcile: 'Reconcile', wfs: 'WFS Inventory', profit: 'Profit' }[k], src: `#recoveryPage [data-rcsub="${k}"]`, on: () => rc.sub === k,
   })) },
-  { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: ['ship'], subs: [] },
+  { tab: 'tabShip', label: 'Ship', icon: 'ship', pages: SHIP_PAGES, subs: [
+    { label: 'Labels', page: 'ship' },
+    { label: 'Pickup manifest', page: 'manifest' },
+    { label: 'Dropship labels', page: 'droplabels' },
+    { label: 'Insurance', page: 'insurance' },
+    { label: 'Serial scan', page: 'serials' },
+  ] },
   { tab: 'tabHubx', label: 'HubX', icon: 'hubx', pages: ['hubx'], subs: [] },
   { tab: 'tabCustomers', label: 'Customers', icon: 'customers', pages: ['customers'], subs: [] },
 ];
@@ -25312,3 +25346,340 @@ async function ivEnter() {
   if (!iv.cur) ivShow(ivBlank()); else ivSide();
   if (activePage === 'invoices' && !$('ivPo').value) $('ivPo').focus();
 }
+
+// ---------- the Package Manifest app inside DWS Stock (owner 2026-12-23:
+// "I want to add another software within here ... with the same design";
+// project files package-manifest/). Ship › Pickup manifest and Returns ›
+// Return scan are one page (pm…); then Ship › Dropship labels (dl…),
+// Insurance (ins…) and Serial scan (ss…). Main process: manifest.js,
+// dropshiplabels.js, insurance.js. ----------
+
+// a short beep per scan, so the screen need not be watched
+let pmAudio = null;
+function pmBeep() {
+  try {
+    pmAudio = pmAudio || new AudioContext();
+    const o = pmAudio.createOscillator(), g = pmAudio.createGain();
+    o.connect(g); g.connect(pmAudio.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.3, pmAudio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, pmAudio.currentTime + 0.15);
+    o.start(); o.stop(pmAudio.currentTime + 0.15);
+  } catch { /* no sound on this computer */ }
+}
+// Enter adds what is in the box; several lines or cells pasted go in at once
+function pmScanBox(input, add) {
+  const take = (values) => { const v = values.map(x => x.trim()).filter(Boolean); if (v.length) { input.value = ''; pmBeep(); add(v); } };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); take([input.value]); } });
+  input.addEventListener('paste', (e) => {
+    const v = e.clipboardData.getData('text').split(/[\t\r\n]+/).filter(x => x.trim());
+    if (v.length > 1) { e.preventDefault(); take(v); }
+  });
+}
+// the same value on more than one line (manifest.js has the same rule)
+function pmDoubles(rows, value) {
+  const by = new Map();
+  rows.forEach((r, i) => { const k = String(value(r) || '').trim().toUpperCase(); if (k) { if (!by.has(k)) by.set(k, []); by.get(k).push({ row: r, line: i + 1 }); } });
+  return [...by.entries()].filter(([, g]) => g.length > 1);
+}
+const pmTime = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+
+// the pop-up that holds a print or an email back until no number is doubled.
+// d: { groups(), about(row), remove(rows), what, action, go() }
+let pmDup = null;
+function pmDupOpen(d) { pmDup = d; pmDupDraw(); $('pmDupDlg').showModal(); }
+function pmDupDraw() {
+  const groups = pmDup.groups();
+  $('pmDupTitle').textContent = groups.length ? `${groups.length} ${pmDup.what}${groups.length === 1 ? ' was' : 's were'} scanned twice` : 'No duplicates left';
+  $('pmDupList').innerHTML = groups.map(([k, g], gi) => `<div class="pm-dup"><b class="mono">${esc(k)}</b>${g.map((x, i) => `<div><span>${esc(['Line ' + x.line, ...pmDup.about(x.row)].filter(Boolean).join(' · '))}</span><button type="button" class="sp-link" data-g="${gi}" data-i="${i}">Remove</button></div>`).join('')}</div>`).join('');
+  $('pmDupAll').hidden = !groups.length;
+  $('pmDupGo').textContent = pmDup.action;
+  $('pmDupGo').disabled = groups.length > 0;
+}
+$('pmDupList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-g]');
+  if (!b) return;
+  await pmDup.remove([pmDup.groups()[b.dataset.g][1][b.dataset.i].row]);
+  pmDupDraw();
+});
+$('pmDupAll').addEventListener('click', async () => { await pmDup.remove(pmDup.groups().flatMap(([, g]) => g.slice(1).map(x => x.row))); pmDupDraw(); });
+$('pmDupClose').addEventListener('click', () => $('pmDupDlg').close());
+$('pmDupGo').addEventListener('click', () => { $('pmDupDlg').close(); pmDup.go(); });
+
+/* ----- Pickup manifest and Return scan ----- */
+const pm = { list: 'pickup', rows: [], left: [], carrier: 'UPS', view: 'rows', sending: false, seq: 0 };
+const pmIsRet = () => pm.list === 'returns';
+const pmGroups = () => pmDoubles(pm.rows, r => r.t);
+// every call answers the whole list; an answer that a later call overtook is dropped
+async function pmDo(call) {
+  const seq = ++pm.seq;
+  const list = pm.list;
+  const res = await call.catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { toast((res && res.error) || 'That did not work.', 5000); return; }
+  if (seq !== pm.seq || list !== pm.list) return;
+  pm.rows = res.rows; pm.left = res.left; pm.carrier = res.carrier;
+  pmDraw();
+}
+function pmDraw() {
+  const ret = pmIsRet(), left = !ret && pm.view === 'left';
+  const dup = new Set(pmGroups().flatMap(([, g]) => g.map(x => x.row.id)));
+  const rows = left ? pm.left : pm.rows;
+  for (const b of $('pmCarrier').children) b.classList.toggle('is-on', b.dataset.c === pm.carrier);
+  for (const b of $('pmView').children) b.classList.toggle('is-on', b.dataset.v === (left ? 'left' : 'rows'));
+  $('pmView').children[0].textContent = `Scanned ${pm.rows.length || ''}`.trim();
+  $('pmView').children[1].textContent = `Not scanned ${pm.left.length || ''}`.trim();
+  $('pmView').children[1].hidden = ret;
+  $('pmSend').textContent = pm.sending ? 'Sending…' : ret ? 'Email the list' : 'Print and email';
+  $('pmSend').disabled = pm.sending || !pm.rows.length;
+  $('pmClear').disabled = pm.sending || !pm.rows.length;
+  $('pmTimeH').textContent = left ? 'Label made' : ret ? 'Received' : 'Scanned';
+  $('pmRows').innerHTML = rows.map((r, i) => `<tr class="${dup.has(r.id) ? 'is-dup' : ''}" data-id="${r.id || ''}"><td class="pm-n">${i + 1}</td><td class="mono">${esc(r.t)}${dup.has(r.id) ? '<span class="pm-tag">Duplicate</span>' : ''}</td><td>${left ? `<span class="mono">${esc(r.sku)}</span>` : `<input class="pm-cell mono" value="${esc(r.note || r.sku)}" data-was="${esc(r.note || r.sku)}" aria-label="SKU" />`}</td><td class="mono pm-m">${esc(r.order)}</td><td class="pm-m">${esc(r.market)}</td><td class="pm-m">${pmTime(r.at)}</td><td class="pm-x">${left ? '' : '<button type="button" title="Remove" aria-label="Remove">✕</button>'}</td></tr>`).join('');
+  $('pmEmpty').hidden = rows.length > 0;
+  $('pmEmpty').textContent = left ? 'Every label made today has been scanned.' : 'Nothing scanned yet.';
+}
+async function pmEnter() {
+  const list = activePage === 'retscan' ? 'returns' : 'pickup';
+  if (list !== pm.list) { pm.list = list; pm.view = 'rows'; pm.rows = []; pm.left = []; $('pmScan').value = ''; pmDraw(); }
+  $('pmScan').focus();
+  await pmDo(api.manifestList(list));
+  // then the orders shipped since the app last looked, behind the page
+  if (list === 'pickup' && pm.list === list) {
+    await api.manifestList(list, true).catch(() => {});
+    if (pm.list === list && !document.activeElement?.closest('#pmRows')) pmDo(api.manifestList(list));
+  }
+}
+pmScanBox($('pmScan'), (v) => { pm.view = 'rows'; pmDo(api.manifestAdd(pm.list, v)).then(() => $('manifestPage').querySelector('.pr-scroll').scrollTo(0, 1e7)); });
+$('pmCarrier').addEventListener('click', (e) => { const c = e.target.dataset.c; if (c) { pmDo(api.manifestCarrier(pm.list, c)); $('pmScan').focus(); } });
+$('pmView').addEventListener('click', (e) => { if (e.target.dataset.v) { pm.view = e.target.dataset.v; pmDraw(); $('pmScan').focus(); } });
+$('pmRows').addEventListener('click', (e) => { if (e.target.closest('.pm-x button')) { pmDo(api.manifestRemove(pm.list, [Number(e.target.closest('tr').dataset.id)])); $('pmScan').focus(); } });
+$('pmRows').addEventListener('change', (e) => {
+  const id = Number(e.target.closest('tr').dataset.id), r = pm.rows.find(x => x.id === id), v = e.target.value.trim();
+  if (r) { r.note = v; api.manifestNote(pm.list, id, v); if (!v) e.target.value = r.sku; }
+});
+$('pmRows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) $('pmScan').focus(); });
+$('pmClear').addEventListener('click', () => {
+  if (!confirm(`Clear all ${pm.rows.length} from the list?`)) return;
+  pmDo(api.manifestClear(pm.list)); $('pmScan').focus();
+});
+async function pmSend() {
+  if (pmGroups().length) {
+    pmDupOpen({ what: 'tracking number', action: $('pmSend').textContent, groups: pmGroups, about: (r) => [pmTime(r.at), r.note || r.sku], remove: (rows) => pmDo(api.manifestRemove(pm.list, rows.map(r => r.id))), go: pmSend });
+    return;
+  }
+  pm.sending = true; pmDraw();
+  const res = await api.manifestSend(pm.list).catch(e => ({ ok: false, error: e.message }));
+  pm.sending = false; pmDraw();
+  const sent = res && res.emailed ? `Emailed to ${res.to}.` : '';
+  toast(!res || !res.ok ? (res && res.error) || 'That did not work.' : [sent, res.printed ? 'Printed.' : '', res.error].filter(Boolean).join(' ') || 'Not printed.', res && res.ok && !res.error ? 3500 : 7000);
+}
+$('pmSend').addEventListener('click', pmSend);
+
+/* ----- Dropship labels ----- */
+const dl = { items: [], busy: false };
+for (const [id, k] of [['dlHide', 'dlHide'], ['dlStamp', 'dlStamp']]) {
+  $(id).checked = localStorage.getItem(k) !== '0';
+  $(id).addEventListener('change', () => localStorage.setItem(k, $(id).checked ? '1' : '0'));
+}
+const DL_TYPES = [['ups', 'UPS'], ['fedex', 'FedEx'], ['upscom', 'UPS.com']];
+const dlSkus = (it) => it.skus.map(s => ({ sku: s.sku.trim(), qty: Math.max(1, parseInt(s.qty, 10) || 1) })).filter(s => s.sku);
+function dlTotals() {
+  const by = new Map();
+  for (const s of dl.items.flatMap(dlSkus)) { const k = s.sku.toUpperCase(), t = by.get(k) || { sku: s.sku, qty: 0, n: 0 }; t.qty += s.qty; t.n++; by.set(k, t); }
+  return [...by.values()].sort((a, b) => a.sku.localeCompare(b.sku));
+}
+// one or two letters apart is more likely a slip than two products
+function dlApart(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function dlSlips(t) {
+  const out = [];
+  for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+    if (Math.min(t[i].sku.length, t[j].sku.length) < 5 || dlApart(t[i].sku.toUpperCase(), t[j].sku.toUpperCase()) > 2) continue;
+    out.push(t[i].n <= t[j].n ? [t[i].sku, t[j].sku] : [t[j].sku, t[i].sku]);
+  }
+  return out;
+}
+function dlDraw() {
+  $('dlRows').innerHTML = dl.items.map((it, i) => it.skus.map((s, si) => `<tr data-i="${i}" data-s="${si}">${si ? '<td></td><td></td><td></td><td></td>' : `<td class="pm-n">${i + 1}</td><td class="pm-file" title="${esc(it.name)}">${esc(it.name)}${it.pages > 1 ? ` <span class="pm-m">${it.pages} pages</span>` : ''}</td><td><select class="input pm-type" data-f="type" aria-label="Label type">${DL_TYPES.map(([v, l]) => `<option value="${v}"${v === it.type ? ' selected' : ''}>${l}</option>`).join('')}</select></td><td><input class="input mono pm-l4" data-f="last4" value="${esc(it.last4)}" maxlength="6" placeholder="0000" aria-label="Last 4 of the tracking number" /></td>`}
+    <td><input class="input mono pm-sku" data-f="sku" value="${esc(s.sku)}" placeholder="${it.hint ? esc(it.hint) : 'Fills from the last 4'}" aria-label="SKU" /></td><td><input class="input mono pm-qty" data-f="qty" value="${esc(s.qty)}" inputmode="numeric" aria-label="Quantity" /></td>
+    <td class="pm-x">${si ? '' : `<button type="button" data-do="more" title="Another SKU in this box">+ SKU</button>${i ? '<button type="button" data-do="up" title="Move up" aria-label="Move up">↑</button>' : ''}`}<button type="button" data-do="del" title="Remove" aria-label="Remove">✕</button></td></tr>`).join('')).join('');
+  $('dlEmpty').hidden = dl.items.length > 0;
+  $('dlEmpty').textContent = 'Drop the label PDFs here, or press Add label PDFs.';
+  for (const id of ['dlClear', 'dlCopy', 'dlCombine']) $(id).disabled = dl.busy || !dl.items.length;
+  dlFoot();
+}
+function dlFoot() {
+  const t = dlTotals();
+  $('dlFoot').hidden = !t.length;
+  $('dlFoot').innerHTML = `<b>To invoice</b>${t.map(x => `<span><span class="mono">${esc(x.sku)}</span> <b>${x.qty}</b></span>`).join('')}${dlSlips(t).map(([a, b]) => `<span class="pm-bad">${esc(a)} and ${esc(b)}: the same SKU?</span>`).join('')}`;
+}
+function dlEnter() { dlDraw(); }
+async function dlAddFiles(files) {
+  const pdfs = [...files].filter(f => /\.pdf$/i.test(f.name));
+  if (!pdfs.length) { toast('Those are not PDF files.', 4000); return; }
+  const b64 = (f) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => bad(new Error(`${f.name} can't be read.`)); r.readAsDataURL(f); });
+  dl.busy = true; dlDraw();
+  const res = await Promise.all(pdfs.map(async f => ({ name: f.name, data: await b64(f) }))).then(api.dropLabelsAdd).catch(e => ({ ok: false, error: e.message }));
+  dl.busy = false;
+  if (res && res.ok) dl.items.push(...res.items.map(x => ({ ...x, last4: '', hint: '', skus: [{ sku: '', qty: '1' }] })));
+  dlDraw();
+  const say = !res || !res.ok ? [(res && res.error) || 'Could not add them.'] : [res.doubles.length ? `Already in the list: ${res.doubles.join(', ')}.` : '', res.bad.length ? `Not a readable PDF: ${res.bad.join(', ')}.` : ''].filter(Boolean);
+  if (say.length) toast(say.join(' '), 6000);
+  const empty = $('dlRows').querySelector('.pm-l4:placeholder-shown');
+  if (empty) empty.focus();
+}
+$('dlAdd').addEventListener('click', () => $('dlFile').click());
+$('dlFile').addEventListener('change', async () => { await dlAddFiles($('dlFile').files); $('dlFile').value = ''; });
+$('dlCard').addEventListener('dragover', (e) => { e.preventDefault(); });
+$('dlCard').addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) dlAddFiles(e.dataTransfer.files); });
+$('dlRows').addEventListener('input', (e) => {
+  const tr = e.target.closest('tr'), it = dl.items[tr.dataset.i], f = e.target.dataset.f;
+  if (f === 'sku' || f === 'qty') { it.skus[tr.dataset.s][f] = e.target.value; dlFoot(); }
+  else if (f === 'type') it.type = e.target.value;
+  else if (f === 'last4') { it.last4 = e.target.value.trim(); if (it.last4.length === 4) dlFind(it); }
+});
+// the order behind the last four fills the SKU; what was typed stays
+async function dlFind(it) {
+  const asked = it.last4;
+  const res = await api.dropLabelsFind(asked).catch(() => null);
+  if (!res || !res.ok || it.last4 !== asked || !dl.items.includes(it) || it.skus.some(s => s.sku.trim())) return;
+  it.hint = res.count === 1 ? '' : res.count ? `${res.count} orders end in ${asked}` : 'No order found, type the SKU';
+  if (res.count === 1) it.skus = res.items.map(x => ({ sku: x.sku, qty: String(x.qty) }));
+  // the next label's box may be in use by now: draw, then go back to it
+  const a = document.activeElement, tr = a && a.closest('#dlRows tr');
+  const at = tr && { i: tr.dataset.i, s: tr.dataset.s, f: a.dataset.f, p: a.selectionStart };
+  dlDraw();
+  const el = at && $('dlRows').querySelector(`tr[data-i="${at.i}"][data-s="${at.s}"] [data-f="${at.f}"]`);
+  if (el) { el.focus(); if (at.p != null && el.setSelectionRange) el.setSelectionRange(at.p, at.p); }
+}
+$('dlRows').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.matches('.pm-l4')) return;
+  const boxes = [...$('dlRows').querySelectorAll('.pm-l4')], next = boxes[boxes.indexOf(e.target) + 1];
+  if (next) next.focus();
+});
+$('dlRows').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const tr = b.closest('tr'), i = Number(tr.dataset.i), s = Number(tr.dataset.s), it = dl.items[i];
+  if (b.dataset.do === 'more') it.skus.push({ sku: '', qty: '1' });
+  else if (b.dataset.do === 'up') dl.items.splice(i - 1, 2, it, dl.items[i - 1]);
+  else if (s) it.skus.splice(s, 1);
+  else { dl.items.splice(i, 1); api.dropLabelsForget([it.id]); }
+  dlDraw();
+});
+$('dlClear').addEventListener('click', () => { if (confirm(`Clear all ${dl.items.length} labels from the list?`)) { dl.items = []; api.dropLabelsForget(); dlDraw(); } });
+$('dlCopy').addEventListener('click', async () => {
+  const lines = dl.items.map(it => [it.last4, dlSkus(it).map(s => `${s.sku} - ${s.qty}`).join('  +  ')].filter(Boolean).join(' - '));
+  const t = dlTotals();
+  const font = 'font-family:Arial,Helvetica,sans-serif;font-size:13px;';
+  const text = `${lines.join('\n')}${t.length ? `\n\nTotals (to invoice):\n${t.map(x => `${x.sku} — ${x.qty}`).join('\n')}` : ''}`;
+  const html = `<div style="${font}">${lines.map(esc).join('<br>')}</div>${t.length ? `<p style="${font}margin:10px 0 4px;"><strong>Totals (to invoice):</strong></p><table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;${font}"><thead><tr><th style="background:#f0f0f0;text-align:left;">SKU</th><th style="background:#f0f0f0;">Qty</th></tr></thead><tbody>${t.map(x => `<tr><td>${esc(x.sku)}</td><td align="center">${x.qty}</td></tr>`).join('')}</tbody></table>` : ''}`;
+  const res = await api.dropLabelsCopy({ text, html }).catch(e => ({ ok: false, error: e.message }));
+  toast(res && res.ok ? 'Copied. Paste it into your email.' : (res && res.error) || 'Could not copy.');
+});
+$('dlCombine').addEventListener('click', async () => {
+  const bare = dl.items.filter(it => !dlSkus(it).length).length;
+  if (bare && $('dlStamp').checked && !confirm(`${bare} label${bare === 1 ? ' has' : 's have'} no SKU. Combine anyway?`)) return;
+  dl.busy = true; dlDraw();
+  const res = await api.dropLabelsCombine({ items: dl.items.map(it => ({ id: it.id, type: it.type, skus: dlSkus(it) })), hide: $('dlHide').checked, stamp: $('dlStamp').checked }).catch(e => ({ ok: false, error: e.message }));
+  dl.busy = false; dlDraw();
+  if (!res || (!res.ok && !res.canceled)) { toast((res && res.error) || 'Could not combine them.', 6000); return; }
+  if (res.ok) toast(res.unmarked.length ? `Saved, but label ${res.unmarked.join(', ')} is a size the app doesn't know: its SKU is not blacked out.` : `${res.count} label${res.count === 1 ? '' : 's'} saved in one PDF.`, res.unmarked.length ? 9000 : 3500);
+});
+
+/* ----- Insurance ----- */
+const ins = { rows: [], seq: 0 };
+const insMin = () => Math.max(0, parseFloat($('insMin').value.replace(/[^\d.]/g, '')) || 0);
+const insMoney = (n) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+$('insMin').value = localStorage.getItem('insMin') || '500';
+async function insLoad(refresh) {
+  const seq = ++ins.seq;
+  ins.rows = []; $('insRows').innerHTML = ''; $('insFoot').hidden = true; $('insFile').disabled = true;
+  $('insEmpty').hidden = false; $('insEmpty').textContent = 'Reading Walmart orders…';
+  const res = await api.insuranceList({ days: $('insDays').value, min: insMin(), refresh: !!refresh }).catch(e => ({ ok: false, error: e.message }));
+  if (seq !== ins.seq) return;
+  if (!res || !res.ok) { $('insEmpty').textContent = (res && res.error) || 'Could not read the orders.'; return; }
+  ins.rows = res.rows;
+  $('insRows').innerHTML = res.rows.map((r, i) => `<tr><td class="pm-n">${i + 1}</td><td class="mono">${esc(r.t)}</td><td class="mono">${esc(r.sku)}</td><td class="mono pm-m">${esc(r.order)}</td><td>${esc(r.name)}</td><td class="pm-m">${esc(r.place)}</td><td class="num mono">${insMoney(r.value)}</td></tr>`).join('');
+  $('insEmpty').hidden = res.rows.length > 0;
+  $('insEmpty').textContent = res.total ? `None of the ${res.total} Walmart packages is over ${insMoney(insMin())}.` : 'No Walmart package shipped in these days.';
+  $('insFile').disabled = !res.rows.length;
+  $('insFoot').hidden = !res.rows.length;
+  $('insFoot').innerHTML = `<span><b>${res.rows.length}</b> of ${res.total} Walmart packages</span><span class="pr-headsp"></span><span>Total insured <b class="mono">${insMoney(res.rows.reduce((a, r) => a + r.value, 0))}</b></span>`;
+}
+function insEnter() { insLoad(); }
+$('insDays').addEventListener('change', () => insLoad());
+$('insMin').addEventListener('change', () => { $('insMin').value = insMin(); localStorage.setItem('insMin', insMin()); insLoad(); });
+$('insMin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('insMin').blur(); });
+$('insRefresh').addEventListener('click', () => insLoad(true));
+$('insFile').addEventListener('click', async () => {
+  $('insFile').disabled = true;
+  const res = await api.insuranceFile({ days: $('insDays').value, min: insMin() }).catch(e => ({ ok: false, error: e.message }));
+  $('insFile').disabled = !ins.rows.length;
+  if (res && res.canceled) return;
+  toast(res && res.ok ? `Saved ${res.count} package${res.count === 1 ? '' : 's'} for InsureShield.` : (res && res.error) || 'Could not save the file.', 4000);
+});
+
+/* ----- Serial scan: a title, columns of your own, print or CSV. Kept on
+   this computer until cleared ----- */
+const ss = (() => {
+  const d = { title: 'Serial Numbers', cols: ['Serial Number'], rows: [] };
+  try { const s = JSON.parse(localStorage.getItem('serialScan') || '{}'); if (Array.isArray(s.cols) && s.cols.length && Array.isArray(s.rows)) return { ...d, ...s }; } catch { /* starts empty */ }
+  return d;
+})();
+const ssSave = () => localStorage.setItem('serialScan', JSON.stringify(ss));
+const ssGroups = () => pmDoubles(ss.rows, r => r[0]);
+function ssDraw() {
+  const dup = new Set(ssGroups().flatMap(([, g]) => g.map(x => x.row)));
+  $('ssTitle').value = ss.title;
+  $('ssScan').placeholder = `Scan or paste: ${ss.cols[0]}`;
+  $('ssHead').innerHTML = `<tr><th class="pm-n">#</th>${ss.cols.map((c, i) => `<th><input class="pm-cell pm-col" data-c="${i}" value="${esc(c)}" aria-label="Column name" />${ss.cols.length > 1 ? `<button type="button" class="pm-colx" data-cx="${i}" title="Remove this column" aria-label="Remove this column">✕</button>` : ''}</th>`).join('')}<th class="pm-x"><button type="button" id="ssCol">+ Column</button></th></tr>`;
+  $('ssRows').innerHTML = ss.rows.map((r, i) => `<tr class="${dup.has(r) ? 'is-dup' : ''}" data-r="${i}"><td class="pm-n">${i + 1}</td>${ss.cols.map((_, c) => `<td><input class="pm-cell mono" data-c="${c}" value="${esc(r[c] || '')}" aria-label="${esc(ss.cols[c])}" />${!c && dup.has(r) ? '<span class="pm-tag">Duplicate</span>' : ''}</td>`).join('')}<td class="pm-x"><button type="button" title="Remove" aria-label="Remove">✕</button></td></tr>`).join('');
+  $('ssEmpty').hidden = ss.rows.length > 0;
+  for (const id of ['ssClear', 'ssCsv', 'ssPrint']) $(id).disabled = !ss.rows.length;
+  $('ssFoot').hidden = !ss.rows.length;
+  $('ssFoot').innerHTML = `<span><b>${ss.rows.length}</b> scanned</span>`;
+}
+function ssEnter() { ssDraw(); $('ssScan').focus(); }
+const ssChanged = () => { ssSave(); ssDraw(); };
+pmScanBox($('ssScan'), (v) => { ss.rows.push(...v.map(x => [x])); ssChanged(); $('serialsPage').querySelector('.pr-scroll').scrollTo(0, 1e7); });
+$('ssTitle').addEventListener('change', () => { ss.title = $('ssTitle').value.trim() || 'Serial Numbers'; ssChanged(); });
+$('ssHead').addEventListener('change', (e) => { ss.cols[e.target.dataset.c] = e.target.value.trim() || `Column ${Number(e.target.dataset.c) + 1}`; ssChanged(); });
+$('ssHead').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-cx]');
+  if (e.target.id === 'ssCol') { ss.cols.push(`Column ${ss.cols.length + 1}`); ssChanged(); const el = $('ssHead').querySelectorAll('.pm-col'); el[el.length - 1].select(); }
+  else if (x) {
+    const c = Number(x.dataset.cx);
+    if (ss.rows.some(r => r[c]) && !confirm(`Remove the column ${ss.cols[c]} and what is in it?`)) return;
+    ss.cols.splice(c, 1); for (const r of ss.rows) r.splice(c, 1); ssChanged();
+  }
+});
+$('ssRows').addEventListener('change', (e) => { ss.rows[e.target.closest('tr').dataset.r][e.target.dataset.c] = e.target.value.trim(); ssSave(); if (e.target.dataset.c === '0') ssDraw(); });
+$('ssRows').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ssScan').focus(); });
+$('ssRows').addEventListener('click', (e) => { if (e.target.closest('.pm-x button')) { ss.rows.splice(e.target.closest('tr').dataset.r, 1); ssChanged(); $('ssScan').focus(); } });
+$('ssClear').addEventListener('click', () => { if (confirm(`Clear all ${ss.rows.length} from the list?`)) { ss.rows = []; ssChanged(); $('ssScan').focus(); } });
+function ssOut(action, go) {
+  if (!ssGroups().length) { go(); return; }
+  pmDupOpen({ what: 'number', action, groups: ssGroups, about: (r) => r.slice(1), remove: async (rows) => { ss.rows = ss.rows.filter(r => !rows.includes(r)); ssChanged(); }, go });
+}
+const ssCells = () => ss.rows.map(r => ss.cols.map((_, c) => r[c] || ''));
+$('ssPrint').addEventListener('click', () => ssOut('Print', async () => {
+  const res = await api.serialsPrint({ title: ss.title, headers: ss.cols, rows: ssCells() }).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) toast((res && res.error) || 'Not printed.', 5000);
+}));
+$('ssCsv').addEventListener('click', () => ssOut('Download CSV', () => {
+  const cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const url = URL.createObjectURL(new Blob([[ss.cols, ...ssCells()].map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = url;
+  a.download = `${ss.title.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'scan'}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}));
