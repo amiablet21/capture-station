@@ -9643,10 +9643,13 @@ input.cbs-tab { outline: 0; cursor: text; }
    2026-12-11 breathing room (36px above, 24px at the sides) */
 html:is([data-menu="left"], [data-solo]) {
   --page-gap: 10px;
+  /* owner 2026-12-23: "the small gaps are fine but now its super stretche out": Overview, Recovery and Ship
+     stop at 1600px and sit in the middle on a wide window (they were 1440 / 1240 before 2026-12-22) */
+  --page-max: 1600px;
   .wlp, .stock-page, .shelf-page, .ship-page,
   .ret-page:not(.has-browser), .ret-page.has-browser > .ret-scroll { padding: var(--page-gap); }
-  .ov-wrap, .rc-main { max-width: none; padding: var(--page-gap); }
-  .sp-grid, .sp-banner, .sp-grid ~ * { max-width: none; }
+  .ov-wrap, .rc-main { max-width: var(--page-max); padding: var(--page-gap); }
+  .sp-grid, .sp-banner, .sp-grid ~ * { max-width: var(--page-max); }
   .scanpanel { margin: var(--page-gap) var(--page-gap) 0; }
   .rows-row { margin: var(--page-gap); }
   .cap-head { margin: 0 0 10px; }
