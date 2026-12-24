@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.326 highlights
+
+- **The Mac build defaults to an Intel runner** (`macos-15-intel`) so a stuck Apple Silicon queue does not cancel the universal DMG. The DMG still runs on Intel and Apple Silicon.
+
+Tried: the workflow file. Not yet tried: a tagged Mac release on that runner.
+
 ## v1.32.325 highlights
 
 - **Pricing › Listings** sits under CB Creation. **Not listed** shows SKUs missing on Walmart, eBay or Temu; tick them and **Send to Grok Bot**. **Queue** reads `listing-board.json` in the shared returns-sync folder and shows each job, with Approve or a reply when Grok Bot needs a yes.
