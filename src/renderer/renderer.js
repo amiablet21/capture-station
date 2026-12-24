@@ -24918,7 +24918,7 @@ async function cbEnter() {
 // variants/returns-invoices-looks.html: no form, the invoice itself is typed
 // on). The paper is invoicesheet.js; src/main/invoices.js fills from the PO#
 // (Walmart, then Linnworks) and keeps them on this computer. ----------
-const iv = { list: [], vendor: {}, cur: null, dirty: false, vendorTyped: false, loaded: false, busy: 0 };
+const iv = { list: [], vendor: {}, cur: null, dirty: false, vendorTyped: false, loaded: false, busy: 0, timer: 0, failed: false };
 const ivToday = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`; };
 const ivSaved = () => iv.list.some(x => x.id === iv.cur.id);
 function ivNumber(pre) {
@@ -24932,7 +24932,8 @@ function ivBlank() {
 }
 function ivShow(inv, { dirty = false, note = '', bad = false } = {}) {
   iv.cur = structuredClone(inv);
-  iv.dirty = dirty; iv.vendorTyped = false;
+  clearTimeout(iv.timer);
+  iv.dirty = dirty; iv.vendorTyped = false; iv.failed = false;
   $('ivPo').value = inv.po || '';
   ivSay(note, bad);
   ivDraw();
@@ -24955,13 +24956,21 @@ function ivSide() {
   $('ivCount').textContent = iv.list.length || '';
   $('ivList').innerHTML = rows.map(x => {
     const on = x.id === c.id, r = on ? c : x;
-    return `<div class="iv-rowbox"><button type="button" class="cu-row${on ? ' is-on' : ''}" data-iv="${esc(x.id)}"><span class="cu-t"><span class="cu-r1"><b>${esc(r.customer) || (x.savedAt ? 'No customer' : r.type === 'credit' ? 'New credit memo' : 'New invoice')}</b><span class="iv-amt">${r.type === 'credit' ? '−' : ''}${invoiceSheet.money(invoiceSheet.total(r))}</span></span><small><span class="iv-no">${esc(r.number)}</span><span class="cu-d">${!x.savedAt || (on && iv.dirty) ? 'not saved' : esc(ivWhen(x.savedAt))}</span></small></span></button>${x.savedAt ? `<button type="button" class="iv-del" data-ivrm="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(r.number)}">×</button>` : ''}</div>`;
+    return `<div class="iv-rowbox"><button type="button" class="cu-row${on ? ' is-on' : ''}" data-iv="${esc(x.id)}"><span class="cu-t"><span class="cu-r1"><b>${esc(r.customer) || (x.savedAt ? 'No customer' : r.type === 'credit' ? 'New credit memo' : 'New invoice')}</b><span class="iv-amt">${r.type === 'credit' ? '−' : ''}${invoiceSheet.money(invoiceSheet.total(r))}</span></span><small><span class="iv-no">${esc(r.number)}</span><span class="cu-d">${on && iv.failed ? 'not saved' : on && iv.dirty ? 'saving…' : x.savedAt ? esc(ivWhen(x.savedAt)) : 'new'}</span></small></span></button>${x.savedAt ? `<button type="button" class="iv-del" data-ivrm="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(r.number)}">×</button>` : ''}</div>`;
   }).join('');
   $('ivCredit').hidden = c.type === 'credit';
-  $('ivSave').disabled = ivSaved() && !iv.dirty;
-  $('ivSave').textContent = ivSaved() && !iv.dirty ? 'Saved' : 'Save';
 }
-const ivLeave = () => !iv.dirty || confirm(`${iv.cur.number} isn't saved. Leave it and lose the changes?`);
+// there is no Save button (owner 2026-12-23): a change saves itself after a
+// pause in typing, and at once when its box is left. A half-typed number waits
+// for the box to be left, so it never clashes with another invoice's.
+function ivTouch() {
+  iv.dirty = true;
+  clearTimeout(iv.timer);
+  iv.timer = setTimeout(() => { if (!document.activeElement?.closest('[data-ivf="number"]')) ivSave(); }, 800);
+}
+// asks only when what is on screen could not be saved
+const ivLeave = async () => !iv.dirty || await ivSave(true) || confirm(`${iv.cur.number || 'This invoice'} could not be saved. Leave it and lose the changes?`);
+window.addEventListener('beforeunload', () => { if (iv.dirty) ivSave(true); });
 
 // typing on the paper
 const ivMoney = (s) => Math.round((parseFloat(String(s).replace(/[^\d.]/g, '')) || 0) * 100) / 100;
@@ -24975,7 +24984,7 @@ $('ivSheet').addEventListener('input', (e) => {
   // the customer is on the paper twice
   if (i == null) for (const o of $('ivSheet').querySelectorAll(`[data-ivf="${k}"]`)) if (o !== el) o.textContent = v;
   if (k.startsWith('vendor')) iv.vendorTyped = true;
-  iv.dirty = true;
+  ivTouch();
   ivSums();
   ivSide();
 });
@@ -24993,6 +25002,7 @@ $('ivSheet').addEventListener('focusin', (e) => {
   if (el) getSelection().selectAllChildren(el); // a number is typed over
 });
 $('ivSheet').addEventListener('focusout', (e) => {
+  if (iv.dirty) ivSave();
   const el = e.target.closest('[data-ivi]');
   if (!el) return;
   const it = iv.cur.items[el.dataset.ivi];
@@ -25003,7 +25013,7 @@ $('ivSheet').addEventListener('click', (e) => {
   const del = e.target.closest('[data-ivdel]');
   if (!del && !e.target.closest('[data-ivadd]')) return;
   if (del) iv.cur.items.splice(Number(del.dataset.ivdel), 1); else iv.cur.items.push({ desc: '', qty: 1, price: 0 });
-  iv.dirty = true;
+  ivTouch();
   ivDraw(); ivSide();
   if (!del) $('ivSheet').querySelector(`[data-ivf="desc"][data-ivi="${iv.cur.items.length - 1}"]`).focus();
 });
@@ -25012,7 +25022,7 @@ $('ivSheet').addEventListener('click', (e) => {
 async function ivFill() {
   const po = $('ivPo').value.trim();
   if (!po || !iv.cur) return;
-  if (!ivLeave()) return;
+  if (!(await ivLeave())) return;
   const have = iv.list.find(x => x.type === 'invoice' && x.po === po);
   if (have) { ivShow(have, { note: 'This PO# already has an invoice, so here it is.' }); return; }
   const turn = ++iv.busy;
@@ -25036,34 +25046,36 @@ async function ivFill() {
     note: f.cancelled ? 'This order was cancelled on Walmart.' : f.currency ? `This order is in ${f.currency}. Type the price in dollars.`
       : noPrice ? `${f.from} has no price for this order. Type it in.` : !f.customer ? `${f.from} has no customer name for this order. Type it in.` : `Filled from ${f.from}. Click anything to change it.`,
   });
+  ivSave(true);
 }
 $('ivForm').addEventListener('submit', (e) => { e.preventDefault(); ivFill(); });
 
 async function ivSave(quiet) {
   if (!iv.cur) return false;
+  clearTimeout(iv.timer);
   if (ivSaved() && !iv.dirty) return true;
   const id = iv.cur.id;
   const sent = JSON.stringify(iv.cur);
   const res = await api.invoicesSave(iv.cur, iv.vendorTyped).catch(e => ({ ok: false, error: e.message }));
-  if (!res || !res.ok) { ivSay((res && res.error) || 'Could not save it.', true); return false; }
+  if (!res || !res.ok) { if (iv.cur.id === id) { iv.failed = true; ivSay((res && res.error) || 'Could not save it.', true); ivSide(); } return false; }
   iv.list = res.invoices; iv.vendor = res.vendor || iv.vendor;
   // typed on, or left, while it saved: that stays as it is
-  if (iv.cur.id === id && JSON.stringify(iv.cur) === sent) { iv.dirty = false; iv.vendorTyped = false; if (!quiet) ivSay('Saved on this computer.'); }
+  if (iv.cur.id === id && JSON.stringify(iv.cur) === sent) { if (!quiet || iv.failed) ivSay('Saved on this computer.'); iv.dirty = false; iv.vendorTyped = false; iv.failed = false; }
   ivSide();
   return true;
 }
-$('ivSave').addEventListener('click', () => ivSave());
 document.addEventListener('keydown', (e) => {
   if (activePage !== 'invoices' || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
   const k = String(e.key).toLowerCase();
   if (k === 's') { e.preventDefault(); ivSave(); } else if (k === 'p') { e.preventDefault(); ivPaper(false); }
 });
-$('ivNew').addEventListener('click', () => { if (iv.cur && ivLeave()) { iv.busy++; ivShow(ivBlank()); $('ivPo').focus(); } });
+$('ivNew').addEventListener('click', async () => { if (iv.cur && await ivLeave()) { iv.busy++; ivShow(ivBlank()); $('ivPo').focus(); } });
 $('ivList').addEventListener('click', async (e) => {
   const rm = e.target.closest('[data-ivrm]');
   if (rm) {
     const x = iv.list.find(r => r.id === rm.dataset.ivrm);
     if (!x || !confirm(`Delete ${x.number}${x.customer ? ` for ${x.customer}` : ''}? It can't be brought back.`)) return;
+    if (iv.cur.id === x.id) clearTimeout(iv.timer); // or it would save itself back
     const res = await api.invoicesDelete(x.id).catch(err => ({ ok: false, error: err.message }));
     if (!res || !res.ok) { ivSay((res && res.error) || 'Could not delete it.', true); return; }
     iv.list = res.invoices;
@@ -25072,9 +25084,9 @@ $('ivList').addEventListener('click', async (e) => {
   }
   const b = e.target.closest('[data-iv]');
   const x = b && iv.list.find(r => r.id === b.dataset.iv);
-  if (!x || x.id === iv.cur.id || !ivLeave()) return;
+  if (!x || x.id === iv.cur.id || !(await ivLeave())) return;
   iv.busy++;
-  ivShow(x);
+  ivShow(iv.list.find(r => r.id === x.id) || x);
 });
 // a credit memo for the invoice on screen, which is saved first
 $('ivCredit').addEventListener('click', async () => {
@@ -25086,6 +25098,7 @@ $('ivCredit').addEventListener('click', async () => {
   iv.busy++;
   ivShow({ ...c, id: crypto.randomUUID(), type: 'credit', number, related: c.number, date: ivToday(), terms: 'Credit issued against the original invoice referenced above.', notes: '', savedAt: 0 },
     { dirty: true, note: 'Change the price for a partial credit.' });
+  ivSave(true);
 });
 // what goes to a customer is kept: it saves first
 async function ivPaper(pdf) {
@@ -25096,6 +25109,11 @@ async function ivPaper(pdf) {
   else if (pdf) ivSay('PDF saved.');
 }
 $('ivPrint').addEventListener('click', () => ivPaper(false));
+const ivMenu = (open) => { $('ivMenu').hidden = !open; $('ivMore').setAttribute('aria-expanded', open); };
+$('ivMore').addEventListener('click', () => ivMenu($('ivMenu').hidden));
+$('ivMenu').addEventListener('click', () => ivMenu(false));
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.iv-do')) ivMenu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ivMenu').hidden) { ivMenu(false); $('ivMore').focus(); } });
 $('ivPdf').addEventListener('click', () => ivPaper(true));
 
 async function ivEnter() {
