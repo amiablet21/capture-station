@@ -231,14 +231,34 @@ function esc(s) {
   }[c]));
 }
 
-// separator-blind search: "s24 fe" finds S24-FE-128GB-… (owner 2026-09-16,
-// "search without needing to add the dash") — the query splits on spaces
-// and dashes and every piece must appear somewhere in the target, so dashed
-// queries keep working exactly as before
+// does the text hold this piece, as typed or with the gaps between its parts
+// left out ("s26fe" in S26-FE)? Gapless only from the start of a part: "5g"
+// must not find S25-GRAY
+function skuHolds(hay) {
+  const h = String(hay || '').toLowerCase();
+  let flat = '';
+  let starts = null; // where each part begins in the text without its gaps
+  return (t) => {
+    if (h.includes(t)) return true;
+    const f = t.replace(/-/g, '');
+    if (!f) return false;
+    if (!starts) { starts = []; for (const p of h.split(/[^a-z0-9]+/)) if (p) { starts.push(flat.length); flat += p; } }
+    return starts.some(i => flat.startsWith(f, i));
+  };
+}
+// Stock's search: "s24 fe" finds S24-FE-128GB-… (owner 2026-09-16, "search
+// without needing to add the dash"). The query splits on spaces and dashes and
+// every piece must appear somewhere. mobile.html has its own copy.
 function skuMatch(hay, q) {
   if (!q) return true;
-  const h = String(hay || '').toLowerCase();
-  return String(q).toLowerCase().split(/[\s-]+/).every(t => !t || h.includes(t));
+  return String(q).toLowerCase().split(/[\s-]+/).filter(Boolean).every(skuHolds(hay));
+}
+// every other SKU search (owner 2026-12-23: "Dont make it necessary to put the
+// - when searching a SKU up"): spaces split the query, but a piece typed with
+// its dashes stays together, so a pasted SKU finds that SKU alone
+function skuFind(hay, q) {
+  if (!q) return true;
+  return String(q).toLowerCase().split(/\s+/).filter(Boolean).every(skuHolds(hay));
 }
 
 function shorten(s, n = 12) {
@@ -583,8 +603,8 @@ function render() {
     const itemMatch = (row) => {
       const m = metaFor(row);
       return !!(m && m.items && m.items.some(i =>
-        (i.sku || '').toLowerCase().includes(q)
-        || (i.channelSku || '').toLowerCase().includes(q)
+        skuFind(i.sku, q)
+        || skuFind(i.channelSku, q)
         || (i.title || '').toLowerCase().includes(q)));
     };
     visible = visible.filter(({ row }) =>
@@ -985,7 +1005,7 @@ function renderCapHist() {
     rows = rows.filter(r => r.order_number.toLowerCase().includes(q)
       || (r.tracking || '').toLowerCase().includes(q)
       || (r.notes || '').toLowerCase().includes(q)
-      || (Array.isArray(r.items) && r.items.some(i => String(i.sku || '').toLowerCase().includes(q))));
+      || (Array.isArray(r.items) && r.items.some(i => skuFind(i.sku, q))));
     $('findCount').textContent = rows.length === 0 ? 'no matches' : `${rows.length} of ${all.length}`;
   } else {
     $('findCount').textContent = '';
@@ -2672,7 +2692,7 @@ function rcRenderProfit() {
     const byLw = true;
     // the search reads the Linnworks SKU, the product name, and every
     // Walmart (channel) SKU under the group
-    const hit = (g) => !q || String(g.sku).toLowerCase().includes(q) || String(g.item).toLowerCase().includes(q);
+    const hit = (g) => skuFind(g.sku, q) || skuFind(g.item, q);
     const groupHit = (x) => hit(x) || (x.listings || []).some(hit);
     const shown = (p.groups || []).filter(groupHit);
     let rows;
@@ -3219,7 +3239,7 @@ function rcRenderReconcile() {
   if (rc.openRun && !(rc.data.runs || []).some(r => r.id === rc.openRun)) rc.openRun = null;
   // the search box looks at every tab, so the counts show where the hits are
   const q = (rc.reconQ || '').toLowerCase();
-  const hit = (it) => !q || [it.po, it.sku, it.item, it.reason, it.caseId, it.note, it.refundedBy].some(v => String(v || '').toLowerCase().includes(q));
+  const hit = (it) => skuFind(it.sku, q) || skuFind(it.item, q) || [it.po, it.reason, it.caseId, it.note, it.refundedBy].some(v => String(v || '').toLowerCase().includes(q));
   const items = [...(rc.data.items || []), ...(rc.data.logged || [])].filter(it => (!rc.openRun || (it.sourceRunId === rc.openRun && (!rc.openOnly || it.status === 'outstanding'))) && hit(it));
   // not back yet, nothing settled, nothing parked
   const open = items.filter(it => it.status === 'outstanding' && !it.adjustment);
@@ -3424,7 +3444,7 @@ function rcMatches(it) {
   // Seller came back "Nothing matches" because it sat under Reimbursed)
   if (!rc.q) return rcInTab(it, rc.tab);
   const q = rc.q.toLowerCase();
-  return [it.po, it.sku, it.item, it.caseId, it.note].some(v => String(v || '').toLowerCase().includes(q));
+  return skuFind(it.sku, q) || skuFind(it.item, q) || [it.po, it.caseId, it.note].some(v => String(v || '').toLowerCase().includes(q));
 }
 function rcRenderList() {
   const items = rc.data.items || [];
@@ -4380,7 +4400,7 @@ function renderShelf() {
     rate: (r) => stats.get(r).rate,
   }[shSort.key] || shIdleDays;
   const list = rows.filter(fn)
-    .filter(r => !q || String(r.sku).toUpperCase().includes(q) || String(r.title).toUpperCase().includes(q))
+    .filter(r => skuFind(r.sku, q) || skuFind(r.title, q))
     .sort((a, b) => (keyOf(b) - keyOf(a)) * -shSort.dir || String(a.sku).localeCompare(String(b.sku)));
   $('shTable').hidden = !list.length;
   $('shEmpty').hidden = !!list.length;
@@ -5768,9 +5788,7 @@ function renderUnlistedView() {
   const aa = $('minApplyAll');
   if (aa) aa.hidden = true;
   const q = $('stockSearch').value.trim().toLowerCase();
-  const matches = unlMissingRows().filter(stockCondOk).filter(unlChanSelOk).filter(d => !q
-    || d.sku.toLowerCase().includes(q)
-    || (d.title || '').toLowerCase().includes(q));
+  const matches = unlMissingRows().filter(stockCondOk).filter(unlChanSelOk).filter(d => skuMatch(d.sku, q) || skuMatch(d.title, q));
   // rows whose every missing channel is bypassed step aside (restorable
   // below); most gaps first, then most units — or most units first when the
   // Avail header is toggled (owner 2026-09-14: "filter by most units")
@@ -5796,7 +5814,7 @@ function renderUnlistedView() {
   // skipped, so I don't forget") — never-list rows borrow their details
   // from the stock sheet when the SKU still exists there
   const ignoredRows = unlistedIgnored
-    .filter(s => !q || String(s).toLowerCase().includes(q))
+    .filter(s => skuMatch(s, q))
     .map(s => {
       const it = ((stockCache && stockCache.items) || []).find(i => String(i.sku).toUpperCase() === String(s).toUpperCase());
       const l = it && (it.levels || []).find(x => x.locationId === stockCache.locationId);
@@ -5864,7 +5882,7 @@ function renderDropshipView() {
     const sa = (reorderStats || {})[a] || {};
     const sb = (reorderStats || {})[b] || {};
     return (sb.ds30 || 0) - (sa.ds30 || 0) || a.localeCompare(b);
-  }).filter(sku => !q || sku.toLowerCase().includes(q));
+  }).filter(sku => skuMatch(sku, q));
   $('stockSummary').textContent = `${Object.keys(pads).length} SKU${Object.keys(pads).length === 1 ? '' : 's'} in the dropship program — pad, sales pace, and when to buy instead`;
   if (!Object.keys(pads).length) {
     $('stockList').innerHTML = '<p class="dlg-note">Nothing enrolled yet. Hover a SKU in the stock list and click “+ DS” to add it to the dropship program.</p>';
@@ -8859,8 +8877,9 @@ function renderRetLog() {
   const titleOf = (sku) => { const it = sku && recvBySku ? recvBySku.get(String(sku).toLowerCase()) : null; return it ? it.title : ''; };
   const rows = !q ? retLogAll : retLogAll.filter(({ r, i }) =>
     [r.order_number, r.customer, r.tracking, r.source, r.received_by, r.note,
-     i.sku, i.targetSku, i.note, retCondLabel(i.condition), i.condition, titleOf(i.sku), titleOf(i.targetSku)]
-      .some(v => String(v || '').toLowerCase().includes(q)));
+     i.note, retCondLabel(i.condition), i.condition]
+      .some(v => String(v || '').toLowerCase().includes(q))
+    || [i.sku, i.targetSku, titleOf(i.sku), titleOf(i.targetSku)].some(v => skuFind(v, q)));
   $('retLogCount').textContent = retLogAll.length
     ? ` — ${rows.length}${q ? ` of ${retLogAll.length}` : ''} entr${rows.length === 1 ? 'y' : 'ies'}`
     : '';
@@ -9673,9 +9692,8 @@ function mapCellHtml(row, cond) {
 function renderMapList() {
   if (!mapRows) return;
   const q = $('mapSearch').value.trim().toLowerCase();
-  const rows = mapRows.filter(r => !q
-    || r.baseSku.toLowerCase().includes(q)
-    || Object.values(r.conds).some(c => c && c.sku.toLowerCase().includes(q)));
+  const rows = mapRows.filter(r => skuFind(r.baseSku, q)
+    || Object.values(r.conds).some(c => c && skuFind(c.sku, q)));
   const shown = rows.slice(0, 200);
   $('mapCount').textContent = `${rows.length} SKU${rows.length === 1 ? '' : 's'} mapped${rows.length > shown.length ? ` · showing ${shown.length}` : ''}`;
   $('mapList').innerHTML = rows.length === 0
@@ -10580,7 +10598,7 @@ function renderHistoryStock() {
   const q = hs.text.toUpperCase();
   const shown = hs.rows.filter(e => (!hs.pcs.size || hs.pcs.has(shPcOf(e)))
     && (!hs.acts.size || hs.acts.has(shActionOf(e)))
-    && (!q || `${e.sku} ${e.ref || ''} ${e.note || ''}`.toUpperCase().includes(q)));
+    && (skuFind(e.sku, q) || `${e.ref || ''} ${e.note || ''}`.toUpperCase().includes(q)));
   shDdSync('hsPcDd', hs.pcs, 'Everyone', v => v);
   shDdSync('hsActDd', hs.acts, 'All actions', shWordCase);
   $('hsList').innerHTML = shown.length
@@ -11997,8 +12015,8 @@ const wfsSkuOpen = new Set(); // upper-cased SKUs whose history is open
 
 function wfsCardMatch(s, q) {
   if (!q) return true;
-  return [s.note, s.station, ...(s.items || []).flatMap(i => [i.sku, i.channelSku])]
-    .some(v => v && String(v).toLowerCase().includes(q));
+  return [s.note, s.station].some(v => v && String(v).toLowerCase().includes(q))
+    || (s.items || []).some(i => skuFind(i.sku, q) || skuFind(i.channelSku, q));
 }
 const wfsMoKey = (iso) => String(iso || '').slice(0, 7); // YYYY-MM
 function wfsMoLabel(key) {
@@ -13054,7 +13072,7 @@ async function openWsList() {
 }
 function renderWsList() {
   const q = wsListQuery.trim().toLowerCase();
-  const rows = wsInvoices.filter(inv => !q || [inv.number, inv.customer_name, ...inv.lines.map(l => l.sku)].join(' ').toLowerCase().includes(q));
+  const rows = wsInvoices.filter(inv => !q || [inv.number, inv.customer_name].join(' ').toLowerCase().includes(q) || inv.lines.some(l => skuFind(l.sku, q)));
   $('wsListSearch').closest('.ws-list-search').hidden = !wsInvoices.length; // nothing to search yet
   $('wsNewBtn').hidden = !wsInvoices.length; // the empty state carries its own New invoice
   if (!rows.length) {
@@ -16677,7 +16695,8 @@ function ovRenderWfs() {
   const plans = ovWfs.plans.filter(p => {
     if (ovWfsStatus && !p.shipments.some(s => ovWfsStatusCls(s.status) === ovWfsStatus)) return false;
     if (!q) return true;
-    return [p.plan, ...p.shipments.flatMap(s => [s.id, ...(s.items || []).map(i => i.sku)])].join(' ').toLowerCase().includes(q);
+    return [p.plan, ...p.shipments.map(s => s.id)].join(' ').toLowerCase().includes(q)
+      || p.shipments.some(s => (s.items || []).some(i => skuFind(i.sku, q)));
   });
   // "on the way" counts only shipments still moving, not the closed history
   const moving = (s) => ['transit', 'receiving'].includes(ovWfsStatusCls(s.status));
@@ -21023,7 +21042,7 @@ function prShown() {
   const rows = (pr.data && pr.data.rows) || [];
   const q = pr.q.trim().toUpperCase();
   const fx = [prRulesTest(pr.rules)];
-  const out = rows.filter(r => (!q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q)))
+  const out = rows.filter(r => (skuFind(r.sku, q) || r.wm.some(l => skuFind(l.sku, q)))
     && (pr.chip === 'all' || prChipOk(r, pr.chip, pr.chipSub))
     && fx.every(f => f(r)));
   // a saved list shows its items in the list's own order (owner 2026-12-15:
@@ -21891,7 +21910,7 @@ function prNlRender() {
   D.querySelectorAll('[data-nlkind]').forEach(b => { b.classList.toggle('is-on', b.dataset.nlkind === N.kind); b.textContent = `${prNlAt(b.dataset.nlkind)} ${prNlRows(b.dataset.nlkind).length}`; });
   D.querySelector('.pr-nlt').classList.toggle('is-noprice', N.kind === 'wm');
   // grouped before the search, so a group's name and place never change with it
-  const groups = prNlGroups(prNlRows(N.kind)).map(g => ({ ...g, rows: g.rows.filter(r => !q || String(r.sku).toUpperCase().includes(q) || r.wm.some(l => String(l.sku).toUpperCase().includes(q))) })).filter(g => g.rows.length);
+  const groups = prNlGroups(prNlRows(N.kind)).map(g => ({ ...g, rows: g.rows.filter(r => skuFind(r.sku, q) || r.wm.some(l => skuFind(l.sku, q))) })).filter(g => g.rows.length);
   D.querySelector('tbody').innerHTML = groups.map((g, i) => `<tr class="pr-nlg"><td>${g.solo ? '' : `<input type="checkbox" class="pr-nlck" data-nlgrp="${i}" aria-label="All ${esc(g.name)}">`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(r => {
     const k = String(r.sku).toUpperCase(), p = prNlPrice(r, N.kind);
     return `<tr><td><input type="checkbox" class="pr-nlck" data-nlsku="${esc(k)}"${g.solo ? '' : ` data-nlin="${i}"`} aria-label="${esc(r.sku)}"></td><td><span class="pr-mono pr-nlsku">${esc(r.sku)}</span>${N.sent.has(`${k}|${N.kind}`) ? '<span class="pr-rpill is-g">Sent to Claude</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num"><span class="pr-nlp"><i>$</i><input class="pr-rin pr-rnum" data-nlp="${esc(k)}" inputmode="decimal" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" aria-label="Price for ${esc(r.sku)}"></span></td></tr>`;
@@ -22382,7 +22401,7 @@ function prMgRes(x, i) {
   const q = String(x.q || '').trim().toUpperCase();
   if (!q) return '';
   const have = new Set(x.skus || []);
-  const hit = pr.data.rows.map(r => String(r.sku).toUpperCase()).filter(v => !have.has(v) && v.includes(q))
+  const hit = pr.data.rows.map(r => String(r.sku).toUpperCase()).filter(v => !have.has(v) && skuFind(v, q))
     .sort((a, b) => (a.startsWith(q) ? 0 : 1) - (b.startsWith(q) ? 0 : 1) || a.localeCompare(b, 'en', { numeric: true })).slice(0, 8);
   return hit.length ? hit.map(v => `<button type="button" data-mgpick="${i}" data-sku="${esc(v)}">${esc(v)}</button>`).join('') : '<span class="pr-faint">No Linnworks SKU holds that</span>';
 }
@@ -22540,7 +22559,7 @@ function prIvRender() {
         ${endRow(c.end, 'data-ivend')}
       </div>
       <div class="pr-rbh">Items · ${c.count}<span class="pr-headsp"></span><input type="search" class="pr-ivq" data-ivq placeholder="Search SKU" value="${esc(V.q || '')}" /></div>
-      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}" data-ivrow="${esc([...(x.skus || []), x.sku, x.itemId].filter(Boolean).join(' ').toUpperCase())}"${prIvHit(x, V.q) ? '' : ' hidden'}>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}" data-ivrow="${esc([...(x.skus || []), x.sku, x.itemId].filter(Boolean).join('|'))}"${prIvHit(x, V.q) ? '' : ' hidden'}>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
   } else if (D && V.sel === 'new-cb' && d) {
@@ -22563,13 +22582,12 @@ function prIvRender() {
 }
 // the Items search (owner 2026-12-18: "I want to search up the SKU on here"):
 // filters the rows in place, so typing keeps the box's focus
-const prIvHit = (x, q) => { q = String(q || '').trim().toUpperCase(); return !q || [...(x.skus || []), x.sku, x.itemId].some(k => k && String(k).toUpperCase().includes(q)); };
+const prIvHit = (x, q) => { q = String(q || '').trim().toUpperCase(); return !q || [...(x.skus || []), x.sku, x.itemId].some(k => k && skuFind(k, q)); };
 $('prIncDlg').addEventListener('input', (e) => {
   const t = e.target;
   if (!t || !('ivq' in t.dataset) || !pr.iv) return;
   pr.iv.q = t.value;
-  const q = t.value.trim().toUpperCase();
-  for (const tr of $('prIncDlg').querySelectorAll('tr[data-ivrow]')) tr.hidden = !!q && !tr.dataset.ivrow.includes(q);
+  for (const tr of $('prIncDlg').querySelectorAll('tr[data-ivrow]')) tr.hidden = !prIvHit({ skus: tr.dataset.ivrow.split('|') }, t.value);
 });
 async function prIvFile(dropped) {
   const V = pr.iv;
@@ -23063,7 +23081,7 @@ function prLogMk(e) {
 function prLogRender() {
   const days = $('prHistDays').value;
   const q = String($('prHistQ').value || '').trim().toUpperCase();
-  const inRange = (pr.log || []).filter(e => prLogInDays(e, days) && (!q || String(e.sku || '').includes(q) || String(e.listing || '').includes(q) || String(e.find || '').includes(q)));
+  const inRange = (pr.log || []).filter(e => prLogInDays(e, days) && (skuFind(e.sku, q) || skuFind(e.listing, q) || skuFind(e.find, q)));
   const chip = pr.logChip || 'all';
   const n = (w) => inRange.filter(e => e.where === w).length;
   const chipBtn = (k, label) => `<button type="button" class="pr-chip${chip === k ? ' is-on' : ''}" data-prhchip="${k}">${label}<b>${k === 'all' ? inRange.length : n(k)}</b></button>`;
@@ -24581,7 +24599,7 @@ function cbFindHit(r) {
   if (!cb.find) return true;
   if (!cb.titles) cb.titles = new Map((cb.cat || []).map(it => [cbKey(it.sku), it.title || '']));
   const t = `${r.sku} ${r.itemId || ''} ${cb.titles.get(cbKey(r.sku)) || ''}`.toUpperCase();
-  return cb.find.toUpperCase().split(/\s+/).every(w => t.includes(w));
+  return skuFind(t, cb.find);
 }
 function cbFindRender() {
   const body = $('cbBody');
@@ -24646,7 +24664,7 @@ function cbDrop() {
   const words = q.toUpperCase().split(/\s+/);
   const has = new Set([...cb.rows.map(r => cbKey(r.sku)), ...cb.added]); // added: also while it is still saving
   const top = box.scrollTop;
-  const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return words.every(w => t.includes(w)); })
+  const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return skuFind(t, q); })
     .sort((a, b) => (cbKey(b.sku).startsWith(words[0]) - cbKey(a.sku).startsWith(words[0])) || cbKey(a.sku).localeCompare(cbKey(b.sku), 'en', { numeric: true }));
   const fresh = all.filter(it => !has.has(cbKey(it.sku)));
   cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)), fresh: cb.added.has(cbKey(it.sku)) }));

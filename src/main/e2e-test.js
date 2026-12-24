@@ -3840,6 +3840,18 @@ module.exports = async function run({ app, win, db, clipboard }) {
               box.value = ''; box.dispatchEvent(new Event('input'));
               showPage('capture');
               return out; })()`);
+            const fe = await exec(`(() => {
+              const keep = { d: pr.data, q: pr.q, r: pr.rules, c: pr.chip };
+              try {
+                pr.rules = []; pr.chip = 'all';
+                pr.data = { ...(keep.d || {}), rows: ['S26-FE-128GB-BLACK', 'S25-GRAY', 'X135-64GB-GRAY'].map(sku => ({ sku, wm: [], ebay: null, temu: null })) };
+                const find = (q) => { pr.q = q; return prShown().map(r => r.sku).join(); };
+                return ['s26 fe', 's26-fe', 's26fe', 'S26FE128', 'fe s26', '5g', 'x135 gray', ''].map(find).concat([skuMatch('S26-FE-128GB', 's26fe'), skuMatch('S26-FE-128GB', 's26-128'), skuMatch('S25-GRAY', '5g')].join());
+              } finally { pr.data = keep.d; pr.q = keep.q; pr.rules = keep.r; pr.chip = keep.c; }
+            })()`);
+            const S26 = 'S26-FE-128GB-BLACK';
+            check('search: a SKU is found with spaces, dashes or nothing between its parts',
+              fe.slice(0, 5).every(x => x === S26) && fe[5] === '' && fe[6] === 'X135-64GB-GRAY' && fe[7].split(',').length === 3 && fe[8] === 'true,true,false', fe);
             check('stock: the search box keeps a pasted SKU when you switch pages and come back', kp.search === 'X135' && kp.clearShown, kp);
             check('stock: the sheet comes back scrolled where it was left', kp.before > 0 && Math.abs(kp.after - kp.before) < 2, kp);
             check('stock: a click-through from another page still sets its own search, from the top', kp.click === 'X135-105GB-GRAY' && kp.clickTop === 0, kp);
