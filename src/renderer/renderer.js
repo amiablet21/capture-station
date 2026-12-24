@@ -4897,12 +4897,13 @@ HTMLDialogElement.prototype.showModal = function (...args) {
   const out = _showModal.apply(this, args);
   syncBrowserBounds();
   wlSiteSync();
+  cbSiteSync();
   return out;
 };
 // capture-phase so it covers every dialog, including ones created later
 // ('close' does not bubble; a startup querySelectorAll missed new dialogs)
 document.addEventListener('close', (e) => {
-  if (e.target instanceof HTMLDialogElement) { syncBrowserBounds(); wlSiteSync(); }
+  if (e.target instanceof HTMLDialogElement) { syncBrowserBounds(); wlSiteSync(); cbSiteSync(); }
 }, true);
 
 new ResizeObserver(() => syncBrowserBounds()).observe($('bView'));
@@ -24709,17 +24710,28 @@ function cbLiveRender() {
   cbFootRender();
   cbSiteSync();
 }
+// where it lies now, null when it must not show
+function cbSiteEl() {
+  const r = activePage === 'cb' && cb.open ? cbRow(cb.sel) : null;
+  return r && r.itemId && cb.live === r.itemId && !cbDragging() && !document.querySelector('dialog[open]') ? $('cbView') : null;
+}
+function cbSiteHide() {
+  if (cbShown) { api.wmsiteLayout({ visible: false }); cbShown = false; cbLast = ''; }
+}
 function cbSiteSync() {
+  // it leaves on the click itself, not a frame later: it draws over whatever
+  // opens next (owner 2026-12-24: "when I open settings or switch tabs its
+  // there momentairily")
+  if (cbShown && !cbSiteEl()) cbSiteHide();
   if (cbQueued) return;
   cbQueued = true;
   requestAnimationFrame(() => {
     cbQueued = false;
-    const r = activePage === 'cb' && cb.open ? cbRow(cb.sel) : null;
-    const el = r && r.itemId && cb.live === r.itemId && !cbDragging() && !document.querySelector('dialog[open]') ? $('cbView') : null;
+    const el = cbSiteEl();
     const rc = el && el.getBoundingClientRect();
     const pop = !$('cbAdd').hidden && $('cbAdd').getBoundingClientRect(); // Add SKUs over a narrow sheet reaches the view
     if (!rc || rc.width < 40 || rc.height < 40 || (pop && pop.right > rc.left)) {
-      if (cbShown) { api.wmsiteLayout({ visible: false }); cbShown = false; cbLast = ''; }
+      cbSiteHide();
       return;
     }
     const box = { visible: true, x: Math.max(0, rc.left), y: Math.max(0, rc.top), width: Math.min(rc.width, window.innerWidth - rc.left), height: Math.min(rc.height, window.innerHeight - rc.top) };

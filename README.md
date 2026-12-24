@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.323 highlights
+
+- **CB Creation's Walmart page leaves at once** when Settings or any other pop-up opens, or another page is picked (owner 2026-12-24: "when I open settings or switch tabs its there momentairily"). A pop-up only had it put away by a check that runs every half second, so it sat over the pop-up until then. It also comes back right away once the pop-up closes.
+
+Tried: in the app's checks. Not yet tried: on a Mac.
+
 ## v1.32.322 highlights
 
 - **The Unlisted button is gone from Stock** (owner 2026-12-24: "can we remove this for now. Its not useful ... Because pricing tab already shows whats missing"). Items marked never list, or skipped for a marketplace, keep their marks in case it comes back. The small "not listed" tag on a SKU that is listed nowhere stays.

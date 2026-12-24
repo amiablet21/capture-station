@@ -6065,7 +6065,18 @@ module.exports = async function run({ app, win, db, clipboard }) {
           const tap = async (d) => { document.querySelector('#cbFoot [data-cbzoom=' + d + ']').click(); await wait(250); return document.querySelector('#cbFoot [data-cbzoom="reset"]').textContent; };
           o.zoom = [await tap('reset'), await tap('in'), await tap('in'), await tap('out'), await tap('reset'), await tap('out'), await tap('reset')].join();
           cb.open = false; cbFootRender(); o.zoom += '|' + document.querySelectorAll('#cbFoot [data-cbzoom]').length;
-          cb.open = open; cb.live = live; cbFootRender();
+          // it leaves on the click itself for a pop-up or another page, and is back right after
+          {
+            const r = cbRow(cb.sel) || cb.rows[0], id = r.itemId, sel = cb.sel;
+            cb.sel = cbKey(r.sku); r.itemId = '1234567891'; cb.open = true; cbLiveRender(); await wait(120);
+            const seen = [cbShown], dlg = document.createElement('dialog');
+            document.body.append(dlg);
+            dlg.showModal(); seen.push(cbShown); dlg.close(); await wait(120); seen.push(cbShown); dlg.remove();
+            showPage('stock'); seen.push(cbShown); showPage('cb'); await wait(120); seen.push(cbShown);
+            cb.sel = sel; r.itemId = id; cbLiveRender(); await wait(60);
+            o.leaves = seen.join() + '|' + cbShown;
+          }
+          cb.open = open; cb.live = live; cbLiveRender();
         }
         // the divider and hidden columns, kept on this computer
         {
@@ -6107,6 +6118,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('cb creation: the divider makes the Walmart page wider or narrower and a double click puts it back; columns hide and come back (owner 2026-12-22)', cbLive && cbLive.view && cbLive.view.small === '260,260' && cbLive.view.wider === 300 && cbLive.view.back
         && cbLive.view.shown === '110111' && cbLive.view.kept === '["before","itemId"]' && cbLive.view.ids && cbLive.view.foot === 'Columns · 2 hidden' && cbLive.view.all && cbLive.view.shut && cbLive.gone, cbLive && cbLive.view);
       check('cb creation: − and + in the foot zoom the Walmart page, a click on the % puts it back, gone while the listing is hidden (owner 2026-12-22)', cbLive && cbLive.zoom === '100%,110%,120%,110%,100%,90%,100%|0', cbLive && cbLive.zoom);
+      check('cb creation: the Walmart page leaves at once for a pop-up or another page and comes back after (owner 2026-12-24)', cbLive && cbLive.leaves === 'true,false,true,false,true|false', cbLive && cbLive.leaves);
       check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
       check('cb creation: Add SKUs stays open to add several, a second click takes one off, Done goes to the first new line (owner 2026-12-23)', cbLive && JSON.stringify(cbLive.many) === JSON.stringify([false, 'e2e-cb', '3 added', 3, '867', '2 added', '86', '3 added', '867', true, '8during']), cbLive && cbLive.many);
       check('cb creation: a background update never leaves it for Orders (owner 2026-12-23)', cbLive && cbLive.stays === 'cb|false', cbLive && cbLive.stays);
