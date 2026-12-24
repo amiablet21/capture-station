@@ -9589,7 +9589,7 @@ tr:hover > .cbs-n button { display: inline-block; }
 .cbs-ed[hidden] { display: none; }
 .cbs-ed label { display: flex; align-items: center; justify-content: space-between; height: 36px; }
 .cbs-ed label span { display: flex; align-items: center; gap: 3px; width: 92px; height: 28px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; box-sizing: border-box; }
-.cbs-ed label span:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cbs-ed label span:focus-within { border-color: var(--faint); }
 .cbs-ed i { font-style: normal; color: var(--faint); }
 .cbs-ed input { flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
 .cbs-ed input::placeholder { color: var(--faint); opacity: 1; }

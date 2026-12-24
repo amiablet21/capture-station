@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.317 highlights
+
+- **Right-click a SKU in CB Creation** to change its Cost and Commission (owner 2026-12-23: "can we right click on it instead of double clicking"). A double click no longer opens it.
+- The box opens with the cursor at the end of the cost instead of marking it blue, and the box you are in has a thin grey line instead of the dark blue one (owner: "i dont like how it highlights the cost").
+
+Tried: the app's checks, and the box clicked through in the page. Not yet tried: on a station.
+
 ## v1.32.315 highlights
 
 - The back arrow in the Overview's Custom date picker works again (owner 2026-12-23: "back button doesnt work"). The first month lay over it and took the click.

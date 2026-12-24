@@ -24256,7 +24256,7 @@ function cbProfit(r) {
 function cbProfitCell(r) {
   const m = cbMoneyOf(r), p = cbProfit(r);
   if (!m || !r.during) return '<td class="cbs-pf"></td>';
-  if (p == null) return '<td class="cbs-pf" title="Double-click the SKU to type its cost"><span>no cost</span></td>';
+  if (p == null) return '<td class="cbs-pf" title="Right-click the SKU to type its cost"><span>no cost</span></td>';
   return `<td class="cbs-pf${p < 0 ? ' is-neg' : ''}" title="${prMoney(r.during)} − ${m.rate}% commission ${prMoney(r.during * m.rate / 100)} − cost ${prMoney(m.cost)} − shipping ${prMoney(m.ship)}">${prMoney(p)} <span>| ${(p / r.during * 100).toFixed(1).replace('-', '−')}%</span></td>`;
 }
 // costs and shipping for the open draft; `all` reads them again, else only new SKUs
@@ -24271,7 +24271,7 @@ async function cbMoneyLoad(all) {
 function cbRowHtml(r, i) {
   const sug = cbSug(r), p = cbPct(r), k = cbKey(r.sku), find = cb.finding.has(k);
   return `<td class="cbs-n" data-cbgrip><i title="Drag to move"></i><span>${i + 1}</span><button type="button" data-cbdel title="Remove" aria-label="Remove ${esc(r.sku)}" tabindex="-1">×</button></td>`
-    + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}\nDouble-click: cost and commission">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
+    + `<td><div class="cbs-sku" data-cbsel><b title="${esc(r.sku)}\nRight-click: cost and commission">${esc(r.sku)}</b><input class="cbs-id${find ? ' is-find' : ''}" data-cbf="itemId" value="${esc(r.itemId || '')}" placeholder="${find ? 'Finding ID…' : 'No item ID'}" title="Walmart item ID" inputmode="numeric" spellcheck="false" aria-label="Item ID"></div></td>`
     + `<td>${sug ? `<div class="cbs-sg"><input class="cbs-in" data-cbf="before" placeholder="${cbM(sug)}" inputmode="decimal" aria-label="Before"><button type="button" data-cbuse tabindex="-1" title="Use ${cbM(sug)} (Enter)">↵</button></div>`
       : `<input class="cbs-in" data-cbf="before" value="${cbM(r.before)}" inputmode="decimal" aria-label="Before">`}</td>`
     + `<td><input class="cbs-in" data-cbf="during" value="${cbM(r.during)}" inputmode="decimal" aria-label="During"></td>`
@@ -24799,15 +24799,16 @@ $('cbBody').addEventListener('keydown', (e) => {
 });
 $('cbBody').addEventListener('click', async (e) => {
   const tr = e.target.closest('tr[data-cbk]');
-  if (!tr || (e.detail > 1 && e.target.closest('[data-cbsel]'))) return; // a double click opens the pop-up below
+  if (!tr || (e.detail > 1 && e.target.closest('[data-cbsel]'))) return; // a double click is one click
   const r = cbRow(tr.dataset.cbk);
   if (e.target.closest('[data-cbuse]')) cbUse(r);
   else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel(cb.d, [r.sku])); }
   else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; else if (cb.sel === tr.dataset.cbk) cb.live = ''; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
 });
-/* double-click a SKU for its cost and commission (owner 2026-12-22: "double
-   clikc on the SKU and change the cost and commission", "make the pop up
-   simpler"). The line's Profit follows the typing; Enter or a click elsewhere
+/* right-click a SKU for its cost and commission (owner 2026-12-22: "make the
+   pop up simpler"; 2026-12-23: "can we right click on it instead of double
+   clicking", "i dont like how it highlights the cost": the cursor waits at the
+   end of the number, nothing is marked). The line's Profit follows the typing; Enter or a click elsewhere
    saves, Esc doesn't. The cost is Prices' own, the commission is this line's
    in this draft and goes in the downloaded file. */
 const cbCutNum = (s) => { const t = String(s).replace(/[%\s]/g, ''), n = Math.round(Number(t) * 100) / 100; return t && n >= 0 && n <= 50 ? n : null; };
@@ -24823,7 +24824,7 @@ function cbEdOpen(tr) {
   const h = ed.offsetHeight, foot = $('cbFoot').getBoundingClientRect().top;
   ed.style.left = `${at.left + 8}px`;
   ed.style.top = `${at.bottom + 5 + h > foot ? at.top - h - 5 : at.bottom + 5}px`;
-  $('cbEdCost').focus(); $('cbEdCost').select();
+  $('cbEdCost').focus();
 }
 async function cbEdClose(save) {
   const ed = cb.ed;
@@ -24848,7 +24849,8 @@ async function cbEdClose(save) {
   } else cbRender();
 }
 $('cbBody').addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) e.preventDefault(); }); // no text marked by the double click
-$('cbBody').addEventListener('dblclick', (e) => { if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) cbEdOpen(e.target.closest('tr')); });
+$('cbBody').addEventListener('contextmenu', (e) => { if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { e.preventDefault(); cbEdOpen(e.target.closest('tr')); } });
+$('cbEd').addEventListener('focusin', (e) => { const n = e.target.value.length; e.target.setSelectionRange(n, n); }); // Tab would mark the number too
 $('cbEd').addEventListener('input', () => {
   if (!cb.ed) return;
   const cost = cbNum($('cbEdCost').value), cut = cbCutNum($('cbEdCut').value);
