@@ -20117,17 +20117,14 @@ function lsAgo(iso) {
   if (s < 86400) return `${Math.max(1, Math.round(s / 3600))} hr ago`;
   return `${Math.max(1, Math.round(s / 86400))} d ago`;
 }
-// unlisted items as Not listed shows them: the variants of one model together,
-// most stock first (prNlGroups), what is out of stock last
+// unlisted items grouped as the Not listed yet pop-up has them (owner 2026-12-24:
+// "Group them up like how it looked on the pop up"): one model and condition
+// together, most stock first, then Others. Grouped before the search, so a
+// group's name and place never change with it
 function lsGroups() {
   if (!pr.data) return [];
   const q = ls.q.trim();
-  const rows = prNlRows(ls.kind).filter((r) => skuFind(r.sku, q));
-  const has = (r) => (Number(r.wh) || 0) > 0;
-  const out = prNlGroups(rows.filter(has));
-  const none = rows.filter((r) => !has(r)).sort((a, b) => String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
-  if (none.length) out.push({ name: 'Out of stock', rows: none, out: true });
-  return out;
+  return prNlGroups(prNlRows(ls.kind)).map((g) => ({ ...g, rows: g.rows.filter((r) => skuFind(r.sku, q)) })).filter((g) => g.rows.length);
 }
 const lsKey = (r) => String(r.sku).toUpperCase();
 // the ticked items still unlisted there, whatever the search shows
@@ -20189,19 +20186,18 @@ function lsNoneRender() {
   const pick = ls.pick[ls.kind], queued = lsQueued();
   const groups = lsGroups();
   const focus = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {};
-  const line = (r, out) => {
+  const line = (r) => {
     const k = lsKey(r), on = pick.has(k);
-    const at = kinds.filter((x) => x !== ls.kind && (x === 'wm' ? r.wm.length : r[x]));
-    return `<tr class="${on ? 'is-pick' : ''}${out ? ' is-out' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td><span class="ls-at">${at.map((x) => PR_MK[x]()).join('')}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td></tr>`;
+    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td></tr>`;
   };
-  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck"><input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All of ${g.name}`)}" /></td><td colspan="4">${esc(g.name.replace(/, New$/, ''))}<small>${g.rows.length} SKU${g.rows.length === 1 ? '' : 's'}</small></td></tr>${g.rows.map((r) => line(r, g.out)).join('')}`).join('');
+  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="3">${esc(g.name)}</td></tr>${g.rows.map(line).join('')}`).join('');
   const mark = (box, rows) => {
     const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
     box.checked = can.length > 0 && n === can.length;
     box.indeterminate = n > 0 && n < can.length;
     box.disabled = !can.length;
   };
-  groups.forEach((g, i) => mark($('lsRows').querySelector(`[data-lsgrp="${i}"]`), g.rows));
+  groups.forEach((g, i) => !g.solo && mark($('lsRows').querySelector(`[data-lsgrp="${i}"]`), g.rows));
   mark($('lsAll'), groups.flatMap((g) => g.rows));
   // the box just ticked keeps the keyboard's place
   const back = focus.lsck ? `[data-lsck="${CSS.escape(focus.lsck)}"]` : focus.lsgrp ? `[data-lsgrp="${focus.lsgrp}"]` : '';
