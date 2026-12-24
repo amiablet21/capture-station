@@ -9643,13 +9643,13 @@ input.cbs-tab { outline: 0; cursor: text; }
    2026-12-11 breathing room (36px above, 24px at the sides) */
 html:is([data-menu="left"], [data-solo]) {
   --page-gap: 10px;
-  /* owner 2026-12-23: "the small gaps are fine but now its super stretche out": Overview, Recovery and Ship
-     stop at 1600px and sit in the middle on a wide window (they were 1440 / 1240 before 2026-12-22) */
+  /* owner 2026-12-23: "the small gaps are fine but now its super stretche out": Overview and Recovery
+     stop at 1600px and sit in the middle on a wide window (1440 before 2026-12-22); Ship is back to how it was
+     before 2026-12-22, 1240px with its own padding and 24px above (owner: "for shipping put it back to default") */
   --page-max: 1600px;
-  .wlp, .stock-page, .shelf-page, .ship-page,
+  .wlp, .stock-page, .shelf-page,
   .ret-page:not(.has-browser), .ret-page.has-browser > .ret-scroll { padding: var(--page-gap); }
   .ov-wrap, .rc-main { max-width: var(--page-max); padding: var(--page-gap); }
-  .sp-grid, .sp-banner, .sp-grid ~ * { max-width: var(--page-max); }
   .scanpanel { margin: var(--page-gap) var(--page-gap) 0; }
   .rows-row { margin: var(--page-gap); }
   .cap-head { margin: 0 0 10px; }
@@ -9751,3 +9751,6 @@ html:is([data-menu="left"], [data-solo]) {
 .pm-dup { border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; font-size: 12.5px; }
 .pm-dup > b { display: block; padding: 8px 12px; background: var(--surface-2); }
 .pm-dup > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--border-soft); }
+
+/* Ship as before 2026-12-22 (owner 2026-12-23: "for shipping put it back to default"): 24px above it */
+html:is([data-menu="left"], [data-solo]) body:has(#shipPage:not([hidden])) .topbar { padding-top: 24px; }
