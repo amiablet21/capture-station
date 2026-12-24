@@ -2,11 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.312 highlights
+## v1.32.313 highlights
 
 - **Search a SKU without its dashes** (owner 2026-12-23: "Dont make it nceccessary to put the - when searching a SKu up"): "s26 fe", "s26-fe" and "s26fe" all find S26-FE. It works in Pricing and its windows, Stock and its views, the phone page, Orders, History, Returns, Recovery, Shelf, Stock history, WFS shipments, wholesale invoices and CB Creation.
 
 Tried: the app's checks, with sample SKUs. Not yet tried: on a station.
+
+## v1.32.312 highlights
 
 - **A description on a SKU, if you want one** (owner 2026-12-23: "yes but add it as optional"): the pencil on a Stock row opens Edit item, which has a **Description (optional)** box under Title. Left empty, nothing changes. It is kept in Linnworks on the item, under Extended Properties as "Description", so every computer shows the same text. It does not go to Walmart, eBay or Temu, and saving it sends nothing about stock, prices or links. Undo puts the old text back.
 
