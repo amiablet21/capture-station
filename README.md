@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.310 highlights
+
+- The sales card's chart is scaled to the period's own line, with round steps (3k, 7.5k, 15k…) and a little room above it, and is shorter (150px, was 190px). The dashed line of the days before is cut at the top where it runs higher (owner 2026-12-22: last month's $195k peak left this month's line flat: "make the scale of this better and little smaller").
+
+Tried: the preview with a high dashed line. Not yet tried: on a station.
+
 ## v1.32.309 highlights
 
 - **Invoices, under Returns** (owner 2026-12-23: "it will allow me to autofill the invoice information based on the PO#"): type a PO# and press Enter, and the invoice fills in from Walmart, or from Linnworks for eBay, Temu and anything Walmart doesn't have. There is no form: click anything on the invoice to change it. **Credit memo** starts one from the invoice on screen, **Print** and **PDF** save it first, and your company details stay for the next one. Only the sale price is filled in, never tax or shipping. Invoices are kept on the computer that made them.

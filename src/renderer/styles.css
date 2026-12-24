@@ -9381,9 +9381,9 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .ovs-seg button svg { width: 12px; height: 12px; }
 .ovs-seg.is-sm button { font-size: 12px; padding: 3px 9px; }
 
-.ovs-chart { position: relative; padding: 0 12px 0 0; min-height: 190px; }
+.ovs-chart { position: relative; padding: 0 12px 0 0; min-height: 150px; }
 .ovs-chart.is-loading { margin: 8px 24px 20px; min-height: 160px; border-radius: 8px; background: var(--surface-2); animation: ovsPulse 1.2s ease-in-out infinite alternate; }
-.ovs-chart svg { display: block; width: 100%; height: 190px; }
+.ovs-chart svg { display: block; width: 100%; height: 150px; }
 .ovs-chart text { font: 11px var(--mono); fill: var(--faint); }
 .ovs-chart .ovs-grid { stroke: var(--border-soft); }
 .ovs-chart .ovs-grid.is-dash { stroke-dasharray: 2 5; }
@@ -9404,7 +9404,7 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 @keyframes ovsFade { to { opacity: 1; } }
 @keyframes ovsGlowIn { to { opacity: .18; } }
 @media (prefers-reduced-motion: reduce) { .ovs-chart * { animation: none !important; opacity: revert; stroke-dasharray: revert; } }
-.ovs-empty { display: flex; align-items: center; justify-content: center; height: 190px; color: var(--faint); font-size: 13px; padding: 0 24px; text-align: center; }
+.ovs-empty { display: flex; align-items: center; justify-content: center; height: 150px; color: var(--faint); font-size: 13px; padding: 0 24px; text-align: center; }
 .ovs-tip { position: absolute; top: 10px; background: var(--text); color: var(--surface); border-radius: 8px; padding: 9px 12px; font-size: 12px; min-width: 168px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; z-index: 3; }
 .ovs-tip .d { opacity: .7; font-size: 11.5px; }
 .ovs-tip .t { font-weight: 600; font-size: 16px; margin: 2px 0 7px; letter-spacing: -.01em; }
