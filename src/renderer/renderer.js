@@ -1856,6 +1856,8 @@ async function openSettings(group) {
   setSecretField('setHxSecret', (cfg.hubx || {}).hasClientSecret);
   setSecretField('setGbUrl', (cfg.grokBot || {}).hasWebhookUrl);
   setSecretField('setGbKey', (cfg.grokBot || {}).hasWebhookKey);
+  $('setGbSync').checked = !!(cfg.grokBot || {}).syncDrive;
+  setGbNote();
   $('setGbRes').textContent = ''; $('setGbRes').className = 'test-result';
   $('setHxLive').checked = !!(cfg.hubx || {}).live;
   $('setHxRes').textContent = '';
@@ -2027,7 +2029,7 @@ $('settingsSave').addEventListener('click', async () => {
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
     hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
-    grokBot: { webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() },
+    grokBot: { webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim(), syncDrive: $('setGbSync').checked },
     web: { enabled: $('setWebOn').checked },
     server: { enabled: $('setSrvOn').checked },
     receiving: { webhookUrl: $('setRecvWebhook').value.trim() },
@@ -18486,12 +18488,29 @@ $('setHxTest').addEventListener('click', async () => {
   out.textContent = res.ok ? `Connected · ${res.total.toLocaleString()} items` : res.error;
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
+function setGbNote() {
+  const on = !!($('setGbSync') && $('setGbSync').checked);
+  const note = $('setGbNote');
+  const extra = $('setGbSyncNote');
+  if (note) {
+    note.textContent = on
+      ? 'Pricing › Listings sends SKUs here. The URL and key sync privately through your returns-sync Google Drive folder so other stations pick them up. They are never stored in the app\'s code.'
+      : 'Pricing › Listings sends SKUs here. The URL and key stay on this computer, and are never stored in the app\'s code.';
+  }
+  if (extra) extra.hidden = !on;
+}
+if ($('setGbSync')) $('setGbSync').addEventListener('change', setGbNote);
 $('setGbTest').addEventListener('click', async () => {
   const out = $('setGbRes');
   out.className = 'test-result';
   out.textContent = 'Connecting…';
   const res = await api.grokBotTest({ webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() });
-  out.textContent = res.ok ? 'Connected' : (res.error || 'Could not connect');
+  if (res.ok) {
+    const bits = ['Connected'];
+    if (res.station) bits.push(res.station);
+    if ($('setGbSync') && $('setGbSync').checked) bits.push('Synced to returns-sync');
+    out.textContent = bits.join(' · ');
+  } else out.textContent = res.error || 'Could not connect';
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
 
@@ -20102,7 +20121,7 @@ const SN_ICON = {
 const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
 /* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
-const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0 };
+const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, fold: new Set(), jobs: [], active: 0, ready: true, busy: false, poll: 0, drafts: {} };
 const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
 const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], working: ['Working', 'is-work'], in_review: ['In review', 'is-rev'], done: ['Done', 'is-done'], error: ['Error', 'is-err'] };
 function lsActive() { return ls.active; }
@@ -20119,6 +20138,23 @@ function lsAgo(iso) {
 function lsRows() {
   if (!pr.data) return [];
   return prNlRows(ls.kind).slice().sort((a, b) => (Number(b.wh) || 0) - (Number(a.wh) || 0) || String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
+}
+function lsFamBits(f) {
+  const [m, c] = String(f || '').split('|');
+  const cond = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : /^SCRAP-/.test(m) ? 'Scrap' : 'New';
+  return { model: `${m.replace(/^(OPEN-BOX|USED|SCRAP)-/, '')}${c ? ' case' : ''}`, cond };
+}
+function lsShownRows() {
+  const q = ls.q.trim();
+  return lsRows().filter((r) => skuFind(r.sku, q));
+}
+function lsGroups() {
+  return prNlGroups(lsShownRows()).map((g) => {
+    if (g.solo) return { key: 'others', name: 'Others', cond: '', rows: g.rows, solo: true };
+    const f = prNlFam(g.rows[0] && g.rows[0].sku);
+    const bits = lsFamBits(f);
+    return { key: f || g.name, name: bits.model, cond: bits.cond, rows: g.rows, solo: false };
+  });
 }
 async function lsBoard() {
   const res = await api.listingBoardGet().catch(() => null);
@@ -20167,13 +20203,28 @@ function lsNoneRender() {
   const kinds = ['wm', 'ebay', 'temu'];
   $('lsMk').innerHTML = kinds.map((k) => `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}">${LS_MK[k]} <b>${pr.data ? prNlRows(k).length : 0}</b></button>`).join('');
   const q = ls.q.trim();
-  const rows = lsRows().filter((r) => skuFind(r.sku, q));
+  const groups = lsGroups();
+  const rows = groups.flatMap((g) => g.rows);
   const pick = ls.pick[ls.kind];
-  $('lsRows').innerHTML = rows.map((r) => {
-    const k = String(r.sku).toUpperCase();
-    const on = pick.has(k);
-    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td><span class="ls-sku">${esc(r.sku)}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num">${prMoney(r.cost)}</td></tr>`;
+  $('lsRows').innerHTML = groups.map((g) => {
+    const keys = g.rows.map((r) => String(r.sku).toUpperCase());
+    const onN = keys.filter((k) => pick.has(k)).length;
+    const shut = !q && ls.fold.has(g.key);
+    const head = `<tr class="ls-grp" data-lsgrp="${esc(g.key)}"><td class="ls-ck"><input type="checkbox" data-lsgrpck="${esc(g.key)}"${onN && onN === keys.length ? ' checked' : ''} aria-label="${esc(g.name)}" /></td><td colspan="3"><button type="button" class="ls-grpb" data-lsfold="${esc(g.key)}"><span class="ls-caret">${shut ? '▸' : '▾'}</span><span class="ls-gname">${esc(g.name)}</span>${g.cond ? `<span class="ls-cond">${esc(g.cond)}</span>` : ''}</button></td></tr>`;
+    if (shut) return head;
+    return head + g.rows.map((r) => {
+      const k = String(r.sku).toUpperCase();
+      const on = pick.has(k);
+      return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td><span class="ls-sku">${esc(r.sku)}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num">${prMoney(r.cost)}</td></tr>`;
+    }).join('');
   }).join('');
+  for (const ck of $('lsRows').querySelectorAll('[data-lsgrpck]')) {
+    const g = groups.find((x) => x.key === ck.dataset.lsgrpck);
+    if (!g) continue;
+    const keys = g.rows.map((r) => String(r.sku).toUpperCase());
+    const onN = keys.filter((k) => pick.has(k)).length;
+    ck.indeterminate = onN > 0 && onN < keys.length;
+  }
   const empty = $('lsEmpty');
   empty.hidden = !!rows.length;
   empty.textContent = !pr.data ? 'The prices are still loading.' : q ? 'No SKU here holds that.' : `Everything here is on ${LS_MK[ls.kind]} too.`;
@@ -20190,9 +20241,36 @@ function lsNoneRender() {
 }
 function lsQueueRender() {
   const box = $('lsCards');
+  for (const inp of box.querySelectorAll('[data-lsreply]')) {
+    const card = inp.closest('[data-lsjob]');
+    if (card) ls.drafts[card.dataset.lsjob] = inp.value;
+  }
   const jobs = ls.jobs || [];
   if (!jobs.length) { box.innerHTML = '<p class="ls-noneq">Nothing in the queue.</p>'; return; }
   box.innerHTML = `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>`;
+  for (const inp of box.querySelectorAll('[data-lsreply]')) {
+    const card = inp.closest('[data-lsjob]');
+    if (card && ls.drafts[card.dataset.lsjob]) inp.value = ls.drafts[card.dataset.lsjob];
+  }
+}
+function lsFileChip(j) {
+  const draft = j.draftFile || [...(j.messages || [])].reverse().find((m) => m.fileName);
+  const name = draft && (draft.name || draft.fileName);
+  if (!name) return '';
+  return `<div class="ls-file"><span class="ls-fileico" aria-hidden="true"></span><span class="ls-fname">${esc(name)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>`;
+}
+function lsChat(j) {
+  const msgs = Array.isArray(j.messages) ? j.messages : [];
+  const bubbles = msgs.map((m) => {
+    const mine = m.role === 'user';
+    const who = mine ? (m.station || j.station || 'You') : 'Grok Bot';
+    const ask = !mine && j.status === 'needs_review' && (m.text === j.question || m.text === j.statusText);
+    const file = m.fileName ? `<div class="ls-file is-in"><span class="ls-fname">${esc(m.fileName)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>` : '';
+    return `<div class="ls-msg ${mine ? 'is-user' : 'is-bot'}"><div class="ls-msg-meta"><b>${esc(who)}</b><span>${esc(lsAgo(m.at))}</span></div><div class="ls-bubble${ask ? ' ls-q' : ''}">${esc(m.text || '')}${file}</div></div>`;
+  }).join('');
+  const wait = j.waiting ? '<div class="ls-typing">Grok Bot is checking...</div>' : '';
+  const jobFile = msgs.some((m) => m.fileName) ? '' : lsFileChip(j);
+  return `<div class="ls-chat">${bubbles}${jobFile}${wait}</div>`;
 }
 function lsCard(j) {
   const mk = j.marketplace === 'walmart' ? 'wm' : j.marketplace;
@@ -20201,13 +20279,12 @@ function lsCard(j) {
   const step = Math.max(0, Math.min(6, Number(j.step) || 0));
   const bars = Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('');
   const ask = j.status === 'needs_review';
-  const question = ask ? (j.question || j.statusText) : '';
-  const statusText = j.statusText && j.statusText !== question ? j.statusText : '';
   return `<article class="ls-cardj${ask ? ' is-ask' : ''}" data-lsjob="${esc(j.jobId)}">
     <div class="ls-top">${logo}<span class="ls-title">${esc(j.title || '')}</span><span class="ls-pill ${cls}">${label}</span></div>
+    ${j.detail ? `<p class="ls-detail">${esc(j.detail)}</p>` : ''}
     <div class="ls-mid"><span class="ls-steps" aria-hidden="true">${bars}</span><span class="ls-stepn">${step}/6</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></div>
-    ${statusText ? `<p class="ls-txt">${esc(statusText)}</p>` : ''}
-    ${ask ? `<div class="ls-ask">${question ? `<p class="ls-q">${esc(question)}</p>` : ''}<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div></div>` : ''}
+    ${lsChat(j)}
+    ${ask ? `<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div>` : ''}
   </article>`;
 }
 async function lsSend() {
@@ -20236,7 +20313,13 @@ async function lsSend() {
 async function lsReply(jobId, action, message) {
   if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
   const job = ls.jobs.find((j) => j.jobId === jobId);
-  if (job) job.statusText = 'Sent to Grok Bot...';
+  const text = String(message || '').trim() || (action === 'approve' ? 'Approved' : '');
+  if (job) {
+    job.waiting = true;
+    job.statusText = 'Grok Bot is checking...';
+    job.messages = [...(job.messages || []), { id: `local-${Date.now()}`, role: 'user', text, at: new Date().toISOString(), station: '' }];
+    ls.drafts[jobId] = '';
+  }
   lsQueueRender();
   const res = await api.listingBoardReply(jobId, action, message).catch((err) => ({ ok: false, error: err.message }));
   if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
@@ -20251,6 +20334,13 @@ $('listingsPage').addEventListener('click', async (e) => {
   const mk = e.target.closest('[data-lskind]');
   if (mk) { ls.kind = mk.dataset.lskind; lsNoneRender(); return; }
   if (e.target.id === 'lsSend') { lsSend(); return; }
+  const fold = e.target.closest('[data-lsfold]');
+  if (fold) {
+    const key = fold.dataset.lsfold;
+    if (ls.fold.has(key)) ls.fold.delete(key); else ls.fold.add(key);
+    lsNoneRender();
+    return;
+  }
   const row = e.target.closest('[data-lssku]');
   if (row && e.target.tagName !== 'INPUT') {
     const k = row.dataset.lssku, pick = ls.pick[ls.kind];
@@ -20260,17 +20350,47 @@ $('listingsPage').addEventListener('click', async (e) => {
   }
   const card = e.target.closest('[data-lsjob]');
   if (!card) return;
+  if (e.target.closest('[data-lsopen]')) {
+    const res = await api.listingBoardOpenFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) toast((res && res.error) || 'Could not open that file.', 4500);
+    return;
+  }
+  if (e.target.closest('[data-lsfolder]')) {
+    const res = await api.listingBoardShowFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) toast((res && res.error) || 'Could not show that file.', 4500);
+    return;
+  }
   if (e.target.closest('[data-lsapprove]')) { lsReply(card.dataset.lsjob, 'approve', 'Approved'); return; }
   if (e.target.closest('[data-lssend]')) {
     const inp = card.querySelector('[data-lsreply]');
     lsReply(card.dataset.lsjob, 'reply', inp ? inp.value : '');
   }
 });
+$('listingsPage').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const inp = e.target.closest('[data-lsreply]');
+  if (!inp) return;
+  const card = inp.closest('[data-lsjob]');
+  if (!card) return;
+  e.preventDefault();
+  lsReply(card.dataset.lsjob, 'reply', inp.value);
+});
 $('listingsPage').addEventListener('change', (e) => {
   if (e.target.id === 'lsAll') {
     const pick = ls.pick[ls.kind];
     const shown = [...$('lsRows').querySelectorAll('[data-lsck]')].map((c) => c.dataset.lsck);
     if (e.target.checked) shown.forEach((k) => pick.add(k)); else shown.forEach((k) => pick.delete(k));
+    lsNoneRender();
+    return;
+  }
+  const gck = e.target.closest('[data-lsgrpck]');
+  if (gck) {
+    const pick = ls.pick[ls.kind];
+    const g = lsGroups().find((x) => x.key === gck.dataset.lsgrpck);
+    if (g) for (const r of g.rows) {
+      const k = String(r.sku).toUpperCase();
+      if (gck.checked) pick.add(k); else pick.delete(k);
+    }
     lsNoneRender();
     return;
   }

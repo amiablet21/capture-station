@@ -2011,7 +2011,7 @@
       <section class="set-sec" data-p="grokbot" hidden>
         <div class="set-h">Grok Bot</div>
       <h3 class="dlg-section">Webhook</h3>
-      <p class="dlg-note">Pricing › Listings sends SKUs here. The URL and key stay on this computer.</p>
+      <p class="dlg-note" id="setGbNote">Pricing › Listings sends SKUs here. The URL and key stay on this computer, and are never stored in the app's code.</p>
       <label class="field">
         <span class="field-label">Webhook URL</span>
         <input id="setGbUrl" type="text" class="input mono" placeholder="https://" autocomplete="off" spellcheck="false" />
@@ -2020,6 +2020,11 @@
         <span class="field-label">Webhook key</span>
         <input id="setGbKey" type="password" class="input mono" autocomplete="off" />
       </label>
+      <label class="check" for="setGbSync">
+        <input id="setGbSync" type="checkbox" />
+        Sync to other stations via <span class="mono">returns-sync</span> Drive
+      </label>
+      <p class="dlg-note" id="setGbSyncNote" hidden>Saves an encrypted copy in <span class="mono">returns-sync/grok-bot-config.json</span> so other computers pick it up automatically without pasting anything. Never committed to GitHub.</p>
       <div class="settings-row"><button id="setGbTest" class="btn btn-secondary" type="button">Test connection</button><span id="setGbRes" class="test-result"></span></div>
       </section>
       <section class="set-sec" data-p="advanced" hidden>
