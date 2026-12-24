@@ -2,6 +2,16 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.321 highlights
+
+- **Ship › Manifest is Package Manifest's own page** (owner 2026-12-24: "i want the manifest to look like the original in terms of its structure"): one page with the tabs Manifest, Returns, Dropship and Insurance, Serial Number Scan at the foot and the settings behind the gear, in a narrow column. It replaces v1.32.319's separate pages under Ship and Returns; the lists on a computer carry over.
+- **Manifest**: business name, address, date and time at the top, the scan box, a table to type in (number, description, scanned, delete), Notes, Clear All and Print Manifest. The description fills in with the SKU when the app knows the tracking number. The printed sheet keeps the driver's sign lines.
+- **Insurance** takes the PO file from Seller Center again, with the amount, the service level, the ship-from address and a preview.
+- **The gear** holds the business name and address, who gets the emails, and the webhook's address and password; Settings › Shipping no longer does. What was saved there carries over.
+- Gone: the Not scanned list, and Return scan under Returns.
+
+Tried: every tab in the app's checks, with made-up orders, labels and PO file and a stand-in webhook. Not yet tried: the real webhook, a real printer or scanner, real label PDFs, a real PO file, and an upload to InsureShield.
+
 ## v1.32.320 highlights
 
 - The Overview sales chart is drawn at its real width, so on a wide window its dates and amounts are no longer stretched sideways; resizing the window redraws it.

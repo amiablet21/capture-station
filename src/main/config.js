@@ -173,10 +173,10 @@ const DEFAULTS = {
   // the server's address, who signed in, and the token it gave (kept
   // encrypted like the other credentials, serverLinkEnc). No password.
   serverLink: { url: '', username: '', token: '' },
-  // Ship › Pickup manifest and Returns › Return scan (owner 2026-12-23): the
-  // Make.com webhook that sends the emails, its password, and who gets them.
+  // Ship › Manifest's gear (owner 2026-12-23): the Make.com webhook that
+  // sends the emails, its password, who gets them, and the sheet's heading.
   // The first two are encrypted like the other credentials (manifestEnc).
-  manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '', carrier: 'UPS' },
+  manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '', carrier: 'UPS', businessName: '', businessAddress: '' },
   // Low-stock alerting: optional webhook POSTed once per SKU when Available
   // crosses below the minimum level (re-armed when it recovers above).
   lowStock: { webhookUrl: '' },

@@ -52,15 +52,11 @@
       <button class="tab-menu-item" data-page="returns">Returns log</button>
       <button class="tab-menu-item" data-page="shelf">Shelf</button>
       <button class="tab-menu-item" data-page="invoices">Invoices</button>
-      <button class="tab-menu-item" data-page="retscan">Return scan</button>
     </dialog>
     <!-- the Ship tab's screens (owner 2026-12-23, the Package Manifest app) -->
     <dialog id="shipMenuDlg" class="tab-menu">
       <button class="tab-menu-item" data-page="ship">Labels</button>
-      <button class="tab-menu-item" data-page="manifest">Pickup manifest</button>
-      <button class="tab-menu-item" data-page="droplabels">Dropship labels</button>
-      <button class="tab-menu-item" data-page="insurance">Insurance</button>
-      <button class="tab-menu-item" data-page="serials">Serial scan</button>
+      <button class="tab-menu-item" data-page="manifest">Manifest</button>
     </dialog>
     <!-- Stock page Actions dropdown (anchored under #stockActionsBtn) -->
     <dialog id="stockActionsDlg" class="tab-menu stock-actions-menu">
@@ -310,81 +306,149 @@
     </div>
   </section>
 
-  <!-- the Package Manifest app (owner 2026-12-23, project files
-       package-manifest/): Ship › Pickup manifest and Returns › Return scan
-       are one page, then Dropship labels, Insurance and Serial scan
-       (pm…, dl…, ins… and ss… in renderer.js) -->
-  <section id="manifestPage" class="wlp pm" hidden>
-    <div class="wlp-card">
-      <div class="pm-top">
-        <div class="sp-seg" id="pmCarrier"><button type="button" data-c="UPS">UPS</button><button type="button" data-c="FedEx">FedEx</button></div>
-        <input id="pmScan" class="input mono pm-scan" placeholder="Scan or paste tracking numbers" autocomplete="off" spellcheck="false" />
-        <span class="pr-headsp"></span>
-        <div class="sp-seg" id="pmView"><button type="button" data-v="rows">Scanned</button><button type="button" data-v="left" title="Labels made today whose package was not scanned">Not scanned</button></div>
-        <button type="button" class="btn btn-ghost" id="pmClear">Clear</button>
-        <button type="button" class="btn btn-primary" id="pmSend">Print and email</button>
+  <!-- the Package Manifest app (owner 2026-12-23), in its own structure
+       (owner 2026-12-24, project files package-manifest/original-structure/):
+       one narrow page with tabs (mf… in renderer.js) -->
+  <section id="manifestPage" class="mf" hidden>
+    <div class="mf-col" id="mfMain">
+      <div class="mf-top">
+        <h1>Manifest</h1>
+        <div class="sp-seg" id="mfCarrier"><button type="button" data-c="UPS">UPS</button><button type="button" data-c="FedEx">FedEx</button></div>
+        <button type="button" class="btn-icon" id="mfGear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
-      <div class="pr-scroll"><table class="pr-grid hx-grid"><thead><tr><th class="pm-n">#</th><th>Tracking</th><th>SKU</th><th>Order</th><th>Marketplace</th><th id="pmTimeH">Scanned</th><th></th></tr></thead><tbody id="pmRows"></tbody></table><p id="pmEmpty" class="hx-empty" hidden></p></div>
+      <div class="mf-tabs" id="mfTabs"><button type="button" data-t="pickup">Manifest</button><button type="button" data-t="returns">Returns</button><button type="button" data-t="dropship">Dropship</button><button type="button" data-t="insurance">Insurance</button></div>
+
+      <div data-mf="pickup">
+        <div class="mf-box">
+          <h2 id="mfTitle"></h2>
+          <div class="mf-head">
+            <label class="field"><span class="field-label">Business Name</span><input id="mfName" class="mf-line mf-strong" autocomplete="off" /></label>
+            <label class="field"><span class="field-label">Business Address</span><input id="mfAddress" class="mf-line" autocomplete="off" /></label>
+            <label class="field"><span class="field-label">Date</span><input id="mfDate" type="date" class="mf-line mf-short" /></label>
+            <label class="field"><span class="field-label">Time</span><input id="mfTime" type="time" class="mf-line mf-short" /></label>
+          </div>
+        </div>
+        <div class="mf-box mf-scan">
+          <label class="field"><span class="field-label">Scan Tracking Number</span><input id="mfScan-pickup" class="input" placeholder="Scan or type tracking number, press Enter, or paste from Excel" autocomplete="off" spellcheck="false" /></label>
+          <div class="mf-count"><b id="mfCount-pickup">0 scanned</b><span>this session</span></div>
+        </div>
+        <div class="mf-box mf-flush">
+          <table class="mf-table"><thead><tr><th class="mf-n">#</th><th>Tracking Number</th><th>Description</th><th class="mf-c">Scanned</th><th class="mf-c">Del</th></tr></thead><tbody id="mfRows-pickup"></tbody></table>
+          <div class="mf-tfoot"><span id="mfTotal-pickup"></span><button type="button" class="sp-link" id="mfAdd-pickup">+ Add Row</button></div>
+        </div>
+        <div class="mf-box"><label class="field"><span class="field-label">Notes / Discrepancies</span><textarea id="mfNotes" class="input" rows="3" placeholder="Any notes or discrepancies"></textarea></label></div>
+        <div class="mf-foot"><button type="button" class="btn btn-ghost mf-serial" id="mfSerialOpen">Serial Number Scan</button><button type="button" class="btn btn-ghost" id="mfClear-pickup">Clear All</button><button type="button" class="btn btn-primary" id="mfSend-pickup"></button></div>
+      </div>
+
+      <div data-mf="returns">
+        <div class="mf-box"><h2>Returns</h2><p class="mf-sub">Scan returned packages</p></div>
+        <div class="mf-box mf-scan">
+          <label class="field"><span class="field-label">Scan Return Tracking Number</span><input id="mfScan-returns" class="input" placeholder="Scan or type a return tracking number, press Enter, or paste from Excel" autocomplete="off" spellcheck="false" /></label>
+          <div class="mf-count"><b id="mfCount-returns">0 scanned</b><span>this session</span></div>
+        </div>
+        <div class="mf-box mf-flush">
+          <table class="mf-table"><thead><tr><th class="mf-n">#</th><th>Tracking Number</th><th>Description</th><th class="mf-c">Scanned</th><th class="mf-c">Del</th></tr></thead><tbody id="mfRows-returns"></tbody></table>
+          <div class="mf-tfoot"><span id="mfTotal-returns"></span><button type="button" class="sp-link" id="mfAdd-returns">+ Add Row</button></div>
+        </div>
+        <div class="mf-foot"><button type="button" class="btn btn-ghost" id="mfClear-returns">Clear Returns</button><button type="button" class="btn btn-primary" id="mfSend-returns"></button></div>
+      </div>
+
+      <div data-mf="dropship" id="dlPane">
+        <div class="mf-box"><h2>Dropship Labels</h2><p class="mf-sub">Combine Walmart shipping labels into one PDF and list the item on each</p></div>
+        <div class="mf-box">
+          <div class="mf-row"><span class="field-label">1 · Upload shipping label PDF(s)</span><button type="button" class="sp-link" id="dlClear">Clear all</button></div>
+          <input id="dlFile" class="mf-file" type="file" accept=".pdf,application/pdf" multiple aria-label="Shipping label PDFs" />
+          <p class="mf-hint">Select one or more label PDFs. Add again anytime to keep adding. Order below = order in the combined PDF.</p>
+        </div>
+        <div class="mf-box mf-flush" id="dlEmpty"><p class="mf-none">No labels yet. Upload label PDFs above to start.</p></div>
+        <div class="mf-box mf-flush" id="dlTable">
+          <div class="mf-thead"><span class="field-label">2 · Label · Last 4 · SKU · Qty</span></div>
+          <table class="mf-table"><thead><tr><th class="mf-n">#</th><th>Label file</th><th>Type</th><th>Last 4</th><th>SKU</th><th>Qty</th><th class="mf-c">Order</th><th class="mf-c">Del</th></tr></thead><tbody id="dlRows"></tbody></table>
+          <div class="mf-tfoot"><span id="dlCount"></span><span id="dlMissing"></span></div>
+        </div>
+        <div class="mf-box mf-typo" id="dlTypos" hidden></div>
+        <div class="mf-box" id="dlTotals" hidden></div>
+        <label class="check"><input type="checkbox" id="dlHide" /> Cover the SKU with a black box on each label <span>(hides it from carriers)</span></label>
+        <label class="check"><input type="checkbox" id="dlStamp" /> Write the SKU + Qty on each label <span>(at the bottom, replacing the label's existing note)</span></label>
+        <div class="mf-foot"><button type="button" class="btn btn-ghost" id="dlCopy">Copy item list</button><button type="button" class="btn btn-primary" id="dlCombine"></button></div>
+      </div>
+
+      <div data-mf="insurance">
+        <div class="mf-box"><h2>Insurance Upload</h2><p class="mf-sub">Map a PO export to the InsureShield SmartUpload template</p></div>
+        <div class="mf-box">
+          <div class="mf-row"><span class="field-label">1 · Upload PO file (.xlsx)</span><button type="button" class="sp-link" id="insClear" hidden>Clear</button></div>
+          <input id="insPo" class="mf-file" type="file" accept=".xlsx" aria-label="PO file" />
+          <div id="insInfo"></div>
+        </div>
+        <div class="mf-box">
+          <span class="field-label">2 · Insure only shipments worth over (Item Cost x Qty, summed per tracking #)</span>
+          <div class="mf-over"><span>$</span><input id="insMin" class="input" inputmode="decimal" autocomplete="off" aria-label="Insure shipments worth over" /><span id="insPass"></span></div>
+          <p class="mf-hint">Saved automatically and used as the default next time.</p>
+        </div>
+        <div class="mf-box">
+          <label class="field"><span class="field-label">3 · Service level (InsureShield transport mode)</span><select id="insService" class="input"><option value="SMP">Small Package (code SMP)</option><option value="AIR">Air (code AIR)</option><option value="FTL">Truck/Train (code FTL)</option></select></label>
+          <p class="mf-hint">Use <b>Small Package</b> for UPS/FedEx parcels (incl. Ground &amp; 2-Day Air). Air / Truck/Train are for freight.</p>
+        </div>
+        <div class="mf-box">
+          <span class="field-label">4 · Ship-from (warehouse) address</span>
+          <div class="mf-from" id="insFrom"><input class="input" data-w="address" placeholder="Address line 1" aria-label="Address line 1" /><input class="input" data-w="city" placeholder="City" aria-label="City" /><input class="input" data-w="state" placeholder="State" maxlength="2" aria-label="State" title="2-letter state code (e.g. NJ)" /><input class="input" data-w="zip" placeholder="Zip" aria-label="Zip" /><input class="input" data-w="country" placeholder="Country" aria-label="Country" /></div>
+        </div>
+        <div class="mf-box" id="insPrev" hidden>
+          <span class="field-label">5 · Preview: one row per tracking number</span>
+          <div class="mf-prev"><table class="mf-table"><thead><tr><th>Tracking</th><th>Consignee</th><th class="mf-r">Lines</th><th class="mf-r">Units</th><th class="mf-r">Insured value</th></tr></thead><tbody id="insRows"></tbody></table></div>
+        </div>
+        <div class="mf-foot"><button type="button" class="btn btn-primary" id="insFile"></button></div>
+      </div>
+    </div>
+
+    <div class="mf-col" id="mfSerial" hidden>
+      <div class="mf-top"><h1>Scan Sheet</h1><button type="button" class="btn btn-ghost" id="ssClose">✕ Close</button></div>
+      <div class="mf-box"><label class="field"><span class="field-label">Title</span><input id="ssTitle" class="input" placeholder="e.g. June Returns, IMEI list" autocomplete="off" /></label><p class="mf-hint">Used as the heading, the print title, and the CSV file name. Saved for next time.</p></div>
+      <div class="mf-box mf-scan">
+        <label class="field"><span class="field-label" id="ssScanL"></span><input id="ssScan" class="input" autocomplete="off" spellcheck="false" /></label>
+        <div class="mf-count"><b id="ssCount"></b><span>this session</span></div>
+      </div>
+      <div class="mf-box mf-flush">
+        <div class="mf-thead mf-row"><span class="field-label">Columns</span><button type="button" class="sp-link" id="ssCol">+ Add column</button></div>
+        <table class="mf-table"><thead id="ssHead"></thead><tbody id="ssRows"></tbody></table>
+        <div class="mf-tfoot"><span id="ssTotal"></span></div>
+      </div>
+      <div class="mf-foot"><button type="button" class="btn btn-ghost" id="ssClear">Clear</button><button type="button" class="btn btn-ghost" id="ssCsv">Download CSV</button><button type="button" class="btn btn-primary" id="ssPrint"></button></div>
     </div>
   </section>
 
-  <section id="droplabelsPage" class="wlp pm" hidden>
-    <div class="wlp-card" id="dlCard">
-      <div class="pm-top">
-        <button type="button" class="btn btn-secondary" id="dlAdd">+ Add label PDFs</button>
-        <input id="dlFile" type="file" accept=".pdf,application/pdf" multiple hidden />
-        <label class="check"><input type="checkbox" id="dlHide" /> Black out the SKU</label>
-        <label class="check"><input type="checkbox" id="dlStamp" /> Print the SKU under the label</label>
-        <span class="pr-headsp"></span>
-        <button type="button" class="btn btn-ghost" id="dlClear">Clear</button>
-        <button type="button" class="btn btn-ghost" id="dlCopy">Copy list for email</button>
-        <button type="button" class="btn btn-primary" id="dlCombine">Combine into one PDF</button>
-      </div>
-      <div class="pr-scroll"><table class="pr-grid hx-grid"><thead><tr><th class="pm-n">#</th><th>Label</th><th>Type</th><th>Last 4</th><th>SKU</th><th>Qty</th><th></th></tr></thead><tbody id="dlRows"></tbody></table><p id="dlEmpty" class="hx-empty" hidden></p></div>
-      <div class="pm-foot" id="dlFoot" hidden></div>
-    </div>
-  </section>
-
-  <section id="insurancePage" class="wlp pm" hidden>
-    <div class="wlp-card">
-      <div class="pm-top">
-        <select id="insDays" class="input"><option value="1">Shipped today</option><option value="2">Shipped yesterday</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
-        <label class="pm-over">Over $ <input id="insMin" class="input mono" inputmode="decimal" autocomplete="off" /></label>
-        <button type="button" class="hx-refresh" id="insRefresh" title="Read Walmart again" aria-label="Read Walmart again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
-        <span class="pr-headsp"></span>
-        <button type="button" class="btn btn-primary" id="insFile">Download InsureShield file</button>
-      </div>
-      <div class="pr-scroll"><table class="pr-grid hx-grid"><thead><tr><th class="pm-n">#</th><th>Tracking</th><th>SKU</th><th>PO#</th><th>Customer</th><th>Ship to</th><th class="num">Insured value</th></tr></thead><tbody id="insRows"></tbody></table><p id="insEmpty" class="hx-empty" hidden></p></div>
-      <div class="pm-foot" id="insFoot" hidden></div>
-    </div>
-  </section>
-
-  <section id="serialsPage" class="wlp pm" hidden>
-    <div class="wlp-card">
-      <div class="pm-top">
-        <input id="ssTitle" class="input pm-title" aria-label="Title" title="The title on the print-out and the file's name" autocomplete="off" />
-        <input id="ssScan" class="input mono pm-scan" autocomplete="off" spellcheck="false" />
-        <span class="pr-headsp"></span>
-        <button type="button" class="btn btn-ghost" id="ssClear">Clear</button>
-        <button type="button" class="btn btn-ghost" id="ssCsv">Download CSV</button>
-        <button type="button" class="btn btn-primary" id="ssPrint">Print</button>
-      </div>
-      <div class="pr-scroll"><table class="pr-grid hx-grid"><thead id="ssHead"></thead><tbody id="ssRows"></tbody></table><p id="ssEmpty" class="hx-empty" hidden>Nothing scanned yet.</p></div>
-      <div class="pm-foot" id="ssFoot" hidden></div>
-    </div>
-  </section>
-
-  <!-- the same number twice: nothing prints or sends until it is taken out -->
-  <dialog id="pmDupDlg" class="dlg">
+  <!-- the same number twice: nothing prints or sends until it is taken out.
+       The focus stays on the box itself: a scanner's Enter must press nothing -->
+  <dialog id="pmDupDlg" class="dlg" tabindex="-1">
     <div class="dlg-body">
       <h2 class="dlg-title" id="pmDupTitle"></h2>
+      <p class="dlg-note" id="pmDupSay" aria-live="polite"></p>
       <div id="pmDupList" class="pm-dups"></div>
       <div class="dlg-actions">
-        <button type="button" class="btn btn-ghost" id="pmDupClose" autofocus>Cancel</button>
-        <button type="button" class="btn btn-ghost" id="pmDupAll">Remove extras</button>
+        <button type="button" class="btn btn-danger" id="pmDupAll">Remove all extras</button>
+        <button type="button" class="btn btn-ghost" id="pmDupClose">Back to list</button>
         <button type="button" class="btn btn-primary" id="pmDupGo"></button>
       </div>
     </div>
+  </dialog>
+
+  <!-- the Manifest page's gear -->
+  <dialog id="mfSetDlg" class="dlg">
+    <form class="dlg-body" id="mfSetForm">
+      <h2 class="dlg-title">Settings</h2>
+      <h3 class="dlg-section">Business info</h3>
+      <label class="field"><span class="field-label">Business Name</span><input id="mfsName" class="input" autocomplete="off" /></label>
+      <label class="field"><span class="field-label">Business Address</span><input id="mfsAddress" class="input" autocomplete="off" /></label>
+      <h3 class="dlg-section">Email delivery</h3>
+      <label class="field"><span class="field-label">Send Manifest To</span><input id="mfsTo" type="email" class="input" autocomplete="off" /></label>
+      <div class="mf-row"><span class="field-label">CC (optional)</span><button type="button" class="sp-link" id="mfsMore">+ Add another</button></div>
+      <div id="mfsCc" class="mf-ccs"></div>
+      <p class="mf-hint">Every time you print, the manifest is emailed here with all CC addresses in copy.</p>
+      <label class="field"><span class="field-label">Webhook Address</span><input id="mfsHook" type="password" class="input mono" autocomplete="off" /></label>
+      <label class="field"><span class="field-label">Webhook Password</span><input id="mfsToken" type="password" class="input mono" autocomplete="off" /></label>
+      <p class="dlg-note mf-err" id="mfsErr" hidden></p>
+      <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="mfsCancel">Cancel</button><button type="submit" class="btn btn-primary">Save Settings</button></div>
+    </form>
   </dialog>
 
   <dialog id="cuDlg" class="dlg cu-dlg">
@@ -1778,16 +1842,6 @@
         <label class="field"><span class="field-label">Client secret</span><input id="setWmSecret" type="password" class="input mono" autocomplete="off" /></label>
       </div>
       <div class="settings-row"><button id="setWmTest" class="btn btn-secondary" type="button">Test</button><span id="setWmRes" class="test-result"></span></div>
-
-      <!-- Ship › Pickup manifest and Returns › Return scan (owner 2026-12-23) -->
-      <h3 class="dlg-section">Manifest emails</h3>
-      <p class="dlg-note">Pickup manifest and Return scan email their list through your Make.com webhook.</p>
-      <div class="grid2">
-        <label class="field"><span class="field-label">Webhook address</span><input id="setPmHook" type="password" class="input mono" autocomplete="off" /></label>
-        <label class="field"><span class="field-label">Webhook password</span><input id="setPmToken" type="password" class="input mono" autocomplete="off" /></label>
-        <label class="field"><span class="field-label">Send to</span><input id="setPmTo" type="text" class="input" autocomplete="off" spellcheck="false" /></label>
-        <label class="field"><span class="field-label">CC (commas between)</span><input id="setPmCc" type="text" class="input" autocomplete="off" spellcheck="false" /></label>
-      </div>
 
       <!-- HubX stock tab (owner 2026-12-12): the key pair from HubX's
            onboarding email. Unticked Live = HubX's sandbox -->
