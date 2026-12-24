@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.307 highlights
+
+- **Listings from the dropship pad** (owner 2026-12-23: "why am I not able to check the mapping for each of them?"): click a SKU on Stock › DropShip to see the listings linked to it, the same pop-up as in the stock list.
+- **+ Link a listing** (owner 2026-12-23: "i want to be able to map listings from the pop up for the product"): that pop-up can now link a listing to the SKU it is open on. It shows the unlinked Walmart, eBay and Temu listings named after the SKU, and one search box finds any other. A listing named after a different SKU asks for a second press.
+
+Tried: the pop-up with sample listings, and the app's checks (all pass). Not yet tried: a real link in Linnworks.
+
 ## v1.32.306 highlights
 
 - **Add several SKUs in one go in CB Creation** (owner 2026-12-23: "allow me to add more than one at a time"): + Add SKUs stays open after each pick, on the same search and at the same place in the list. A SKU you just added gets a solid green tick, and a click on that tick takes it off again. The foot counts what you added; **Done** (or Esc) closes it and goes to the first new line's During. On the keyboard, Enter adds the marked SKU and moves to the next.

@@ -2653,6 +2653,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
       chmapTake({ items: chmap.items.map(w => ({ ...w })) }); renderChmap()`);
     const bkD = await exec(`chmap.items.filter(w => w.linked).map(w => w.sku + '>' + w.linkedSkuOverride).join()`);
     check('mapping: a list read before Linnworks caught up keeps the link just made', bkD === 'B-512GB-BLACK-US>B-512GB-BLACK', bkD);
+    // Channel SKUs pop-up, + Link a listing: this SKU's own unlinked listings
+    // first, a search over every marketplace, linked ones without a button
+    const lk = await exec(`(() => {
+      const I = (sku, id) => ({ sku, title: '', qty: 0, linked: !!id, linkedItemId: id || '', rowId: '' });
+      chsItem = { sku: 'B-512GB-BLACK', stockItemId: 'b1' };
+      chsl.chans = [
+        { chan: { id: 1, source: 'WALMART', subSource: 'W' }, label: 'Walmart', items: [I('B-512GB-BLACK-US'), I('B-512GB-BLUE-US')], own: true, err: '' },
+        { chan: { id: 2, source: 'EBAY', subSource: 'E' }, label: 'eBay', items: [I('B-512GB-BLACK', 'b1')], own: false, err: '' },
+      ];
+      $('chslBox').hidden = false;
+      const read = () => [...document.querySelectorAll('#chslList tr[data-chsl]')].map(r => r.dataset.sku + (r.querySelector('.chsl-link') ? '+' : '-')).join();
+      const out = [];
+      for (const q of ['', 'b-512gb', 'NEW-512GB']) { $('chslQ').value = q; chslRender(); out.push(read()); }
+      chsl.chans = []; chslReset(); chsItem = { sku: '', stockItemId: '' };
+      return out;
+    })()`);
+    check('channel SKUs: + Link a listing offers this SKU\'s listings, searches all, and takes a typed SKU where the list may lag',
+      lk[0] === 'B-512GB-BLACK-US+' && lk[1] === 'B-512GB-BLACK-US+,B-512GB-BLUE-US+,B-512GB-BLACK-' && lk[2] === 'NEW-512GB+', lk);
     await exec(`$('chmapWmQ').value = ''; $('chmapDialog').close();
       chmap.done.clear(); chmap.ticks.clear(); chmap.local = false; chmap.items = []; chmap.channels = []; chmap.chan = null; chmap.sel = null; chmap.own = false;
       recvItems = null; recvBySku = null; recvByBarcode = null; recvLookup = ${JSON.stringify(prevLookup2)};`);
