@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prices tab redesign</title>
+<meta name="claude:search" content="Four clickable design ideas for the Prices screen of a stock app: a quiet table, a screen for fixing lost Buy Boxes, one line per phone with its colors, and a margin line whose price markers can be dragged. Sample prices, light and dark.">
+<!-- Mock-up, sample figures. Four directions for Pricing > Prices (owner
+     2026-12-24: "how would you redesign my Prices tab? Give me some design
+     ideas"). #quiet, #fix, #phones, #line pick one; ?shot hides the bar on top,
+     ?dark forces dark. Colours and type are the app's own tokens. -->
+<style>
+@font-face{font-family:Geist;src:url(../../fonts/Geist-Variable.woff2);font-weight:100 900}
+@font-face{font-family:'Geist Mono';src:url(../../fonts/GeistMono-Variable.woff2);font-weight:100 900}
+:root{color-scheme:light;--canvas:#F7F6F3;--surface:#fff;--surface-2:#F9F9F8;--border:#EAEAEA;--soft:rgba(0,0,0,.06);--text:#2F3437;--muted:#6F6E6B;--faint:#8F8C86;--accent:#1E3A66;--accent-soft:#E4EAF4;--fill:#1E3A66;--pos-bg:#EDF3EC;--pos:#346538;--neg-bg:#FDEBEC;--neg:#9F2F2D;--ink:#1E3A66;--hover:#F4F6FA;--wm:#0071dc;--sh:rgba(47,52,55,.16);--under:rgba(159,47,45,.075);--track:#DEDCD6}
+:root[data-theme=dark]{color-scheme:dark;--canvas:#181817;--surface:#212120;--surface-2:#282827;--border:#363634;--soft:rgba(255,255,255,.07);--text:#E7E5E0;--muted:#A3A19B;--faint:#8A8882;--accent:#8DB1F0;--accent-soft:#25324A;--fill:#3A66B5;--pos-bg:#1E2F21;--pos:#8FCB95;--neg-bg:#3B2021;--neg:#F0928F;--ink:#E7E5E0;--hover:#292928;--wm:#5aa9ff;--sh:rgba(0,0,0,.5);--under:rgba(240,146,143,.1);--track:#454541}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:13px/1.4 Geist,'Segoe UI',sans-serif;color:var(--text);background:var(--canvas);display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:5px}
+/* the bar that is not part of the app */
+.bar{display:flex;align-items:center;gap:4px;padding:7px 12px;background:#14171C;color:#C9CDD4;flex:none;overflow-x:auto}
+.bar button{padding:6px 12px;border-radius:6px;white-space:nowrap;font-weight:500}
+.bar button:hover{color:#fff}.bar button[aria-pressed=true]{background:#fff;color:#14171C}
+.bar span{margin-left:auto;padding:0 10px;color:#969CA7;white-space:nowrap}
+.app{flex:1;min-height:0;display:flex}
+/* left menu */
+.side{width:214px;flex:none;padding:14px 10px 10px;border-right:1px solid var(--border);display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 16px;color:var(--text);font-weight:650;font-size:15px;letter-spacing:-.02em}
+.brand img{width:28px;height:28px;border-radius:7px}
+.side p{padding:7px 8px;font-weight:500}.side p.on{color:var(--text);font-weight:600}
+.side ul{list-style:none;padding:0 0 4px 10px;margin-left:12px;border-left:1px solid var(--border)}
+.side li{padding:5px 9px;border-radius:6px;font-size:12.5px}.side li.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px var(--sh)}
+.side footer{margin-top:auto;border-top:1px solid var(--border);padding:10px 8px 2px;font-size:12px}
+.card{flex:1;min-width:0;margin:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:18px;padding:0 16px;height:54px;flex:none;border-bottom:1px solid var(--border)}
+h1{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.tabs{display:flex;gap:18px;align-self:stretch}
+.tabs button{padding:0;color:var(--muted);border-bottom:2px solid transparent;border-top:2px solid transparent;white-space:nowrap}
+.tabs button b{font-weight:600;margin-left:3px}.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.sp{flex:1}
+.find{width:190px;height:32px;border:1px solid var(--border);border-radius:7px;padding:0 11px;background:none;min-width:90px}
+.find::placeholder{color:var(--faint)}
+.btn{height:32px;padding:0 13px;border-radius:7px;background:var(--fill);color:#fff;font-weight:550;white-space:nowrap}
+.btn:disabled{opacity:.4;cursor:default}.btn.g{background:none;color:var(--muted)}.btn.o{background:none;color:var(--accent);border:1px solid var(--border)}
+.more{position:relative}.more summary{list-style:none;cursor:pointer;width:32px;height:32px;border:1px solid var(--border);border-radius:7px;display:grid;place-items:center;color:var(--muted)}.more summary::-webkit-details-marker{display:none}
+.more[open]::after{content:'';position:absolute;z-index:8;right:0;top:36px;width:180px;height:306px;background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:0 12px 34px var(--sh)}
+.more p{position:absolute;z-index:9;right:0;width:180px;padding:0 14px;height:34px;line-height:34px}.more p:nth-of-type(1){top:36px}.more p:nth-of-type(2){top:70px}.more p:nth-of-type(3){top:104px}.more p:nth-of-type(4){top:138px}.more p:nth-of-type(5){top:172px}.more p:nth-of-type(6){top:206px}.more p:nth-of-type(7){top:240px}.more p:nth-of-type(8){top:274px}.more p:nth-of-type(9){top:308px}
+.scroll{flex:1;overflow:auto;min-height:0}
+.foot{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--border);flex:none;color:var(--muted)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;z-index:3;background:var(--surface);text-align:left;font-weight:500;color:var(--muted);height:38px;padding:0 14px;border-bottom:1px solid var(--border);white-space:nowrap;font-size:12.5px}
+td{height:36px;padding:0 14px;border-bottom:1px solid var(--soft);white-space:nowrap}
+tbody tr:hover td{background:var(--hover)}
+.n{text-align:right}.sku{font:600 12.5px 'Geist Mono',monospace;letter-spacing:-.01em}
+.mut{color:var(--muted)}.fnt{color:var(--faint)}.neg{color:var(--neg)}.pos{color:var(--pos)}
+.mk{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;font-weight:700;color:var(--wm);letter-spacing:-.01em;font-size:13.5px}
+.mk svg.s{width:15px;height:15px;color:#ffc220}.mk svg.e{width:39px;height:21px}.mk img{width:19px;height:19px;border-radius:5px}
+/* a price you can type over: plain until you go near it */
+.in{width:78px;height:26px;border:1px solid transparent;border-radius:5px;background:none;text-align:right;padding:0 6px;color:var(--ink);font-weight:600;cursor:text}
+.in:hover{border-color:var(--border);background:var(--surface)}.in:focus{border-color:var(--accent);background:var(--surface);outline:0}
+.in.ed{background:var(--accent-soft);color:var(--accent)}
+.in.bx{border-color:var(--border);background:var(--surface)}.in.bx.ed{background:var(--accent-soft);border-color:transparent}
+.empty{padding:60px;text-align:center;color:var(--muted)}
+/* 1 quiet: price | profit as one pair per marketplace */
+.q{table-layout:fixed}.q .p{width:10%;padding-right:0;text-align:right}.q th.p{padding-right:7px}.q .f{width:8%;text-align:right;padding-left:4px}.q .x{width:9.5%;padding-left:4px}.q .c{text-align:right;width:9%}
+/* 2 fix */
+.fix td{height:46px}.fix .sec td{height:auto;padding:18px 14px 8px;border-bottom:1px solid var(--border);background:var(--surface)!important}
+.sec b{font-size:14px;font-weight:600;letter-spacing:-.01em}.sec span{color:var(--muted);margin-left:8px}.sec div{display:flex;align-items:center}
+.act{color:var(--accent);font-weight:600;padding:5px 10px;border-radius:6px;min-width:64px}.act:hover{background:var(--accent-soft)}.act.un{color:var(--muted);font-weight:500}
+.gap{display:inline-block;min-width:58px;text-align:right;font-weight:600;color:var(--neg)}
+/* 3 phones */
+.ph td{height:62px}.ph .m{font-size:16px;font-weight:650;letter-spacing:-.025em}.ph .m small{font-size:13px;font-weight:450;color:var(--muted);letter-spacing:0;margin-left:7px}
+.ph .m em{font:500 11.5px Geist;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:2px;letter-spacing:0}
+.cols{display:flex;gap:5px;flex-wrap:wrap;padding:7px 0}
+.col{display:inline-flex;align-items:center;gap:6px;height:27px;padding:0 9px 0 7px;border:1px solid var(--border);border-radius:14px;color:var(--text);font-size:12.5px}
+.col i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.col b{color:var(--neg);font-weight:600}.col:hover{border-color:var(--faint)}.col[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.pp{display:flex;flex-direction:column;align-items:flex-end}.pp small{font-size:12px;padding-right:7px;margin-top:1px}
+.ph .in{font-size:14px;width:92px}
+/* 4 line */
+.ln td{height:50px}.ln td.t,.ln th.t{padding:0;width:58%}
+.tr{position:relative;height:50px;margin:0 22px;touch-action:none}
+.tr u{position:absolute;top:0;bottom:0;width:1px;background:var(--soft)}
+.tr .bad{position:absolute;top:0;bottom:0;left:-22px;background:var(--under);border-right:1.5px solid var(--neg)}
+.tr .ax{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--track)}
+.dt{position:absolute;width:22px;height:22px;margin-left:-11px;border-radius:50%;display:grid;place-items:center;cursor:grab;padding:0;box-shadow:0 0 0 2px var(--surface);z-index:1}
+.dt:hover,.dt.go{z-index:5}.dt.go{cursor:grabbing}
+.dt.wm{top:3px;background:#0071dc}.dt.wm svg{width:14px;height:14px;color:#ffc220}
+.dt.eb{top:25px;background:#fff;box-shadow:0 0 0 1px #b9b7b1,0 0 0 2px var(--surface)}.dt.eb svg{width:17px;height:10px}
+.dt.tm{top:25px;background:#fb7701}.dt.tm img{width:22px;height:22px;border-radius:50%}
+.dt.ch{outline:2px solid var(--accent);outline-offset:2px}
+.dt span{position:absolute;left:50%;transform:translateX(-50%);bottom:27px;background:#2F3437;color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;display:none;pointer-events:none}
+.dt:hover span,.dt.go span,.dt.tip span{display:block}
+tbody tr:first-child .dt span,tbody tr:nth-child(2) .dt.wm span{bottom:auto;top:27px}
+.bb{position:absolute;top:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--neg);background:var(--surface)}
+.lk{position:absolute;top:13px;height:2px;background:var(--neg);opacity:.55}
+.axh{position:relative;height:38px;margin:0 22px}.axh span{position:absolute;transform:translateX(-50%);line-height:38px}
+.key{display:flex;gap:14px;align-items:center}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--neg);vertical-align:-2px;margin-right:5px}.key s{display:inline-block;width:14px;height:12px;background:var(--under);border-right:1.5px solid var(--neg);vertical-align:-2px;margin-right:5px}
+dialog{margin:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:18px;width:min(620px,94vw);box-shadow:0 20px 60px var(--sh)}
+dialog::backdrop{background:rgba(20,22,26,.35)}dialog h2{font-size:15px;font-weight:650;margin-bottom:8px}dialog div{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}dialog section{max-height:50vh;overflow:auto}
+@media(max-width:900px){.side{display:none}}
+@media(max-width:1180px){.side{width:172px}.top{gap:12px}.find{width:130px}td,th{padding:0 9px}.q td{font-size:12.5px;padding:0 6px}.q .sku{font-size:11.5px}.q th:first-child,.q td:first-child{padding-left:12px}.q .in{width:100%;padding:0 4px}.q .p{width:11%}.ln td.t,.ln th.t{width:46%}.hide{display:none}}
+</style>
+</head>
+<body>
+<nav class="bar" id="bar" aria-label="Design ideas"></nav>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="../../phone-icon.png" alt="">DWS Stock</div>
+    <p>Overview</p><p>Orders</p><p>Stock</p><p class="on">Pricing</p>
+    <ul><li class="on">Prices</li><li>CB Creation</li><li>History</li></ul>
+    <p>Returns</p><p>Recovery</p><p>Ship</p><p>HubX</p>
+    <footer>Synced 1:30 PM</footer>
+  </aside>
+  <main class="card">
+    <header class="top"><h1>Pricing</h1><div class="tabs" id="tabs" role="tablist"></div><span class="sp"></span>
+      <input class="find" id="find" type="search" placeholder="Search SKU" aria-label="Search SKU"><button class="btn" id="check">Check Buy Box</button><details class="more"><summary aria-label="More">⋯</summary><p>Refresh</p><p>History</p><p>Repricers</p><p>Commission Breaks</p><p>Margins</p><p>Not listed yet</p><p>Export to Excel</p><p>View</p><p>Settings</p></details></header>
+    <div class="scroll" id="body"></div>
+    <footer class="foot"><span id="note"></span><span class="sp"></span><button class="btn g" id="clear">Clear</button><button class="btn" id="review"></button></footer>
+  </main>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+{
+const SPARK='<svg class="s" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a} 12 12)" d="M11.2 9.4 L10.35 3.3 A1.65 1.65 0 0 1 13.65 3.3 L12.8 9.4 A.8.8 0 0 1 11.2 9.4Z"/>`).join('')+'</svg>';
+let gid=0;
+const EBAY=()=>{const g='g'+(++gid);return `<svg class="e" viewBox="0 4.6 24 13" role="img" aria-label="eBay"><defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x2="24">${[[.252,'#e53238','#0064d2'],[.5,'#0064d2','#f5af02'],[.742,'#f5af02','#86b817']].map(([o,a,b])=>`<stop offset="${o}" stop-color="${a}"/><stop offset="${o}" stop-color="${b}"/>`).join('')}</linearGradient></defs><path fill="url(#${g})" d="M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z"/></svg>`};
+const TEMU='<img src="../../temu-logo.png" alt="Temu">';
+const MK={wm:()=>`<span class="mk">${SPARK}Walmart</span>`,eb:()=>`<span class="mk">${EBAY()}</span>`,tm:()=>`<span class="mk">${TEMU}</span>`};
+const NAME={wm:'Walmart min',eb:'eBay price',tm:'Temu price'};
+const HEX={BLACK:'#2b2c2f',WHITE:'#f3f1ec',GRAY:'#8b8d91',SILVER:'#cfd1d4',PINK:'#efb8c1',MINT:'#b5dccb',NAVY:'#2c3e63',VIOLET:'#8d7fb8',BLUE:'#8fb3d9',LAVENDER:'#c9bbe6',OLIVE:'#7d8062'};
+// [condition, model, storage, cost, Walmart commission, margin wanted, Walmart margin, colors: name, over the Buy Box by, eBay margin, Temu margin, Walmart listings]
+const RAW=[
+['','X230','128GB',164,.02,.05,.108,[['GRAY',0,.09,.13,3],['SILVER',2.5,.09,.13,1],['PINK',0,.1,null,1]]],
+['','X230','256GB',214,.02,.05,.094,[['GRAY',6,.03,.11,4],['SILVER',0,.08,.11,2]]],
+['','X135','64GB',92,.02,.05,.121,[['GRAY',0,.1,.15,2],['SILVER',0,.1,.15,1]]],
+['','S26-ULTRA','256GB',942,.04,.05,.071,[['BLACK',0,.06,.09,2],['VIOLET',12.51,.06,.09,2],['WHITE',31,.02,.09,1],['BLUE',0,.06,null,1]]],
+['','S26','256GB',648,.04,.05,.082,[['BLACK',0,.07,.1,2],['WHITE',4.01,.07,.1,1],['VIOLET',0,null,.1,1],['BLUE',0,.07,.1,1]]],
+['','S26-PLUS','512GB',812,.04,.05,.064,[['BLACK',19.5,.07,.08,1],['BLUE',0,.07,.08,1]]],
+['','S25','128GB',489,.04,.08,.097,[['NAVY',0,.09,.12,2],['MINT',3,.09,.12,1],['SILVER',0,.05,.12,1]]],
+['','A56','128GB',318,.08,.05,.058,[['OLIVE',7,.08,.1,1],['PINK',0,.08,.1,1]]],
+['','A36','128GB',221,.08,.05,.089,[['LAVENDER',0,.1,.12,1],['BLACK',1.5,.1,.12,2]]],
+['','X610','128GB',298,.02,.05,.115,[['BLACK',0,.11,.03,2],['MINT',0,.11,.14,1]]],
+['OPEN-BOX','X230','128GB',128,.06,.1,.142,[['GRAY',5,.13,.17,1]]],
+['OPEN-BOX','S25','128GB',402,.08,.1,.128,[['NAVY',0,.12,null,1]]],
+['USED','S24','128GB',268,.08,.1,.151,[['BLACK',0,.14,.18,1],['VIOLET',0,.14,.18,1]]],
+];
+const SHIP={wm:9.8,eb:12.4,tm:11}, r99=x=>Math.floor(x)+.99;
+const items=[];
+RAW.forEach(([g,m,s,cost,cm,want,mw,cols],gi)=>cols.forEach(([c,over,me,mt,n])=>{
+  const at=(k,mar,fee)=>mar==null?null:r99((cost+SHIP[k])/(1-fee-mar));
+  const wm=at('wm',mw,cm);
+  items.push({id:items.length,g:gi,cond:g,model:m,st:s,col:c,sku:[g,m,s,c].filter(Boolean).join('-'),cost,want,n,fee:{wm:cm,eb:.16,tm:0},p:{wm,eb:at('eb',me,.16),tm:at('tm',mt,0)},bb:Math.round((wm-over)*100)/100,over});
+}));
+const ed={}; // changes waiting: id|marketplace -> price
+let look='quiet',tab='all',q='',pick={};
+const $=i=>document.getElementById(i);
+const m2=x=>(x<0?'−':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=x=>(x*100).toFixed(1).replace('-','−')+'%';
+const price=(i,k)=>ed[i.id+'|'+k]??i.p[k];
+const prof=(i,k,p=price(i,k))=>p*(1-i.fee[k])-i.cost-SHIP[k];
+const mar=(i,k,p=price(i,k))=>prof(i,k,p)/p;
+const over=i=>Math.max(0,Math.round((price(i,'wm')-i.bb)*100)/100);
+const low=(i,k)=>mar(i,k)<i.want;
+const set=(i,k,v)=>{v=Math.round(v*100)/100;if(!(v>0)||v===i.p[k])delete ed[i.id+'|'+k];else ed[i.id+'|'+k]=v};
+const isEd=(i,k)=>(i.id+'|'+k) in ed;
+const inp=(ids,k,v,e,cls='',lab='')=>`<input class="in ${cls} ${e?'ed':''}" data-k="${k}" data-ids="${ids}" value="${v}" inputmode="decimal" aria-label="${lab} ${NAME[k]}">`;
+const shown=()=>items.filter(i=>(tab==='all'||(tab==='lose')===(i.over>0))&&i.sku.toLowerCase().replace(/[\s-]/g,'').includes(q.toLowerCase().replace(/[\s-]/g,'')));
+
+function quiet(L){
+  return `<table class="q"><thead><tr><th>SKU</th><th class="c">Cost</th><th class="p">${MK.wm()}</th><th class="f">Profit</th><th class="x"></th><th class="p">${MK.eb()}</th><th class="f">Profit</th><th class="p">${MK.tm()}</th><th class="f">Profit</th></tr></thead><tbody>${L.map(i=>`<tr><td class="sku">${i.sku}</td><td class="c mut">${m2(i.cost)}</td>${['wm','eb','tm'].map(k=>{
+    const x=k==='wm'?`<td class="x">${over(i)?`<span class="neg">${m2(over(i))} over</span>`:''}</td>`:'';
+    return i.p[k]==null?`<td class="p fnt" style="padding-right:7px">Not listed</td><td class="f"></td>`:`<td class="p">${inp(i.id,k,m2(price(i,k)),isEd(i,k),'',i.sku)}</td><td class="f ${low(i,k)?'neg':'mut'}" title="Profit, ${pc(mar(i,k))}">${m2(prof(i,k))}</td>${x}`}).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function fix(){
+  const L=items.filter(i=>i.over>0&&shown().includes(i)).sort((a,b)=>a.over-b.over);
+  const ok=L.filter(i=>mar(i,'wm',i.bb)>=i.want),no=L.filter(i=>!ok.includes(i));
+  const row=(i,can)=>{const e=isEd(i,'wm');return `<tr><td class="sku">${i.sku}</td><td class="n">${m2(i.p.wm)}</td><td class="n">${m2(i.bb)}</td><td class="n"><span class="gap">${m2(i.over)}</span></td><td class="n">${inp(i.id,'wm',m2(price(i,'wm')),e,'bx',i.sku)}</td><td class="n ${low(i,'wm')?'neg':''}"><b style="font-weight:600">${m2(prof(i,'wm'))}</b></td><td class="n ${low(i,'wm')?'neg':'mut'}">${pc(mar(i,'wm'))}</td><td class="n">${e?`<button class="act un" data-un="${i.id}">Undo</button>`:can?`<button class="act" data-m="${i.id}">Match</button>`:`<span class="fnt">${m2(prof(i,'wm',i.bb))} if matched</span>`}</td></tr>`};
+  const left=ok.filter(i=>!isEd(i,'wm')).length;
+  return `<table class="fix"><thead><tr><th>SKU</th><th class="n">Our price</th><th class="n">Buy Box</th><th class="n">Over by</th><th class="n">Min</th><th class="n">Profit</th><th class="n">Margin</th><th></th></tr></thead><tbody>
+  <tr class="sec"><td colspan="8"><div><b>You can win these</b><span>Matching still keeps your margin</span><i class="sp"></i><button class="btn o" id="all" ${left?'':'disabled'}>${left?`Match all ${left}`:'All matched'}</button></div></td></tr>${ok.map(i=>row(i,1)).join('')}
+  <tr class="sec"><td colspan="8"><div><b>Buy Box is too low</b><span>Matching goes under your margin</span></div></td></tr>${no.map(i=>row(i,0)).join('')}</tbody></table>`;
+}
+function phones(L){
+  const gs=[...new Set(L.map(i=>i.g))];
+  return `<table class="ph"><thead><tr><th>Phone or tablet</th><th>Colors</th><th class="n">Cost</th>${['wm','eb','tm'].map(k=>`<th class="n">${MK[k]()}</th>`).join('')}</tr></thead><tbody>${gs.map(g=>{
+    const all=L.filter(i=>i.g===g),one=all.find(i=>i.id===pick[g]),use=one?[one]:all,f=all[0];
+    return `<tr><td><span class="m">${f.model.replace(/-/g,' ')}<small>${f.st}</small>${f.cond?`<em>${f.cond==='USED'?'Used':'Open box'}</em>`:''}</span></td><td style="white-space:normal"><div class="cols">${all.map(i=>`<button class="col" data-c="${i.id}" aria-pressed="${pick[g]===i.id}"><i style="background:${HEX[i.col]}"></i>${i.col[0]+i.col.slice(1).toLowerCase()}${over(i)?`<b>${m2(over(i))} over</b>`:''}</button>`).join('')}</div></td><td class="n mut">${m2(f.cost)}</td>${['wm','eb','tm'].map(k=>{
+      const u=use.filter(i=>i.p[k]!=null);if(!u.length)return '<td class="n fnt">Not listed</td>';
+      const ps=u.map(i=>price(i,k)),a=Math.min(...ps),b=Math.max(...ps),w=u.reduce((x,i)=>prof(i,k)<prof(x,k)?i:x);
+      return `<td class="n"><div class="pp">${inp(u.map(i=>i.id),k,a===b?m2(a):'Mixed',u.some(i=>isEd(i,k)),'bx',f.model+' '+f.st)}<small class="${low(w,k)?'neg':'mut'}">${a===b?m2(prof(w,k))+' profit':`$${Math.round(a).toLocaleString('en-US')} to $${Math.round(b).toLocaleString('en-US')}`}</small></div></td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+}
+const LO=0,HI=.2,X=v=>Math.max(-1.5,Math.min(101.5,(v-LO)/(HI-LO)*100));
+function line(L){
+  const tick=[0,.05,.1,.15,.2];
+  return `<table class="ln"><thead><tr><th>SKU</th><th class="n hide">Cost</th><th class="t"><div class="axh">${tick.map(t=>`<span style="left:${X(t)}%">${t?t*100+'%':'0%'}</span>`).join('')}</div></th><th class="n">${MK.wm()}</th><th class="n">${MK.eb()}</th><th class="n">${MK.tm()}</th></tr></thead><tbody>${L.map(i=>{
+    const w=X(mar(i,'wm')),b=X(mar(i,'wm',i.bb)),o=over(i);
+    return `<tr><td class="sku">${i.sku}</td><td class="n mut hide">${m2(i.cost)}</td><td class="t"><div class="tr" data-r="${i.id}">${tick.map(t=>`<u style="left:${X(t)}%"></u>`).join('')}<div class="bad" style="width:calc(${X(i.want)}% + 22px)"></div><div class="ax"></div>${o?`<div class="lk" style="left:${b}%;width:${w-b}%"></div><div class="bb" style="left:${b}%" title="Buy Box ${m2(i.bb)}"></div>`:''}${['eb','tm','wm'].filter(k=>i.p[k]!=null).map(k=>`<button class="dt ${k} ${isEd(i,k)?'ch':''}" data-d="${i.id}|${k}" style="left:${X(mar(i,k))}%" aria-label="${i.sku} ${NAME[k]} ${m2(price(i,k))}. Left and right arrows change it">${k==='wm'?SPARK:k==='eb'?EBAY():TEMU}<span>${m2(price(i,k))} · ${m2(prof(i,k))} profit</span></button>`).join('')}</div></td>${['wm','eb','tm'].map(k=>`<td class="n">${i.p[k]==null?'<span class="fnt">—</span>':inp(i.id,k,m2(price(i,k)),isEd(i,k),'',i.sku)}</td>`).join('')}</tr>`}).join('')}</tbody></table>`;
+}
+const LOOKS={quiet:['1  Quiet table',quiet],fix:['2  Fix losing',fix],phones:['3  One line per phone',phones],line:['4  Margin line',line]};
+function draw(){
+  const L=shown(),lose=items.filter(i=>i.over>0).length,n=Object.keys(ed).length;
+  $('bar').innerHTML=Object.entries(LOOKS).map(([k,v])=>`<button data-l="${k}" aria-pressed="${k===look}">${v[0]}</button>`).join('')+`<span>Mock-up with sample prices</span><button id="th">${document.documentElement.dataset.theme==='dark'?'Light':'Dark'}</button>`;
+  $('tabs').innerHTML=[['all','All',items.length],['win','Winning',items.length-lose],['lose','Losing',lose]].map(([k,t,c])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${t} <b class="${k==='lose'?'neg':''}">${c}</b></button>`).join('');
+  const top=$('body').scrollTop;
+  $('body').innerHTML=!L.length?'<p class="empty">No SKU matches that search.</p>':look==='fix'&&tab!=='lose'?quiet(L):LOOKS[look][1](L);
+  $('body').scrollTop=top;
+  $('note').innerHTML=look==='line'?'<span class="key"><span><i></i>Buy Box</span><span><s></s>Under your margin</span><span>Drag a logo to change its price</span></span>':'';
+  $('review').textContent=n?`Review ${n} change${n>1?'s':''}`:'Review changes';$('review').disabled=$('clear').disabled=!n;
+}
+const go=l=>{look=LOOKS[l]?l:'quiet';tab=look==='fix'?'lose':'all';draw();$('body').scrollTop=0};
+document.addEventListener('click',e=>{
+  const mo=document.querySelector('.more');if(mo.open&&!e.target.closest('.more'))mo.open=false;
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.l){location.hash=d.l;return}
+  if(d.t){tab=d.t;draw();$('body').scrollTop=0}
+  else if(d.m){const i=items[d.m];set(i,'wm',i.bb);draw()}
+  else if(d.un){delete ed[d.un+'|wm'];draw()}
+  else if(d.c){const i=items[d.c];pick[i.g]=pick[i.g]===i.id?null:i.id;draw()}
+  else if(b.id==='all'){items.filter(i=>i.over>0&&shown().includes(i)&&mar(i,'wm',i.bb)>=i.want&&!isEd(i,'wm')).forEach(i=>set(i,'wm',i.bb));draw()}
+  else if(b.id==='clear'){for(const k in ed)delete ed[k];draw()}
+  else if(b.id==='th'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';draw()}
+  else if(b.id==='check'){b.textContent='Checking…';setTimeout(()=>{b.textContent='Checked just now';setTimeout(()=>b.textContent='Check Buy Box',2000)},900)}
+  else if(b.id==='shut')$('dlg').close();
+  else if(b.id==='review'){$('dlg').innerHTML=`<h2>Review changes</h2><section><table><tbody>${Object.entries(ed).map(([k,v])=>{const [id,m]=k.split('|');return `<tr><td class="sku">${items[id].sku}</td><td class="mut">${NAME[m]}</td><td class="n mut">${m2(items[id].p[m])}</td><td class="n"><b>${m2(v)}</b></td></tr>`}).join('')}</tbody></table></section><div><button class="btn" id="shut">Back</button></div>`;$('dlg').showModal()}
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d.ids)return;const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''));if(v>0)d.ids.split(',').forEach(id=>set(items[id],d.k,v));setTimeout(draw)});
+document.addEventListener('focusin',e=>{if(e.target.matches('.in'))e.target.select()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches('.in'))e.target.blur();
+  const d=e.target.dataset&&e.target.dataset.d;if(d&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const [id,k]=d.split('|');set(items[id],k,price(items[id],k)+(e.key==='ArrowRight'?1:-1));draw();document.querySelector(`[data-d="${d}"]`).focus()}
+});
+$('find').addEventListener('input',e=>{q=e.target.value;draw()});
+// dragging a logo along the margin line sets the price that makes that margin
+let drag=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(!b)return;drag=b.dataset.d;b.classList.add('go')});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;const [id,k]=drag.split('|'),i=items[id],r=document.querySelector(`[data-r="${id}"]`).getBoundingClientRect();
+  const m=LO+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(HI-LO);
+  set(i,k,Math.round((i.cost+SHIP[k])/(1-i.fee[k]-m))-.01);draw();
+  const b=document.querySelector(`[data-d="${drag}"]`);if(b)b.classList.add('go');
+});
+document.addEventListener('pointerup',()=>{if(drag){drag=null;draw()}});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+const P=new URLSearchParams(location.search),R=document.documentElement;
+if(P.has('dark')||(!R.dataset.theme&&!P.has('shot')&&matchMedia('(prefers-color-scheme:dark)').matches))R.dataset.theme='dark';
+if(P.has('shot'))$('bar').style.display='none';
+go(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
