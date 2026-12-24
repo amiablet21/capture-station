@@ -37,7 +37,9 @@ const channelmap = require('./channelmap');
 const mapahead = require('./mapahead');
 const listhand = require('./listhand');
 const listingboard = require('./listingboard');
+const listingdrafts = require('./listingdrafts');
 const grokbot = require('./grokbot');
+const grokbotsync = require('./grokbotsync');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -1074,6 +1076,28 @@ function listReceivingSessions(limit = 200) {
   return { ok: true, folder, sessions: sessions.slice(0, limit) };
 }
 
+// Pull the Grok Bot webhook from returns-sync when another station wrote a
+// newer copy, and write this computer's copy when Settings has Drive sync on.
+function syncGrokBotDrive({ write = false } = {}) {
+  const cfg = config.load();
+  const folder = String((cfg.returnsSync || {}).folder || '').trim();
+  if (!folder) return cfg;
+  const gb = cfg.grokBot || {};
+  const remote = grokbotsync.read(folder);
+  const localReady = !!(gb.webhookUrl && gb.webhookKey);
+  const remoteReady = !!(remote && remote.webhookUrl && remote.webhookKey);
+  const remoteNewer = remoteReady && remote.updatedAt && String(remote.updatedAt) > String(gb.driveAt || '');
+  if (remoteReady && (!localReady || remoteNewer)) {
+    config.save({ grokBot: { webhookUrl: remote.webhookUrl, webhookKey: remote.webhookKey, driveAt: remote.updatedAt || new Date().toISOString() } });
+  }
+  const now = config.load().grokBot || {};
+  if (write && now.syncDrive && now.webhookUrl && now.webhookKey) {
+    const wrote = grokbotsync.write(folder, now, String((cfg.returnsSync || {}).station || '').trim());
+    if (wrote && wrote.ok) config.save({ grokBot: { driveAt: wrote.updatedAt } });
+  }
+  return config.load();
+}
+
 // Mirror the returns ledger to a CSV beside the other exports.
 // shared returns folder (Google Drive / OneDrive / a network share):
 // boot + every settings change re-point the sync engine; folder events
@@ -1095,6 +1119,8 @@ function startRetSync() {
   // ping carries no data — the peer's file may not have SYNCED yet, so the
   // rescan retries a few times; the folder watcher covers the stragglers.
   const sync = cfg.captureOnly ? null : cfg.returnsSync;
+  listingdrafts.configure({ userData: app.getPath('userData') });
+  syncGrokBotDrive({ write: false });
   presence.configure({
     folder: sync && sync.folder,
     station: retsync.stationName(),
@@ -3778,6 +3804,7 @@ exit 1
     pm.webhookUrl = ''; pm.token = '';
     const gb = out.grokBot || (out.grokBot = {});
     gb.hasWebhookUrl = !!gb.webhookUrl; gb.hasWebhookKey = !!gb.webhookKey;
+    gb.syncDrive = !!gb.syncDrive;
     gb.webhookUrl = ''; gb.webhookKey = '';
     if (out.serverLink) out.serverLink.token = ''; // the sign-in token never reaches the window
     return out;
@@ -3813,6 +3840,8 @@ exit 1
     if (patch.grokBot) {
       for (const f of ['webhookUrl', 'webhookKey']) if (!patch.grokBot[f]) delete patch.grokBot[f];
       delete patch.grokBot.hasWebhookUrl; delete patch.grokBot.hasWebhookKey;
+      if ('syncDrive' in patch.grokBot) patch.grokBot.syncDrive = !!patch.grokBot.syncDrive;
+      delete patch.grokBot.driveAt;
     }
     delete patch.serverLink; // set only by signing in (link:signIn), never by a settings save
     if (patch.linnworks) {
@@ -3831,6 +3860,7 @@ exit 1
     const serverKey = (v) => [!!(v || {}).enabled, Number((v || {}).port) || 0, String((v || {}).backupDir || '')];
     const wasServer = JSON.stringify(serverKey(config.load().server));
     const cfg = config.save(patch);
+    if (patch && patch.grokBot) syncGrokBotDrive({ write: true });
     if (patch && patch.returnsSync) startRetSync(); // folder/station changed
     if (patch.web && patch.web.enabled !== undefined && !!patch.web.enabled !== wasWebOn) startWeb();
     const nowServer = JSON.stringify(serverKey(config.load().server));
@@ -6830,9 +6860,11 @@ exit 1
     return listingOpen(folder, text);
   });
   listingboard.configure({ userData: app.getPath('userData') });
+  listingdrafts.configure({ userData: app.getPath('userData') });
   const listingBoardFolder = () => String((config.load().returnsSync || {}).folder || '').trim();
   const listingStation = () => String((config.load().returnsSync || {}).station || '').trim() || 'THIS-PC';
   const grokCfg = (over) => {
+    syncGrokBotDrive({ write: false });
     const saved = config.load().grokBot || {};
     return {
       webhookUrl: String((over && over.webhookUrl) || saved.webhookUrl || '').trim(),
@@ -6842,6 +6874,7 @@ exit 1
 
   ipcMain.handle('listingBoard:get', () => {
     const gate = profitGate(); if (gate) return gate;
+    syncGrokBotDrive({ write: false });
     return listingboard.read(listingBoardFolder());
   });
   ipcMain.handle('listingBoard:send', async (_e, { marketplace, skus } = {}) => {
@@ -6862,13 +6895,15 @@ exit 1
     const requestedAt = new Date().toISOString();
     const job = {
       jobId, marketplace: mk, title: listingboard.defaultTitle(mk, rows),
-      status: 'working', step: 1, statusText: 'Sent to Grok Bot',
+      status: 'working', step: 1, statusText: 'Sent to Grok Bot. Waiting for a draft.',
       skus: rows, station, requestedAt, updatedAt: requestedAt,
+      messages: [{ id: `${jobId}-sent`, role: 'bot', text: 'Sent to Grok Bot. Waiting for a draft.', at: requestedAt }],
     };
     listingboard.upsert(listingBoardFolder(), job);
     const posted = await grokbot.post(cfg, grokbot.listBody({ jobId, marketplace: mk, station, skus: rows }));
     if (!posted.ok) {
-      listingboard.patch(listingBoardFolder(), jobId, { status: 'error', statusText: posted.error });
+      listingboard.addMessage(listingBoardFolder(), jobId, { role: 'bot', text: posted.error, at: new Date().toISOString() });
+      listingboard.patch(listingBoardFolder(), jobId, { status: 'error', waiting: false, statusText: posted.error });
       return { ...posted, jobId, board: listingboard.read(listingBoardFolder()) };
     }
     return { ok: true, jobId, board: listingboard.read(listingBoardFolder()) };
@@ -6883,19 +6918,45 @@ exit 1
     const act = action === 'approve' ? 'approve' : 'reply';
     const text = String(message || '').trim() || (act === 'approve' ? 'Approved' : '');
     if (act === 'reply' && !text) return { ok: false, error: 'Type a reply first.' };
-    listingboard.patch(listingBoardFolder(), id, { statusText: 'Sent to Grok Bot...' });
-    const posted = await grokbot.post(cfg, grokbot.replyBody({ jobId: id, action: act, message: text, station: listingStation() }));
+    const station = listingStation();
+    const at = new Date().toISOString();
+    listingboard.addMessage(listingBoardFolder(), id, {
+      id: `${id}-${at}`, role: 'user', text, at, station,
+    });
+    listingboard.patch(listingBoardFolder(), id, { waiting: true, statusText: 'Grok Bot is checking...' });
+    const posted = await grokbot.post(cfg, grokbot.replyBody({ jobId: id, action: act, message: text, station }));
     if (!posted.ok) {
-      listingboard.patch(listingBoardFolder(), id, { status: 'error', statusText: posted.error });
+      listingboard.addMessage(listingBoardFolder(), id, { role: 'bot', text: posted.error, at: new Date().toISOString() });
+      listingboard.patch(listingBoardFolder(), id, { status: 'error', waiting: false, statusText: posted.error });
       return { ...posted, board: listingboard.read(listingBoardFolder()) };
     }
     return { ok: true, board: listingboard.read(listingBoardFolder()) };
+  });
+  ipcMain.handle('listingBoard:openFile', async (_e, { jobId } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    const job = listingboard.read(listingBoardFolder()).jobs.find((j) => j.jobId === String(jobId || '').trim());
+    if (!job) return { ok: false, error: 'That listing job is gone.' };
+    const hit = await listingdrafts.resolveLocal(listingBoardFolder(), job);
+    if (!hit.ok) return hit;
+    const err = await shell.openPath(hit.path);
+    return err ? { ok: false, error: err } : { ok: true, path: hit.path };
+  });
+  ipcMain.handle('listingBoard:showFile', async (_e, { jobId } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    const job = listingboard.read(listingBoardFolder()).jobs.find((j) => j.jobId === String(jobId || '').trim());
+    if (!job) return { ok: false, error: 'That listing job is gone.' };
+    const hit = await listingdrafts.resolveLocal(listingBoardFolder(), job);
+    if (!hit.ok) return hit;
+    shell.showItemInFolder(hit.path);
+    return { ok: true, path: hit.path };
   });
   ipcMain.handle('grokBot:test', async (_e, over = {}) => {
     const cfg = grokCfg(over);
     const why = grokbot.missing(cfg);
     if (why) return { ok: false, error: why };
-    return grokbot.post(cfg, grokbot.pingBody(listingStation()));
+    const posted = await grokbot.post(cfg, grokbot.pingBody(listingStation()));
+    const gb = config.load().grokBot || {};
+    return { ...posted, station: listingStation(), synced: !!(gb.syncDrive && listingBoardFolder()) };
   });
   ipcMain.handle('grokBot:ready', () => {
     const cfg = grokCfg();

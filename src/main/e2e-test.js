@@ -5815,7 +5815,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             document.getElementById('prNlBtn').click();
             await wait(250);
             const skus = () => [...document.querySelectorAll('#lsRows [data-lssku]')].map(x => x.dataset.lssku).join();
-            const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()).join(), list: skus(), off: document.getElementById('lsSend').disabled };
+            const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()).join(), list: skus(), groups: [...document.querySelectorAll('#lsRows [data-lsgrp]')].map(x => x.dataset.lsgrp).join(), pills: [...document.querySelectorAll('#lsRows .ls-grp')].map(x => x.textContent).join(' | '), off: document.getElementById('lsSend').disabled };
             document.querySelector('#lsRows [data-lsck="NLT-512GB-WHITE"]').click();
             document.querySelector('#lsRows [data-lsck="NLT-256GB-BLACK"]').click();
             o.picked = [...ls.pick.ebay].join(); o.send = document.getElementById('lsSend').textContent;
@@ -5829,7 +5829,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; ls.pick.ebay.clear(); ls.pick.temu.clear(); ls.pick.wm.clear(); showPage('pricing'); }
         })()`);
         check('listings: Not listed yet opens the Listings page, only what misses there, send stays off until a SKU is ticked',
-          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLX,OPEN-BOX-NLT-256GB-BLACK,NLT-512GB-WHITE,NLNOWM,NLT-256GB-BLACK' && nu.off
+          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.groups === 'NLT,others' && !/SKUs/.test(nu.pills || '') && nu.off
           && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send to Grok Bot (2)' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
       }
       // Pricing › Listings: send SKUs to Grok Bot and answer a job that needs a yes
@@ -5863,18 +5863,23 @@ module.exports = async function run({ app, win, db, clipboard }) {
           await lsBoard();
           lsRender();
           const card = document.querySelector('[data-lsjob="${jobId || ''}"]');
-          const o = { n: ls.active, ask: !!(card && card.classList.contains('is-ask')), pill: card && card.querySelector('.ls-pill').textContent, q: card && (card.querySelector('.ls-q') || {}).textContent };
+          const job = ls.jobs.find(j => j.jobId === '${jobId || ''}') || {};
+          const bubbles = card ? [...card.querySelectorAll('.ls-bubble')].map(x => x.textContent).join(' | ') : '';
+          const o = { n: ls.active, ask: !!(card && card.classList.contains('is-ask')), pill: card && card.querySelector('.ls-pill').textContent, q: bubbles, chat: !!(card && card.querySelector('.ls-chat .ls-msg.is-bot')), msgs: (job.messages || []).map(m => m.role + ':' + m.text).join(' | ') };
           if (card) card.querySelector('[data-lsapprove]').click();
           await wait(600);
-          o.after = (ls.jobs.find(j => j.jobId === '${jobId || ''}') || {}).statusText;
+          const after = ls.jobs.find(j => j.jobId === '${jobId || ''}') || {};
+          o.after = after.statusText;
+          o.user = (after.messages || []).some(m => m.role === 'user' && /Approved/.test(m.text));
+          o.wait = !!(document.querySelector('[data-lsjob="${jobId || ''}"] .ls-typing') || after.waiting);
           return o;
         })()`);
         const reply = hits.find((h) => h.body && h.body.type === 'reply');
         const listed = hits.find((h) => h.body && h.body.type === 'list_request');
         check('listings: Grok Bot gets the ping, the list request and Approve, with the key only in the header',
           ping && ping.ok && sent && sent.ok && listed && listed.auth === 'Bearer e2e-key' && listed.body.marketplace === 'ebay' && listed.body.skus[0].sku === 'X135-128GB-GRAY'
-          && ui && ui.n >= 1 && ui.ask && ui.pill === 'Needs your yes' && /Ready to upload/.test(ui.q || '')
-          && reply && reply.body.action === 'approve' && reply.body.message === 'Approved' && reply.auth === 'Bearer e2e-key'
+          && ui && ui.n >= 1 && ui.ask && ui.pill === 'Needs your yes' && /Ready to upload/.test(ui.q || '') && ui.chat && /Ready to upload/.test(ui.msgs || '')
+          && ui.user && reply && reply.body.action === 'approve' && reply.body.message === 'Approved' && reply.auth === 'Bearer e2e-key'
           && saved && saved.grokBot && saved.grokBot.webhookKey === '' && saved.grokBot.hasWebhookKey === false, { ping, sent, listed, reply, ui, saved: saved && saved.grokBot });
         if (process.env.CAPTURE_E2E_SHOT) {
           await exec(`(async () => {
@@ -5885,27 +5890,62 @@ module.exports = async function run({ app, win, db, clipboard }) {
               r('X135-128GB-GRAY', 338, 162), r('X135-128GB-SILVER', 79, 165),
               r('X230-256GB-GRAY-GLOBAL-CASE-USBC', 100, 250), r('R640-WHITE', 64, 138, { ebay: { price: 1 } }),
             ] };
-            ls.kind = 'ebay'; ls.tab = 'none'; ls.q = ''; ls.pick.ebay = new Set(['X210-128GB-GRAY-CASE', 'X210-64GB-GRAY-CASE-USBC']);
+            ls.kind = 'ebay'; ls.tab = 'none'; ls.q = ''; ls.fold = new Set(); ls.pick.ebay = new Set(['X210-128GB-GRAY-CASE', 'X210-64GB-GRAY-CASE-USBC']);
             ls.ready = true; if (window.uiMenu) uiMenu.set('left'); showPage('listings'); await wait(300); lsRender();
           })()`);
           await sleep(400);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-none.png'), (await win.webContents.capturePage()).toPNG());
           await exec(`(async () => { ls.tab = 'queue'; await lsBoard(); ls.jobs = [
-            { jobId: 'j1', marketplace: 'ebay', title: 'eBay X135 128GB (New)', status: 'needs_review', step: 2, statusText: '2 SKUs · $236.99 & $242.99 (14.2% margin). Ready to upload?', question: '2 SKUs · $236.99 & $242.99 (14.2% margin). Ready to upload?', updatedAt: new Date().toISOString() },
-            { jobId: 'j2', marketplace: 'ebay', title: 'eBay X210-128GB-GRAY-CASE', status: 'working', step: 3, statusText: 'Checking 10% margin floor', updatedAt: new Date().toISOString() },
-            { jobId: 'j3', marketplace: 'walmart', title: 'Walmart R640-WHITE', status: 'in_review', step: 5, statusText: 'Uploaded; Walmart processing', updatedAt: new Date(Date.now() - 16 * 3600000).toISOString() },
-            { jobId: 'j4', marketplace: 'ebay', title: 'eBay Pixel 11 Pro', status: 'done', step: 6, statusText: 'Live · Item 940192269604', updatedAt: new Date(Date.now() - 17 * 60000).toISOString() },
+            { jobId: 'j1', marketplace: 'ebay', title: 'eBay · X210-128GB-GRAY-CASE', detail: 'Samsung Galaxy Tab A9+ 128GB Gray + Case', status: 'needs_review', step: 4, statusText: 'Updated the draft. Ready for your yes.', question: 'Updated the draft. Ready for your yes.', draftFile: { name: 'eBay-Upload-X210-128GB-GRAY-CASE.csv' }, messages: [{ id: 'j1a', role: 'bot', text: 'Draft ready (76% margin at $249.99; $258.11 hits 10%)', at: new Date(Date.now() - 180000).toISOString(), fileName: 'eBay-Upload-X210-128GB-GRAY-CASE.csv' }, { id: 'j1b', role: 'user', text: 'Looks good. Use $249.99 and keep qty at 0 until I approve.', at: new Date(Date.now() - 60000).toISOString(), station: 'IMRAN-MACBOOK' }, { id: 'j1c', role: 'bot', text: 'Updated the draft. Ready for your yes.', at: new Date().toISOString() }], updatedAt: new Date().toISOString() },
+            { jobId: 'j2', marketplace: 'ebay', title: 'eBay · X135-128GB-GRAY', detail: 'Samsung Galaxy Tab A11 LTE 128GB Gray', status: 'needs_review', step: 4, statusText: 'Suggested $261.99 (11.9% margin, qty 338)', question: 'Suggested $261.99 (11.9% margin, qty 338)', messages: [{ id: 'j2a', role: 'bot', text: 'Suggested $261.99 (11.9% margin, qty 338)', at: new Date(Date.now() - 120000).toISOString() }], updatedAt: new Date(Date.now() - 120000).toISOString() },
+            { jobId: 'j3', marketplace: 'temu', title: 'Temu · S26-FE-128GB-BLACK', status: 'done', step: 6, statusText: 'Uploaded', draftFile: { name: 'Temu-Upload-S26-FE.xlsx' }, messages: [{ id: 'j3a', role: 'bot', text: 'Uploaded', at: new Date().toISOString(), fileName: 'Temu-Upload-S26-FE.xlsx' }], updatedAt: new Date().toISOString() },
           ]; ls.active = 2; lsRender(); })()`);
           await sleep(300);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-queue.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`(async () => { await openSettings('grokbot'); })()`);
+          await exec(`(async () => { await openSettings('grokbot'); $('setGbSync').checked = true; setGbNote(); })()`);
           await sleep(300);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-settings.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`$('settingsDialog').close(); showPage('pricing');`);
+          await exec(`(async () => { $('settingsDialog').close(); document.documentElement.dataset.theme = 'dark'; ls.tab = 'none'; lsRender(); })()`);
+          await sleep(300);
+          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-none-dark.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`(async () => { ls.tab = 'queue'; lsRender(); })()`);
+          await sleep(250);
+          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-queue-dark.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`(async () => { document.documentElement.dataset.theme = 'light'; showPage('pricing'); })()`);
         } else {
           await exec(`showPage('pricing')`);
         }
         hook.close();
+      }
+      // Drive sync of the Grok Bot webhook, and opening a draft from returns-sync
+      {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dws-gbsync-'));
+        const sync = require('./grokbotsync');
+        const board = require('./listingboard');
+        const drafts = require('./listingdrafts');
+        const { app } = require('electron');
+        const sh = require('electron').shell;
+        board.configure({ userData: app.getPath('userData') });
+        drafts.configure({ userData: app.getPath('userData') });
+        await exec(`api.setConfig({ returnsSync: { folder: ${JSON.stringify(dir)}, station: 'E2E-HERE' }, grokBot: { webhookUrl: 'http://127.0.0.1:9/hook', webhookKey: 'drive-secret', syncDrive: true } })`);
+        const raw = fs.existsSync(path.join(dir, 'grok-bot-config.json')) ? fs.readFileSync(path.join(dir, 'grok-bot-config.json'), 'utf8') : '';
+        const pulled = sync.read(dir);
+        const note = await exec(`(async () => { await openSettings('grokbot'); const on = document.getElementById('setGbNote').textContent; const extra = !document.getElementById('setGbSyncNote').hidden; $('settingsDialog').close(); return { on, extra, sync: document.getElementById('setGbSync').checked }; })()`);
+        const jobId = 'draft-job-1';
+        const draftDir = path.join(dir, 'listing-drafts', jobId);
+        fs.mkdirSync(draftDir, { recursive: true });
+        fs.writeFileSync(path.join(draftDir, 'eBay-Upload.csv'), 'sku\\nX135\\n');
+        board.upsert(dir, { jobId, marketplace: 'ebay', title: 'eBay X135', status: 'needs_review', draftFile: { name: 'eBay-Upload.csv', relativePath: `listing-drafts/${jobId}/eBay-Upload.csv` }, updatedAt: new Date().toISOString() });
+        const wasOpen = sh.openPath;
+        let opened = '';
+        sh.openPath = async (p) => { opened = p; return ''; };
+        const openRes = await exec(`api.listingBoardOpenFile(${JSON.stringify(jobId)})`);
+        sh.openPath = wasOpen;
+        const cached = openRes && openRes.path && fs.existsSync(openRes.path);
+        check('listings: Drive sync writes an encrypted Grok Bot copy, other stations can read it, and Open file caches the draft',
+          raw && !raw.includes('drive-secret') && pulled && pulled.webhookKey === 'drive-secret' && note && /returns-sync/.test(note.on) && !/stay on this computer/.test(note.on) && note.extra
+          && openRes && openRes.ok && cached && opened === openRes.path, { raw: raw.slice(0, 80), pulled: pulled && { url: pulled.webhookUrl, key: pulled.webhookKey ? 'set' : '' }, note, openRes, opened, cached });
+        await exec(`api.setConfig({ returnsSync: { folder: '', station: '' }, grokBot: { syncDrive: false } })`);
       }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price

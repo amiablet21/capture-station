@@ -9,5 +9,8 @@ tools/walmart.env
 tools/walmart-lister-data.json
 # stock-history rows written by tools/linnworks/lw.js receive (upload them to returns-sync)
 stocklog-*.jsonl
+# Grok Bot webhook copy for returns-sync (never committed)
+grok-bot-config.json
+grok-bot-config.key
 # DWS Server (server/): its database and backups
 dws-data/

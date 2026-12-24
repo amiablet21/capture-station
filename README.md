@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.327 highlights
+
+- **Pricing › Listings is compact**, matching Prices and CB Creation. **Not listed** groups SKUs by model and condition, with a tick on the group; the group header has no SKU-count pill.
+- **Queue** is a chat with Grok Bot: its messages on the left, yours on the right. Reply or Approve still asks for a yes. **Open file** copies the draft from the returns-sync folder and opens it.
+- **Settings › Grok Bot** can sync the webhook URL and key to other stations through the private returns-sync Drive folder. They stay out of the app's code.
+
+Tried: the Listings page, a stand-in webhook, and a throwaway returns-sync folder in the app's checks. Not yet tried: the real Grok Bot webhook, or a second station picking the Drive copy up.
+
 ## v1.32.326 highlights
 
 - **The Mac build defaults to an Intel runner** (`macos-15-intel`) so a stuck Apple Silicon queue does not cancel the universal DMG. The DMG still runs on Intel and Apple Silicon.
