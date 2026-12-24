@@ -2383,6 +2383,10 @@ module.exports = async function run({ app, win, db, clipboard }) {
     check('orders:unpark refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
     res = await exec(`api.stockSetTitle('sid-1', 'A title')`);
     check('stock:setTitle refused in capture-only mode', res && res.ok === false && /capture-only/i.test(res.error || ''), res);
+    for (const call of [`api.stockDescription('sid-1')`, `api.stockSetDescription('sid-1', 'x')`]) {
+      res = await exec(call);
+      check(`${call} refused in capture-only mode`, res && res.ok === false && /capture-only/i.test(res.error || ''), res);
+    }
     for (const [label, call] of [['wmsite:go', `api.wmsiteGo('galaxy tab a9')`], ['walmart:siteSearch', `api.walmartSiteSearch('galaxy tab a9', 1)`], ['walmart:mine', 'api.walmartMine()'], ['walmart:itemDetails', `api.walmartItemDetails('1735902284')`],
       ['walmart:mapState', `api.walmartMapState(['X'])`], ['walmart:pricing', 'api.walmartPricing()'],
       ['walmart:pricingSave', `api.walmartPricingSave([{ sku: 'X', strategy: 'S', min: 1, max: 2 }], [])`],
@@ -5204,6 +5208,31 @@ module.exports = async function run({ app, win, db, clipboard }) {
         check('mapping ahead: an active marketplace listing Linnworks lacks is a row (the unlinked first), a retired one is not, and the link scan\'s records name its item',
           own.map(r => r.sku).join() === 'W-NEW,W-SCAN' && own[0].linked === false && own[0].channelRefId === '5' && own[0].ahead === 'own'
             && own[1].linked === true && own[1].linkedItemId === 'sid-9', own);
+      }
+      {
+        // the Edit item pop-up's description: one extended property of its own,
+        // made, changed and taken off, and no other call or property touched
+        const c = new lwMod.LinnworksClient({});
+        const calls = [];
+        let props = [{ pkRowId: 'pad', ProperyName: 'DropshipPad', PropertyValue: '7' }];
+        c.call = async (name, body) => {
+          if (/GetInventoryItemExtendedProperties/.test(name)) return props.map(p => ({ ...p }));
+          calls.push(name);
+          if (/Create/.test(name)) props.push(...body.inventoryItemExtendedProperties);
+          if (/Update/.test(name)) props = props.map(p => body.inventoryItemExtendedProperties.find(n => n.pkRowId === p.pkRowId) || p);
+          if (/Delete/.test(name)) props = props.filter(p => !body.inventoryItemExtendedPropertyIds.includes(p.pkRowId));
+          return null;
+        };
+        const none = await c.getDescription('sid-1');
+        const made = await c.setDescription('sid-1', 'Gray, Wi-Fi only.\nWith charger.');
+        const same = await c.setDescription('sid-1', 'Gray, Wi-Fi only.\nWith charger.');
+        const upd = await c.setDescription('sid-1', 'LTE');
+        const off = await c.setDescription('sid-1', '');
+        const again = await c.setDescription('sid-1', '');
+        check('item description: made, changed and taken off as its own property, nothing sent when nothing changed, the dropship pad left alone',
+          none === '' && made === 'Gray, Wi-Fi only.\nWith charger.' && same === made && upd === 'LTE' && off === '' && again === ''
+            && calls.join() === ['Create', 'Update', 'Delete'].map(k => `Inventory/${k}InventoryItemExtendedProperties`).join()
+            && props.length === 1 && props[0].pkRowId === 'pad' && props[0].PropertyValue === '7', { calls, props });
       }
       {
         // the price Linnworks sends on to eBay and Temu: an existing row is
