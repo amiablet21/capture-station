@@ -14494,6 +14494,23 @@ function rnItemOf(stockItemId, sku) {
   return all.find(i => stockItemId && i.stockItemId === stockItemId)
     || all.find(i => String(i.sku).toUpperCase() === String(sku).toUpperCase()) || null;
 }
+// The optional description is read from Linnworks as the dialog opens; until
+// it is in (ctx.desc null) the box stays shut, so Save can't overwrite text
+// nobody has seen.
+async function rnDescLoad(ctx) {
+  const box = $("rnDesc");
+  ctx.desc = null;
+  box.value = '';
+  box.disabled = true;
+  box.placeholder = 'Reading…';
+  const res = await api.stockDescription(ctx.stockItemId).catch(err => ({ ok: false, error: err.message }));
+  if (rnCtx !== ctx) return;
+  if (!res || !res.ok) { box.placeholder = `Couldn't read the description: ${(res && res.error) || 'no answer from Linnworks'}`; return; }
+  ctx.desc = res.text;
+  box.value = res.text;
+  box.placeholder = "Leave empty if you don't need one";
+  box.disabled = false;
+}
 function openRenameDialog(sku, stockItemId) {
   const it = rnItemOf(stockItemId, sku);
   rnCtx = { sku, stockItemId, title: (it && it.title) || '' };
@@ -14501,6 +14518,7 @@ function openRenameDialog(sku, stockItemId) {
   $("rnNew").value = sku;
   $("rnTitle").value = rnCtx.title;
   $("rnErr").hidden = true;
+  rnDescLoad(rnCtx);
   $("renameDialog").showModal();
   $("rnNew").focus();
   $("rnNew").select();
@@ -14531,7 +14549,9 @@ $("rnSave").addEventListener("click", async () => {
   const title = $("rnTitle").value.replace(/\s+/g, " ").trim();
   const skuChanged = next !== String(ctx.sku).toUpperCase();
   const titleChanged = title !== ctx.title;
-  if (!skuChanged && !titleChanged) { $("renameDialog").close(); return; }
+  const desc = $("rnDesc").value.trim();
+  const descChanged = ctx.desc !== null && desc !== ctx.desc.trim();
+  if (!skuChanged && !titleChanged && !descChanged) { $("renameDialog").close(); return; }
   const fail = (msg) => { $("rnErr").textContent = msg; $("rnErr").hidden = false; };
   $("rnSave").disabled = true;
   let newSku = ctx.sku;
@@ -14563,7 +14583,7 @@ $("rnSave").addEventListener("click", async () => {
     if (!res || !res.ok) {
       $("rnSave").disabled = false;
       // a rename that already went through stays; the dialog now edits the new SKU
-      if (skuChanged) { rnCtx = { ...ctx, sku: newSku }; $("rnOld").textContent = newSku; }
+      if (skuChanged) { ctx.sku = newSku; $("rnOld").textContent = newSku; }
       fail(`${skuChanged ? `Renamed to ${newSku}, but the title` : "The title"} did not save: ${(res && res.error) || "Linnworks refused it."}`);
       loadStock();
       return;
@@ -14578,11 +14598,30 @@ $("rnSave").addEventListener("click", async () => {
       loadStock();
     });
   }
+  if (descChanged) {
+    const res = await api.stockSetDescription(ctx.stockItemId, desc).catch(err => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) {
+      $("rnSave").disabled = false;
+      // what went through stays; pressing Save again only retries the description
+      ctx.sku = newSku;
+      ctx.title = title;
+      $("rnOld").textContent = newSku;
+      fail(`The description did not save${skuChanged || titleChanged ? ', the rest did' : ''}: ${(res && res.error) || "Linnworks refused it."}`);
+      if (skuChanged || titleChanged) loadStock();
+      return;
+    }
+    const oldDesc = ctx.desc;
+    const sid = ctx.stockItemId;
+    pushUndo(`put the old description back on ${newSku}`, async () => {
+      const r = await api.stockSetDescription(sid, oldDesc);
+      if (!r || !r.ok) throw new Error((r && r.error) || 'Description change back failed');
+    });
+  }
   $("rnSave").disabled = false;
   $("renameDialog").close();
-  toast(skuChanged && titleChanged ? `${ctx.sku} renamed to ${newSku} and its title saved`
-    : skuChanged ? `${ctx.sku} renamed to ${newSku} — links and history followed`
-    : `Title saved for ${newSku}`);
+  const also = [titleChanged && 'title', descChanged && 'description'].filter(Boolean).join(' and ');
+  toast(skuChanged ? `${ctx.sku} renamed to ${newSku}${also ? ` and its ${also} saved` : ' — links and history followed'}`
+    : `${also.charAt(0).toUpperCase()}${also.slice(1)} saved for ${newSku}`);
   rnCtx = null;
   loadStock();
 });
