@@ -2,6 +2,19 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.319 highlights
+
+- **The Package Manifest app is inside DWS Stock** (owner 2026-12-23: "I want to add another software within here ... with the same design"), under Ship and Returns.
+- **Ship › Pickup manifest**: scan the packages UPS or FedEx picks up. SKU, order and marketplace fill in by themselves from the labels and orders the app knows. Print and email prints the driver's sheet and sends the list. **Not scanned** lists today's labels whose package was not scanned. A number scanned twice is red, and nothing prints or sends until it is taken out.
+- **Returns › Return scan**: the returns list, emailed the same way.
+- **Ship › Dropship labels**: drop the supplier label PDFs in, type the last 4 of the tracking number and the SKU fills in. The SKU on the label is blacked out and printed under it, all labels go into one PDF, and Copy list for email has the lines and the totals to invoice.
+- **Ship › Insurance**: Walmart packages over an amount ($500 unless changed), read from Walmart itself with no file to upload, saved as InsureShield's own file.
+- **Ship › Serial scan**: a scan sheet with columns of your own, printed or saved as CSV.
+- **Settings › Shipping › Manifest emails** holds the Make.com webhook's address and password (encrypted on that computer) and who gets the email. Until it is filled in, the manifest prints and says it was not emailed.
+- Left out: the UPS Batch tab and the Label Printer button.
+
+Tried: every page in the app's checks, with made-up orders and labels and a stand-in webhook. Not yet tried: the real webhook, a real printer or scanner, real UPS, FedEx and UPS.com label PDFs, and an upload to InsureShield.
+
 ## v1.32.318 highlights
 
 - **CB Creation no longer jumps to Orders** (owner 2026-12-23: "it randomyl directs me to the order page"). Every background update (a new order, a sync) checks that the open page is one this computer shows, and CB Creation was missing from that list, so each update sent it to Orders.

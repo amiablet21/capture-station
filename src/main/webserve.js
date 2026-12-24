@@ -58,7 +58,7 @@ function bridgeSource(version) {
     if (document.querySelector('dialog[open]')) return true;
     const el = document.activeElement;
     if (!document.hidden && el && el.matches('input, textarea, select, [contenteditable="true"]') && el.value) return true;
-    try { return prNEditsIn(null) > 0 || iv.dirty; } catch { return false; } // Pricing changes not sent yet, an invoice not saved
+    try { return prNEditsIn(null) > 0 || iv.dirty || dl.items.length > 0; } catch { return false; } // Pricing changes not sent yet, an invoice not saved, dropship labels not combined
   };
   let renewing = false;
   function renew() {

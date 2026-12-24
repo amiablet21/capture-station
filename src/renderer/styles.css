@@ -9705,3 +9705,46 @@ html:is([data-menu="left"], [data-solo]) {
 .iv-note.is-bad { color: var(--neg-text); }
 .iv-pane { flex: 1; min-height: 0; overflow: auto; background: var(--canvas); padding: 22px; }
 .iv-pane .ivs { border: 1px solid var(--border); }
+
+/* ----- the Package Manifest app (owner 2026-12-23, project files
+   package-manifest/): Pickup manifest, Return scan, Dropship labels,
+   Insurance and Serial scan; borrows the Pricing and HubX table ----- */
+.pm-top { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 10px 14px; flex: none; }
+.pm-top .btn { padding: 5px 13px; font-size: 12.5px; flex: none; }
+.pm-top .sp-seg { flex: none; }
+.pm-top .sp-seg button { padding: 4px 14px; }
+.pm-top .check { font-size: 12.5px; color: var(--muted); }
+.pm-top .input { font-size: 12.5px; padding: 6px 10px; }
+.pm-top .pm-scan { flex: 0 1 330px; min-width: 180px; }
+.pm-top .pm-title { width: 180px; font-weight: 600; }
+.pm-over { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.pm-over .input { width: 74px; }
+.pm .pr-grid td { padding: 6px 12px; }
+.pm .pr-grid .mono { font-size: 12.5px; }
+.pm .pr-grid :is(th, td).pm-n { width: 48px; color: var(--faint); }
+.pm-m { color: var(--muted); }
+.pm .pr-grid :is(th, td).pm-x { text-align: right; white-space: nowrap; }
+.pm-x button, .pm-colx { border: none; background: none; font: inherit; font-size: 12.5px; color: var(--faint); cursor: pointer; padding: 3px 6px; border-radius: 5px; }
+.pm-x button[data-do="more"], #ssCol { color: var(--accent); font-weight: 500; }
+.pm-x button:hover, .pm-colx:hover { background: var(--accent-soft); color: var(--accent-soft-text); }
+.pm-cell { width: 100%; min-width: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text); padding: 3px 6px; margin-left: -7px; }
+.pm-cell:not(.mono) { font: inherit; }
+.pm-cell:hover { border-color: var(--border); }
+.pm-cell:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.pm-col { width: 170px; }
+#serialsPage td:has(.pm-tag) .pm-cell { width: calc(100% - 80px); }
+.pm-tag { margin-left: 8px; font: 600 11px var(--font); color: var(--neg-text); }
+.pm .pr-grid tr.is-dup td { background: var(--neg-bg); }
+.pm-file { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm td .input { font-size: 12.5px; padding: 4px 8px; }
+.pm td .pm-type { width: 96px; }
+.pm td .pm-l4 { width: 74px; }
+.pm td .pm-sku { width: 100%; min-width: 220px; }
+.pm td .pm-qty { width: 52px; text-align: center; }
+.pm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 10px 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); flex: none; }
+.pm-foot b { color: var(--text); }
+.pm-bad { color: var(--neg-text); }
+.pm-dups { display: grid; gap: 10px; max-height: 50vh; overflow: auto; }
+.pm-dup { border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; font-size: 12.5px; }
+.pm-dup > b { display: block; padding: 8px 12px; background: var(--surface-2); }
+.pm-dup > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--border-soft); }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-menu="left" data-theme="light">
+<head>
+<meta charset="UTF-8"><title>Package Manifest under Ship (mock-up)</title>
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<!-- Mock-up, Imran 2026-12-23: the package-manifest app inside DWS Stock.
+     #pickup, #left (labels not scanned), #dup (duplicate pop-up), #dropship, #insurance, #scan; add ,dark.
+     Every tracking number, order and name is made up. -->
+<style>
+.pm .wl-head { padding: 11px 16px; } .pm .btn { padding: 5px 13px; font-size: 12.5px; }
+.pm .sp { flex: 1; } .pm .sp-seg button { padding: 4px 14px; }
+.pm .scan { width: 330px; padding: 7px 11px; font-size: 13px; }
+.pm .pr-grid td { padding: 8px 12px; } .pm .mono { font-family: var(--mono); font-size: 12.5px; }
+.pm td.n, .pm th.n { width: 44px; color: var(--faint); } .pm td.m { color: var(--muted); }
+.pm td.x { width: 40px; color: var(--faint); text-align: right; }
+.pm tr.d td { background: var(--neg-bg); } .pm tr.d .mono { color: var(--neg-text); }
+.pm .tag { margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--neg-text); }
+.pm .ft { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); flex: none; }
+.pm .ft b { color: var(--text); } .pm .tot { padding: 12px 20px 14px; display: flex; flex-wrap: wrap; gap: 7px 26px; border-top: 1px solid var(--border); font-size: 12.5px; }
+.pm .tot span { color: var(--muted); } .pm .cell { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 4px 8px; font: 12.5px var(--mono); color: var(--text); }
+.pm .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); } .pm .chk input { accent-color: var(--accent-fill); }
+.pm .ttl { font-size: 14px; font-weight: 600; width: 190px; padding: 5px 9px; }
+.pm .lnk { color: var(--accent); font-weight: 500; }
+.veil { position: fixed; inset: 0; background: rgba(20,20,20,.38); display: grid; place-items: center; z-index: 20; }
+.box { width: 500px; background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 16px 48px rgba(0,0,0,.2); }
+.box h3 { font-size: 16px; font-weight: 600; } .box p { font-size: 12.5px; color: var(--muted); margin: 5px 0 12px; }
+.box .g { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; } .box .g > b { display: block; font: 600 12.5px var(--mono); padding: 9px 12px; background: var(--surface-2); }
+.box .l { display: flex; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--border-soft); font-size: 12.5px; } .box .l u { text-decoration: none; color: var(--neg-text); font-weight: 500; }
+.box .a { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<aside class="sidenav" id="sideNav"><div class="sn-brand"><img class="brand-mark" src="../phone-icon.png" width="30" height="30" alt=""><div class="sn-brand-t"><div class="sn-name">DWS Stock</div></div></div><nav class="sn-groups" id="nav"></nav></aside>
+<section class="wlp pm" id="page"></section><div id="over"></div>
+<script>
+const [look = 'pickup', dark] = (location.hash.slice(1) || 'pickup').split(','), $ = (id) => document.getElementById(id);
+if (dark) document.documentElement.dataset.theme = 'dark';
+const I = { Orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', Stock: '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>', Pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', Returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', Recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', Ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>' };
+const at = { pickup: 1, left: 1, dup: 1, dropship: 2, insurance: 3, scan: 4 }[look];
+$('nav').innerHTML = Object.keys(I).map(n => `<button class="sn-grp ${n === 'Ship' ? 'is-on is-expanded' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg><span>${n}</span>${n === 'Stock' ? '' : '<span class="sn-car">›</span>'}</button>` + (n === 'Ship' ? `<div class="sn-sub is-open"><div class="sn-sub-in">${['Labels', 'Pickup manifest', 'Dropship labels', 'Insurance', 'Serial scan'].map((s, i) => `<button class="sn-it ${i === at ? 'is-on' : ''}">${s}</button>`).join('')}</div></div>` : '')).join('');
+const T = (i) => '1Z59E67A03' + String(11410027 + i * 73313).slice(-8), O = (i) => '2001435600' + String(10000 + i * 7331).slice(-5);
+const S = ['X230-128GB-GRAY', 'S25-ULTRA-256GB-BLACK', 'X135-64GB-GRAY', 'S26-256GB-NAVY', 'OPEN-BOX-X230-128GB-SILVER', 'X520-128GB-GRAY', 'S25-FE-128GB-NAVY', 'T390-32GB-BLACK', 'A17-128GB-BLUE', 'X230-256GB-GRAY', 'S26-ULTRA-512GB-BLACK', 'X135-64GB-SILVER', 'A56-256GB-GRAPHITE', 'X620-256GB-GRAY'];
+const M = ['Walmart', 'Walmart', 'eBay', 'Walmart', 'Temu', 'Walmart', 'eBay'];
+const x = '<td class="x">✕</td>', table = (h, b) => `<div class="pr-scroll"><table class="pr-grid hx-grid"><thead><tr>${h}</tr></thead><tbody>${b}</tbody></table></div>`;
+const card = (head, body, foot = '') => `<div class="wlp-card"><div class="wl-head">${head}</div>${body}${foot}</div>`;
+const V = {
+  pickup() {
+    const left = look === 'left', dup = look === 'dup', n = dup ? 13 : 14;
+    const rows = left ? [3, 8, 12].map((k, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${T(k + 40)}</td><td class="mono">${S[k]}</td><td class="mono m">${O(k + 40)}</td><td class="m">${M[k % 7]}</td><td class="m">Label made ${['9:12 AM', '11:40 AM', '2:05 PM'][i]}</td><td class="x"></td></tr>`)
+      : Array.from({ length: 14 }, (_, i) => { const k = dup && i === 13 ? 4 : i, d = dup && k === 4; return `<tr class="${d ? 'd' : ''}"><td class="n">${i + 1}</td><td class="mono">${T(k)}${d ? '<span class="tag">Duplicate</span>' : ''}</td><td class="mono">${S[k]}</td><td class="mono m">${O(k)}</td><td class="m">${M[k % 7]}</td><td class="m">4:${String(2 + Math.floor(i * .7)).padStart(2, '0')} PM</td>${x}</tr>`; });
+    return card(`<div class="sp-seg"><button class="is-on">UPS</button><button>FedEx</button></div><input class="input scan mono" placeholder="Scan or paste tracking numbers"><span class="sp"></span><div class="sp-seg"><button class="${left ? '' : 'is-on'}">Scanned 14</button><button class="${left ? 'is-on' : ''}">Not scanned 3</button></div><button class="btn btn-ghost">Clear</button><button class="btn btn-primary">Print and email</button>`,
+      table(`<th class="n">#</th><th>Tracking</th><th>SKU</th><th>Order</th><th>Marketplace</th><th>${left ? '' : 'Scanned'}</th><th></th>`, rows.join('')));
+  },
+  dropship() {
+    const F = [['UPS', '4471', 'S26-ULTRA-512GB-BLACK', 1], ['UPS', '0938', 'S26-ULTRA-512GB-BLACK', 2], ['FedEx', '7712', 'S25-ULTRA-256GB-BLACK', 1], ['UPS', '6620', 'S26-256GB-NAVY', 1], ['UPS', '', '', 1]];
+    return card('<button class="btn btn-secondary">+ Add label PDFs</button><label class="chk"><input type="checkbox" checked> Black out the SKU</label><label class="chk"><input type="checkbox" checked> Print the SKU under the label</label><span class="sp"></span><button class="btn btn-ghost">Clear</button><button class="btn btn-ghost">Copy list for email</button><button class="btn btn-primary">Combine into one PDF</button>',
+      table('<th class="n">#</th><th>Label</th><th>Type</th><th>Last 4</th><th>SKU</th><th>Qty</th><th></th><th></th>', F.map((f, i) => `<tr><td class="n">${i + 1}</td><td>label-${i + 1}.pdf</td><td class="m">${f[0]}</td><td><input class="cell" style="width:62px" value="${f[1]}" placeholder="0000"></td><td><input class="cell" style="width:270px" value="${f[2]}" placeholder="Fills from the last 4"></td><td><input class="cell" style="width:46px;text-align:center" value="${f[3]}"></td><td class="lnk">+ SKU</td>${x}</tr>`).join('')),
+      '<div class="tot"><b>To invoice</b><div><span class="mono">S26-ULTRA-512GB-BLACK</span> <b>3</b></div><div><span class="mono">S25-ULTRA-256GB-BLACK</span> <b>1</b></div><div><span class="mono">S26-256GB-NAVY</span> <b>1</b></div></div>');
+  },
+  insurance() {
+    const R = [[1299.99, 1], [1249, 1], [1099.98, 2], [899.99, 1], [849, 1], [799.99, 1], [729.98, 2], [619.99, 1], [549, 1]], N = ['J. Example', 'R. Sample', 'C. Placeholder', 'M. Test', 'A. Demo', 'K. Sample', 'L. Example', 'P. Test', 'D. Demo'], C = ['Austin, TX', 'Tampa, FL', 'Columbus, OH', 'Phoenix, AZ', 'Denver, CO', 'Reno, NV', 'Macon, GA', 'Boise, ID', 'Erie, PA'], K = [10, 1, 3, 13, 1, 13, 3, 6, 5];
+    return card('<button class="btn btn-ghost">Shipped today ▾</button><span class="chk">Over $ <input class="cell" style="width:58px" value="500"></span><span class="sp"></span><button class="btn btn-primary">Download InsureShield file</button>',
+      table('<th class="n">#</th><th>Tracking</th><th>SKU</th><th>Order</th><th>Customer</th><th>Ship to</th><th class="num">Insured value</th>', R.map((r, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${T(i + 20)}</td><td class="mono">${S[K[i]]}${r[1] > 1 ? ' <span style="color:var(--muted)">× 2</span>' : ''}</td><td class="mono m">${O(i + 20)}</td><td>${N[i]}</td><td class="m">${C[i]}</td><td class="num mono">$${r[0].toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>`).join('')),
+      `<div class="ft"><span><b>9</b> of 47 packages</span><span class="sp"></span><span>Total insured <b class="mono">$${R.reduce((a, r) => a + r[0], 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</b></span></div>`);
+  },
+  scan() {
+    return card('<input class="input ttl" value="Serial Numbers"><input class="input scan mono" placeholder="Scan or paste serial numbers"><span class="sp"></span><button class="btn btn-ghost">Clear</button><button class="btn btn-ghost">Download CSV</button><button class="btn btn-primary">Print</button>',
+      table('<th class="n">#</th><th>Serial Number</th><th>SKU</th><th class="lnk" style="color:var(--accent)">+ Column</th><th></th>', Array.from({ length: 9 }, (_, i) => `<tr><td class="n">${i + 1}</td><td class="mono">R52X${['A1B7K', 'C40QM', 'D93TE', 'F18ZP', 'H66RN', 'J02VW', 'K75LS', 'M31GX', 'N84YD'][i]}0${i + 1}</td><td class="mono">${S[i < 5 ? 0 : 2]}</td><td></td>${x}</tr>`).join('')),
+      '<div class="ft"><span><b>9</b> scanned</span></div>');
+  },
+};
+$('page').innerHTML = (V[look] || V.pickup)();
+if (look === 'dup') $('over').innerHTML = `<div class="veil"><div class="box"><h3>1 tracking number was scanned twice</h3><p>Remove the extra one to print and email.</p><div class="g"><b>${T(4)}</b><div class="l"><span>Line 5 · 4:04 PM · ${S[4]}</span><u>Remove</u></div><div class="l"><span>Line 14 · 4:11 PM · ${S[4]}</span><u>Remove</u></div></div><div class="a"><button class="btn btn-ghost">Cancel</button><button class="btn btn-ghost">Remove extras</button><button class="btn btn-primary" disabled>Print and email</button></div></div></div>`;
+</script>
+</body></html>

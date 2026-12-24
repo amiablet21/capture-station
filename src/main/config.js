@@ -52,6 +52,16 @@ function encryptWalmart(w) {
   }
 }
 
+// the manifest emails' webhook and its password (manifestEnc)
+function encryptManifest(m) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.encryptString(JSON.stringify({ webhookUrl: (m && m.webhookUrl) || '', token: (m && m.token) || '' })).toString('base64');
+  } catch {
+    return null;
+  }
+}
+
 function decryptCreds(b64) {
   try {
     return JSON.parse(safeStorage.decryptString(Buffer.from(b64, 'base64')));
@@ -163,6 +173,10 @@ const DEFAULTS = {
   // the server's address, who signed in, and the token it gave (kept
   // encrypted like the other credentials, serverLinkEnc). No password.
   serverLink: { url: '', username: '', token: '' },
+  // Ship › Pickup manifest and Returns › Return scan (owner 2026-12-23): the
+  // Make.com webhook that sends the emails, its password, and who gets them.
+  // The first two are encrypted like the other credentials (manifestEnc).
+  manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '', carrier: 'UPS' },
   // Low-stock alerting: optional webhook POSTed once per SKU when Available
   // crosses below the minimum level (re-armed when it recovers above).
   lowStock: { webhookUrl: '' },
@@ -323,6 +337,12 @@ function load() {
     if (w) stored.walmart = { ...(stored.walmart || {}), ...w };
     delete stored.walmartEnc;
   }
+  if (stored.manifestEnc) {
+    let m = null;
+    try { m = JSON.parse(safeStorage.decryptString(Buffer.from(stored.manifestEnc, 'base64'))); } catch { /* other machine */ }
+    if (m) stored.manifest = { ...(stored.manifest || {}), ...m };
+    delete stored.manifestEnc;
+  }
   // migration: Temu shipped with no order URL; fill in the real one for
   // configs saved before it was known (a blank means "never set", not
   // "deliberately cleared" — clearing it just makes the PO# copy instead)
@@ -419,6 +439,11 @@ function save(patch) {
   if (hEnc) {
     persisted.hubxEnc = hEnc;
     persisted.hubx = { ...(persisted.hubx || {}), clientId: '', clientSecret: '' };
+  }
+  const mEnc = encryptManifest(cfg.manifest);
+  if (mEnc) {
+    persisted.manifestEnc = mEnc;
+    persisted.manifest = { ...(persisted.manifest || {}), webhookUrl: '', token: '' };
   }
   const lEnc = encryptLink(cfg.serverLink);
   if (lEnc) {

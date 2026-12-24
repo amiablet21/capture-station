@@ -5083,6 +5083,155 @@ module.exports = async function run({ app, win, db, clipboard }) {
       await exec(`api.setConfig(${JSON.stringify({ captureOnly: cuWas.captureOnly, pages: cuWas.pages })}).then(() => refresh())`);
     }
 
+    // the Package Manifest app (owner 2026-12-23): Ship › Pickup manifest,
+    // Dropship labels, Insurance, Serial scan and Returns › Return scan.
+    // The webhook is a local server; Walmart is faked at the client.
+    {
+      const manifest = require('./manifest');
+      const insurance = require('./insurance');
+      const droplabels = require('./dropshiplabels');
+      const { WalmartClient } = require('./walmart');
+      const { PDFDocument } = require('pdf-lib');
+      const dlg = require('electron').dialog;
+      const { nativeImage } = require('electron');
+      const pmPath = require('node:path');
+      const wmLine = (n, sku, price, tracking, at, qty = 1, status = 'Shipped') => ({
+        lineNumber: String(n), item: { sku, productName: sku }, orderLineQuantity: { amount: String(qty) }, charges: { charge: [{ chargeType: 'PRODUCT', chargeAmount: { currency: 'USD', amount: price } }] },
+        orderLineStatuses: { orderLineStatus: [{ status, statusQuantity: { amount: String(qty) }, trackingInfo: tracking ? { shipDateTime: at, trackingNumber: tracking, carrierName: { carrier: 'UPS' } } : null }] },
+      });
+      const wmOrder = (po, lines, name = 'Jordan Example') => ({ purchaseOrderId: po, customerOrderId: `2${po}`, orderDate: Date.now() - 86400000, orderLines: { orderLine: lines }, shippingInfo: { postalAddress: { name, address1: '1 Test Road', city: 'Dallas', state: 'TX', postalCode: '07501', country: 'USA' } } });
+      const now = Date.now(), old = now - 40 * 86400000;
+      const wmOrders = [
+        wmOrder('300000000000001', [wmLine(1, 'S26-512GB-BLACK', 400, '1ZE2E00000000A4471', now), wmLine(2, 'S25-256GB-NAVY', 300, '1ZE2E00000000A4471', now)]),
+        wmOrder('300000000000002', [wmLine(1, 'X135-64GB-GRAY', 1200, '1ZE2E00000000B0938', now, 2)]),
+        wmOrder('300000000000003', [wmLine(1, 'X230-128GB-GRAY', 199, '1ZE2E00000000C7712', now)]),
+        wmOrder('300000000000004', [wmLine(1, 'S26-512GB-BLACK', 900, '1ZE2E00000000D0001', old), wmLine(2, 'S26-512GB-BLACK', 900, '', 0, 1, 'Cancelled'), wmLine(3, 'S26-512GB-BLACK', 900, '', 0, 1, 'Acknowledged')]),
+        wmOrder('300000000000005', [wmLine(1, 'X230-128GB-GRAY', 199, '1ZE2E00000000E7712', now)]),
+      ];
+
+      check('Manifest: a FedEx barcode becomes its 12-digit number, a UPS one stays', manifest.normalize('1027123456789012345678553924213303') === "553924213303" && manifest.normalize('9612345678901234567890') === '345678901234567890'.slice(-12) && manifest.normalize(' 1Z59E67A0311410027 ') === '1Z59E67A0311410027');
+      const ships = insurance.shipments(wmOrders, now - 1000, now + 1000);
+      check('Insurance: one box is one value, two units in one line are not doubled, cancelled and unshipped lines are out',
+        ships.length === 4 && ships[0].value === 1200 && ships[1].value === 700 && ships[1].items.length === 2, ships.map(s => [s.tracking, s.value]));
+      const fr = insurance.fileRow(ships[1], { line1: '9 Dock St', line2: 'Unit 4', city: 'Fairfield', state: 'NJ', zip: '07004' });
+      check('Insurance: the file row follows SmartUpload\'s headers, ZIPs keep their zero', fr.length === insurance.HEADERS.length && fr[3] === 'SMP' && fr[9] === '07501' && fr[14] === '07004' && fr[11] === '9 Dock St, Unit 4' && /^\d\d\/\d\d\/\d{4}$/.test(fr[2]) && fr[16] === '300000000000001', fr);
+
+      const pmWas = structuredClone(require('./config').load());
+      const pmReal = [WalmartClient.prototype.sellerOrdersSince, dlg.showSaveDialog];
+      WalmartClient.prototype.sellerOrdersSince = async () => wmOrders;
+      const hooks = [];
+      let hookStatus = 200;
+      const server = require('node:http').createServer((q, r) => { let b = ''; q.on('data', d => { b += d; }); q.on('end', () => { hooks.push({ token: q.headers['x-manifest-token'], body: JSON.parse(b) }); r.statusCode = hookStatus; r.end('Accepted'); }); });
+      await new Promise(r => server.listen(0, '127.0.0.1', r));
+      // the webhook must be https: the send itself is redirected to the local one
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (u, o) => realFetch(String(u).startsWith('https://hook.e2e.test/') ? `http://127.0.0.1:${server.address().port}/` : u, o);
+      const prints = [];
+      const onWc = (_e, wc) => { wc.print = (o, cb) => { wc.executeJavaScript('document.body.innerText').then(t => { prints.push(t); cb(true, ''); }); }; };
+      app.on('web-contents-created', onWc);
+      const pmFile = pmPath.join(app.getPath('userData'), 'manifest.json');
+      const outDir = require('node:fs').mkdtempSync(pmPath.join(require('node:os').tmpdir(), 'pm-e2e-'));
+      const fsx = require('node:fs');
+      dlg.showSaveDialog = async (_w, o) => ({ canceled: false, filePath: pmPath.join(outDir, pmPath.basename(o.defaultPath)) });
+      const scan = async (id, v) => { await exec(`(() => { const i = $('${id}'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`); await sleep(250); };
+      try {
+        await exec(`api.setConfig({ captureOnly: false, pages: { returns: true, ship: true, stock: true }, walmart: { clientId: 'e2e', clientSecret: 'e2e' }, ups: { shipFrom: { company: 'E2E Shop', line1: '9 Dock St', city: 'Fairfield', state: 'NJ', zip: '07004' } }, manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '' } }).then(() => refresh())`);
+        db.shipLabelAdd({ kind: 'ship', reference: '300000000000009', fromPo: true, source: 'Walmart', tracking: '1ZE2E00000000F1111', carrier: 'UPS', serviceName: 'Ground', party: {} });
+        await exec(`showPage('manifest')`);
+        await sleep(1200);
+        const first = await exec(`({ left: pm.left.map(x => x.t), menu: [...document.querySelectorAll('.sn-it')].filter(x => x.classList.contains('is-on')).map(x => x.textContent) })`);
+        check('Manifest: a label made today that was not scanned is listed', first.left.includes('1ZE2E00000000F1111') && first.menu.includes('Pickup manifest'), first);
+        await scan('pmScan', '1ze2e00000000f1111');
+        await scan('pmScan', '1ZE2E00000000C7712');
+        await scan('pmScan', '1ZE2E00000000C7712');
+        const two = await exec(`({ n: pm.rows.length, left: pm.left.map(x => x.t), sku: pm.rows[1].sku, order: pm.rows[1].order, dup: document.querySelectorAll('#pmRows tr.is-dup').length, box: $('pmScan').value, focus: document.activeElement.id })`);
+        check('Manifest: a scan leaves Not scanned, finds its order, and a double is marked', two.n === 3 && !two.left.includes('1ZE2E00000000F1111') && two.sku === 'X230-128GB-GRAY' && two.order === '300000000000003' && two.dup === 2 && two.box === '' && two.focus === 'pmScan', two);
+        const forced = await exec(`api.manifestSend('pickup')`);
+        await exec(`$('pmSend').click()`); await sleep(200);
+        const pop = await exec(`({ open: $('pmDupDlg').open, off: $('pmDupGo').disabled })`);
+        check('Manifest: a double stops the print and the email', forced.duplicates === true && pop.open && pop.off && !hooks.length && !prints.length, { forced, pop });
+        await exec(`$('pmDupAll').click()`); await sleep(300);
+        await exec(`$('pmDupGo').click()`); await sleep(1200);
+        const noMail = await exec(`({ n: pm.rows.length, toast: $('toast').textContent })`);
+        check('Manifest: with no webhook it prints and says it was not emailed', noMail.n === 2 && prints.length === 1 && /webhook is not set/.test(noMail.toast) && /Total: 2 packages/.test(prints[0]) && /E2E Shop/.test(prints[0]) && /X230-128GB-GRAY/.test(prints[0]), { noMail, prints });
+        await exec(`api.setConfig({ manifest: { webhookUrl: 'https://hook.e2e.test/x', token: 'e2e-secret', toEmail: 'a@example.com', ccEmails: 'b@example.com, c@example.com' } })`);
+        const pub = await exec('api.getConfig()');
+        const disk = fsx.readFileSync(pmPath.join(app.getPath('userData'), 'config.json'), 'utf8');
+        check('Manifest: the webhook and its password never reach the page', pub.manifest.hasWebhookUrl && pub.manifest.hasToken && !JSON.stringify(pub).includes('e2e-secret') && (!require('electron').safeStorage.isEncryptionAvailable() || !disk.includes('e2e-secret')), pub.manifest);
+        await exec('pmSend()');
+        const h = hooks[0] || { body: {} };
+        check('Manifest: the email is Package Manifest\'s own message', hooks.length === 1 && h.token === 'e2e-secret' && h.body.app_token === 'e2e-secret' && h.body.doc_type === 'manifest' && h.body.carrier === 'UPS' && h.body.to_email === 'a@example.com' && h.body.cc_emails.length === 2 && h.body.total_packages === 2 && h.body.tracking_numbers[1].tracking === '1ZE2E00000000C7712' && /<th>Time Scanned<\/th>/.test(h.body.tracking_table_html) && prints.length === 2, h.body);
+        hookStatus = 500;
+        const failed = await exec(`api.manifestSend('pickup')`);
+        hookStatus = 200;
+        check('Manifest: an email that fails still prints and says so', failed.ok && !failed.emailed && /answered 500/.test(failed.error) && prints.length === 3, failed);
+        await exec(`api.manifestClear('pickup')`);
+        const cleared = await exec(`api.manifestList('pickup')`);
+        check('Manifest: after Clear the scanned labels stay scanned', cleared.rows.length === 0 && !cleared.left.some(x => x.t === '1ZE2E00000000F1111') && fsx.existsSync(pmFile), cleared.left);
+
+        await exec(`showPage('retscan')`); await sleep(500);
+        await scan('pmScan', '1ZE2ERETURN0000001');
+        await exec('pmSend()');
+        const rh = hooks[hooks.length - 1].body;
+        const rs = await exec(`({ page: activePage, seg: $('pmView').children[1].hidden, btn: $('pmSend').textContent })`);
+        check('Return scan: the list is emailed as a return and nothing prints', rh.doc_type === 'return' && rh.tracking_numbers[0].time_received && prints.length === 3 && rs.seg && rs.btn === 'Email the list', { rh, rs });
+
+        await exec(`$('insMin').value = '500'; showPage('insurance')`); await sleep(900);
+        const il = await exec(`({ rows: ins.rows.map(r => [r.t, r.value]), foot: $('insFoot').textContent })`);
+        check('Insurance: only today\'s packages over the amount', il.rows.length === 2 && il.rows[0][1] === 1200 && /2 of 4 Walmart packages/.test(il.foot), il);
+        await exec(`$('insFile').click()`); await sleep(500);
+        const xf = fsx.readdirSync(outDir).find(f => /^SmartUpload_.*\.xlsx$/.test(f));
+        check('Insurance: the InsureShield file is saved', !!xf && fsx.statSync(pmPath.join(outDir, xf)).size > 1000, fsx.readdirSync(outDir));
+
+        // two made-up labels: a UPS one with its thick black bar, a FedEx one without
+        const label = async (bar) => {
+          const w = 400, ht = 600, px = Buffer.alloc(w * ht * 4, 255);
+          if (bar) px.fill(0, w * 4 * 200, w * 4 * 220);
+          const jpg = nativeImage.createFromBitmap(px, { width: w, height: ht }).toJPEG(90);
+          const d = await PDFDocument.create(); const p = d.addPage([612, 792]);
+          p.drawImage(await d.embedJpg(jpg), { x: 0, y: 392, width: 267, height: 400 });
+          return Buffer.from(await d.save()).toString('base64');
+        };
+        const [ups, fedex] = [await label(true), await label(false)];
+        await exec(`showPage('droplabels')`); await sleep(300);
+        await exec(`(async () => { const f = (n, b) => new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n); await dlAddFiles([f('a.pdf', '${ups}'), f('b.pdf', '${fedex}'), f('a-again.pdf', '${ups}'), f('bad.pdf', '${Buffer.from('nope').toString('base64')}')]); })()`);
+        const da = await exec(`({ items: dl.items.map(i => [i.name, i.type]), toast: $('toast').textContent })`);
+        check('Dropship labels: UPS and FedEx are told apart, a double and a broken file are left out', JSON.stringify(da.items) === '[["a.pdf","ups"],["b.pdf","fedex"]]' && /a-again\.pdf/.test(da.toast) && /bad\.pdf/.test(da.toast), da);
+        const typeIn = (i, f, v) => exec(`(() => { const e = document.querySelector('#dlRows tr[data-i="${i}"] [data-f="${f}"]'); e.focus(); e.value = '${v}'; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+        await typeIn(0, 'last4', '4471'); await sleep(500);
+        await typeIn(1, 'last4', '7712'); await sleep(700);
+        const df = await exec(`({ a: dl.items[0].skus, b: dl.items[1].skus, hint: dl.items[1].hint, foot: $('dlFoot').textContent })`);
+        check('Dropship labels: the last 4 fill every SKU of the order, and two orders with the same 4 fill nothing', df.a.map(s => s.sku).join() === 'S26-512GB-BLACK,S25-256GB-NAVY' && df.b[0].sku === '' && /2 orders end in 7712/.test(df.hint) && /To invoice/.test(df.foot), df);
+        await typeIn(1, 'sku', 'S26-512GB-BLCK');
+        check('Dropship labels: a SKU one letter off is asked about', /BLACK and S26-512GB-BLCK: the same SKU\?|BLCK and S26-512GB-BLACK: the same SKU\?/.test(await exec(`$('dlFoot').textContent`)));
+        await exec(`$('dlCombine').click()`); await sleep(900);
+        const pf = fsx.readdirSync(outDir).find(f => /^Dropship_Labels_.*\.pdf$/.test(f));
+        const made = pf && await PDFDocument.load(fsx.readFileSync(pmPath.join(outDir, pf)));
+        check('Dropship labels: one PDF with every label', made && made.getPageCount() === 2, { pf, dir: fsx.readdirSync(outDir) });
+        const odd = await PDFDocument.create(); odd.addPage([288, 432]);
+        const oddOut = await droplabels.combine([{ bytes: Buffer.from(await odd.save()), type: 'ups', skus: [] }], { hide: true, stamp: true });
+        check('Dropship labels: a page size it doesn\'t know is said to be not blacked out', oddOut.unmarked.length === 1);
+        await exec(`dl.items = []; api.dropLabelsForget(); dlDraw()`);
+
+        await exec(`ss.rows = []; ss.cols = ['Serial Number']; showPage('serials')`); await sleep(300);
+        await scan('ssScan', 'R52X1'); await scan('ssScan', 'R52X1'); await scan('ssScan', 'R52X2');
+        await exec(`$('ssPrint').click()`); await sleep(200);
+        const sd = await exec(`$('pmDupDlg').open`);
+        await exec(`$('pmDupAll').click()`); await sleep(100); await exec(`$('pmDupGo').click()`); await sleep(900);
+        check('Serial scan: a double holds the print back, then it prints', sd && prints.length === 4 && /Total: 2/.test(prints[3]) && /R52X2/.test(prints[3]), { sd, p: prints[3] });
+        if (process.env.PM_SHOTS) await require(process.env.PM_SHOTS)({ exec, sleep, win });
+        await exec(`ss.rows = []; ssSave()`);
+      } finally {
+        [WalmartClient.prototype.sellerOrdersSince, dlg.showSaveDialog] = pmReal;
+        globalThis.fetch = realFetch;
+        app.removeListener('web-contents-created', onWc);
+        server.close();
+        fsx.rmSync(outDir, { recursive: true, force: true });
+        await exec(`showPage('capture')`);
+        await exec(`api.setConfig(${JSON.stringify({ captureOnly: pmWas.captureOnly, pages: pmWas.pages, walmart: { clientId: '', clientSecret: '' }, ups: { shipFrom: pmWas.ups.shipFrom } })}).then(() => refresh())`);
+      }
+    }
+
     // Returns › Invoices (owner 2026-12-23): a PO# fills the invoice from
     // Walmart, else Linnworks; typed on in place; kept on this computer.
     // Walmart and Linnworks are faked at the clients.
