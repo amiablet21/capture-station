@@ -5815,9 +5815,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
             document.getElementById('prNlBtn').click();
             await wait(250);
             const skus = () => [...document.querySelectorAll('#lsRows [data-lssku]')].map(x => x.dataset.lssku).join();
-            const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()).join(), list: skus(), off: document.getElementById('lsSend').disabled };
-            document.querySelector('#lsRows [data-lsck="NLT-512GB-WHITE"]').click();
-            document.querySelector('#lsRows [data-lsck="NLT-256GB-BLACK"]').click();
+            const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.getAttribute('aria-label').replace(',', '').replace(' not listed', '')).join(), list: skus(), off: document.getElementById('lsFoot').hidden && document.getElementById('lsSend').disabled, grp: document.querySelector('#lsRows .ls-g').textContent, at: document.querySelectorAll('[data-lssku="NLX"] .ls-at .pr-mk-wm').length };
+            document.querySelector('#lsRows [data-lsgrp="0"]').click();
             o.picked = [...ls.pick.ebay].join(); o.send = document.getElementById('lsSend').textContent;
             document.querySelector('[data-lskind="temu"]').click(); o.temu = skus(); o.temuPick = ls.pick.temu.size;
             document.querySelector('[data-lskind="wm"]').click(); o.wm = skus();
@@ -5829,8 +5828,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; ls.pick.ebay.clear(); ls.pick.temu.clear(); ls.pick.wm.clear(); showPage('pricing'); }
         })()`);
         check('listings: Not listed yet opens the Listings page, only what misses there, send stays off until a SKU is ticked',
-          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLX,OPEN-BOX-NLT-256GB-BLACK,NLT-512GB-WHITE,NLNOWM,NLT-256GB-BLACK' && nu.off
-          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send to Grok Bot (2)' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
+          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT2 SKUs' && nu.at === 1
+          && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Grok Bot' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
       }
       // Pricing › Listings: send SKUs to Grok Bot and answer a job that needs a yes
       {
@@ -5863,8 +5862,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
           await lsBoard();
           lsRender();
           const card = document.querySelector('[data-lsjob="${jobId || ''}"]');
-          const o = { n: ls.active, ask: !!(card && card.classList.contains('is-ask')), pill: card && card.querySelector('.ls-pill').textContent, q: card && (card.querySelector('.ls-q') || {}).textContent };
-          if (card) card.querySelector('[data-lsapprove]').click();
+          const o = { n: ls.active, ask: !!(card && card.closest('.ls-sec.is-ask')), pill: card && card.closest('.ls-sec').querySelector('h3').textContent, q: card && (card.querySelector('.ls-q') || {}).textContent };
+          if (card) { const i = card.querySelector('[data-lsreply]'); i.value = 'half typ'; i.focus(); await lsBoard(); lsQueueRender(); const j = document.querySelector('[data-lsreply]'); o.kept = j.value === 'half typ' && document.activeElement === j; }
+          if (card) document.querySelector('[data-lsjob="${jobId || ''}"] [data-lsapprove]').click();
           await wait(600);
           o.after = (ls.jobs.find(j => j.jobId === '${jobId || ''}') || {}).statusText;
           return o;
@@ -5873,7 +5873,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const listed = hits.find((h) => h.body && h.body.type === 'list_request');
         check('listings: Grok Bot gets the ping, the list request and Approve, with the key only in the header',
           ping && ping.ok && sent && sent.ok && listed && listed.auth === 'Bearer e2e-key' && listed.body.marketplace === 'ebay' && listed.body.skus[0].sku === 'X135-128GB-GRAY'
-          && ui && ui.n >= 1 && ui.ask && ui.pill === 'Needs your yes' && /Ready to upload/.test(ui.q || '')
+          && ui && ui.n >= 1 && ui.ask && /^Needs your yes/.test(ui.pill) && ui.kept && /Ready to upload/.test(ui.q || '')
           && reply && reply.body.action === 'approve' && reply.body.message === 'Approved' && reply.auth === 'Bearer e2e-key'
           && saved && saved.grokBot && saved.grokBot.webhookKey === '' && saved.grokBot.hasWebhookKey === false, { ping, sent, listed, reply, ui, saved: saved && saved.grokBot });
         if (process.env.CAPTURE_E2E_SHOT) {
@@ -5883,10 +5883,11 @@ module.exports = async function run({ app, win, db, clipboard }) {
             pr.data = { rows: [
               r('X210-128GB-GRAY-CASE', 594, 180), r('X210-64GB-GRAY-CASE-USBC', 50, 170),
               r('X135-128GB-GRAY', 338, 162), r('X135-128GB-SILVER', 79, 165),
-              r('X230-256GB-GRAY-GLOBAL-CASE-USBC', 100, 250), r('R640-WHITE', 64, 138, { ebay: { price: 1 } }),
+              r('X230-256GB-GRAY-GLOBAL-CASE-USBC', 100, 250), r('X230-128GB-GRAY-GLOBAL-CASE-USBC-EARPLUGS', 80, 185), r('X230-128GB-SILVER-GLOBAL-CASE-USBC', 0, 190),
+              r('S26-FE-128GB-NAVY', 46, 412, { temu: { price: 1 } }), r('S26-FE-256GB-GRAPHITE', 31, 468, { temu: { price: 1 } }), r('S26-FE-128GB-BLUE', 22, 412), r('OPEN-BOX-X133-128GB-GRAY', 7, 121), r('R640-WHITE', 64, 138, { ebay: { price: 1 } }),
             ] };
             ls.kind = 'ebay'; ls.tab = 'none'; ls.q = ''; ls.pick.ebay = new Set(['X210-128GB-GRAY-CASE', 'X210-64GB-GRAY-CASE-USBC']);
-            ls.ready = true; if (window.uiMenu) uiMenu.set('left'); showPage('listings'); await wait(300); lsRender();
+            if (window.uiMenu) uiMenu.set('left'); showPage('listings'); await wait(300); ls.jobs = [{ jobId: 'j0', marketplace: 'ebay', status: 'working', skus: [{ sku: 'X135-128GB-SILVER' }] }]; lsRender();
           })()`);
           await sleep(400);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-none.png'), (await win.webContents.capturePage()).toPNG());
@@ -5895,9 +5896,13 @@ module.exports = async function run({ app, win, db, clipboard }) {
             { jobId: 'j2', marketplace: 'ebay', title: 'eBay X210-128GB-GRAY-CASE', status: 'working', step: 3, statusText: 'Checking 10% margin floor', updatedAt: new Date().toISOString() },
             { jobId: 'j3', marketplace: 'walmart', title: 'Walmart R640-WHITE', status: 'in_review', step: 5, statusText: 'Uploaded; Walmart processing', updatedAt: new Date(Date.now() - 16 * 3600000).toISOString() },
             { jobId: 'j4', marketplace: 'ebay', title: 'eBay Pixel 11 Pro', status: 'done', step: 6, statusText: 'Live · Item 940192269604', updatedAt: new Date(Date.now() - 17 * 60000).toISOString() },
+            { jobId: 'j5', marketplace: 'temu', title: 'Temu S26-FE-128GB-BLUE', status: 'error', step: 1, statusText: 'Grok Bot did not answer.', updatedAt: new Date(Date.now() - 40 * 60000).toISOString() },
           ]; ls.active = 2; lsRender(); })()`);
           await sleep(300);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-queue.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`document.documentElement.dataset.theme = 'dark'`); await sleep(200);
+          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-dark.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`document.documentElement.dataset.theme = 'light'`);
           await exec(`(async () => { await openSettings('grokbot'); })()`);
           await sleep(300);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-settings.png'), (await win.webContents.capturePage()).toPNG());

@@ -514,31 +514,30 @@
     </div>
   </section>
 
-  <!-- Pricing › Listings: SKUs not on a marketplace, sent to Grok Bot, and the queue of those jobs -->
+  <!-- Pricing › Listings: SKUs not on a marketplace, sent to Grok Bot, and the queue of those jobs.
+       No title over it (owner 2026-12-24: "remove the header that says listings, no need for that") -->
   <section id="listingsPage" class="wlp" hidden>
     <div class="wlp-card ls-card">
       <div class="ls-head">
-        <h2 class="dlg-title">Listings</h2>
-        <div class="ls-tabs" role="tablist">
+        <div class="ls-tabs" role="tablist" aria-label="Listings">
           <button type="button" class="ls-tab is-on" data-lstab="none" role="tab">Not listed</button>
-          <button type="button" class="ls-tab" data-lstab="queue" role="tab">Queue <b id="lsQueueN" hidden></b></button>
+          <button type="button" class="ls-tab" data-lstab="queue" role="tab">Queue<b id="lsQueueN" hidden></b></button>
         </div>
+        <span class="pr-headsp"></span>
+        <div class="ls-mk" id="lsMk"></div>
+        <label class="pr-search ls-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lsQ" type="search" placeholder="Search SKU" spellcheck="false" autocomplete="off" aria-label="Search SKU" /></label>
       </div>
-      <div id="lsNeed" class="ls-need" hidden>Set the Grok Bot webhook URL and key in Settings › Grok Bot.</div>
+      <div id="lsNeed" class="ls-need" hidden><span>Grok Bot isn't connected on this computer yet.</span><button type="button" class="ls-link" data-lsset>Add its webhook URL and key</button></div>
       <div id="lsNone" class="ls-pane">
-        <div class="ls-bar">
-          <div class="ls-mk" id="lsMk"></div>
-          <label class="pr-search ls-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lsQ" type="search" placeholder="Search SKU..." spellcheck="false" autocomplete="off" aria-label="Search SKU" /></label>
-          <span class="pr-headsp"></span>
-          <button type="button" class="btn btn-primary" id="lsSend" disabled>Send to Grok Bot (0)</button>
-        </div>
         <div class="ls-scroll">
           <table class="ls-table">
-            <thead><tr><th class="ls-ck"><input type="checkbox" id="lsAll" aria-label="Select all" /></th><th>SKU</th><th class="num">Stock</th><th class="num">Cost</th></tr></thead>
+            <colgroup><col class="ls-c-ck" /><col class="ls-c-sku" /><col /><col class="ls-c-n" /><col class="ls-c-n" /></colgroup>
+            <thead><tr><th class="ls-ck"><input type="checkbox" id="lsAll" aria-label="Select all" /></th><th>SKU</th><th>Already on</th><th class="num">In stock</th><th class="num">Cost</th></tr></thead>
             <tbody id="lsRows"></tbody>
           </table>
           <p id="lsEmpty" class="ls-empty" hidden></p>
         </div>
+        <div class="ls-foot" id="lsFoot" hidden><span id="lsSum" aria-live="polite"></span><button type="button" class="btn btn-ghost" id="lsClear">Clear</button><button type="button" class="btn btn-primary" id="lsSend" disabled></button></div>
       </div>
       <div id="lsQueue" class="ls-pane" hidden>
         <div class="ls-scroll" id="lsCards"></div>

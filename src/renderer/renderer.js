@@ -20104,7 +20104,8 @@ const snQ = (sel) => document.querySelector(sel);
 /* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
 const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0 };
 const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
-const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], working: ['Working', 'is-work'], in_review: ['In review', 'is-rev'], done: ['Done', 'is-done'], error: ['Error', 'is-err'] };
+// [what a line says, its colour, the group it sits in]
+const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], error: ['Error', 'is-err'], working: ['Working', 'is-work'], in_review: ['Marketplace is reviewing', 'is-rev'], done: ['Listed', 'is-done'] };
 function lsActive() { return ls.active; }
 function lsKindMk(kind) { return kind === 'wm' ? 'walmart' : kind; }
 function lsAgo(iso) {
@@ -20116,9 +20117,25 @@ function lsAgo(iso) {
   if (s < 86400) return `${Math.max(1, Math.round(s / 3600))} hr ago`;
   return `${Math.max(1, Math.round(s / 86400))} d ago`;
 }
-function lsRows() {
+// unlisted items as Not listed shows them: the variants of one model together,
+// most stock first (prNlGroups), what is out of stock last
+function lsGroups() {
   if (!pr.data) return [];
-  return prNlRows(ls.kind).slice().sort((a, b) => (Number(b.wh) || 0) - (Number(a.wh) || 0) || String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
+  const q = ls.q.trim();
+  const rows = prNlRows(ls.kind).filter((r) => skuFind(r.sku, q));
+  const has = (r) => (Number(r.wh) || 0) > 0;
+  const out = prNlGroups(rows.filter(has));
+  const none = rows.filter((r) => !has(r)).sort((a, b) => String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
+  if (none.length) out.push({ name: 'Out of stock', rows: none, out: true });
+  return out;
+}
+const lsKey = (r) => String(r.sku).toUpperCase();
+// the ticked items still unlisted there, whatever the search shows
+const lsPicked = () => (pr.data ? prNlRows(ls.kind).filter((r) => ls.pick[ls.kind].has(lsKey(r))) : []);
+// SKUs Grok Bot already has for this marketplace: tagged, and left out when a whole group is ticked
+function lsQueued() {
+  const mk = lsKindMk(ls.kind);
+  return new Set(ls.jobs.filter((j) => j.marketplace === mk && ['working', 'needs_review', 'in_review'].includes(j.status)).flatMap((j) => (j.skus || []).map((s) => String(s.sku).toUpperCase())));
 }
 async function lsBoard() {
   const res = await api.listingBoardGet().catch(() => null);
@@ -20156,64 +20173,89 @@ function lsNeed() {
 }
 function lsRender() {
   lsNeed();
-  for (const b of document.querySelectorAll('#listingsPage [data-lstab]')) b.classList.toggle('is-on', b.dataset.lstab === ls.tab);
+  for (const b of document.querySelectorAll('#listingsPage [data-lstab]')) { const on = b.dataset.lstab === ls.tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); }
   $('lsNone').hidden = ls.tab !== 'none';
   $('lsQueue').hidden = ls.tab !== 'queue';
+  $('lsMk').hidden = ls.tab !== 'none';
+  $('listingsPage').querySelector('.ls-search').hidden = ls.tab !== 'none';
   lsQueueN();
   if (ls.tab === 'queue') lsQueueRender();
   else lsNoneRender();
 }
 function lsNoneRender() {
   const kinds = ['wm', 'ebay', 'temu'];
-  $('lsMk').innerHTML = kinds.map((k) => `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}">${LS_MK[k]} <b>${pr.data ? prNlRows(k).length : 0}</b></button>`).join('');
+  $('lsMk').innerHTML = kinds.map((k) => { const n = pr.data ? prNlRows(k).length : 0; return `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}" aria-pressed="${ls.kind === k}" aria-label="${LS_MK[k]}, ${n} not listed">${PR_MK[k]()}<b>${n}</b></button>`; }).join('');
   const q = ls.q.trim();
-  const rows = lsRows().filter((r) => skuFind(r.sku, q));
-  const pick = ls.pick[ls.kind];
-  $('lsRows').innerHTML = rows.map((r) => {
-    const k = String(r.sku).toUpperCase();
-    const on = pick.has(k);
-    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td><span class="ls-sku">${esc(r.sku)}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num">${prMoney(r.cost)}</td></tr>`;
-  }).join('');
+  const pick = ls.pick[ls.kind], queued = lsQueued();
+  const groups = lsGroups();
+  const focus = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {};
+  const line = (r, out) => {
+    const k = lsKey(r), on = pick.has(k);
+    const at = kinds.filter((x) => x !== ls.kind && (x === 'wm' ? r.wm.length : r[x]));
+    return `<tr class="${on ? 'is-pick' : ''}${out ? ' is-out' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td><span class="ls-at">${at.map((x) => PR_MK[x]()).join('')}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td></tr>`;
+  };
+  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck"><input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All of ${g.name}`)}" /></td><td colspan="4">${esc(g.name.replace(/, New$/, ''))}<small>${g.rows.length} SKU${g.rows.length === 1 ? '' : 's'}</small></td></tr>${g.rows.map((r) => line(r, g.out)).join('')}`).join('');
+  const mark = (box, rows) => {
+    const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
+    box.checked = can.length > 0 && n === can.length;
+    box.indeterminate = n > 0 && n < can.length;
+    box.disabled = !can.length;
+  };
+  groups.forEach((g, i) => mark($('lsRows').querySelector(`[data-lsgrp="${i}"]`), g.rows));
+  mark($('lsAll'), groups.flatMap((g) => g.rows));
+  // the box just ticked keeps the keyboard's place
+  const back = focus.lsck ? `[data-lsck="${CSS.escape(focus.lsck)}"]` : focus.lsgrp ? `[data-lsgrp="${focus.lsgrp}"]` : '';
+  if (back) { const el = $('lsRows').querySelector(back); if (el) el.focus({ preventScroll: true }); }
   const empty = $('lsEmpty');
-  empty.hidden = !!rows.length;
+  empty.hidden = !!groups.length;
   empty.textContent = !pr.data ? 'The prices are still loading.' : q ? 'No SKU here holds that.' : `Everything here is on ${LS_MK[ls.kind]} too.`;
-  $('lsRows').closest('table').hidden = !rows.length;
-  const n = pick.size;
-  const send = $('lsSend');
-  send.textContent = `Send to Grok Bot (${n})`;
-  send.disabled = ls.busy || !n;
-  const all = $('lsAll');
-  const shown = rows.map((r) => String(r.sku).toUpperCase());
-  const onN = shown.filter((k) => pick.has(k)).length;
-  all.checked = shown.length > 0 && onN === shown.length;
-  all.indeterminate = onN > 0 && onN < shown.length;
+  $('lsRows').closest('table').hidden = !groups.length;
+  const n = lsPicked().length;
+  $('lsFoot').hidden = !n;
+  $('lsSum').textContent = `${n} picked for ${LS_MK[ls.kind]}`;
+  $('lsSend').textContent = ls.busy ? 'Sending…' : `Send ${n} to Grok Bot`;
+  $('lsSend').disabled = ls.busy || !n;
 }
 function lsQueueRender() {
   const box = $('lsCards');
   const jobs = ls.jobs || [];
-  if (!jobs.length) { box.innerHTML = '<p class="ls-noneq">Nothing in the queue.</p>'; return; }
-  box.innerHTML = `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>`;
+  if (!jobs.length) { box.innerHTML = '<p class="ls-empty">Nothing in the queue. Tick SKUs under Not listed and send them to Grok Bot.</p>'; return; }
+  // the page reads the file again every 20 s: a half-typed reply and its cursor stay
+  const typed = new Map([...box.querySelectorAll('[data-lsreply]')].map((i) => [i.closest('[data-lsjob]').dataset.lsjob, i.value]));
+  const at = document.activeElement && document.activeElement.matches('#lsCards [data-lsreply]') ? { id: document.activeElement.closest('[data-lsjob]').dataset.lsjob, s: document.activeElement.selectionStart, e: document.activeElement.selectionEnd } : null;
+  box.innerHTML = Object.entries(LS_PILL).map(([st, [name, cls]]) => {
+    const l = jobs.filter((j) => (LS_PILL[j.status] ? j.status : 'working') === st);
+    return l.length ? `<section class="ls-sec ${cls}"><h3>${name}<small>${l.length}</small></h3>${l.map(lsJob).join('')}</section>` : '';
+  }).join('');
+  for (const i of box.querySelectorAll('[data-lsreply]')) {
+    const id = i.closest('[data-lsjob]').dataset.lsjob;
+    i.value = typed.get(id) || '';
+    if (at && at.id === id) { i.focus({ preventScroll: true }); i.setSelectionRange(at.s, at.e); }
+  }
 }
-function lsCard(j) {
+// one job, one line: logo, what it is, where it stands, when. Its answer
+// opens under it only where Grok Bot asks something
+function lsJob(j) {
   const mk = j.marketplace === 'walmart' ? 'wm' : j.marketplace;
-  const logo = (PR_MK[mk] || PR_MK.ebay)();
-  const [label, cls] = LS_PILL[j.status] || LS_PILL.working;
+  const title = String(j.title || '').replace(new RegExp(`^${LS_MK[mk]}\\s+(?=\\S)`, 'i'), ''); // the logo says it
   const step = Math.max(0, Math.min(6, Number(j.step) || 0));
-  const bars = Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('');
+  const sent = /^Sent to Grok Bot/.test(j.statusText || '');
   const ask = j.status === 'needs_review';
-  const question = ask ? (j.question || j.statusText) : '';
-  const statusText = j.statusText && j.statusText !== question ? j.statusText : '';
-  return `<article class="ls-cardj${ask ? ' is-ask' : ''}" data-lsjob="${esc(j.jobId)}">
-    <div class="ls-top">${logo}<span class="ls-title">${esc(j.title || '')}</span><span class="ls-pill ${cls}">${label}</span></div>
-    <div class="ls-mid"><span class="ls-steps" aria-hidden="true">${bars}</span><span class="ls-stepn">${step}/6</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></div>
-    ${statusText ? `<p class="ls-txt">${esc(statusText)}</p>` : ''}
-    ${ask ? `<div class="ls-ask">${question ? `<p class="ls-q">${esc(question)}</p>` : ''}<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div></div>` : ''}
+  const question = ask ? (j.question || (sent ? '' : j.statusText)) : '';
+  const text = ask && sent ? 'Your answer is sent. Waiting for Grok Bot.' : j.statusText && j.statusText !== question ? j.statusText : '';
+  const all = (j.skus || []).map((s) => s.sku);
+  const steps = j.status === 'working' ? `<span class="ls-steps" title="Step ${step} of 6">${Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('')}</span>` : '';
+  return `<article class="ls-job" data-lsjob="${esc(j.jobId)}">
+    <span class="ls-jmk">${(PR_MK[mk] || PR_MK.ebay)()}</span>
+    <div class="ls-jt"><b title="${esc(all.join('\n'))}">${esc(title)}</b>${question ? `<p class="ls-q">${esc(question)}</p>` : ''}${text ? `<p class="ls-txt">${esc(text)}</p>` : ''}
+    ${ask ? `<div class="ls-act">${sent ? '' : '<button type="button" class="btn btn-primary" data-lsapprove>Approve</button>'}<input class="input" data-lsreply type="text" placeholder="Or tell Grok Bot what to change" aria-label="Reply to Grok Bot" autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div>` : ''}</div>
+    ${steps}<span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span>
   </article>`;
 }
 async function lsSend() {
   if (ls.busy) return;
   const pick = ls.pick[ls.kind];
-  const rows = lsRows().filter((r) => pick.has(String(r.sku).toUpperCase()));
+  const rows = lsPicked();
   if (!rows.length) return;
   if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
   ls.busy = true; lsNoneRender();
@@ -20242,6 +20284,7 @@ async function lsReply(jobId, action, message) {
   if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
   if (res && res.needSettings) { ls.ready = false; lsNeed(); }
   if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
+  else { const i = $('lsCards').querySelector(`[data-lsjob="${CSS.escape(jobId)}"] [data-lsreply]`); if (i) i.value = ''; }
   lsQueueRender();
   snSoon();
 }
@@ -20251,6 +20294,8 @@ $('listingsPage').addEventListener('click', async (e) => {
   const mk = e.target.closest('[data-lskind]');
   if (mk) { ls.kind = mk.dataset.lskind; lsNoneRender(); return; }
   if (e.target.id === 'lsSend') { lsSend(); return; }
+  if (e.target.id === 'lsClear') { ls.pick[ls.kind].clear(); lsNoneRender(); return; }
+  if (e.target.closest('[data-lsset]')) { openSettings('grokbot'); return; }
   const row = e.target.closest('[data-lssku]');
   if (row && e.target.tagName !== 'INPUT') {
     const k = row.dataset.lssku, pick = ls.pick[ls.kind];
@@ -20267,10 +20312,11 @@ $('listingsPage').addEventListener('click', async (e) => {
   }
 });
 $('listingsPage').addEventListener('change', (e) => {
-  if (e.target.id === 'lsAll') {
-    const pick = ls.pick[ls.kind];
-    const shown = [...$('lsRows').querySelectorAll('[data-lsck]')].map((c) => c.dataset.lsck);
-    if (e.target.checked) shown.forEach((k) => pick.add(k)); else shown.forEach((k) => pick.delete(k));
+  const grp = e.target.closest('[data-lsgrp]');
+  if (grp || e.target.id === 'lsAll') {
+    const pick = ls.pick[ls.kind], queued = lsQueued(), groups = lsGroups();
+    const keys = (grp ? groups[grp.dataset.lsgrp].rows : groups.flatMap((g) => g.rows)).map(lsKey).filter((k) => !queued.has(k));
+    for (const k of keys) { if (e.target.checked) pick.add(k); else pick.delete(k); }
     lsNoneRender();
     return;
   }
@@ -20279,6 +20325,10 @@ $('listingsPage').addEventListener('change', (e) => {
   const pick = ls.pick[ls.kind];
   if (ck.checked) pick.add(ck.dataset.lsck); else pick.delete(ck.dataset.lsck);
   lsNoneRender();
+});
+$('listingsPage').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.matches('[data-lsreply]') || !e.target.value.trim()) return;
+  lsReply(e.target.closest('[data-lsjob]').dataset.lsjob, 'reply', e.target.value);
 });
 $('lsQ').addEventListener('input', () => { ls.q = $('lsQ').value; lsNoneRender(); });
 setInterval(() => { if (state && state.pages && state.pages.pricing !== false) lsBoard(); }, 20000);
