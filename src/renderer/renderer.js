@@ -16998,7 +16998,14 @@ function ovsSmooth(pts) {
   }
   return d;
 }
-const OVS_W = 1400, OVS_H = 150, OVS_L = 64, OVS_R = 14, OVS_T = 18, OVS_B = 30;
+// the chart is drawn at its own width in pixels, so its text and line are never stretched on a wide window
+// (owner 2026-12-23: "Why does this look so strecthed out"; a 1400-wide drawing was pulled to 2,400px)
+function ovsWidth() {
+  const box = $('ovSales'), ch = box && box.querySelector('.ovs-chart:not(.is-loading)');
+  const w = ch ? ch.clientWidth - 12 : box ? box.clientWidth - 12 : 0; // .ovs-chart's 12px right padding
+  return Math.max(360, Math.round(w || 1400));
+}
+const OVS_H = 150, OVS_L = 64, OVS_R = 14, OVS_T = 18, OVS_B = 30;
 let ovsPts = null; // what the hover reads: { cur, prev, xs, ys, lab, full }
 function ovsChartHtml() {
   const d = ovs.data, today = ovs.mode === 'today';
@@ -17018,7 +17025,7 @@ function ovsChartHtml() {
   const nice = []; for (let e = ovs.metric === 'units' ? 0 : 2; e <= 7; e++) for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5]) { const v = m * 10 ** e; if (ovs.metric !== 'units' || Number.isInteger(v)) nice.push(v); }
   const step = nice.find(s => s * 4 >= top) || nice[nice.length - 1];
   const max = step * 4;
-  const W = OVS_W, H = OVS_H, L = OVS_L, R = OVS_R, T = OVS_T, B = OVS_B;
+  const W = ovsWidth(), H = OVS_H, L = OVS_L, R = OVS_R, T = OVS_T, B = OVS_B;
   const xs = (i) => L + i * (W - L - R) / (n - 1), ys = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
   const fmt = (v) => ovs.metric === 'units' ? String(v) : v >= 1000 ? `$${v / 1000}k` : `$${v}`;
   const hourLab = (h) => `${(h % 12) || 12} ${h < 12 ? 'AM' : 'PM'}`;
@@ -17041,8 +17048,8 @@ function ovsChartHtml() {
     <circle cx="${xs(n - 1)}" cy="${ys(vals[n - 1])}" r="4" fill="${col}"/>
     <g class="ovs-hov" hidden><line class="ovs-hl" y1="${T}" y2="${H - B}"/>${pv ? '<circle class="ovs-hp" r="3"/>' : ''}<circle class="ovs-hh" r="9" fill="${col}"/><circle class="ovs-hc" r="4.5" stroke="${col}"/></g>
     <rect class="ovs-hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/>`;
-  ovsPts = { cur, vals, pv, xs, ys, full, n };
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Sales chart">${g}</svg><div class="ovs-tip" hidden></div>`;
+  ovsPts = { cur, vals, pv, xs, ys, full, n, W };
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="Sales chart">${g}</svg><div class="ovs-tip" hidden></div>`;
 }
 function ovsRender() {
   const box = $('ovSales');
@@ -17100,11 +17107,21 @@ function ovsCmpHtml(d, today, c, p, unitsOk, pUnitsOk) {
   if (!ok) return { html: `<div class="ovs-sub"><span>No figures for ${esc(when)}</span></div>` };
   return { html: `<div class="ovs-sub">${ovsChg(now, was, true)} vs ${esc(when)}</div>` };
 }
+// a window made wider or narrower redraws the chart at its new width, without the line drawing itself in again
+let ovsRsz = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(ovsRsz);
+  ovsRsz = requestAnimationFrame(() => {
+    const box = $('ovSales'), ch = box && box.querySelector('.ovs-chart:not(.is-loading)');
+    if (!ch || box.hidden || !ovsPts || !ovs.data || Math.abs(ovsWidth() - ovsPts.W) < 2) return;
+    ch.classList.add('is-still'); ch.innerHTML = ovsChartHtml();
+  });
+}).observe($('ovSales'));
 function ovsHover(e) {
   const P = ovsPts, ch = $('ovSales').querySelector('.ovs-chart');
   if (!P || !ch) return;
-  const box = ch.getBoundingClientRect(), sx = box.width / OVS_W, px = (e.clientX - box.left) / sx;
-  const i = Math.max(0, Math.min(P.n - 1, Math.round((px - OVS_L) / ((OVS_W - OVS_L - OVS_R) / (P.n - 1)))));
+  const box = ch.getBoundingClientRect(), sx = box.width ? (box.width - 12) / P.W : 1, px = (e.clientX - box.left) / sx;
+  const i = Math.max(0, Math.min(P.n - 1, Math.round((px - OVS_L) / ((P.W - OVS_L - OVS_R) / (P.n - 1)))));
   const hv = ch.querySelector('.ovs-hov'), X = P.xs(i);
   hv.removeAttribute('hidden');
   const hl = hv.querySelector('.ovs-hl'); hl.setAttribute('x1', X); hl.setAttribute('x2', X);

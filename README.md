@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.320 highlights
+
+- The Overview sales chart is drawn at its real width, so on a wide window its dates and amounts are no longer stretched sideways; resizing the window redraws it.
+
 ## v1.32.319 highlights
 
 - **The Package Manifest app is inside DWS Stock** (owner 2026-12-23: "I want to add another software within here ... with the same design"), under Ship and Returns.
