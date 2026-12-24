@@ -533,10 +533,12 @@
           <button type="button" class="btn btn-primary" id="lsSend" disabled>Send to Grok Bot (0)</button>
         </div>
         <div class="ls-scroll">
-          <table class="ls-table">
-            <thead><tr><th class="ls-ck"><input type="checkbox" id="lsAll" aria-label="Select all" /></th><th>SKU</th><th class="num">Stock</th><th class="num">Cost</th></tr></thead>
-            <tbody id="lsRows"></tbody>
-          </table>
+          <div class="ls-sheet">
+            <table class="ls-table">
+              <thead><tr><th class="ls-ck"><input type="checkbox" id="lsAll" aria-label="Select all" /></th><th>SKU</th><th class="num">Stock</th><th class="num">Cost</th></tr></thead>
+              <tbody id="lsRows"></tbody>
+            </table>
+          </div>
           <p id="lsEmpty" class="ls-empty" hidden></p>
         </div>
       </div>

@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.328 highlights
+
+- **Pricing › Listings** is cleaned up: the Not listed table sits in a framed sheet, and Queue jobs are white cards with a compact chat thread instead of a full yellow panel.
+
+Tried: the Listings page in the app's checks. Not yet tried: on a station.
+
 ## v1.32.327 highlights
 
 - **Pricing › Listings is compact**, matching Prices and CB Creation. **Not listed** groups SKUs by model and condition, with a tick on the group; the group header has no SKU-count pill.

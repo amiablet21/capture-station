@@ -20210,7 +20210,7 @@ function lsNoneRender() {
     const keys = g.rows.map((r) => String(r.sku).toUpperCase());
     const onN = keys.filter((k) => pick.has(k)).length;
     const shut = !q && ls.fold.has(g.key);
-    const head = `<tr class="ls-grp" data-lsgrp="${esc(g.key)}"><td class="ls-ck"><input type="checkbox" data-lsgrpck="${esc(g.key)}"${onN && onN === keys.length ? ' checked' : ''} aria-label="${esc(g.name)}" /></td><td colspan="3"><button type="button" class="ls-grpb" data-lsfold="${esc(g.key)}"><span class="ls-caret">${shut ? '▸' : '▾'}</span><span class="ls-gname">${esc(g.name)}</span>${g.cond ? `<span class="ls-cond">${esc(g.cond)}</span>` : ''}</button></td></tr>`;
+    const head = `<tr class="ls-grp" data-lsgrp="${esc(g.key)}"><td class="ls-ck"><input type="checkbox" data-lsgrpck="${esc(g.key)}"${onN && onN === keys.length ? ' checked' : ''} aria-label="${esc(g.name)}" /></td><td colspan="3"><button type="button" class="ls-grpb${shut ? ' is-shut' : ''}" data-lsfold="${esc(g.key)}"><span class="ls-caret" aria-hidden="true"></span><span class="ls-gname">${esc(g.name)}</span>${g.cond ? `<span class="ls-cond">${esc(g.cond)}</span>` : ''}</button></td></tr>`;
     if (shut) return head;
     return head + g.rows.map((r) => {
       const k = String(r.sku).toUpperCase();
@@ -20228,7 +20228,7 @@ function lsNoneRender() {
   const empty = $('lsEmpty');
   empty.hidden = !!rows.length;
   empty.textContent = !pr.data ? 'The prices are still loading.' : q ? 'No SKU here holds that.' : `Everything here is on ${LS_MK[ls.kind]} too.`;
-  $('lsRows').closest('table').hidden = !rows.length;
+  $('lsRows').closest('.ls-sheet').hidden = !rows.length;
   const n = pick.size;
   const send = $('lsSend');
   send.textContent = `Send to Grok Bot (${n})`;
@@ -20253,23 +20253,28 @@ function lsQueueRender() {
     if (card && ls.drafts[card.dataset.lsjob]) inp.value = ls.drafts[card.dataset.lsjob];
   }
 }
-function lsFileChip(j) {
-  const draft = j.draftFile || [...(j.messages || [])].reverse().find((m) => m.fileName);
-  const name = draft && (draft.name || draft.fileName);
-  if (!name) return '';
-  return `<div class="ls-file"><span class="ls-fileico" aria-hidden="true"></span><span class="ls-fname">${esc(name)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>`;
+const LS_FILEICO = '<svg class="ls-fileico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.2L12.5 5v9.5H4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M9.2 1.5V5H12.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+const LS_FOLDICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.2 1.5H14v6.5H2z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+function lsFileChip(j, name) {
+  const draft = name || (j.draftFile && j.draftFile.name) || (([...(j.messages || [])].reverse().find((m) => m.fileName) || {}).fileName);
+  if (!draft) return '';
+  return `<div class="ls-file">${LS_FILEICO}<span class="ls-fname">${esc(draft)}</span><button type="button" class="ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder">${LS_FOLDICO}</button></div>`;
 }
 function lsChat(j) {
   const msgs = Array.isArray(j.messages) ? j.messages : [];
+  let last = '';
   const bubbles = msgs.map((m) => {
     const mine = m.role === 'user';
     const who = mine ? (m.station || j.station || 'You') : 'Grok Bot';
     const ask = !mine && j.status === 'needs_review' && (m.text === j.question || m.text === j.statusText);
-    const file = m.fileName ? `<div class="ls-file is-in"><span class="ls-fname">${esc(m.fileName)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>` : '';
-    return `<div class="ls-msg ${mine ? 'is-user' : 'is-bot'}"><div class="ls-msg-meta"><b>${esc(who)}</b><span>${esc(lsAgo(m.at))}</span></div><div class="ls-bubble${ask ? ' ls-q' : ''}">${esc(m.text || '')}${file}</div></div>`;
+    const file = m.fileName ? lsFileChip(j, m.fileName) : '';
+    const meta = last === m.role ? '' : `<div class="ls-msg-meta"><b>${esc(who)}</b><span>${esc(lsAgo(m.at))}</span></div>`;
+    last = m.role;
+    return `<div class="ls-msg ${mine ? 'is-user' : 'is-bot'}">${meta}<div class="ls-bubble${ask ? ' ls-q' : ''}">${m.text ? `<div class="ls-btxt">${esc(m.text)}</div>` : ''}${file}</div></div>`;
   }).join('');
-  const wait = j.waiting ? '<div class="ls-typing">Grok Bot is checking...</div>' : '';
+  const wait = j.waiting ? '<div class="ls-typing"><i></i><i></i><i></i><span>Grok Bot is checking...</span></div>' : '';
   const jobFile = msgs.some((m) => m.fileName) ? '' : lsFileChip(j);
+  if (!bubbles && !jobFile && !wait) return '';
   return `<div class="ls-chat">${bubbles}${jobFile}${wait}</div>`;
 }
 function lsCard(j) {
@@ -20279,12 +20284,12 @@ function lsCard(j) {
   const step = Math.max(0, Math.min(6, Number(j.step) || 0));
   const bars = Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('');
   const ask = j.status === 'needs_review';
-  return `<article class="ls-cardj${ask ? ' is-ask' : ''}" data-lsjob="${esc(j.jobId)}">
+  return `<article class="ls-cardj${ask ? ' is-ask' : ''}${j.status === 'done' ? ' is-done' : ''}" data-lsjob="${esc(j.jobId)}">
     <div class="ls-top">${logo}<span class="ls-title">${esc(j.title || '')}</span><span class="ls-pill ${cls}">${label}</span></div>
     ${j.detail ? `<p class="ls-detail">${esc(j.detail)}</p>` : ''}
     <div class="ls-mid"><span class="ls-steps" aria-hidden="true">${bars}</span><span class="ls-stepn">${step}/6</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></div>
     ${lsChat(j)}
-    ${ask ? `<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div>` : ''}
+    ${ask ? `<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-primary ls-sendb" data-lssend>Send</button></div>` : ''}
   </article>`;
 }
 async function lsSend() {
