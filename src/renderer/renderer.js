@@ -10852,7 +10852,7 @@ async function openChannelSkus(sku, stockItemId, again) {
   // listing silently not syncing hid behind a bare 0). On a WFS listing
   // "off" is correct and would only read as a false warning, so WFS rows
   // stay clean.
-  $('chsTitle').innerHTML = `Channel SKUs <span class="mono chs-tsku">${esc(sku)}</span>`;
+  chsTitleSet();
   if (!again) {
     $('chsSum').textContent = '';
     $('chsList').innerHTML = '<div class="stock-loading"><span class="spinner" aria-label="Loading"></span></div>';
@@ -10987,6 +10987,7 @@ const chsl = {
   err: '',
   busy: '', // key of the listing being linked
   sure: '', // key waiting for its second press
+  just: new Set(), // linked since the search opened: they stay on it, marked Linked
 };
 
 function chslReset() {
@@ -10995,9 +10996,20 @@ function chslReset() {
   chslShow(false);
 }
 
-// the button at the top right: + Add listing opens the search, Done puts it away
+function chsTitleSet() {
+  $('chsTitle').innerHTML = `${$('chslBox').hidden ? 'Channel SKUs' : 'Add listing to'} <span class="mono chs-tsku">${esc(chsItem.sku)}</span>`;
+}
+
+// the button at the top right swaps the pop-up between its two views: the
+// linked listings, or (+ Add listing) a search with the ones to link under it.
+// Never both at once (owner 2026-12-23, about the search in mid-table)
 function chslShow(on) {
   $('chslBox').hidden = !on;
+  $('chsList').hidden = on;
+  $('chsSum').hidden = on;
+  $('chsHint').hidden = on;
+  chsl.just.clear();
+  chsTitleSet();
   $('chslOpen').textContent = on ? 'Done' : '+ Add listing';
   $('chslOpen').setAttribute('aria-expanded', String(on));
 }
@@ -11061,6 +11073,7 @@ function chslRender() {
     for (const w of c.items || []) {
       if (q) { if (!skuMatch(w.sku, q) && !skuMatch(w.title, q)) continue; }
       else { // nothing typed: only what is named after this SKU and still free
+        if (chsl.just.has(chmapKey(c.chan, w.sku))) { hits.push({ c, w }); continue; }
         if (w.linked) continue;
         const m = chmapMatch(w.sku);
         if (!m || m.sku !== chsItem.sku) continue;
@@ -11068,7 +11081,9 @@ function chslRender() {
       hits.push({ c, w });
     }
   }
-  hits.sort((a, b) => Number(!!a.w.linked) - Number(!!b.w.linked)); // free ones first, else the marketplace order
+  // free ones first, else the marketplace order; one just linked keeps its place
+  const last = (h) => Number(!!h.w.linked && !chsl.just.has(chmapKey(h.c.chan, h.w.sku)));
+  hits.sort((a, b) => last(a) - last(b));
   const shown = hits.slice(0, 60);
   // the same columns as the linked listings above: no price here, and a
   // listing linked elsewhere says so across the last three
@@ -11084,7 +11099,7 @@ function chslRender() {
   let html = shown.map(({ c, w }) => {
     const to = w.linked ? (w.linkedSkuOverride || byId.get(w.linkedItemId) || '') : '';
     return row(c, w.sku, w.title, {
-      to: !w.linked ? '' : to === chsItem.sku ? 'linked here' : to ? `linked to <span class="mono">${esc(to)}</span>` : 'linked',
+      to: !w.linked ? '' : to === chsItem.sku ? '<span class="chsl-ok">✓ Linked</span>' : to ? `linked to <span class="mono">${esc(to)}</span>` : 'linked',
       btn: btn(c, w.sku), qty: w.qty, tag: chmapAheadTag(w, c.label),
     });
   }).join('');
@@ -11152,6 +11167,7 @@ $('chslList').addEventListener('click', async (e) => {
   const now = (c.items || []).find(x => x.sku === sku);
   if (now) Object.assign(now, link);
   else if (c.items) c.items.unshift({ sku, title: '', qty: 0, channelRefId: '', ahead: 'typed', aheadAt: Date.now(), ...link });
+  if (chsItem.stockItemId === target.stockItemId) chsl.just.add(key);
   chmap.done.set(key, { target: target.sku, id, rowId: link.rowId, at: Date.now() });
   const label = c.label.toLowerCase();
   if (chLinked && chLinked[label]) chLinked[label].add(id);

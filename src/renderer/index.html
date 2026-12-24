@@ -2520,7 +2520,7 @@
     <div class="dlg-body">
       <!-- design B, no icons or account line (owner 2026-10-30, variants/chs-popup-v2.html) -->
       <div class="chs-head"><h2 class="dlg-title" id="chsTitle" tabindex="-1" autofocus>Channel SKUs</h2><span id="chsSum" class="chs-sum"></span><button id="chslOpen" class="btn btn-ghost chsl-open" type="button" aria-expanded="false">+ Add listing</button></div>
-      <!-- one frame: the linked listings, then the ones to link, in the same columns -->
+      <!-- one frame, two views: the linked listings, or the search and the ones to link -->
       <div class="chs-frame">
         <div id="chsList" class="chs-list"></div>
         <div id="chslBox" hidden>
@@ -2532,7 +2532,7 @@
         </div>
       </div>
       <div class="dlg-actions">
-        <span class="chs-hint">Click a SKU to open its listing · right-click to copy</span>
+        <span id="chsHint" class="chs-hint">Click a SKU to open its listing · right-click to copy</span>
         <button id="chsClose" class="btn btn-primary">Close</button>
       </div>
     </div>
