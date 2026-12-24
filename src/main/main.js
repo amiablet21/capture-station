@@ -534,6 +534,14 @@ async function withWalmartWfs(cfg, itemsPromise) {
   return items;
 }
 
+// an invoice of Returns › Invoices as a page to print: the page's own sheet
+// (renderer/invoicesheet.js and .css) with half-inch margins
+function invoicePaper(inv) {
+  const r = path.join(__dirname, '..', 'renderer');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${String(inv.number).replace(/[^\w .-]/g, '')}</title><style>${fs.readFileSync(path.join(r, 'invoicesheet.css'), 'utf8')}
+@page { size: Letter; margin: 0.5in; } body { margin: 0; } .ivs { width: auto; min-height: 0; padding: 0; }</style></head><body>${require('../renderer/invoicesheet').html(inv, false)}</body></html>`;
+}
+
 // the customer's paper: a printable invoice as a PDF the owner picks a
 // place for, then opens (Print / Save as PDF)
 function wholesaleInvoiceHtml(inv, serials) {
@@ -9393,6 +9401,61 @@ exit 1
     writeWfsCsv();
     return id;
   }
+  /* ---- Returns › Invoices (owner 2026-12-23): invoices.js; read only on
+     Walmart and Linnworks, saved on this computer ---- */
+  const ivOff = () => { const c = config.load(); return c.captureOnly || !(c.pages && c.pages.returns); };
+  const ivStore = require('./invoices').create(app.getPath('userData'));
+  const ivCall = (name, fn) => ipcMain.handle(name, async (_e, p) => {
+    if (ivOff()) return { ok: false, error: 'Returns is off on this computer.' };
+    try { return await fn(p || {}); } catch (e) { return { ok: false, error: e.message }; }
+  });
+  ivCall('invoices:list', () => {
+    const d = ivStore.list();
+    // before the first save, your details start from the Ship tab's ship-from
+    const s = (config.load().ups || {}).shipFrom || {};
+    const vendor = d.vendor || {
+      vendorName: s.company || 'Digital World Shop', vendorAddress: [s.line1, s.line2].filter(Boolean).join(', '),
+      vendorCity: [s.city, [s.state, s.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), vendorPhone: s.phone || '', vendorEmail: s.email || '',
+    };
+    return { ok: true, ...d, vendor };
+  });
+  ivCall('invoices:fill', ({ po }) => {
+    const cfg = config.load();
+    const w = cfg.walmart || {};
+    return require('./invoices').lookup(po, {
+      walmart: w.clientId && w.clientSecret ? (ref) => new walmart.WalmartClient(w).rawOrder(ref) : null,
+      linnworks: (ref) => new LinnworksClient(cfg.linnworks).findOrderForLabel(ref, [cfg.linnworks.locationId, (cfg.stockRouting || {}).fallbackLocationId]),
+    });
+  });
+  ivCall('invoices:save', ({ invoice, setVendor }) => ({ ok: true, ...ivStore.save(invoice, setVendor) }));
+  ivCall('invoices:delete', ({ id }) => ({ ok: true, ...ivStore.remove(id) }));
+  // the saved invoice on paper: the system print dialog, or a PDF
+  ivCall('invoices:paper', async ({ id, pdf }) => {
+    const inv = ivStore.list().invoices.find(x => x.id === id);
+    if (!inv) return { ok: false, error: 'Save the invoice first.' };
+    let file = '';
+    if (pdf) {
+      const pick = await dialog.showSaveDialog(win, { title: 'Save as PDF', defaultPath: path.join(app.getPath('documents'), `${inv.number.replace(/[^\w.-]+/g, '_')}.pdf`), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+      if (pick.canceled || !pick.filePath) return { ok: false, canceled: true };
+      file = pick.filePath;
+    }
+    const pw = new BrowserWindow({ show: false, width: 850, height: 1100, webPreferences: { sandbox: true, contextIsolation: true } });
+    try {
+      await loadPrintPage(pw, invoicePaper(inv));
+      if (pdf) {
+        fs.writeFileSync(file, await pw.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }));
+        shell.openPath(file);
+        return { ok: true, path: file };
+      }
+      const printed = await new Promise((resolve, reject) => {
+        pw.webContents.print({ silent: false, printBackground: true, pageSize: 'Letter' },
+          (success, reason) => (success || /cancel/i.test(reason || '') ? resolve(success) : reject(new Error(reason || 'Print failed'))));
+      });
+      return { ok: true, printed };
+    } finally {
+      pw.destroy();
+    }
+  });
   /* ---- Customers (owner 2026-12-14) ---- */
   const cuOff = () => !cuOn(config.load());
   ipcMain.handle('customers:list', () => {

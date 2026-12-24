@@ -408,7 +408,7 @@ function render() {
   // Overview has its OWN flag (owner 2026-08-25: employees must not see the
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
-  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -2103,7 +2103,7 @@ let snSoloReady = false; // its first page is open: from here the title follows 
 let bootPageDone = false; // first state render hops to Overview once
 
 /* ----- page fade on switch (the gliding pill was removed at owner request) ----- */
-const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage' };
+const PAGE_SECTIONS = { overview: 'overviewPage', capture: 'rowsRow', stock: 'stockPage', returns: 'returnsPage', recovery: 'recoveryPage', ship: 'shipPage', walmart: 'walmartPage', pricing: 'pricingPage', cb: 'cbPage', invoices: 'invoicesPage' };
 let showPageSettle = 0; // rapid tab flights only do heavy work where they land
 function pageFadeIn(page) {
   const el = $(PAGE_SECTIONS[page] || 'rowsRow');
@@ -2149,6 +2149,7 @@ function showPage(page) {
   if (switching && page === 'stock') $('stockList').scrollTop = stockPendingSearch === null ? stockLeftScroll : 0;
   $('shelfPage').hidden = page !== 'shelf';
   $('returnsPage').hidden = page !== 'returns';
+  $('invoicesPage').hidden = page !== 'invoices';
   $('recoveryPage').hidden = page !== 'recovery';
   $('shipPage').hidden = page !== 'ship';
   $('walmartPage').hidden = page !== 'walmart';
@@ -2161,7 +2162,7 @@ function showPage(page) {
   $('tabOverview').classList.toggle('is-active', page === 'overview');
   $('tabCapture').classList.toggle('is-active', page === 'capture');
   $('tabStock').classList.toggle('is-active', page === 'stock');
-  $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf');
+  $('tabReturns').classList.toggle('is-active', page === 'returns' || page === 'shelf' || page === 'invoices');
   $('tabRecovery').classList.toggle('is-active', page === 'recovery');
   $('tabShip').classList.toggle('is-active', page === 'ship');
   $('tabWalmart').classList.toggle('is-active', page === 'walmart');
@@ -2205,6 +2206,8 @@ function showPage(page) {
         const ae = document.activeElement;
         if (activePage === 'stock' && (!ae || ae === document.body)) $('stockSearch').focus();
       });
+    } else if (page === 'invoices') {
+      ivEnter();
     } else if (page === 'shelf') {
       enterShelf();
     } else if (page === 'ship') {
@@ -2270,13 +2273,13 @@ $('tabPricing').addEventListener('click', () => showPage('pricing'));
 $('cbBack').addEventListener('click', () => showPage('pricing')); // with the tabs on top; the left menu has Prices
 $('tabHubx').addEventListener('click', () => showPage('hubx'));
 $('tabCustomers').addEventListener('click', () => showPage('customers'));
-// Returns is a dropdown (Returns log | Shelf): first click lands on the log
+// Returns is a dropdown (Returns log | Shelf | Invoices): first click lands on the log
 // as always; the caret — or a click while already on either page — opens the
 // in-app menu (a <dialog>, so the native marketplace pane yields while it is
 // open exactly like every other dialog — replaced the native popup, owner
 // 2026-09-12 "make it a dropdown")
 $('tabReturns').addEventListener('click', (e) => {
-  const wantMenu = e.target.closest('.tab-caret') || activePage === 'returns' || activePage === 'shelf';
+  const wantMenu = e.target.closest('.tab-caret') || activePage === 'returns' || activePage === 'shelf' || activePage === 'invoices';
   if (!wantMenu) { showPage('returns'); return; }
   const dlg = $('returnsMenuDlg');
   const shelfOn = !!(state && state.pages && state.pages.stock);
@@ -19990,9 +19993,10 @@ const SN_GROUPS = [
   { tab: 'tabPricing', label: 'Pricing', icon: 'pricing', pages: ['pricing', 'cb'], subs: ['prices', 'cb', 'history'].map(t => (t === 'cb' ? { label: 'CB Creation', page: 'cb' } : {
     label: t[0].toUpperCase() + t.slice(1), src: `#pricingPage [data-prtab="${t}"]`, at: 'pricing', on: () => activePage === 'pricing' && pr.tab === t,
   })) },
-  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf'], subs: [
+  { tab: 'tabReturns', label: 'Returns', icon: 'returns', pages: ['returns', 'shelf', 'invoices'], subs: [
     { label: 'Returns log', page: 'returns' },
     { label: 'Shelf', page: 'shelf', hide: () => !(state && state.pages && state.pages.stock) },
+    { label: 'Invoices', page: 'invoices' },
   ] },
   { tab: 'tabRecovery', label: 'Recovery', icon: 'recovery', pages: ['recovery'], subs: ['import', 'reconcile', 'wfs', 'profit'].map(k => ({
     label: { import: 'Import', reconcile: 'Reconcile', wfs: 'WFS Inventory', profit: 'Profit' }[k], src: `#recoveryPage [data-rcsub="${k}"]`, on: () => rc.sub === k,
@@ -24904,4 +24908,197 @@ async function cbEnter() {
     if (r && r.ok && (r.shared !== cb.shared || JSON.stringify(r.drafts) !== JSON.stringify(cb.drafts))) { cbFold(r); cbRender(); }
     if (!cb.ed && ++cb.turn % 4 === 0) cbMoneyLoad(true); // and the costs they typed, once a minute
   }, 15000);
+}
+
+// ---------- Returns › Invoices (owner 2026-12-23: "it will allow me to
+// autofill the invoice information based on the PO#"; look A of
+// variants/returns-invoices-looks.html: no form, the invoice itself is typed
+// on). The paper is invoicesheet.js; src/main/invoices.js fills from the PO#
+// (Walmart, then Linnworks) and keeps them on this computer. ----------
+const iv = { list: [], vendor: {}, cur: null, dirty: false, vendorTyped: false, loaded: false, busy: 0 };
+const ivToday = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`; };
+const ivSaved = () => iv.list.some(x => x.id === iv.cur.id);
+function ivNumber(pre) {
+  for (;;) { const n = `${pre}-${Math.floor(100000 + Math.random() * 900000)}`; if (!iv.list.some(x => x.number === n)) return n; }
+}
+function ivBlank() {
+  return {
+    id: crypto.randomUUID(), type: 'invoice', number: ivNumber('INV'), related: '', po: '', order: '', date: ivToday(), customer: '', address: '', city: '', tracking: '',
+    terms: 'Payment is due upon receipt.', notes: 'Thank you for your business!', items: [{ desc: '', qty: 1, price: 0 }], ...iv.vendor,
+  };
+}
+function ivShow(inv, { dirty = false, note = '', bad = false } = {}) {
+  iv.cur = structuredClone(inv);
+  iv.dirty = dirty; iv.vendorTyped = false;
+  $('ivPo').value = inv.po || '';
+  ivSay(note, bad);
+  ivDraw();
+  ivSide();
+  $('ivPane').scrollTop = 0;
+}
+function ivSay(text, bad) { $('ivNote').textContent = text; $('ivNote').title = text; $('ivNote').classList.toggle('is-bad', !!bad); }
+function ivDraw() { $('ivSheet').innerHTML = invoiceSheet.html(iv.cur, true); ivZoom(); }
+// the whole paper shows in a narrow window
+function ivZoom() { const w = $('ivPane').clientWidth - 44; if (w > 0) $('ivSheet').style.zoom = Math.min(1, w / 818); }
+new ResizeObserver(ivZoom).observe($('ivPane'));
+function ivWhen(ts) {
+  const d = new Date(ts), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' } : {}) });
+}
+function ivSide() {
+  const c = iv.cur;
+  const rows = ivSaved() ? iv.list : [c, ...iv.list];
+  $('ivCount').textContent = iv.list.length || '';
+  $('ivList').innerHTML = rows.map(x => {
+    const on = x.id === c.id, r = on ? c : x;
+    return `<div class="iv-rowbox"><button type="button" class="cu-row${on ? ' is-on' : ''}" data-iv="${esc(x.id)}"><span class="cu-t"><span class="cu-r1"><b>${esc(r.customer) || (x.savedAt ? 'No customer' : r.type === 'credit' ? 'New credit memo' : 'New invoice')}</b><span class="iv-amt">${r.type === 'credit' ? '−' : ''}${invoiceSheet.money(invoiceSheet.total(r))}</span></span><small><span class="iv-no">${esc(r.number)}</span><span class="cu-d">${!x.savedAt || (on && iv.dirty) ? 'not saved' : esc(ivWhen(x.savedAt))}</span></small></span></button>${x.savedAt ? `<button type="button" class="iv-del" data-ivrm="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(r.number)}">×</button>` : ''}</div>`;
+  }).join('');
+  $('ivCredit').hidden = c.type === 'credit';
+  $('ivSave').disabled = ivSaved() && !iv.dirty;
+  $('ivSave').textContent = ivSaved() && !iv.dirty ? 'Saved' : 'Save';
+}
+const ivLeave = () => !iv.dirty || confirm(`${iv.cur.number} isn't saved. Leave it and lose the changes?`);
+
+// typing on the paper
+const ivMoney = (s) => Math.round((parseFloat(String(s).replace(/[^\d.]/g, '')) || 0) * 100) / 100;
+$('ivSheet').addEventListener('input', (e) => {
+  const el = e.target.closest('[data-ivf]');
+  if (!el) return;
+  const k = el.dataset.ivf, i = el.dataset.ivi, v = el.textContent.replace(/\u00a0/g, ' ');
+  if (!v) el.replaceChildren(); // a leftover <br> would hide the hint
+  if (i == null) iv.cur[k] = v;
+  else iv.cur.items[i][k] = k === 'price' ? ivMoney(v) : k === 'qty' ? Math.max(0, parseFloat(v) || 0) : v;
+  // the customer is on the paper twice
+  if (i == null) for (const o of $('ivSheet').querySelectorAll(`[data-ivf="${k}"]`)) if (o !== el) o.textContent = v;
+  if (k.startsWith('vendor')) iv.vendorTyped = true;
+  iv.dirty = true;
+  ivSums();
+  ivSide();
+});
+function ivSums() {
+  iv.cur.items.forEach((it, i) => { const a = $('ivSheet').querySelector(`[data-ivamt="${i}"]`); if (a) a.textContent = invoiceSheet.money(it.qty * it.price); });
+  for (const s of $('ivSheet').querySelectorAll('[data-ivsum]')) s.textContent = invoiceSheet.money(invoiceSheet.total(iv.cur));
+}
+// Enter ends a one-line value; the item and the footer can have several lines
+$('ivSheet').addEventListener('keydown', (e) => {
+  const el = e.target.closest('[data-ivf]');
+  if (el && e.key === 'Enter' && !['desc', 'terms', 'notes'].includes(el.dataset.ivf)) { e.preventDefault(); el.blur(); }
+});
+$('ivSheet').addEventListener('focusin', (e) => {
+  const el = e.target.closest('[data-ivf="price"], [data-ivf="qty"]');
+  if (el) getSelection().selectAllChildren(el); // a number is typed over
+});
+$('ivSheet').addEventListener('focusout', (e) => {
+  const el = e.target.closest('[data-ivi]');
+  if (!el) return;
+  const it = iv.cur.items[el.dataset.ivi];
+  if (it && el.dataset.ivf === 'price') el.textContent = invoiceSheet.money(it.price);
+  if (it && el.dataset.ivf === 'qty') el.textContent = it.qty;
+});
+$('ivSheet').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-ivdel]');
+  if (!del && !e.target.closest('[data-ivadd]')) return;
+  if (del) iv.cur.items.splice(Number(del.dataset.ivdel), 1); else iv.cur.items.push({ desc: '', qty: 1, price: 0 });
+  iv.dirty = true;
+  ivDraw(); ivSide();
+  if (!del) $('ivSheet').querySelector(`[data-ivf="desc"][data-ivi="${iv.cur.items.length - 1}"]`).focus();
+});
+
+// PO# -> a filled invoice
+async function ivFill() {
+  const po = $('ivPo').value.trim();
+  if (!po || !iv.cur) return;
+  if (!ivLeave()) return;
+  const have = iv.list.find(x => x.type === 'invoice' && x.po === po);
+  if (have) { ivShow(have, { note: 'This PO# already has an invoice, so here it is.' }); return; }
+  const turn = ++iv.busy;
+  ivSay('Looking for the order…');
+  const res = await api.invoicesFill(po).catch(e => ({ ok: false, error: e.message }));
+  if (turn !== iv.busy) return; // another PO# or invoice was picked meanwhile
+  const inv = ivBlank();
+  if (!res || !res.ok) {
+    if (!res || !res.notFound) { ivSay((res && res.error) || 'Could not look it up.', true); return; } // a failed read changes nothing
+    ivShow({ ...inv, po }, { note: `${res.error} Type the rest in.`, bad: true });
+    return;
+  }
+  const f = res.invoice;
+  for (const k of ['po', 'order', 'customer', 'address', 'city', 'tracking']) inv[k] = f[k] || '';
+  inv.po = inv.po || po;
+  inv.date = f.date || inv.date;
+  if (f.items.length) inv.items = f.items;
+  const noPrice = f.items.some(i => !i.price);
+  ivShow(inv, {
+    dirty: true, bad: f.cancelled || noPrice || !f.customer,
+    note: f.cancelled ? 'This order was cancelled on Walmart.' : f.currency ? `This order is in ${f.currency}. Type the price in dollars.`
+      : noPrice ? `${f.from} has no price for this order. Type it in.` : !f.customer ? `${f.from} has no customer name for this order. Type it in.` : `Filled from ${f.from}. Click anything to change it.`,
+  });
+}
+$('ivForm').addEventListener('submit', (e) => { e.preventDefault(); ivFill(); });
+
+async function ivSave(quiet) {
+  if (!iv.cur) return false;
+  if (ivSaved() && !iv.dirty) return true;
+  const id = iv.cur.id;
+  const sent = JSON.stringify(iv.cur);
+  const res = await api.invoicesSave(iv.cur, iv.vendorTyped).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { ivSay((res && res.error) || 'Could not save it.', true); return false; }
+  iv.list = res.invoices; iv.vendor = res.vendor || iv.vendor;
+  // typed on, or left, while it saved: that stays as it is
+  if (iv.cur.id === id && JSON.stringify(iv.cur) === sent) { iv.dirty = false; iv.vendorTyped = false; if (!quiet) ivSay('Saved on this computer.'); }
+  ivSide();
+  return true;
+}
+$('ivSave').addEventListener('click', () => ivSave());
+document.addEventListener('keydown', (e) => {
+  if (activePage !== 'invoices' || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+  const k = String(e.key).toLowerCase();
+  if (k === 's') { e.preventDefault(); ivSave(); } else if (k === 'p') { e.preventDefault(); ivPaper(false); }
+});
+$('ivNew').addEventListener('click', () => { if (iv.cur && ivLeave()) { iv.busy++; ivShow(ivBlank()); $('ivPo').focus(); } });
+$('ivList').addEventListener('click', async (e) => {
+  const rm = e.target.closest('[data-ivrm]');
+  if (rm) {
+    const x = iv.list.find(r => r.id === rm.dataset.ivrm);
+    if (!x || !confirm(`Delete ${x.number}${x.customer ? ` for ${x.customer}` : ''}? It can't be brought back.`)) return;
+    const res = await api.invoicesDelete(x.id).catch(err => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) { ivSay((res && res.error) || 'Could not delete it.', true); return; }
+    iv.list = res.invoices;
+    if (iv.cur.id === x.id) ivShow(ivBlank()); else ivSide();
+    return;
+  }
+  const b = e.target.closest('[data-iv]');
+  const x = b && iv.list.find(r => r.id === b.dataset.iv);
+  if (!x || x.id === iv.cur.id || !ivLeave()) return;
+  iv.busy++;
+  ivShow(x);
+});
+// a credit memo for the invoice on screen, which is saved first
+$('ivCredit').addEventListener('click', async () => {
+  if (!iv.cur || !(await ivSave(true))) return;
+  const c = iv.cur;
+  const base = `CM-${c.number.replace(/^INV-?/i, '')}`;
+  let number = base;
+  for (let n = 2; iv.list.some(x => x.number === number); n++) number = `${base}-${n}`;
+  iv.busy++;
+  ivShow({ ...c, id: crypto.randomUUID(), type: 'credit', number, related: c.number, date: ivToday(), terms: 'Credit issued against the original invoice referenced above.', notes: '', savedAt: 0 },
+    { dirty: true, note: 'Change the price for a partial credit.' });
+});
+// what goes to a customer is kept: it saves first
+async function ivPaper(pdf) {
+  if (!iv.cur || !(await ivSave(true))) return;
+  const res = await api.invoicesPaper(iv.cur.id, pdf).catch(e => ({ ok: false, error: e.message }));
+  if (res && res.canceled) return;
+  if (!res || !res.ok) ivSay((res && res.error) || 'Could not print it.', true);
+  else if (pdf) ivSay('PDF saved.');
+}
+$('ivPrint').addEventListener('click', () => ivPaper(false));
+$('ivPdf').addEventListener('click', () => ivPaper(true));
+
+async function ivEnter() {
+  const res = await api.invoicesList().catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { ivSay((res && res.error) || 'Could not read the invoices.', true); return; }
+  iv.list = res.invoices; iv.vendor = res.vendor || {};
+  if (!iv.cur) ivShow(ivBlank()); else ivSide();
+  if (activePage === 'invoices' && !$('ivPo').value) $('ivPo').focus();
 }

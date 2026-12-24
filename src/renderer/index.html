@@ -6,6 +6,7 @@
   <title>DWS Stock</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="invoicesheet.css" />
   <script src="theme.js"></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
     <dialog id="returnsMenuDlg" class="tab-menu">
       <button class="tab-menu-item" data-page="returns">Returns log</button>
       <button class="tab-menu-item" data-page="shelf">Shelf</button>
+      <button class="tab-menu-item" data-page="invoices">Invoices</button>
     </dialog>
     <!-- Stock page Actions dropdown (anchored under #stockActionsBtn) -->
     <dialog id="stockActionsDlg" class="tab-menu stock-actions-menu">
@@ -264,6 +266,32 @@
           <div class="cu-list" id="cuList"></div>
         </div>
         <div class="cu-main" id="cuMain"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Returns › Invoices (owner 2026-12-23, look A of
+       variants/returns-invoices-looks.html): a PO# fills the invoice, and
+       anything on it is typed in place (iv… in renderer.js) -->
+  <section id="invoicesPage" class="wlp" hidden>
+    <div class="wlp-card cu-card">
+      <div class="cu-cols">
+        <div class="cu-side iv-side">
+          <div class="cu-lh"><h2 class="cu-lt">Invoices</h2><span class="cu-count" id="ivCount"></span><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" id="ivNew">+ New</button></div>
+          <div class="cu-list" id="ivList"></div>
+        </div>
+        <div class="cu-main">
+          <div class="iv-top">
+            <form class="hx-sbox" id="ivForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ivPo" class="input hx-search" placeholder="PO#, then Enter" spellcheck="false" autocomplete="off" maxlength="60" aria-label="PO# to fill the invoice from" /></form>
+            <span class="iv-note" id="ivNote" role="status"></span>
+            <span class="pr-headsp"></span>
+            <button type="button" class="btn btn-ghost" id="ivCredit">Credit memo</button>
+            <button type="button" class="btn btn-ghost" id="ivPrint">Print</button>
+            <button type="button" class="btn btn-ghost" id="ivPdf">PDF</button>
+            <button type="button" class="btn btn-primary" id="ivSave">Save</button>
+          </div>
+          <div class="iv-pane" id="ivPane"><div id="ivSheet"></div></div>
+        </div>
       </div>
     </div>
   </section>
@@ -2626,6 +2654,7 @@
     <button type="button" id="pageFindNext" class="find-btn" title="Next (Enter)" aria-label="Next match">▾</button>
     <button type="button" id="pageFindClose" class="find-btn" title="Close (Esc)" aria-label="Close find">✕</button>
   </div>
+  <script src="invoicesheet.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

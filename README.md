@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.307 highlights
+
+- **Invoices, under Returns** (owner 2026-12-23: "it will allow me to autofill the invoice information based on the PO#"): type a PO# and press Enter, and the invoice fills in from Walmart, or from Linnworks for eBay, Temu and anything Walmart doesn't have. There is no form: click anything on the invoice to change it. **Credit memo** starts one from the invoice on screen, **Print** and **PDF** save it first, and your company details stay for the next one. Only the sale price is filled in, never tax or shipping. Invoices are kept on the computer that made them.
+- A PO# that isn't found goes on a blank invoice to type in. If Walmart or Linnworks doesn't answer, the page says so instead.
+
+Tried: made-up Walmart and Linnworks orders, saving, a credit memo, a PDF, light and dark, and the app's checks. Not yet tried: a real order, or a real printer.
+
 ## v1.32.306 highlights
 
 - **Add several SKUs in one go in CB Creation** (owner 2026-12-23: "allow me to add more than one at a time"): + Add SKUs stays open after each pick, on the same search and at the same place in the list. A SKU you just added gets a solid green tick, and a click on that tick takes it off again. The foot counts what you added; **Done** (or Esc) closes it and goes to the first new line's During. On the keyboard, Enter adds the marked SKU and moves to the next.
