@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.322 highlights
+
+- **The Unlisted button is gone from Stock** (owner 2026-12-24: "can we remove this for now. Its not useful ... Because pricing tab already shows whats missing"). Items marked never list, or skipped for a marketplace, keep their marks in case it comes back. The small "not listed" tag on a SKU that is listed nowhere stays.
+
+Tried: the Stock page with items missing listings. Not yet tried: on a station.
+
 ## v1.32.321 highlights
 
 - **Ship › Manifest is Package Manifest's own page** (owner 2026-12-24: "i want the manifest to look like the original in terms of its structure"): one page with the tabs Manifest, Returns, Dropship and Insurance, Serial Number Scan at the foot and the settings behind the gear, in a narrow column. It replaces v1.32.319's separate pages under Ship and Returns; the lists on a computer carry over.

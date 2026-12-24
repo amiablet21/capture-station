@@ -5192,8 +5192,7 @@ function renderStockChips() {
   const lowCount = stockLowCount();
   box.hidden = views.length === 0 && !wfsLoc && !lowCount && !stockLowActive
     && (!state || state.captureOnly); // sync mode always shows the DropShip chip
-  // the view chips share one main-menu style tray; Unlisted sits outside it
-  // as the amber alert pill (it flags work, it isn't a view you live in)
+  // the view chips share one main-menu style tray
   // NB: NOT "stock-tray" — that class is the per-row hover action tray and
   // ships visibility:hidden (the collision blanked this whole toolbar once)
   // Unlisted on: the condition chips slice the gap list, so each carries
@@ -5225,12 +5224,10 @@ function renderStockChips() {
     ...(!state || state.captureOnly ? [] : [
       `<button class="view-chip ${stockDsActive ? 'is-active' : ''}" data-view="ds" title="The dropship program: pads, sales pace, and BUY signals">DropShip${dsPads && Object.keys(dsPads).length ? ` · ${Object.keys(dsPads).length}` : ''}</button>`,
     ]),
-  ].join('') + '</div>'
-    // only exists while there is something to fix — in-stock SKUs no
-    // marketplace can currently sell
-    + ((unlistedDetail || chLinked) && unlActiveDetail().length
-      ? `<button class="view-chip chip-unlisted ${stockUnlistedActive ? 'is-active' : ''}" data-view="unl" title="In-stock SKUs missing a marketplace listing on at least one channel — New included">Unlisted · ${unlActiveDetail().length}</button>`
-      : '');
+  ].join('') + '</div>';
+  // the amber Unlisted pill is off for now (owner 2026-12-24: "can we remove
+  // this for now. Its not useful"). Its view, never-list and skip marks stay:
+  // a chip with data-view="unl" here brings it back
   // the Shelf pointer only appears with a condition view on — selling
   // history lives there, not as extra columns here (owner 2026-08-25)
   $('stockShelfLink').hidden = !(stockActiveView && stockActiveView !== STOCK_VIEW_NEW && !stockUnlistedActive);
