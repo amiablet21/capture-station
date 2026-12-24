@@ -9490,6 +9490,7 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .ovs-dp { transform-origin: top right; }
 .ovs-dp.is-closing { pointer-events: none; }
 .ovs-dp-cals > .ovs-cal { position: relative; }
+.ovs-dp-nav { z-index: 1; } /* above the months: the first one lay over the back arrow and took its clicks */
 
 .ovs-dp:not(.is-still) { animation: ovsA1In .22s cubic-bezier(.2, .8, .2, 1); }
 @keyframes ovsA1In { from { opacity: 0; transform: translateY(-10px) scale(.98); } }

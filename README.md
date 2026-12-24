@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.315 highlights
+
+- The back arrow in the Overview's Custom date picker works again (owner 2026-12-23: "back button doesnt work"). The first month lay over it and took the click.
+
+Tried: clicking back and forward through the months in the app's page, wide and narrow.
+
 ## v1.32.314 highlights
 
 - The PO# box on Invoices says just "PO#" (owner 2026-12-23, on ", then Enter": "Not useful").
