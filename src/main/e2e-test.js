@@ -5841,6 +5841,60 @@ module.exports = async function run({ app, win, db, clipboard }) {
           o.find = [one, byId, none, add, see().includes('8') + '|' + $('cbFind').value + '|' + $('cbAdd').hidden, (await api.cbList()).drafts.find(d => d.id === d1).rows.find(r => r.sku === 'E2E-CB-8').itemId];
           await api.cbDel(d1, ['E2E-CB-8']); cbTake(await api.cbList()); cb.cat = keep; cb.titles = null;
         }
+        // an update from the main process leaves this page open (owner 2026-12-23: it kept going to Orders)
+        render(); await wait(200); o.stays = activePage + '|' + $('cbPage').hidden;
+        // Ctrl+Z / Cmd+Z goes back through what was done here, Shift with it forward again
+        {
+          cb.undo = []; cb.redo = [];
+          const key = async (o) => {
+            const e = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true, ...o });
+            (document.activeElement || document.body).dispatchEvent(e);
+            for (let i = 0; i < 40 && cb.stepping; i++) await wait(25);
+            await wait(60);
+            return e.defaultPrevented;
+          };
+          const at = async () => {
+            const d = (await api.cbList()).drafts.find(x => x.id === d1), m = (await api.cbMoney(['E2E-CB-2'])).money['E2E-CB-2'];
+            return d.rows.map(r => r.sku.slice(-1) + (r.before || '') + '/' + (r.during || '') + (r.cut == null ? '' : '@' + r.cut)).join(' ') + ' $' + m.cost;
+          };
+          const tr = (k) => document.querySelector('#cbBody tr[data-cbk="' + k + '"]');
+          const seen = [await at()];
+          const did = async (f) => { await f(); await wait(300); seen.push(await at()); };
+          await did(() => tr('E2E-CB-1').querySelector('[data-cbdel]').click());
+          await did(() => { const el = tr('E2E-CB-2').querySelector('[data-cbf="during"]'); el.focus(); el.value = '400'; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+          await did(() => { cbDrag = { tr: tr('E2E-CB-2'), on: true, to: 0, t: 0, y: 0 }; cbDragEnd(true); });
+          await did(() => ed('305', '3', 'Enter'));
+          await did(() => cbPut([{ sku: 'E2E-CB-6' }, { sku: 'E2E-CB-7', during: 50 }]));
+          const steps = seen.length - 1, back = [], fwd = [];
+          document.activeElement.blur();
+          for (let i = 0; i < steps; i++) { await key(); back.push(await at()); }
+          const left0 = cb.undo.length;
+          for (let i = 0; i < steps; i++) { await key({ shiftKey: true, key: 'Z' }); fwd.push(await at()); }
+          o.undo = { steps: new Set(seen).size, back: JSON.stringify(back) === JSON.stringify(seen.slice(0, -1).reverse()), fwd: JSON.stringify(fwd) === JSON.stringify(seen.slice(1)), left0, seen, gotBack: back, gotFwd: fwd };
+          for (let i = 0; i < steps; i++) await key({ ctrlKey: false, metaKey: true });
+          o.undo.again = await at() === seen[0];
+          // a price another computer has changed since stays; a cell being typed in keeps its own undo
+          await cbPut([{ sku: 'E2E-CB-2', during: 400, before: null }]);
+          await api.cbPut(d1, [{ sku: 'E2E-CB-2', during: 410, before: 430 }]); cbTake(await api.cbList());
+          await key(); o.undo.theirs = cbRow('E2E-CB-2').during + '|' + $('toast').textContent;
+          const el = tr('E2E-CB-2').querySelector('[data-cbf="during"]'); el.focus(); el.value = '41';
+          o.undo.typing = await key(); el.value = el.defaultValue; el.blur();
+          await api.cbPut(d1, [{ sku: 'E2E-CB-2', during: 419.99, before: 437.99 }]); cbTake(await api.cbList());
+          // in + Add SKUs it takes the last one off again; a deleted draft comes back with its lines
+          const cat = cb.cat;
+          cbAddOpen('e2e'); cb.cat = [{ sku: 'E2E-CB-8', itemId: '88888', title: '', price: 5 }]; cbDrop();
+          $('cbDrop').querySelector('[data-cbhit]').click(); await wait(300);
+          const has = !!cbRow('E2E-CB-8'); await key();
+          o.undo.pick = [has, !!cbRow('E2E-CB-8'), $('cbAdd').hidden, document.querySelectorAll('#cbDrop .is-new').length].join();
+          cbAddClose(); cb.cat = cat;
+          const gone = await api.cbNew('E2E gone', ''); await api.cbPut(gone.id, [{ sku: 'E2E-CB-5', during: 20 }]); cbTake(await api.cbList());
+          cbMenu(gone.id); $('cbMenu').querySelector('[data-cbm="gone"]').click(); $('cbMenu').querySelector('[data-cbm="gone"]').click(); await wait(300);
+          const left = cb.drafts.some(d => d.name === 'E2E gone'); await key();
+          const d5 = cb.drafts.find(d => d.name === 'E2E gone');
+          o.undo.draft = [left, d5 && cb.d === d5.id, d5 && d5.rows.map(r => r.sku + r.during).join()].join();
+          await key({ key: 'y' }); o.undo.draft += ',' + cb.drafts.some(d => d.name === 'E2E gone');
+          cbPick(d1); cb.undo = []; cb.redo = [];
+        }
         // the Walmart page's own zoom, from the foot
         {
           const live = cb.live, open = cb.open;
@@ -5892,6 +5946,9 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('cb creation: − and + in the foot zoom the Walmart page, a click on the % puts it back, gone while the listing is hidden (owner 2026-12-22)', cbLive && cbLive.zoom === '100%,110%,120%,110%,100%,90%,100%|0', cbLive && cbLive.zoom);
       check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
       check('cb creation: Add SKUs stays open to add several, a second click takes one off, Done goes to the first new line (owner 2026-12-23)', cbLive && JSON.stringify(cbLive.many) === JSON.stringify([false, 'e2e-cb', '3 added', 3, '867', '2 added', '86', '3 added', '867', true, '8during']), cbLive && cbLive.many);
+      check('cb creation: a background update never leaves it for Orders (owner 2026-12-23)', cbLive && cbLive.stays === 'cb|false', cbLive && cbLive.stays);
+      check('cb creation: Ctrl+Z / Cmd+Z goes back through removed, edited, dragged, cost and added lines, Shift forward again (owner 2026-12-23)', cbLive && cbLive.undo && cbLive.undo.steps === 6 && cbLive.undo.back && cbLive.undo.fwd && cbLive.undo.again && cbLive.undo.left0 === 0, cbLive && cbLive.undo);
+      check('cb creation: undo leaves what another computer changed and a cell being typed in, works in Add SKUs, and brings a deleted draft back', cbLive && cbLive.undo && cbLive.undo.theirs === '410|That was changed since, so it stays.' && cbLive.undo.typing === false && cbLive.undo.pick === 'true,false,false,0' && cbLive.undo.draft === 'false,true,E2E-CB-520,false', cbLive && cbLive.undo);
       check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
       check('cb creation: right-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
       check('cb creation: a double click opens nothing, and the cost opens with the cursor at its end and nothing marked (owner 2026-12-23)', cbLive && cbLive.edDbl === false && cbLive.edMark === '6,6,6,true', cbLive && [cbLive.edDbl, cbLive.edMark]);

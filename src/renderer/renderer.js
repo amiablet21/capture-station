@@ -429,6 +429,7 @@ function render() {
   // money dashboard) — it still needs stock access to have data to show.
   // Recovery rides the Returns flag too (it reads the Returns log) and is opt-in
   const pageEnabled = { overview: !!pages.stock && !!pages.overview, capture: true, stock: !!pages.stock, shelf: !!pages.stock, returns: !!pages.returns, invoices: !!pages.returns, recovery: !!pages.returns && !!pages.recovery, ship: !!pages.ship, walmart: false, hubx: !!pages.hubx, customers: !!pages.stock && !!pages.customers, pricing: !!pages.stock && pages.pricing !== false && pages.profit !== false };
+  pageEnabled.cb = pageEnabled.pricing; // CB Creation is Pricing's; every page needs a line here, or the next update sends it to Orders (owner 2026-12-23)
   if (activePage !== 'capture' && (state.captureOnly || !pageEnabled[activePage])) {
     showPage('capture'); // showPage re-renders
     return;
@@ -24223,7 +24224,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
 const CB_COLS = [['itemId', 'Item ID', 94], ['before', 'Before', 90], ['during', 'During', 78], ['pc', '% Change', 82], ['pf', 'Profit', 128]];
 const cbHid = new Set((() => { try { return JSON.parse(localStorage.getItem('cbCols') || '[]').filter(k => CB_COLS.some(c => c[0] === k)); } catch { return []; } })());
 const cbHidN = () => [...cbHid].filter(k => k !== 'itemId').length;
-const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1, added: new Set() };
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1, added: new Set(), undo: [], redo: [], stepping: false };
 var cbDragging = () => false; // set by the divider below
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
@@ -24394,7 +24395,7 @@ async function cbNameSave(el, keep) {
   if (!id) return;
   cb.edit = '';
   el.blur();
-  if (keep && v && x && v !== x.name) { x.name = v; cbTabsRender(); cbTake(await api.cbName(id, v).catch(e => ({ ok: false, error: e.message }))); } else cbTabsRender();
+  if (keep && v && x && v !== x.name) { cbNote({ d: id, name: { from: x.name, to: v } }); x.name = v; cbTabsRender(); cbTake(await api.cbName(id, v).catch(e => ({ ok: false, error: e.message }))); } else cbTabsRender();
 }
 $('cbTabs').addEventListener('click', (e) => {
   const t = e.target.closest('[data-cbtab]');
@@ -24416,20 +24417,141 @@ $('cbMenu').addEventListener('click', async (e) => {
     const x = cb.drafts.find(y => y.id === id);
     if (x && x.rows.length && !cb.arm) { cb.arm = 1; b.classList.add('is-arm'); b.textContent = `Delete ${x.rows.length} SKU${x.rows.length === 1 ? '' : 's'}?`; return; }
     cbMenu('');
-    cbTake(await api.cbGone(id).catch(er => ({ ok: false, error: er.message })));
+    const e2 = x && x.rows.length && cbNote({ d: id, gone: { name: x.name, rows: x.rows.map(r => ({ ...r })) } });
+    if (!cbTake(await api.cbGone(id).catch(er => ({ ok: false, error: er.message }))) && e2) cbForget(e2);
   }
 });
-async function cbPut(rows) {
-  // on screen at once, then as saved
-  for (const r of rows) { const o = cbRow(r.sku); if (o) Object.assign(o, r); else cb.rows.push({ itemId: '', before: null, during: null, ...r }); }
-  cb.saving++;
-  cbRender();
-  const res = await api.cbPut(cb.d, rows).catch(e => ({ ok: false, error: e.message }));
-  cb.saving--;
-  const ok = cbTake(res);
-  cbFindIds();
-  return ok;
+function cbPut(rows, g) {
+  return cbLines(rows.map(r => r.sku), async () => {
+    // on screen at once, then as saved
+    for (const r of rows) { const o = cbRow(r.sku); if (o) Object.assign(o, r); else cb.rows.push({ itemId: '', before: null, during: null, ...r }); }
+    cb.saving++;
+    cbRender();
+    const res = await api.cbPut(cb.d, rows).catch(e => ({ ok: false, error: e.message }));
+    cb.saving--;
+    const ok = cbTake(res);
+    cbFindIds();
+    return ok;
+  }, { g, f: new Set(rows.flatMap(r => Object.keys(r))) });
 }
+const cbOff = (skus) => cbLines(skus, async () => cbTake(await api.cbDel(cb.d, skus).catch(e => ({ ok: false, error: e.message }))));
+
+/* Ctrl+Z / Cmd+Z (owner 2026-12-23: "allow me to do Cntrl Z or command z to
+   back track"), and Shift with it or Ctrl+Y to go forward again. What was done
+   on this page since the app started, on every draft: each step holds what it
+   changed before (from) and after (to). A value another computer has changed
+   since is left alone. */
+function cbNote(e) {
+  cb.undo.push(e);
+  if (cb.undo.length > 200) cb.undo.shift();
+  cb.redo.length = 0;
+  return e;
+}
+const cbForget = (e) => { cb.undo = cb.undo.filter(x => x !== e); };
+const cbSnap = (rows, keys) => { const by = new Map(rows.map(r => [cbKey(r.sku), r])); return { rows: new Map(keys.map(k => [k, by.has(k) ? { ...by.get(k) } : null])), order: rows.map(r => r.sku) }; };
+const CB_F = ['during', 'before', 'itemId', 'cut'];
+const cbVal = (r, f) => (r[f] == null || r[f] === '' ? null : r[f]);
+// a change to these lines: save() puts it on screen and says whether it was saved
+function cbLines(skus, save, more) {
+  const d = cb.d, keys = [...new Set(skus.map(cbKey))];
+  const e = cbNote({ d, ...more, from: cbSnap(cb.rows, keys) });
+  e.saved = save().then((ok) => {
+    const x = ok && cb.drafts.find(y => y.id === d);
+    if (x) e.to = cbSnap(x.rows, keys);
+    const moved = x && (e.sort ? e.from.order.join('\n') !== e.to.order.join('\n') : keys.some((k) => { const a = e.from.rows.get(k), b = e.to.rows.get(k); return !a !== !b || (a && CB_F.some(f => cbVal(a, f) !== cbVal(b, f))); }));
+    if (!moved) cbForget(e);
+    return ok;
+  });
+  return e.saved;
+}
+const cbNames = (skus) => (skus.length === 1 ? skus[0] : `${skus.length} SKUs`);
+// one step back (side 'from') or forward ('to'): what to say, or false when it did not save
+async function cbStep(e, side) {
+  const other = side === 'from' ? 'to' : 'from', back = side === 'from';
+  const run = async (call) => { const res = await call.catch(er => ({ ok: false, error: er.message })); return res && res.ok ? res : (cbTake(res), null); };
+  if (e.cost) {
+    const v = e.cost[side], now = Object.values(cb.money).find(m => m && m.lw === e.cost.lw);
+    if (v == null) return `${e.cost.sku} had no cost before, so its cost stays.`;
+    if (now && now.cost !== e.cost[other]) return 'That cost was changed since, so it stays.';
+    return await cbCost(e.cost.lw, e.cost[other], v) && `${e.cost.sku}: cost ${back ? 'back to ' : ''}$${v.toFixed(2)}.`;
+  }
+  if (e.gone && back) {
+    const res = await run(api.cbNew(e.gone.name, '', e.gone.rows));
+    if (!res) return false;
+    const was = e.d;
+    for (const x of [...cb.undo, ...cb.redo, e]) if (x.d === was) x.d = res.id;
+    cb.drafts = res.drafts;
+    cbPick(res.id);
+    return `Draft ${e.gone.name} is back.`;
+  }
+  if (!cb.drafts.some(x => x.id === e.d)) return 'That draft was deleted since.';
+  if (e.gone) { const res = await run(api.cbGone(e.d)); if (res) { cbTake(res); cbLiveRender(); } return res && `Draft ${e.gone.name} deleted.`; }
+  cbPick(e.d); // the change shows
+  if (e.name) { const res = await run(api.cbName(e.d, e.name[side])); if (res) cbTake(res); return res && `Draft name ${back ? 'back to' : 'is'} ${e.name[side]}.`; }
+  const off = [], on = [], put = [];
+  let f0 = 'during';
+  if (!e.sort) for (const [k, w] of e[side].rows) {
+    const cur = cbRow(k), o = e[other].rows.get(k);
+    if (!w) { if (cur) off.push(cur.sku); continue; }
+    if (!cur) { if (!o) on.push({ sku: w.sku, ...Object.fromEntries(CB_F.filter(f => cbVal(w, f) != null).map(f => [f, w[f]])) }); continue; }
+    if (!o) continue;
+    const fs = CB_F.filter(f => (!e.f || e.f.has(f)) && cbVal(w, f) !== cbVal(o, f) && cbVal(cur, f) === cbVal(o, f));
+    if (!fs.length) continue;
+    if (!put.length && fs[0] !== 'cut') f0 = fs[0];
+    put.push({ sku: cur.sku, ...Object.fromEntries(fs.map(f => [f, w[f] ?? (f === 'itemId' ? '' : null)])) });
+  }
+  if (!e.sort && !off.length && !on.length && !put.length) return 'That was changed since, so it stays.';
+  let res = null;
+  if (off.length && !(res = await run(api.cbDel(e.d, off)))) return false;
+  if (on.length + put.length && !(res = await run(api.cbPut(e.d, [...on, ...put])))) return false;
+  if (e.sort || on.length) { // a line that comes back goes where it was
+    const at = new Map(e[side].order.map((s, i) => [cbKey(s), i]));
+    const rows = res ? res.drafts.find(x => x.id === e.d).rows : cb.rows;
+    const to = rows.map((r, i) => [at.get(cbKey(r.sku)) ?? 1e6 + i, r.sku]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    if (to.some((s, i) => s !== rows[i].sku) && !(res = await run(api.cbSort(e.d, to)))) return false;
+  }
+  for (const s of off) cb.added.delete(cbKey(s));
+  if (off.some(s => cbKey(s) === cb.sel)) { cb.sel = ''; cbLiveRender(); }
+  if (res) cbTake(res);
+  cbFindIds();
+  const show = e.sort || (on[0] || put[0] || {}).sku;
+  if (!$('cbAdd').hidden) { cbDrop(); cbAddFoot(); } else if (show) cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(show)), f0);
+  if (e.sort) return back ? 'The order is back.' : 'The order is changed again.';
+  if (off.length) return `${cbNames(off)} taken off.`;
+  if (on.length) return `${cbNames(on.map(r => r.sku))} ${back ? 'back on the list' : 'added again'}.`;
+  return `${cbNames(put.map(r => r.sku))} changed ${back ? 'back' : 'again'}.`;
+}
+async function cbBack(redo) {
+  if (cb.stepping) return;
+  cb.stepping = true;
+  try {
+    const top = () => (redo ? cb.redo : cb.undo).at(-1);
+    let e = top();
+    if (!e) { toast(redo ? 'Nothing to redo.' : 'Nothing to undo.', 1500); return; }
+    const g = e.g, said = [];
+    do { // a cost and a commission typed in one pop-up go together
+      if (e.saved) await e.saved;
+      if (top() !== e) break; // it had not saved, or changed nothing
+      const say = await cbStep(e, redo ? 'to' : 'from');
+      if (say === false || say == null) break; // still there to try again
+      (redo ? cb.redo : cb.undo).pop();
+      (redo ? cb.undo : cb.redo).push(e);
+      said.push(say);
+      e = top();
+    } while (g && e && e.g === g);
+    if (said.length) toast(said.join(' '), 2500);
+  } finally { cb.stepping = false; }
+}
+document.addEventListener('keydown', (e) => {
+  if (activePage !== 'cb' || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), redo = (k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey);
+  if ((k !== 'z' && !redo) || cb.ed || document.querySelector('dialog[open]')) return;
+  // a box being typed in takes back its own typing first
+  const t = e.target.closest('input, textarea');
+  if (t && (t.dataset.cbname != null || (t.dataset.cbf ? t.value !== t.defaultValue : t.value && !(t.id === 'cbQ' && cb.added.size)))) return;
+  e.preventDefault();
+  cbBack(redo);
+});
 // an item ID the app doesn't hold yet is looked for, one SKU at a time
 let cbFinding = false;
 async function cbFindIds() {
@@ -24688,9 +24810,10 @@ async function cbHit(i) {
   cb.at = i;
   if (h.fresh) { // a slip: off again
     cb.added.delete(cbKey(h.it.sku));
+    const saved = cbOff([h.it.sku]);
     cb.rows = cb.rows.filter(r => cbKey(r.sku) !== cbKey(h.it.sku));
     cbDrop(); cbAddFoot();
-    cbTake(await api.cbDel(cb.d, [h.it.sku]));
+    await saved;
     return;
   }
   if (h.in) { cbAddClose(); cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
@@ -24802,7 +24925,7 @@ $('cbBody').addEventListener('click', async (e) => {
   if (!tr || (e.detail > 1 && e.target.closest('[data-cbsel]'))) return; // a double click is one click
   const r = cbRow(tr.dataset.cbk);
   if (e.target.closest('[data-cbuse]')) cbUse(r);
-  else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbTake(await api.cbDel(cb.d, [r.sku])); }
+  else if (e.target.closest('[data-cbdel]')) { if (cb.sel === tr.dataset.cbk) { cb.sel = ''; cbLiveRender(); } cbOff([r.sku]); }
   else if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { if (!cb.open) cb.open = true; else if (cb.sel === tr.dataset.cbk) cb.live = ''; if (cb.sel === tr.dataset.cbk) cbLiveGo(); else cbSelect(tr.dataset.cbk); }
 });
 /* right-click a SKU for its cost and commission (owner 2026-12-22: "make the
@@ -24837,16 +24960,21 @@ async function cbEdClose(save) {
   if (costT && !cost) toast('Type a cost above 0.', 3000);
   if (cutT && cut == null) toast('Type a commission from 0 to 50%.', 3000);
   const was = r.cut ?? m.rate, to = cutT ? cut : m.rate;
-  if (to != null && to !== was) cbPut([{ sku: r.sku, cut: to === m.rate ? null : to }]);
+  if (to != null && to !== was) cbPut([{ sku: r.sku, cut: to === m.rate ? null : to }], ed);
   if (cost && cost !== m.cost) {
-    const old = m.cost;
-    // every line on that Linnworks SKU has the same cost
-    const lay = (v) => { for (const x of Object.values(cb.money)) if (x && x.lw === m.lw) x.cost = v; cbRender(); };
-    lay(cost);
-    const res = await api.pricingCost(m.lw, cost).catch(e => ({ ok: false, error: e.message }));
-    if (!res || !res.ok) { lay(old); toast((res && res.error) || 'The cost did not save. Try again.', 4000); return; }
-    const p = pr.data && prRow(m.lw); if (p) { p.cost = cost; prRender(); }
+    const e = cbNote({ g: ed, cost: { sku: r.sku, lw: m.lw, from: m.cost, to: cost } });
+    e.saved = cbCost(m.lw, m.cost, cost).then((ok) => { if (!ok) cbForget(e); });
+    await e.saved;
   } else cbRender();
+}
+// a Linnworks SKU's cost, Prices' own; every line on that SKU has the same one
+async function cbCost(lw, old, cost) {
+  const lay = (v) => { for (const x of Object.values(cb.money)) if (x && x.lw === lw) x.cost = v; cbRender(); };
+  lay(cost);
+  const res = await api.pricingCost(lw, cost).catch(e => ({ ok: false, error: e.message }));
+  if (!res || !res.ok) { lay(old); toast((res && res.error) || 'The cost did not save. Try again.', 4000); return false; }
+  const p = pr.data && prRow(lw); if (p) { p.cost = cost; prRender(); }
+  return true;
 }
 $('cbBody').addEventListener('mousedown', (e) => { if (e.detail > 1 && e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) e.preventDefault(); }); // no text marked by the double click
 $('cbBody').addEventListener('contextmenu', (e) => { if (e.target.closest('[data-cbsel]') && !e.target.dataset.cbf) { e.preventDefault(); cbEdOpen(e.target.closest('tr')); } });
@@ -24888,9 +25016,11 @@ function cbDragEnd(save) {
   const from = cb.rows.findIndex(r => cbKey(r.sku) === d.tr.dataset.cbk);
   const to = d.to > from ? d.to - 1 : d.to;
   if (from < 0 || to === from) return;
-  cb.rows.splice(to, 0, cb.rows.splice(from, 1)[0]);
-  cbRender();
-  api.cbSort(cb.d, cb.rows.map(r => r.sku)).catch(e => ({ ok: false, error: e.message })).then(cbTake);
+  cbLines([], async () => {
+    cb.rows.splice(to, 0, cb.rows.splice(from, 1)[0]);
+    cbRender();
+    return cbTake(await api.cbSort(cb.d, cb.rows.map(r => r.sku)).catch(e => ({ ok: false, error: e.message })));
+  }, { sort: cb.rows[from].sku });
 }
 $('cbBody').addEventListener('pointerdown', (e) => {
   const g = e.target.closest('[data-cbgrip]');

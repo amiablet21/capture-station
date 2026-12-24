@@ -7074,14 +7074,14 @@ exit 1
   // the lines dragged into another order (owner 2026-12-22: "allow us to drag
   // the rows around to organize it")
   ipcMain.handle('cb:sort', (_e, { d, skus } = {}) => cbTry(() => (Array.isArray(skus) && skus.length ? cbOn(d, { t: 'cbsort', skus: skus.map(cbsheet.up) }) : cbOut())));
-  // a new draft, empty or a copy of another
-  ipcMain.handle('cb:new', (_e, { name, from } = {}) => cbTry(() => {
+  // a new draft, empty, a copy of another, or a deleted one's own lines (undo)
+  ipcMain.handle('cb:new', (_e, { name, from, rows } = {}) => cbTry(() => {
     const now = cbDrafts();
-    const steps = prsState().cb.length ? [] : [{ t: 'cbnew', d: now[0].id, name: now[0].name, rows: [] }]; // the empty first one becomes real beside it
+    const steps = prsState().cb.length || rows ? [] : [{ t: 'cbnew', d: now[0].id, name: now[0].name, rows: [] }]; // the empty first one becomes real beside it
     const d = require('crypto').randomUUID();
     let n = now.length + 1;
     while (now.some(x => x.name === `Draft ${n}`)) n++;
-    prsPut([...steps, { t: 'cbnew', d, name: String(name || '').trim().slice(0, 60) || `Draft ${n}`, rows: from ? cbRows(from) : [] }]);
+    prsPut([...steps, { t: 'cbnew', d, name: String(name || '').trim().slice(0, 60) || `Draft ${n}`, rows: from ? cbRows(from) : (Array.isArray(rows) ? rows : []).slice(0, 5000).map(cbsheet.clean).filter(Boolean) }]);
     return cbOut({ id: d });
   }));
   ipcMain.handle('cb:name', (_e, { d, name } = {}) => cbTry(() => {
