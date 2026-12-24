@@ -10972,7 +10972,7 @@ $('chsList').addEventListener('contextmenu', (e) => {
 
 $('chsClose').addEventListener('click', () => $('chsDialog').close());
 
-/* ----- + Link a listing, inside the Channel SKUs pop-up ----- */
+/* ----- + Add listing, inside the Channel SKUs pop-up ----- */
 // Owner 2026-12-23: "i want to be able to map listings from the pop up for
 // the product". The other way round from Mappings: the Linnworks SKU is the
 // one the pop-up is on, and one search box looks through Walmart's, eBay's
@@ -10991,9 +10991,15 @@ const chsl = {
 
 function chslReset() {
   chsl.sure = '';
-  $('chslBox').hidden = true;
   $('chslQ').value = '';
-  $('chslOpen').hidden = false;
+  chslShow(false);
+}
+
+// the button at the top right: + Add listing opens the search, Done puts it away
+function chslShow(on) {
+  $('chslBox').hidden = !on;
+  $('chslOpen').textContent = on ? 'Done' : '+ Add listing';
+  $('chslOpen').setAttribute('aria-expanded', String(on));
 }
 
 async function chslLoad() {
@@ -11101,8 +11107,8 @@ function chslRender() {
 }
 
 $('chslOpen').addEventListener('click', () => {
-  $('chslOpen').hidden = true;
-  $('chslBox').hidden = false;
+  if (!$('chslBox').hidden) { chslReset(); return; }
+  chslShow(true);
   $('chslQ').focus();
   chslLoad();
 });

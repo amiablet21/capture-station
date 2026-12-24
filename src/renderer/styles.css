@@ -6580,9 +6580,11 @@ tr.os-open > td { background: var(--accent-soft); }
 .chs-row:hover .chs-unlink, .chs-unlink:focus-visible, .chs-unlink.is-confirm { opacity: 1; }
 .chs-unlink:hover, .chs-unlink.is-confirm { border-color: var(--neg-text); color: var(--neg-text); box-shadow: none; }
 /* One frame for the whole pop-up (owner 2026-12-23, "this is ugly" about a
-   box under a box): the linked listings, + Link a listing as the last line,
-   then the ones to link in the same columns */
-#chsDialog { width: min(760px, 94vw); }
+   box under a box): the linked listings, then, after + Add listing at the top
+   right, the ones to link in the same columns */
+/* held from the top: it grows downward when the search opens, so Unlink never
+   slides up under the mouse that just pressed + Add listing */
+#chsDialog { width: min(760px, 94vw); margin-top: 14vh; margin-bottom: auto; }
 .chs-frame { border: 1px solid var(--border); border-radius: var(--r-card); max-height: 60vh; overflow-y: auto; }
 .chs-head .dlg-title:focus { outline: none; }
 .chs-frame .chs-list { min-height: 0; padding: 0; max-height: none; overflow: visible; border: 0; border-radius: 0; }
@@ -6594,11 +6596,10 @@ tr.os-open > td { background: var(--accent-soft); }
 .chs-frame .chs-table td { overflow-wrap: anywhere; }
 .chs-frame .chs-sku { white-space: normal; text-align: left; }
 .chs-frame .dlg-note { margin: 0; padding: 12px; }
-.chsl-open, .chsl-search { display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; padding: 0 12px; border: 0; border-top: 1px solid var(--border); background: transparent; font: inherit; font-size: 13px; }
-.chsl-open { color: var(--accent); font-weight: 600; cursor: pointer; }
-.chsl-open:hover { background: var(--surface-2); }
-.chsl-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.chsl-open[hidden] { display: none; }
+.chsl-search { display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; padding: 0 12px; border: 0; border-top: 1px solid var(--border); background: transparent; font: inherit; font-size: 13px; }
+.chs-head:has(.chsl-open) { align-items: center; margin-bottom: 12px; }
+.chs-head:has(.chsl-open) .dlg-title { margin-bottom: 0; }
+.chsl-open { flex: none; height: 32px; padding: 0 12px; font-size: 13px; }
 .chsl-search { position: sticky; top: 0; z-index: 1; background: var(--surface-2); border-bottom: 1px solid var(--border); color: var(--muted); cursor: text; }
 .chsl-search svg { width: 14px; height: 14px; flex: none; }
 .chsl-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
