@@ -2714,6 +2714,32 @@ function registerIpc() {
     }
   });
 
+  // the optional description in the Edit item pop-up (owner 2026-12-23)
+  ipcMain.handle('stock:description', async (_e, { stockItemId }) => {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!stockItemId) return { ok: false, error: 'Missing stock item id.' };
+    try {
+      return { ok: true, text: await new LinnworksClient(cfg.linnworks).getDescription(stockItemId) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  ipcMain.handle('stock:setDescription', async (_e, { stockItemId, text }) => {
+    const cfg = config.load();
+    if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
+    if (!stockItemId) return { ok: false, error: 'Missing stock item id.' };
+    const next = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (next.length > 2000) return { ok: false, error: 'Descriptions are 2,000 characters at most.' };
+    try {
+      const held = (await new LinnworksClient(cfg.linnworks).setDescription(stockItemId, next)).replace(/\r\n?/g, '\n').trim();
+      if (held !== next) return { ok: false, error: 'Linnworks did not keep the text as typed.' };
+      return { ok: true, text: next };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
   ipcMain.handle('stock:deleteSku', async (_e, { stockItemId, sku }) => {
     invCacheClear();
     const cfg = config.load();

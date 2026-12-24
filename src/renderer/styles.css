@@ -1592,6 +1592,9 @@ td.chmap-act, td.chmap-act2 { text-overflow: clip; text-align: center; }
 .rdel-dlg .dlg-note { margin: 0; }
 .rdel-dlg .dlg-note + .dlg-note { margin-top: 6px; }
 
+/* the Edit item pop-up's optional description */
+.rn-desc { resize: vertical; min-height: 64px; line-height: 1.45; font-family: inherit; }
+
 /* the rename dialog's delete escape hatch: quiet, red, far from Rename */
 .rn-del { margin-right: auto; color: var(--neg-text); }
 .rn-del:hover { border-color: var(--neg-text); }

@@ -13,6 +13,7 @@ const MIN_CALL_SPACING_MS = 450;
 // name on each enrolled stock item, value = pad qty. Living in Linnworks
 // means every Capture Station install sees the same program.
 const DS_PAD_PROP = 'DropshipPad';
+const DESC_PROP = 'Description'; // the Edit item pop-up's optional description
 
 class LinnworksError extends Error {
   constructor(message, { status, endpoint } = {}) {
@@ -413,6 +414,47 @@ class LinnworksClient {
       } catch (e) { last = e; }
     }
     throw last;
+  }
+
+  // The optional description in the Edit item pop-up (owner 2026-12-23), kept
+  // as the item's extended property "Description". Not Linnworks' own MetaData
+  // description: the only call that writes that one (UpdateInventoryItem)
+  // replaces the whole item, prices and quantities included.
+  async itemPropRow(stockItemId, name) {
+    const rows = await this.call(
+      `Inventory/GetInventoryItemExtendedProperties?inventoryItemId=${encodeURIComponent(stockItemId)}`,
+      undefined, { method: 'GET' }
+    );
+    return (rows || []).find(r => (r.ProperyName || r.PropertyName) === name) || null;
+  }
+
+  async getDescription(stockItemId) {
+    const row = await this.itemPropRow(stockItemId, DESC_PROP);
+    return row ? String(row.PropertyValue || '') : '';
+  }
+
+  // Empty text takes the description off. Answers with what Linnworks holds after.
+  async setDescription(stockItemId, text) {
+    const row = await this.itemPropRow(stockItemId, DESC_PROP);
+    if (!text) {
+      if (row) {
+        await this.call('Inventory/DeleteInventoryItemExtendedProperties', {
+          inventoryItemId: stockItemId,
+          inventoryItemExtendedPropertyIds: [row.pkRowId],
+        });
+      }
+    } else if (!row || row.PropertyValue !== text) {
+      await this.call(`Inventory/${row ? 'Update' : 'Create'}InventoryItemExtendedProperties`, {
+        inventoryItemExtendedProperties: [{
+          pkRowId: row ? row.pkRowId : crypto.randomUUID(),
+          fkStockItemId: stockItemId,
+          ProperyName: DESC_PROP, // the API's own spelling
+          PropertyValue: text,
+          PropertyType: 'Attribute',
+        }],
+      });
+    }
+    return this.getDescription(stockItemId);
   }
 
   // The item's cost (owner 2026-10-05): the Linnworks purchase price, so it

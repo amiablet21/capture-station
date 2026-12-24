@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.312 highlights
+
+- **A description on a SKU, if you want one** (owner 2026-12-23: "yes but add it as optional"): the pencil on a Stock row opens Edit item, which has a **Description (optional)** box under Title. Left empty, nothing changes. It is kept in Linnworks on the item, under Extended Properties as "Description", so every computer shows the same text. It does not go to Walmart, eBay or Temu, and saving it sends nothing about stock, prices or links. Undo puts the old text back.
+
+Tried: the pop-up clicked through with Linnworks faked (typing, clearing, a failed save, a slow read), and the app's checks. Not yet tried: a real save in Linnworks.
+
 ## v1.32.311 highlights
 
 - **Invoices saves by itself, with one button** (owner 2026-12-23, on Credit memo, Print, PDF and Save in a row: "im pretty sure this can be optimized"): every change is saved a moment after you stop typing, so there is no Save button. The bar has **Print**, and the arrow beside it holds **Save as PDF** and **Make credit memo**. If an invoice can't be saved, for example because its number is already used, it says so and asks before you leave it.
