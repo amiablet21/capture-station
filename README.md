@@ -2,12 +2,18 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.307 highlights
+## v1.32.309 highlights
 
 - **Invoices, under Returns** (owner 2026-12-23: "it will allow me to autofill the invoice information based on the PO#"): type a PO# and press Enter, and the invoice fills in from Walmart, or from Linnworks for eBay, Temu and anything Walmart doesn't have. There is no form: click anything on the invoice to change it. **Credit memo** starts one from the invoice on screen, **Print** and **PDF** save it first, and your company details stay for the next one. Only the sale price is filled in, never tax or shipping. Invoices are kept on the computer that made them.
 - A PO# that isn't found goes on a blank invoice to type in. If Walmart or Linnworks doesn't answer, the page says so instead.
 
 Tried: made-up Walmart and Linnworks orders, saving, a credit memo, a PDF, light and dark, and the app's checks. Not yet tried: a real order, or a real printer.
+
+## v1.32.308 highlights
+
+- **Room for the search bar on Returns** (owner 2026-12-23: "for this tab specifically there is no space for the the search bar"): the search box, Users and the two buttons above the Returns log are now as tall as Pricing's, the search is wider, and the row has the same space above it and below it. In a narrow window the search gives way and the title stays on one line.
+
+Tried: the page in light and dark, wide and narrow, with sample data. Not yet tried: on a station.
 
 ## v1.32.306 highlights
 

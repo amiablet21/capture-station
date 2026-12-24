@@ -1291,9 +1291,14 @@ body.ret-compact .ret-sheet { min-width: 0; }
 /* Returns log: one flat stack, log style — roomier rows, condition as a
    pastel badge, horizontal dividers only (no vertical gridlines) */
 
-.ret-log-bar { display: flex; align-items: center; gap: 12px; }
+/* room around the row and controls as tall as Pricing's (owner 2026-12-23:
+   "for this tab specifically there is no space for the the search bar") */
+.ret-log-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.ret-log-bar .recv-past-head { padding: 0 2px; white-space: nowrap; }
+.ret-log-bar .ret-sync-pill { height: 34px; }
+.ret-log-bar .stock-refresh-ico { width: 34px; height: 34px; padding: 0; justify-content: center; flex: none; }
 .ret-log-count { color: var(--muted); font-weight: 400; }
-.ret-log-search { margin-left: auto; width: 280px; font-size: 12.5px; padding: 5px 10px; }
+.ret-log-search { margin-left: auto; flex: 0 1 320px; min-width: 140px; height: 34px; font-size: 13px; padding: 0 12px; }
 
 /* shared returns folder: the log bar's sync dot + station chips, the
    Received-By station subline, and the arrival wash (owner 2026-09-14) */
