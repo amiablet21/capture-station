@@ -24350,7 +24350,7 @@ document.addEventListener('focusout', (e) => { const i = e.target.closest && e.t
 const CB_COLS = [['itemId', 'Item ID', 94], ['before', 'Before', 90], ['during', 'During', 78], ['pc', '% Change', 82], ['pf', 'Profit', 128]];
 const cbHid = new Set((() => { try { return JSON.parse(localStorage.getItem('cbCols') || '[]').filter(k => CB_COLS.some(c => c[0] === k)); } catch { return []; } })());
 const cbHidN = () => [...cbHid].filter(k => k !== 'itemId').length;
-const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1 };
+const cb = { money: {}, ed: null, drafts: [], d: '', edit: '', menu: '', rows: [], cat: null, catErr: '', catP: null, hits: [], at: 0, sel: '', live: '', open: true, loaded: false, finding: new Set(), none: new Set(), arm: 0, poll: 0, turn: 0, saving: 0, failed: false, find: '', titles: null, shared: true, zoom: 1, added: new Set() };
 var cbDragging = () => false; // set by the divider below
 var cbShown = false, cbQueued = false, cbLast = ''; // var: showPage at start-up runs before this line
 const CB_MIN = 4;
@@ -24758,61 +24758,95 @@ $('cbFind').addEventListener('keydown', (e) => {
 $('cbBody').addEventListener('click', (e) => { if (e.target.closest('[data-cbaddit]')) { e.stopPropagation(); cbAddOpen(cb.find); } });
 function cbAddOpen(q) {
   $('cbAdd').hidden = false;
+  cb.added.clear(); cbAddFoot();
   $('cbQ').value = q || '';
   $('cbQ').focus();
   cb.at = 0; cbCatLoad(); cbDrop(); cbSiteSync();
 }
-function cbAddClose() {
+// go: on to the first new line's During, else the focus stays where it is
+function cbAddClose(go) {
   if ($('cbAdd').hidden) return;
   $('cbAdd').hidden = true; $('cbQ').value = '';
   cbSiteSync();
+  if (!go) return;
+  const i = cb.rows.findIndex(r => cb.added.has(cbKey(r.sku)));
+  if (i >= 0) cbFocus(i, 'during'); else $('cbAddBtn').focus();
 }
-$('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(); });
+function cbAddFoot() {
+  const n = cb.added.size;
+  $('cbAddFt').hidden = !n;
+  $('cbAddN').textContent = `${n} added`;
+}
+$('cbAddDone').addEventListener('click', () => cbAddClose(true));
+$('cbAddBtn').addEventListener('click', (e) => { e.stopPropagation(); if ($('cbAdd').hidden) cbAddOpen(''); else cbAddClose(true); });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#cbAdd, #cbAddBtn')) cbAddClose(); }, true);
 // a round tick = on this list already, a plus = adds it (owner 2026-12-22: "Instead of added can we put like a symbol")
 const CB_IN = '<i class="cbs-mk is-in" role="img" aria-label="On this list" title="On this list already. Click to go to it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg></i>';
+const CB_NEW = CB_IN.replace('is-in', 'is-in is-new').replace('On this list already. Click to go to it', 'Added. Click to take it off again');
 const CB_PLUS = '<i class="cbs-mk" role="img" aria-label="Add" title="Add to this list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M12 7v10"/></svg></i>';
 function cbDrop() {
   const q = $('cbQ').value.trim(), box = $('cbDrop');
   if ($('cbAdd').hidden) return;
   if (!q) { cb.hits = []; box.innerHTML = '<div class="cbs-msg">Type a SKU, item ID or name.</div>'; return; }
   const words = q.toUpperCase().split(/\s+/);
-  const has = new Set(cb.rows.map(r => cbKey(r.sku)));
+  const has = new Set([...cb.rows.map(r => cbKey(r.sku)), ...cb.added]); // added: also while it is still saving
+  const top = box.scrollTop;
   const all = (cb.cat || []).filter(it => { const t = `${it.sku} ${it.itemId} ${it.title}`.toUpperCase(); return words.every(w => t.includes(w)); })
     .sort((a, b) => (cbKey(b.sku).startsWith(words[0]) - cbKey(a.sku).startsWith(words[0])) || cbKey(a.sku).localeCompare(cbKey(b.sku), 'en', { numeric: true }));
   const fresh = all.filter(it => !has.has(cbKey(it.sku)));
-  cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)) }));
+  cb.hits = all.slice(0, 50).map(it => ({ it, in: has.has(cbKey(it.sku)), fresh: cb.added.has(cbKey(it.sku)) }));
   if (fresh.length > 1) cb.hits.push({ all: fresh });
   if (cb.cat && !all.length && !has.has(cbKey(q)) && !/\s/.test(q)) cb.hits.push({ typed: q });
   if (cb.at >= cb.hits.length) cb.at = 0;
   const line = (h, i) => { const c = `cbs-hit${i === cb.at ? ' is-at' : ''}`;
     return h.all ? `<button type="button" class="${c} is-all" data-cbhit="${i}">Add all ${h.all.length}</button>`
       : h.typed ? `<button type="button" class="${c}" data-cbhit="${i}">Not in your Walmart items. Add “${esc(h.typed)}” anyway</button>`
-        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span class="is-pr">${h.it.price ? `$${cbM(h.it.price)}` : ''}</span>${h.in ? CB_IN : CB_PLUS}</button>`; };
+        : `<button type="button" class="${c}${h.in ? ' is-in' : ''}" data-cbhit="${i}" title="${esc(h.it.title)}"><b>${esc(h.it.sku)}</b><span>${esc(h.it.itemId)}</span><span class="is-pr">${h.it.price ? `$${cbM(h.it.price)}` : ''}</span>${h.fresh ? CB_NEW : h.in ? CB_IN : CB_PLUS}</button>`; };
   box.innerHTML = (cb.catErr && !cb.cat ? `<div class="cbs-msg">${esc(cb.catErr)}</div>` : '')
     + (!cb.cat && cb.catP ? '<div class="cbs-msg">Reading your Walmart items…</div>' : cb.hits.map(line).join('') || (cb.cat ? '<div class="cbs-msg">Nothing found.</div>' : ''));
+  box.scrollTop = top; // picking one keeps the list where it is
   const on = box.querySelector('.is-at');
   if (on) on.scrollIntoView({ block: 'nearest' });
 }
+// one picked is added at once and the search stays open for the next (owner 2026-12-23: "allow me to add more than one at a time")
 async function cbHit(i) {
   const h = cb.hits[i];
   if (!h) return;
+  cb.at = i;
+  if (h.fresh) { // a slip: off again
+    cb.added.delete(cbKey(h.it.sku));
+    cb.rows = cb.rows.filter(r => cbKey(r.sku) !== cbKey(h.it.sku));
+    cbDrop(); cbAddFoot();
+    cbTake(await api.cbDel(cb.d, [h.it.sku]));
+    return;
+  }
   if (h.in) { cbAddClose(); cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(h.it.sku)), 'during'); return; } // on the sheet already: go to its line
   const list = h.all ? h.all : h.typed ? [{ sku: h.typed, itemId: '' }] : [h.it];
-  // one picked: the search closes on its During cell; "Add all" keeps the page
-  cbAddClose();
   if (cb.find) cbFindSet(''); // the new line among all of them
-  await cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
-  cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during');
+  for (const it of list) cb.added.add(cbKey(it.sku));
+  if (h.typed) $('cbQ').value = '';
+  const saved = cbPut(list.map(it => ({ sku: it.sku, ...(it.itemId ? { itemId: it.itemId } : {}) })));
+  if (h.all) cbAddClose(); else { cbDrop(); cbAddFoot(); }
+  if (await saved) { if (h.all) cbFocus(cb.rows.findIndex(r => cbKey(r.sku) === cbKey(list[0].sku)), 'during'); return; }
+  // it did not save: off the sheet, a plus again
+  const off = new Set(list.map(it => cbKey(it.sku)));
+  for (const k of off) cb.added.delete(k);
+  cb.rows = cb.rows.filter(r => !off.has(cbKey(r.sku)));
+  cbRender(); cbDrop(); cbAddFoot();
 }
 $('cbQ').addEventListener('input', () => { cb.at = 0; cbCatLoad(); cbDrop(); });
 $('cbQ').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = cb.hits.length; if (n) { cb.at = (cb.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; cbDrop(); } }
-  else if (e.key === 'Enter') { e.preventDefault(); cbHit(cb.at); }
-  else if (e.key === 'Escape') { e.preventDefault(); cbAddClose(); $('cbAddBtn').focus(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const h = cb.hits[cb.at];
+    if (e.repeat || !h) return;
+    cbHit(cb.at);
+    if (h.it && !h.in && cb.hits[cb.at + 1] && cb.hits[cb.at + 1].it) { cb.at++; cbDrop(); } // on to the next
+  } else if (e.key === 'Escape') { e.preventDefault(); cbAddClose(true); }
 });
 $('cbDrop').addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps its focus
-$('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b) cbHit(Number(b.dataset.cbhit)); });
+$('cbDrop').addEventListener('click', (e) => { const b = e.target.closest('[data-cbhit]'); if (b && e.detail < 2) cbHit(Number(b.dataset.cbhit)); });
 
 /* the sheet */
 // the line above or below that shows; the last one stays

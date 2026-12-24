@@ -5712,7 +5712,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         {
           const see = () => [...document.querySelectorAll('#cbBody tr[data-cbk]')].filter(t => t.offsetParent).map(t => t.dataset.cbk.slice(-1)).join('');
           const type = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
-          const keep = cb.cat; cb.cat = [{ sku: 'E2E-CB-1', itemId: '1', title: '', price: 0 }, { sku: 'E2E-CB-8', itemId: '88888', title: 'Blue tablet', price: 5 }];
+          const keep = cb.cat; cb.cat = [{ sku: 'E2E-CB-1', itemId: '1', title: '', price: 0 }, { sku: 'E2E-CB-8', itemId: '88888', title: 'Blue tablet', price: 5 }, { sku: 'E2E-CB-6', itemId: '66666', title: '', price: 5 }, { sku: 'E2E-CB-7', itemId: '77777', title: '', price: 5 }];
           type('cbFind', 'cb-2'); const one = see() + '|' + $('cbFoot').textContent.slice(0, 11);
           type('cbFind', '1234567892'); const byId = see();
           type('cbFind', 'cb-8'); const none = see() + '|' + document.querySelector('#cbBody .cbs-none').textContent;
@@ -5721,6 +5721,24 @@ module.exports = async function run({ app, win, db, clipboard }) {
           type('cbQ', 'e2e-cb-2'); type('cbQ', 'e2e-cb-1'); o.tick = $('cbDrop').textContent + '|' + document.querySelectorAll('#cbDrop .cbs-mk.is-in svg').length; type('cbQ', 'cb-8');
           const add = [$('cbAdd').hidden, $('cbQ').value, $('cbDrop').querySelectorAll('[data-cbhit]').length].join();
           $('cbDrop').querySelector('[data-cbhit]').click(); await wait(300);
+          // several in one go: the search stays open, a second click takes one off again, Done goes to the first new line
+          {
+            const hit = (s) => [...$('cbDrop').querySelectorAll('[data-cbhit]')].find(b => b.textContent.startsWith(s));
+            const on = async () => (await api.cbList()).drafts.find(d => d.id === d1).rows.map(r => r.sku.slice(-1)).filter(x => '678'.includes(x)).join('');
+            const foot = () => ($('cbAddFt').hidden ? '' : $('cbAddN').textContent);
+            type('cbQ', 'e2e-cb');
+            hit('E2E-CB-6').click(); hit('E2E-CB-7').click(); await wait(300);
+            o.many = [$('cbAdd').hidden, $('cbQ').value, foot(), document.querySelectorAll('#cbDrop .is-new').length, await on()];
+            hit('E2E-CB-7').click(); await wait(300);
+            o.many.push(foot(), await on());
+            $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+            while (cb.hits[cb.at].it.sku !== 'E2E-CB-7') $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+            $('cbQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(300);
+            o.many.push(foot(), await on());
+            $('cbAddDone').click(); await wait(50);
+            o.many.push($('cbAdd').hidden, document.activeElement.closest('tr').dataset.cbk.slice(-1) + document.activeElement.dataset.cbf);
+            await api.cbDel(d1, ['E2E-CB-6', 'E2E-CB-7']); cbTake(await api.cbList());
+          }
           o.find = [one, byId, none, add, see().includes('8') + '|' + $('cbFind').value + '|' + $('cbAdd').hidden, (await api.cbList()).drafts.find(d => d.id === d1).rows.find(r => r.sku === 'E2E-CB-8').itemId];
           await api.cbDel(d1, ['E2E-CB-8']); cbTake(await api.cbList()); cb.cat = keep; cb.titles = null;
         }
@@ -5774,6 +5792,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         && cbLive.view.shown === '110111' && cbLive.view.kept === '["before","itemId"]' && cbLive.view.ids && cbLive.view.foot === 'Columns · 2 hidden' && cbLive.view.all && cbLive.view.shut && cbLive.gone, cbLive && cbLive.view);
       check('cb creation: − and + in the foot zoom the Walmart page, a click on the % puts it back, gone while the listing is hidden (owner 2026-12-22)', cbLive && cbLive.zoom === '100%,110%,120%,110%,100%,90%,100%|0', cbLive && cbLive.zoom);
       check('cb creation: Add SKUs marks a SKU on the list with a tick and one it can add with a plus (owner 2026-12-22)', cbLive && cbLive.plus === '1,0' && /\|1$/.test(cbLive.tick) && !/Added/.test(cbLive.tick), cbLive && [cbLive.plus, cbLive.tick]);
+      check('cb creation: Add SKUs stays open to add several, a second click takes one off, Done goes to the first new line (owner 2026-12-23)', cbLive && JSON.stringify(cbLive.many) === JSON.stringify([false, 'e2e-cb', '3 added', 3, '867', '2 added', '86', '3 added', '867', true, '8during']), cbLive && cbLive.many);
       check('cb creation: find narrows this list by SKU or item ID and offers to add what is not in it; adding has its own search (owner 2026-12-22)', cbLive && JSON.stringify(cbLive.find) === JSON.stringify(['2|1 of 3 SKUs', '3', '|“cb-8” is not in this list. Add it', 'false,cb-8,1', 'true||true', '88888']), cbLive && cbLive.find);
       check('cb creation: double-click a SKU changes its cost (Prices\' own) and its commission (this line only); Esc changes nothing', cbLive && JSON.stringify(cbLive.ed) === JSON.stringify(cbLive.edWant), cbLive);
       check('pricing history: CB Creation\'s prices and commission show in the table', cbLive && ['E2E-CB-2~CB During · E2E January~~$419.99~', 'E2E-CB-2~CB Before · E2E January~~$437.99~', 'E2E-CB-2~CB commission · E2E January~4%~3%~▼ 1 pts'].every(x => cbLive.hist.includes(x)), cbLive && cbLive.hist);

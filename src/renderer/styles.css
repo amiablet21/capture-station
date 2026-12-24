@@ -9557,6 +9557,9 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .cbs-hit .is-pr { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .cbs-mk { flex: none; align-self: center; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--accent); }
 .cbs-mk.is-in { background: var(--pos-bg); color: var(--pos-text); }
+.cbs-mk.is-new { background: var(--pos-text); color: var(--surface); }
+.cbs-addft { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 8px 2px 0 9px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+.cbs-addft[hidden] { display: none; }
 .cbs-mk svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cbs-hit.is-all { border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
 .cbs-msg { padding: 9px; color: var(--muted); font-size: 12.5px; }
