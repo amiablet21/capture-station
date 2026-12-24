@@ -2,13 +2,20 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.316 highlights
+## v1.32.318 highlights
 
 - **CB Creation no longer jumps to Orders** (owner 2026-12-23: "it randomyl directs me to the order page"). Every background update (a new order, a sync) checks that the open page is one this computer shows, and CB Creation was missing from that list, so each update sent it to Orders.
 - **Undo in CB Creation** (owner 2026-12-23: "allow me to do Cntrl Z or command z to back track"): Ctrl+Z on Windows and ⌘Z on a Mac go back one change at a time: SKUs added, taken off, pasted or imported, prices, item IDs, cost and commission, dragged lines, a renamed or a deleted draft. A line that comes back is in its old place with its prices. Shift with it (or Ctrl+Y) goes forward again. A small note says what changed.
 - It goes back through what was done on this computer since the app was opened. A price changed on another computer since is left alone, and a cell you are still typing in takes back its own typing first. Undone changes show in Pricing's History like any other change.
 
 Tried: those changes undone and redone in the app's checks. Not yet tried: on a station or a Mac.
+
+## v1.32.317 highlights
+
+- **Right-click a SKU in CB Creation** to change its Cost and Commission (owner 2026-12-23: "can we right click on it instead of double clicking"). A double click no longer opens it.
+- The box opens with the cursor at the end of the cost instead of marking it blue, and the box you are in has a thin grey line instead of the dark blue one (owner: "i dont like how it highlights the cost").
+
+Tried: the app's checks, and the box clicked through in the page. Not yet tried: on a station.
 
 ## v1.32.315 highlights
 
