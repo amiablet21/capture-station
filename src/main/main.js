@@ -10777,6 +10777,7 @@ exit 1
       const columns = [
         { header: 'SKU', width: 30, kind: 'text' }, { header: 'Title', width: 50, kind: 'text' },
         { header: 'Barcode (optional)', width: 20, kind: 'text' }, { header: 'Retail (optional)', width: 17, kind: 'money' }, { header: 'Cost (optional)', width: 16, kind: 'money' },
+        { header: 'Description (optional)', width: 60, kind: 'text' },
       ];
       fs.writeFileSync(pick.filePath, buildWorkbook({ sheetName: 'Create SKUs', columns, rows: [] }));
       shell.showItemInFolder(pick.filePath);
@@ -10789,13 +10790,14 @@ exit 1
     invCacheClear();
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
-    const { lineProblem } = require('./bulkskus.js');
+    const { lineProblem, descText } = require('./bulkskus.js');
     const lines = (Array.isArray(payload && payload.lines) ? payload.lines : []).slice(0, 500).map(l => ({
       sku: String((l && l.sku) || '').trim().toUpperCase(),
       title: String((l && l.title) || '').trim().slice(0, 300),
       barcode: String((l && l.barcode) || '').trim().slice(0, 60),
       retail: Math.max(0, Math.round((Number(l && l.retail) || 0) * 100) / 100),
       cost: Math.max(0, Math.round((Number(l && l.cost) || 0) * 100) / 100),
+      desc: descText(l && l.desc),
     }));
     if (!lines.length) return { ok: false, error: 'No SKUs to create.' };
     try {
@@ -10812,7 +10814,10 @@ exit 1
         try {
           const { stockItemId } = await client.createInventoryItem({ sku: l.sku, title: l.title, barcode: l.barcode, retailPrice: l.retail, purchasePrice: 0 });
           existing.add(l.sku);
-          results.push({ sku: l.sku, ok: true, stockItemId });
+          const done = { sku: l.sku, ok: true, stockItemId };
+          results.push(done);
+          // the SKU stands even where its description is refused; the line says so
+          if (l.desc) await client.setDescription(stockItemId, l.desc, { fresh: true }).catch(e => { done.descError = e.message || 'Linnworks refused it.'; });
           if (l.cost > 0 && cfg.pages && cfg.pages.cost) {
             costPut(l.sku, l.cost);
             costRows.push({
