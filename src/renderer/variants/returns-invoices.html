@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-menu="left" data-theme="light">
+<head>
+<meta charset="UTF-8"><title>Invoices under Returns (mock-up)</title>
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../theme.css">
+<!-- Mock-up, Imran 2026-12-23: the Invoice Studio app (quickbooks-invoice 1.5.0)
+     as a screen of Returns, filled from the PO#. #empty, #filled, #credit, #slip.
+     Every name, address and number is made up. -->
+<style>
+.iv-side { width: 250px; }
+.iv-lh { padding: 10px 12px 8px; } .iv-lh .btn { padding: 3px 10px; font-size: 12px; }
+.iv-row { padding: 8px 12px 8px 9px; } .iv-row b { font-size: 12.5px; }
+.iv-row small { justify-content: space-between; margin-top: 2px; }
+.iv-amt { font-family: var(--mono); color: var(--text); font-size: 11.5px; }
+.iv-bar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.iv-bar b { font-size: 13.5px; } .iv-bar .st { font-size: 11.5px; color: var(--faint); }
+.iv-bar .btn { padding: 5px 12px; font-size: 12.5px; }
+.iv-body { flex: 1; min-height: 0; display: flex; }
+.iv-form { width: 380px; flex: none; overflow-y: auto; border-right: 1px solid var(--border); padding: 14px 16px; }
+.iv-po { background: var(--accent-soft); border-radius: 8px; padding: 11px 12px 9px; }
+.iv-po label { display: block; font-size: 12px; font-weight: 600; color: var(--accent-soft-text); margin-bottom: 5px; }
+.iv-po .r { display: flex; gap: 7px; } .iv-po .input { flex: 1; min-width: 0; font-family: var(--mono); }
+.iv-po p { font-size: 11.5px; color: var(--muted); margin-top: 6px; } .iv-po p.ok { color: var(--pos-text); }
+.iv-po u { cursor: pointer; }
+.iv-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 15px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.iv-sec a { font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--accent); cursor: pointer; }
+.iv-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; } .iv-g .field { margin: 0; grid-column: span 3; gap: 2px; min-width: 0; }
+.iv-g .w { grid-column: 1 / -1; } .iv-g .t { grid-column: span 2; }
+.iv-g .field-label { font-size: 11.5px; } .iv-g .input { width: 100%; padding: 5px 8px; font-size: 12.5px; resize: none; }
+.iv-from { font-size: 12.5px; line-height: 1.5; color: var(--muted); } .iv-from b { color: var(--text); font-weight: 600; }
+.iv-tot { display: flex; justify-content: space-between; margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--border); font-weight: 600; }
+.iv-pane { flex: 1; min-width: 0; overflow: auto; background: var(--canvas); padding: 18px; }
+/* the paper itself is white in dark mode too, and is Invoice Studio's own layout */
+.sheet { width: 816px; min-height: 1010px; background: #fff; color: #1c1917; font: 13px/1.6 Arial, Helvetica, sans-serif; padding: 48px; border: 1px solid #e7e5e4; margin: 0 auto; }
+.sheet .hd { display: flex; justify-content: space-between; margin-bottom: 40px; } .sheet h1 { font: 24px/1.25 Arial; margin-bottom: 12px; } .sheet h2 { font: 36px/1.1 Arial; letter-spacing: .2em; margin-bottom: 16px; text-align: right; }
+.sheet h2.long { font-size: 28px; letter-spacing: .12em; white-space: nowrap; }
+.sheet .g { color: #78716c; } .sheet .meta { border-top: 1px solid #d6d3d1; padding-top: 12px; min-width: 230px; } .sheet .meta div { display: flex; justify-content: space-between; padding: 4px 0; } .sheet .meta span:last-child { font-weight: 500; }
+.sheet .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; } .sheet h3 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a8a29e; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #e7e5e4; }
+.sheet table { width: 100%; border-collapse: collapse; margin-bottom: 40px; } .sheet th { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #78716c; text-align: left; padding: 8px 0; border-bottom: 2px solid #1c1917; } .sheet td { padding: 12px 0; border-bottom: 1px solid #e7e5e4; vertical-align: top; white-space: pre-line; } .sheet .n { text-align: right; }
+.sheet .tt { width: 288px; margin: 0 0 48px auto; } .sheet .tt div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e7e5e4; } .sheet .tt div:last-child { border: 0; font-size: 16px; padding-top: 14px; }
+.sheet .ft { border-top: 1px solid #e7e5e4; padding-top: 24px; color: #57534e; }
+</style>
+</head>
+<body>
+<aside class="sidenav" id="sideNav"><div class="sn-brand"><img class="brand-mark" src="../phone-icon.png" width="30" height="30" alt=""><div class="sn-brand-t"><div class="sn-name">DWS Stock</div><div class="sn-today">Wed, Dec 23</div></div></div><nav class="sn-groups" id="nav"></nav></aside>
+<section class="wlp" id="page"><div class="wlp-card cu-card"><div class="cu-cols">
+  <div class="cu-side iv-side"><div class="cu-lh iv-lh"><h2 class="cu-lt" style="font-size:13.5px">Invoices</h2><span class="cu-count" id="cnt"></span><span style="flex:1"></span><button class="btn btn-primary">+ New</button></div><div class="cu-list" id="list"></div></div>
+  <div class="cu-main"><div class="iv-bar" id="bar"></div><div class="iv-body"><div class="iv-form" id="form"></div><div class="iv-pane" id="pane"><div id="sheet"></div></div></div></div>
+</div></div></section>
+<script>
+const st = location.hash.slice(1) || 'empty', $ = (id) => document.getElementById(id);
+const I = { overview: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>', orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', stock: '<path d="M4 7h16v13H4z"/><path d="M2 3h20v4H2zM10 11h4"/>', pricing: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', returns: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', recovery: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', ship: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>' };
+$('nav').innerHTML = ['Orders', 'Stock', 'Pricing', 'Returns', 'Recovery', 'Ship'].map(n => { const on = n === 'Returns', car = !['Stock', 'Ship'].includes(n);
+  return `<button class="sn-grp ${on ? 'is-on is-expanded' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n.toLowerCase()]}</svg><span>${n}</span>${car ? '<span class="sn-car">›</span>' : ''}</button>` + (on ? '<div class="sn-sub is-open"><div class="sn-sub-in"><button class="sn-it">Returns log</button><button class="sn-it">Shelf</button><button class="sn-it is-on">Invoices</button></div></div>' : ''); }).join('');
+const credit = st === 'credit', slip = st === 'slip', empty = st === 'empty';
+const PO = '100000000000001', item = 'Samsung Galaxy Tab A7 Lite 8.7" 32GB (Wi-Fi), Gray\nT220-32GB-GRAY | Condition: New';
+const no = (credit ? 'CM-' : slip ? 'PS-' : 'INV-') + (empty ? '483921' : '483920'), price = empty ? '0.00' : '120.96';
+const rows = [
+  ...(credit || slip ? [[no, 'Jordan Example', 'not saved', slip ? '' : '$120.96', credit ? 'Credit' : 'Slip', 1]] : []),
+  [credit || slip ? 'INV-483920' : no, empty ? 'New invoice' : 'Jordan Example', credit || slip ? 'just now' : 'not saved', empty ? '' : '$120.96', '', !credit && !slip],
+  ['INV-471206', 'Riley Sample', '2h ago', '$389.00', ''], ['CM-466018', 'Casey Placeholder', 'Dec 21', '$74.50', 'Credit'], ['INV-466018', 'Casey Placeholder', 'Dec 21', '$149.00', ''], ['PS-452377', 'Morgan Test', 'Dec 18', '', 'Slip'], ['INV-452377', 'Morgan Test', 'Dec 18', '$1,196.00', '']];
+$('cnt').textContent = rows.filter(r => r[2] !== 'not saved').length;
+$('list').innerHTML = rows.map(r => `<button class="cu-row iv-row ${r[5] ? 'is-on' : ''}"><span class="cu-t"><span class="cu-r1"><b>${r[0]}</b>${r[4] ? `<span class="cu-ch ${r[4] === 'Credit' ? 'cu-yellow' : 'cu-blue'}">${r[4]}</span>` : ''}<span class="cu-d">${r[2]}</span></span><small><span>${r[1]}</span><span class="iv-amt">${r[3]}</span></small></span></button>`).join('');
+$('bar').innerHTML = `<b>${no}</b><span class="st">${credit ? 'Credit memo · ' : slip ? 'Packing slip · ' : ''}Not saved yet</span><span style="flex:1"></span>${credit || slip ? '' : `<button class="btn btn-ghost" ${empty ? 'disabled' : ''}>Packing slip</button><button class="btn btn-ghost" ${empty ? 'disabled' : ''}>Credit memo</button>`}<button class="btn btn-ghost">Print / PDF</button><button class="btn btn-primary">Save</button>`;
+const f = (l, v = '', c = '', m = '') => `<label class="field ${c}"><span class="field-label">${l}</span>${c.includes('a') ? `<textarea class="input" rows="3">${v}</textarea>` : `<input class="input ${m}" value="${v.replace(/"/g, '&quot;')}">`}</label>`;
+const e = (v) => (empty ? '' : v), sec = (t, a = '') => `<div class="iv-sec"><span>${t}</span>${a}</div>`;
+const from = sec('From', '<a>Edit</a>') + '<div class="iv-from"><b>Digital World Shop</b><br>Your saved address, phone and email</div>';
+$('form').innerHTML = slip
+  ? sec('Packing slip') + `<div class="iv-g">${f('Packing slip #', no, '', 'mono')}${f('Date', '12/23/2026')}${f('Invoice #', 'INV-483920', '', 'mono')}</div>` + sec('Shipment') + `<div class="iv-g">${f('Shipping plan ID', 'HOT-1000000000001', '', 'mono')}${f('Shipment ID', '1000001WFA', '', 'mono')}${f('Ship to (fulfillment center)', 'IND3, Mccordsville, IN', 'w')}${f('Est. delivery', 'Dec 28, 2026')}${f('Status', 'Receiving')}${f('Receiving started', 'Dec 27, 2026')}</div>` + from + sec('Item') + `<div class="iv-g">${f('Item name', item.split('\n')[0], 'w')}${f('SKU', 'T220-32GB-GRAY', 'w', 'mono')}${f('Shipped', '20', 't')}${f('Received', '18', 't')}${f('Damaged', '0', 't')}</div>`
+  : `${credit ? '' : `<div class="iv-po"><label>Fill from PO#</label><div class="r"><input class="input" placeholder="Type or paste the PO#" value="${e(PO)}"><button class="btn btn-primary">Fill</button></div>${empty ? '<p>or <u>use a screenshot</u> of the order</p>' : '<p class="ok">✓ Filled from Walmart. Check it, then Save.</p>'}</div>`}`
+  + sec(credit ? 'Credit memo' : 'Invoice') + `<div class="iv-g">${f(credit ? 'Credit memo #' : 'Invoice #', no, '', 'mono')}${f('Date', credit || empty ? '12/23/2026' : '12/16/2026')}${credit ? f('Original invoice #', 'INV-483920', 'w', 'mono') : ''}${f('PO #', e(PO), '', 'mono')}${f('Order #', e('200000000000002'), '', 'mono')}</div>`
+  + from + sec('Bill to') + `<div class="iv-g">${f('Customer', e('Jordan Example'), 'w')}${f('Address', e('742 Sample Avenue'), 'w')}${f('City, state, ZIP', e('Springfield, IL 62704'), 'w')}</div>`
+  + sec('Item') + `<div class="iv-g">${f('Description', e(item), 'w a')}${f('Qty', '1', 't')}${f('Unit price', price, 't')}${f('Amount', price, 't')}</div>`
+  + sec('Shipping') + `<div class="iv-g">${f('Ship method', e('Expedited'))}${f('Tracking #', e('UPS 1ZW1234X5678901234'))}${f('Shipping cost', '0.00')}${f('Tax & fees', '0.00')}</div>`
+  + sec('Footer') + `<div class="iv-g">${f('Terms', credit ? 'Credit issued against the original invoice referenced above.' : 'Payment is due upon receipt.', 'w')}${f('Notes', credit ? '' : 'Thank you for your business!', 'w')}</div>`
+  + `<div class="iv-tot"><span>${credit ? 'Total credit' : 'Total'}</span><span class="mono">$${price}</span></div>`;
+const m = (a, b) => (b ? `<div><span class="g">${a}</span><span>${b}</span></div>` : '');
+const who = empty ? '' : '<b style="font-weight:500">Jordan Example</b><br>742 Sample Avenue<br>Springfield, IL 62704';
+$('sheet').innerHTML = `<div class="sheet"><div class="hd"><div><h1>Digital World Shop</h1><div class="g">Your address<br>City, state, ZIP<br>Phone<br>Email</div></div><div><h2 class="${credit || slip ? 'long' : ''}">${credit ? 'CREDIT MEMO' : slip ? 'PACKING SLIP' : 'INVOICE'}</h2><div class="meta">${m(credit ? 'Credit Memo #' : slip ? 'Packing Slip #' : 'Invoice #', no)}${m('Date', credit || empty || slip ? '12/23/2026' : '12/16/2026')}${credit ? m('Original Invoice #', 'INV-483920') : ''}${slip ? m('Invoice #', 'INV-483920') : m('PO #', e(PO))}</div></div></div>`
+ + `<div class="two"><div><h3>Bill To</h3>${who}</div><div><h3>Ship To</h3>${who}${empty ? '' : '<br><span class="g">Ship Method:</span> Expedited<br><span class="g">Tracking #:</span> UPS 1ZW1234X5678901234<br><span class="g">Order #:</span> 200000000000002'}</div></div>
+ <table><thead><tr><th style="width:32px">#</th><th>Description</th><th class="n" style="width:64px">Qty</th><th class="n" style="width:112px">Rate</th><th class="n" style="width:112px">Amount</th></tr></thead><tbody><tr><td class="g">1</td><td>${e(item) || '—'}</td><td class="n">1</td><td class="n">$${price}</td><td class="n">$${price}</td></tr></tbody></table>
+ <div class="tt"><div><span class="g">Subtotal</span><span>$${price}</span></div><div><span>${credit ? 'Total Credit' : 'Total'}</span><span>$${price}</span></div></div>
+ <div class="ft"><b>Terms:</b> ${credit ? 'Credit issued against the original invoice referenced above.' : 'Payment is due upon receipt.'}${credit ? '' : '<p class="g">Thank you for your business!</p>'}</div></div>`;
+$('sheet').style.zoom = Math.min(1, ($('pane').clientWidth - 36) / 818);
+</script>
+</body></html>
