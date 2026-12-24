@@ -36,6 +36,8 @@ const wmmissed = require('./wmmissed');
 const channelmap = require('./channelmap');
 const mapahead = require('./mapahead');
 const listhand = require('./listhand');
+const listingboard = require('./listingboard');
+const grokbot = require('./grokbot');
 const recovery = require('./recovery');
 const wfsrecv = require('./wfsrecv');
 const presence = require('./presence');
@@ -3774,6 +3776,9 @@ exit 1
     const pm = out.manifest || (out.manifest = {});
     pm.hasWebhookUrl = !!pm.webhookUrl; pm.hasToken = !!pm.token;
     pm.webhookUrl = ''; pm.token = '';
+    const gb = out.grokBot || (out.grokBot = {});
+    gb.hasWebhookUrl = !!gb.webhookUrl; gb.hasWebhookKey = !!gb.webhookKey;
+    gb.webhookUrl = ''; gb.webhookKey = '';
     if (out.serverLink) out.serverLink.token = ''; // the sign-in token never reaches the window
     return out;
   }
@@ -3804,6 +3809,10 @@ exit 1
     if (patch.manifest) {
       for (const f of ['webhookUrl', 'token']) if (!patch.manifest[f]) delete patch.manifest[f];
       delete patch.manifest.hasWebhookUrl; delete patch.manifest.hasToken;
+    }
+    if (patch.grokBot) {
+      for (const f of ['webhookUrl', 'webhookKey']) if (!patch.grokBot[f]) delete patch.grokBot[f];
+      delete patch.grokBot.hasWebhookUrl; delete patch.grokBot.hasWebhookKey;
     }
     delete patch.serverLink; // set only by signing in (link:signIn), never by a settings save
     if (patch.linnworks) {
@@ -6820,6 +6829,79 @@ exit 1
     const text = listhand.message({ sku: row.sku, kind, ...wm, refs, price: Number(price) || 0, others });
     return listingOpen(folder, text);
   });
+  listingboard.configure({ userData: app.getPath('userData') });
+  const listingBoardFolder = () => String((config.load().returnsSync || {}).folder || '').trim();
+  const listingStation = () => String((config.load().returnsSync || {}).station || '').trim() || 'THIS-PC';
+  const grokCfg = (over) => {
+    const saved = config.load().grokBot || {};
+    return {
+      webhookUrl: String((over && over.webhookUrl) || saved.webhookUrl || '').trim(),
+      webhookKey: String((over && over.webhookKey) || saved.webhookKey || '').trim(),
+    };
+  };
+
+  ipcMain.handle('listingBoard:get', () => {
+    const gate = profitGate(); if (gate) return gate;
+    return listingboard.read(listingBoardFolder());
+  });
+  ipcMain.handle('listingBoard:send', async (_e, { marketplace, skus } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    const mk = marketplace === 'wm' ? 'walmart' : marketplace;
+    if (!['walmart', 'ebay', 'temu'].includes(mk)) return { ok: false, error: 'Unknown marketplace.' };
+    const rows = (skus || []).map((s) => ({
+      sku: String((s && s.sku) || '').trim(),
+      stock: Number(s && s.stock) || 0,
+      cost: Number(s && s.cost) || 0,
+    })).filter((s) => s.sku);
+    if (!rows.length) return { ok: false, error: 'Pick at least one SKU.' };
+    const cfg = grokCfg();
+    const why = grokbot.missing(cfg);
+    if (why) return { ok: false, error: why, needSettings: true };
+    const jobId = require('node:crypto').randomUUID();
+    const station = listingStation();
+    const requestedAt = new Date().toISOString();
+    const job = {
+      jobId, marketplace: mk, title: listingboard.defaultTitle(mk, rows),
+      status: 'working', step: 1, statusText: 'Sent to Grok Bot',
+      skus: rows, station, requestedAt, updatedAt: requestedAt,
+    };
+    listingboard.upsert(listingBoardFolder(), job);
+    const posted = await grokbot.post(cfg, grokbot.listBody({ jobId, marketplace: mk, station, skus: rows }));
+    if (!posted.ok) {
+      listingboard.patch(listingBoardFolder(), jobId, { status: 'error', statusText: posted.error });
+      return { ...posted, jobId, board: listingboard.read(listingBoardFolder()) };
+    }
+    return { ok: true, jobId, board: listingboard.read(listingBoardFolder()) };
+  });
+  ipcMain.handle('listingBoard:reply', async (_e, { jobId, action, message } = {}) => {
+    const gate = profitGate(); if (gate) return gate;
+    const id = String(jobId || '').trim();
+    if (!id) return { ok: false, error: 'That listing job is missing.' };
+    const cfg = grokCfg();
+    const why = grokbot.missing(cfg);
+    if (why) return { ok: false, error: why, needSettings: true };
+    const act = action === 'approve' ? 'approve' : 'reply';
+    const text = String(message || '').trim() || (act === 'approve' ? 'Approved' : '');
+    if (act === 'reply' && !text) return { ok: false, error: 'Type a reply first.' };
+    listingboard.patch(listingBoardFolder(), id, { statusText: 'Sent to Grok Bot...' });
+    const posted = await grokbot.post(cfg, grokbot.replyBody({ jobId: id, action: act, message: text, station: listingStation() }));
+    if (!posted.ok) {
+      listingboard.patch(listingBoardFolder(), id, { status: 'error', statusText: posted.error });
+      return { ...posted, board: listingboard.read(listingBoardFolder()) };
+    }
+    return { ok: true, board: listingboard.read(listingBoardFolder()) };
+  });
+  ipcMain.handle('grokBot:test', async (_e, over = {}) => {
+    const cfg = grokCfg(over);
+    const why = grokbot.missing(cfg);
+    if (why) return { ok: false, error: why };
+    return grokbot.post(cfg, grokbot.pingBody(listingStation()));
+  });
+  ipcMain.handle('grokBot:ready', () => {
+    const cfg = grokCfg();
+    return { ok: true, ready: !grokbot.missing(cfg) };
+  });
+
   // ⋯ › Not listed yet: the picked items as one chat
   ipcMain.handle('listing:bulk', async (_e, { kind, items } = {}) => {
     const gate = profitGate(); if (gate) return gate;

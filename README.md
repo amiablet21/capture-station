@@ -2,6 +2,13 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.325 highlights
+
+- **Pricing › Listings** sits under CB Creation. **Not listed** shows SKUs missing on Walmart, eBay or Temu; tick them and **Send to Grok Bot**. **Queue** reads `listing-board.json` in the shared returns-sync folder and shows each job, with Approve or a reply when Grok Bot needs a yes.
+- **Settings › Grok Bot** holds the webhook URL and key on this computer only. Test connection sends a ping. Nothing is listed until Grok Bot asks and you approve.
+
+Tried: the Listings page and a stand-in webhook in the app's checks. Not yet tried: the real Grok Bot webhook.
+
 ## v1.32.324 highlights
 
 - **Create SKUs takes descriptions** (owner 2026-12-24: "for the bulk create SKUS, I dont' see see the description otion, make sure it is also in the template as well"): an optional **Description** column at the end of the lines, and a **Description (optional)** column at the end of the template. It opens to a few lines while you type in it, and it is read from a file and from pasted cells, line breaks included. It is kept in the same place as the one in Edit item. If Linnworks refuses a description, its SKU is still made and the line says so.
