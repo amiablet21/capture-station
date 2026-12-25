@@ -20175,7 +20175,7 @@ function lsOpen(tab) {
   showPage('listings');
 }
 async function lsEnter() {
-  if (!pr.data) await prLoad(false);
+  if (!pr.data) await (pr.loading ? pr.loadP : prLoad(false));
   await lsBoard();
   lsRender();
   lsWatch(true);
@@ -20882,14 +20882,27 @@ function prShareWatch() {
 }
 async function prEnter() {
   prTabShow(pr.tab);
+  if (pr.loading) { if (pr.data) prRender(); return; }
   if (!pr.data || Date.now() - (pr.loadedAt || 0) > 5 * 60000) { const had = !!pr.data; await prLoad(false); if (had) prRowsIn(); }
   else { prRender(); prRowsIn(); }
 }
-async function prLoad(force) {
-  if (pr.loading) return;
+// a read asked for while one is running (a change saved meanwhile) follows it:
+// dropping it left the page on what was there before the change
+function prLoad(force) {
+  if (pr.loading) { pr.again = { force: !!force || !!(pr.again && pr.again.force) }; return pr.loadP; }
+  pr.loadP = (async () => {
+    for (let f = force; ;) {
+      pr.again = null;
+      await prLoadOnce(f);
+      if (!pr.again) return;
+      f = pr.again.force;
+    }
+  })();
+  return pr.loadP;
+}
+async function prLoadOnce(force) {
   if (!pr.listsRead) { pr.listsRead = true; prSavedLoad().then(prViewLoad); prListsLoad(); prShareWatch(); }
   pr.loading = true;
-  $('prRefreshBtn').disabled = true;
   const first = !pr.data;
   if (first) prLoadShow();
   try {
@@ -20901,11 +20914,63 @@ async function prLoad(force) {
     prRender();
     if (first) prRowsIn();
     prIncLoad(force);
+    // a commission or a break typed while this read ran
+    prNow();
   } finally {
     pr.loading = false;
-    $('prRefreshBtn').disabled = false;
     if (!pr.data) prLoadHide();
   }
+}
+// what is typed or saved in the app (commissions, shipping, margins, breaks),
+// laid over the rows at once: no Linnworks or Walmart read
+async function prNow() {
+  if (!pr.data) return;
+  const data = pr.data;
+  const sig = () => JSON.stringify([data.incentives, data.rows.map(r => [(r.wm || []).map(l => [l.brk, l.typed]), r.marginBy, r.shipBy, r.ebay && [r.ebay.fee, r.ebay.ad], r.temu && r.temu.fee, r.noList])]);
+  const was = sig();
+  const res = await api.pricingBreaksNow().catch(() => null);
+  if (pr.data !== data) return; // a newer read is on the page
+  if (res && res.ok) {
+    data.incentives = res.incentives;
+    data.breaks = res.breaks;
+    for (const r of data.rows) for (const l of r.wm || []) l.brk = res.brk[String(l.sku).toUpperCase()] || null;
+  }
+  await prOvSync();
+  if (sig() === was) return; // nothing new: leave the rows as drawn
+  prRender();
+  if (pr.pop && !(document.activeElement && document.activeElement.closest('#prPopDlg input'))) prPopRender();
+}
+// The Refresh button on every Pricing screen (owner 2026-12-25: "For the
+// pricing tab as a whole, i need like a refresh button, because I make changes
+// but then I don't seem them anywhere"): first what the app holds, so a change
+// shows at once, then Linnworks and the marketplaces again. Prices typed and
+// not sent stay as they are.
+async function prRefresh() {
+  if (pr.refreshing) return;
+  pr.refreshing = true;
+  prRefMark();
+  const page = activePage;
+  const was = pr.loadedAt;
+  try {
+    await Promise.all([prListsLoad(), prSavedLoad(), prNow()]);
+    await prViewLoad();
+    if (page === 'cb') { await cbEnter(); return; }
+    if (page === 'listings') { await lsBoard(); lsRender(); }
+    if (page === 'pricing' && pr.tab === 'history') { await prLoadLog(); return; }
+    await prLoad(true);
+    if (page === 'listings' && activePage === 'listings') lsRender();
+    if (pr.loadedAt !== was) $('prBbAt').textContent = `Refreshed ${new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
+  } finally {
+    pr.refreshing = false;
+    prRefMark();
+  }
+}
+for (const b of document.querySelectorAll('[data-prrefresh]')) b.addEventListener('click', prRefresh);
+// the round buttons spin while a refresh or a Buy Box check runs
+function prRefMark() {
+  const busy = !!(pr.refreshing || pr.bbBusy);
+  for (const b of document.querySelectorAll('.pr-refresh')) { b.disabled = busy; b.classList.toggle('is-busy', busy); b.title = busy ? (pr.bbBusy && !pr.refreshing ? 'Checking the Buy Box…' : 'Refreshing…') : 'Refresh'; }
+  for (const b of document.querySelectorAll('#prRefMenu button')) b.disabled = busy;
 }
 // Walmart's own incentives per listing SKU (pricing:incentives), read after
 // the table shows; the WF / RRF tags after a Walmart listing's SKU
@@ -20986,6 +21051,7 @@ async function prBbCheck(only) {
   if (scope && !scope.length) { toast('Nothing on Walmart in this list.'); return; }
   const skus = scope ? scope.flatMap(r => r.wm.map(l => l.sku)) : null;
   pr.bbBusy = true;
+  prRefMark();
   const btn = document.querySelector('[data-prbbchk]');
   const lbl = btn.querySelector('.pr-bblbl');
   btn.disabled = true; lbl.textContent = 'Checking…';
@@ -21006,6 +21072,7 @@ async function prBbCheck(only) {
   } finally {
     pr.bbBusy = false;
     btn.disabled = false;
+    prRefMark();
     prBbLabel();
     if (pr.pop) prPopRender();
   }
@@ -21209,6 +21276,7 @@ function prMenusClose() {
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
   if (pr.chipMenu) { pr.chipMenu = null; for (const m of document.querySelectorAll('.pr-chipmenu')) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
+  const rm = $('prRefMenu'); if (rm && !rm.hidden) { rm.hidden = true; ch = true; }
   const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
 }
@@ -21451,7 +21519,7 @@ function prBbLabel() {
   const lbl = document.querySelector('[data-prbbchk] .pr-bblbl');
   if (!lbl || pr.bbBusy) return;
   const sc = prBbScope();
-  lbl.textContent = sc ? `Check ${sc.length} shown` : 'Check Buy Box';
+  lbl.textContent = sc ? `Check Buy Box, ${sc.length} shown` : 'Check Buy Box only';
 }
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
@@ -22975,7 +23043,7 @@ async function prIvAfter(sel) {
   // the table, the commission and All ▾ follow at once
   await prIvLoad();
   if (sel) prIvPick(sel);
-  prLoad(false);
+  await prNow();
 }
 $('prIncDlg').addEventListener('click', async (e) => {
   const V = pr.iv;
@@ -23760,6 +23828,8 @@ $('pricingPage').addEventListener('click', (e) => {
     if (f) { prFixApply(f); toast(`${f.btn}: added. Review → Send pushes it.`); }
     pr.ck = null; prCkRender(); prRender(); return;
   }
+  if (t.id === 'prRefBtn') { const m = $('prRefMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
+  if (t.closest('#prRefMenu')) $('prRefMenu').hidden = true;
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
@@ -23807,7 +23877,6 @@ $('pricingPage').addEventListener('click', (e) => {
   else if ('prreview' in t.dataset) prReview();
   else if ('prbbchk' in t.dataset) prBbCheck();
 });
-$('prRefreshBtn').addEventListener('click', () => prLoad(true));
 $('prSettingsBtn').addEventListener('click', prSettingsOpen);
 $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRender(); });
 // the number in a pop-up box as it stands, saved or not

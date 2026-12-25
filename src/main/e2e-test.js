@@ -6052,6 +6052,49 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing commission breaks: an end date typed for the file goes on every break, with the days left; past it the breaks stop',
         resCb && resCb.add && resCb.was === '2026-12-31' && resCb.e1 === '2099-01-15|2099-01-15' && resCb.run1 === 2 && resCb.left1
           && resCb.e2 === '2026-01-01|2026-01-01' && resCb.run2 === 0 && resCb.ended && resCb.del, resCb);
+      // owner 2026-12-25: a break file just renamed kept its old name in All ▾
+      const resNow = await exec(`(async () => {
+        const keep = { d: pr.data, iv: pr.iv, once: window.prLoadOnce, at: pr.loadedAt };
+        const wait = (ms) => new Promise(r => setTimeout(r, ms));
+        try {
+          let reads = [], go = null;
+          // the page's bridge can't be stubbed, so the read itself is
+          window.prLoadOnce = async (force) => { reads.push(!!force); pr.loading = true; await new Promise((r) => { go = r; }); pr.loading = false; pr.loadedAt = Date.now() + reads.length; };
+          showPage('pricing'); await wait(50);
+          while (pr.loading) { if (go) go(); await wait(20); }
+          pr.data = { rows: [], settings: {}, strategies: [], incentives: [], walmart: { ok: true } };
+          reads = []; go = null;
+          await api.pricingBreaksAdd([{ sku: 'E2E-NOW-1', itemId: '', rate: 4, regular: 8, cap: 300, start: '', end: '2099-12-31' }], 'E2E now.xlsx');
+          await prIvOpen('cb:E2E now.xlsx');
+          const i = $('prIncDlg').querySelector('input[data-ivname]');
+          i.value = 'E2E December'; i.dispatchEvent(new Event('change', { bubbles: true }));
+          await wait(500);
+          const named = $('prChips').textContent.includes('E2E December'), readsForName = reads.length;
+          $('prIncDlg').close();
+          // look E (owner 2026-12-25): the blue Check Buy Box is gone, Refresh's menu holds both
+          const rb = $('prRefBtn'), menu = $('prRefMenu');
+          rb.click();
+          const btn = menu.querySelector('[data-prrefresh]'), bbItem = menu.querySelector('[data-prbbchk]');
+          const seen = !menu.hidden && btn.getClientRects().length > 0 && bbItem.getClientRects().length > 0 && !document.querySelector('#pricingPage .pr-bbbtn');
+          btn.click();
+          const shut = menu.hidden;
+          for (let k = 0; k < 100 && !reads.length; k++) await wait(50);
+          const busy = rb.disabled && rb.classList.contains('is-busy');
+          prLoad(false); // a change saved while it reads
+          go(); await wait(200);
+          const twice = reads.join('|');
+          go(); await wait(300);
+          prTabShow('history'); rb.click();
+          const histBb = bbItem.hidden && !menu.querySelector('[data-prrefresh]').hidden;
+          prMenusClose(); prTabShow('prices');
+          const done = !rb.disabled && !pr.loading && $('prBbAt').textContent.startsWith('Refreshed ');
+          const still = $('prChips').textContent.includes('E2E December');
+          return { named, readsForName, seen, shut, histBb, busy, twice, done, still, all: document.querySelectorAll('[data-prrefresh]').length };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { await api.pricingCbDelete('E2E now.xlsx'); window.prLoadOnce = keep.once; pr.data = keep.d; pr.iv = keep.iv; pr.loadedAt = keep.at; $('prBbAt').textContent = ''; }
+      })()`);
+      check('pricing refresh: a renamed break file shows in All at once with no price read; Refresh reads again, and a change saved during a read is read after it',
+        resNow && resNow.named && resNow.readsForName === 0 && resNow.seen && resNow.shut && resNow.histBb && resNow.busy && resNow.twice === 'true|false' && resNow.done && resNow.still && resNow.all === 3, resNow);
       // CB Creation's drafts and its sheet, driven like a person would
       const cbLive = await exec(`(async () => {
         const o = {}, wait = (ms) => new Promise(r => setTimeout(r, ms));

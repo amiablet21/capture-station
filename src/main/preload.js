@@ -372,6 +372,7 @@ const API = {
   grokBotTest: (creds) => ipcRenderer.invoke('grokBot:test', creds || {}),
   grokBotReady: () => ipcRenderer.invoke('grokBot:ready'),
   pricingCbTemplate: () => ipcRenderer.invoke('pricing:cbTemplate'),
+  pricingBreaksNow: () => ipcRenderer.invoke('pricing:breaksNow'),
   pricingIncList: () => ipcRenderer.invoke('pricing:incList'),
   pricingCbEnd: (src, end) => ipcRenderer.invoke('pricing:cbEnd', { src, end }),
   pricingCbName: (src, name) => ipcRenderer.invoke('pricing:cbName', { src, name }),

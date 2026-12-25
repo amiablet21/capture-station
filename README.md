@@ -2,6 +2,14 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.329 highlights
+
+- **Pricing has a Refresh button** on Prices, History, CB Creation and Listings (owner 2026-12-25: "For the pricing tab as a whole, i need like a refresh button, because I make changes but then I don't seem them anywhere"). It was hidden in Prices' ⋯ menu. **Refresh everything** shows what is saved in the app at once, then reads Linnworks, eBay, Temu and Walmart again. Prices typed and not sent stay.
+- **The big blue Check Buy Box button is gone** (owner: "its so large and for what"). On Prices, Refresh opens a small menu: Refresh everything, or **Check Buy Box only** (Walmart, only the items shown). He picked look E of the mock-ups.
+- **Commission Breaks show at once.** A file added, renamed, given an end date or deleted changes All ▾ and the commissions right away. It used to wait for a full price read, and was skipped when one was already running.
+
+Tried: in the app's checks. Not yet tried: with the live marketplaces.
+
 ## v1.32.327 highlights
 
 - **Pricing › Listings is compact**, matching Prices and CB Creation. **Not listed** groups SKUs by model and condition, with a tick on the group; the group header has no SKU-count pill.
