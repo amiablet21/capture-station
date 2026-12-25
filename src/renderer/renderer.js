@@ -20948,8 +20948,7 @@ async function prNow() {
 async function prRefresh() {
   if (pr.refreshing) return;
   pr.refreshing = true;
-  const btns = document.querySelectorAll('[data-prrefresh]');
-  for (const b of btns) { b.disabled = true; b.classList.add('is-busy'); b.title = 'Refreshing…'; }
+  prRefMark();
   const page = activePage;
   const was = pr.loadedAt;
   try {
@@ -20963,10 +20962,16 @@ async function prRefresh() {
     if (pr.loadedAt !== was) $('prBbAt').textContent = `Refreshed ${new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
   } finally {
     pr.refreshing = false;
-    for (const b of btns) { b.disabled = false; b.classList.remove('is-busy'); b.title = 'Refresh'; }
+    prRefMark();
   }
 }
 for (const b of document.querySelectorAll('[data-prrefresh]')) b.addEventListener('click', prRefresh);
+// the round buttons spin while a refresh or a Buy Box check runs
+function prRefMark() {
+  const busy = !!(pr.refreshing || pr.bbBusy);
+  for (const b of document.querySelectorAll('.pr-refresh')) { b.disabled = busy; b.classList.toggle('is-busy', busy); b.title = busy ? (pr.bbBusy && !pr.refreshing ? 'Checking the Buy Box…' : 'Refreshing…') : 'Refresh'; }
+  for (const b of document.querySelectorAll('#prRefMenu button')) b.disabled = busy;
+}
 // Walmart's own incentives per listing SKU (pricing:incentives), read after
 // the table shows; the WF / RRF tags after a Walmart listing's SKU
 async function prIncLoad(fresh) {
@@ -21046,6 +21051,7 @@ async function prBbCheck(only) {
   if (scope && !scope.length) { toast('Nothing on Walmart in this list.'); return; }
   const skus = scope ? scope.flatMap(r => r.wm.map(l => l.sku)) : null;
   pr.bbBusy = true;
+  prRefMark();
   const btn = document.querySelector('[data-prbbchk]');
   const lbl = btn.querySelector('.pr-bblbl');
   btn.disabled = true; lbl.textContent = 'Checking…';
@@ -21066,6 +21072,7 @@ async function prBbCheck(only) {
   } finally {
     pr.bbBusy = false;
     btn.disabled = false;
+    prRefMark();
     prBbLabel();
     if (pr.pop) prPopRender();
   }
@@ -21269,6 +21276,7 @@ function prMenusClose() {
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
   if (pr.chipMenu) { pr.chipMenu = null; for (const m of document.querySelectorAll('.pr-chipmenu')) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
+  const rm = $('prRefMenu'); if (rm && !rm.hidden) { rm.hidden = true; ch = true; }
   const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
 }
@@ -21511,7 +21519,7 @@ function prBbLabel() {
   const lbl = document.querySelector('[data-prbbchk] .pr-bblbl');
   if (!lbl || pr.bbBusy) return;
   const sc = prBbScope();
-  lbl.textContent = sc ? `Check ${sc.length} shown` : 'Check Buy Box';
+  lbl.textContent = sc ? `Check Buy Box, ${sc.length} shown` : 'Check Buy Box only';
 }
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
@@ -23820,6 +23828,8 @@ $('pricingPage').addEventListener('click', (e) => {
     if (f) { prFixApply(f); toast(`${f.btn}: added. Review → Send pushes it.`); }
     pr.ck = null; prCkRender(); prRender(); return;
   }
+  if (t.id === 'prRefBtn') { const m = $('prRefMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
+  if (t.closest('#prRefMenu')) $('prRefMenu').hidden = true;
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }

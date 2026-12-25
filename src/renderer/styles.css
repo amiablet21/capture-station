@@ -7593,6 +7593,12 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-ico:hover { color: var(--text); border-color: var(--accent); }
 .pr-ico:disabled { opacity: .5; cursor: default; }
 .pr-refresh { flex: none; }
+.pr-refbtn { width: auto; gap: 3px; padding: 0 7px 0 9px; }
+.pr-refcar { font-size: 10px; line-height: 1; color: var(--faint); }
+.pr-refbtn[aria-expanded="true"], .pr-refwrap:has(.pr-refmenu:not([hidden])) .pr-refbtn { color: var(--text); border-color: var(--accent); }
+.pr-refmenu { min-width: 260px; }
+.pr-refmenu button[hidden] { display: none; }
+.pr-refmenu .pr-bbspark svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
 .pr-refresh.is-busy { opacity: 1; color: var(--accent); }
 .pr-refresh.is-busy svg { animation: prSdSpin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .pr-refresh.is-busy svg { animation: none; } }

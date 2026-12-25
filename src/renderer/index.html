@@ -562,9 +562,16 @@
         <span id="prBbAt" class="pr-faint pr-bbat"></span>
         <!-- look A of variants/pricing-header-looks.html (owner 2026-12-12) -->
         <label class="pr-search" id="prSearchBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="prSearch" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" /></label>
-        <!-- owner 2026-12-25: out of the ⋯ menu, where nobody found it -->
-        <button type="button" class="pr-ico pr-refresh" data-prrefresh title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
-        <button type="button" class="btn btn-primary pr-bbbtn" data-prbbchk title="Read every Walmart listing's Buy Box again"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box</span></button>
+        <!-- owner 2026-12-25: Refresh out of the ⋯ menu, and the big blue Check
+             Buy Box ("its so large and for what") folded into it: look E of
+             project files pricing-refresh/buy-box-looks/ -->
+        <div class="pr-more pr-refwrap">
+          <button type="button" class="pr-ico pr-refresh pr-refbtn" id="prRefBtn" title="Refresh" aria-label="Refresh" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span class="pr-refcar" aria-hidden="true">▾</span></button>
+          <div class="pr-menu pr-refmenu" id="prRefMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-prrefresh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh everything</span><small>Linnworks, eBay, Temu, Walmart</small></button>
+            <button type="button" role="menuitem" data-prbbchk title="Read the Walmart listings' Buy Box again, only those shown"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box only</span><small>Walmart</small></button>
+          </div>
+        </div>
         <button type="button" class="pr-zb" data-przoom="-1" title="Smaller (Ctrl or ⌘ + wheel)" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><button type="button" class="pr-zb" data-przoom="1" title="Bigger (Ctrl or ⌘ + wheel)" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
         <div class="pr-more">
           <button type="button" class="pr-ico" id="prMoreBtn" title="More" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
