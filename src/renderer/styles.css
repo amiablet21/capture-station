@@ -7592,6 +7592,10 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-ico { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
 .pr-ico:hover { color: var(--text); border-color: var(--accent); }
 .pr-ico:disabled { opacity: .5; cursor: default; }
+.pr-refresh { flex: none; }
+.pr-refresh.is-busy { opacity: 1; color: var(--accent); }
+.pr-refresh.is-busy svg { animation: prSdSpin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .pr-refresh.is-busy svg { animation: none; } }
 .pr-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pr-utabs { display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--border); }
 .pr-utabs .pr-chips { gap: 22px; flex-wrap: nowrap; }
@@ -9820,7 +9824,8 @@ html:is([data-menu="left"], [data-solo]) {
 
 /* Pricing › Listings: unlisted SKUs and the Grok Bot queue */
 .ls-card { background: var(--surface); }
-.ls-head { padding: 10px 16px 0; }
+.ls-head { position: relative; padding: 10px 16px 0; }
+.ls-head .pr-refresh { position: absolute; top: 8px; right: 16px; }
 .ls-head .dlg-title { margin: 0 0 6px; font-size: 16px; }
 .ls-tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--border); }
 .ls-tab { border: none; background: none; padding: 6px 0 8px; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }

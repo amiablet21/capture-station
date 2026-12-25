@@ -6361,6 +6361,25 @@ exit 1
       incentives: prIncSets(day),
     };
   }
+  // the commission breaks as they stand now, for the rows already on the
+  // page: no Linnworks or Walmart read (owner 2026-12-25: a break file just
+  // renamed kept its old name in All ▾, "I make changes but then I don't see
+  // them anywhere"; the page used to wait for the whole price read)
+  ipcMain.handle('pricing:breaksNow', () => {
+    const gate = profitGate();
+    if (gate) return gate;
+    const day = prDay(new Date());
+    const bk = prBreaks();
+    const brk = {};
+    for (const r of prLast ? prLast.rows.values() : []) {
+      for (const l of r.wm || []) {
+        const b = pricing.breakFor(bk.breaks, { sku: l.sku, lwSku: r.sku, itemId: l.itemId || '' }, day);
+        l.brk = b ? { rate: b.rate, cap: b.cap, end: b.end, regular: b.regular } : null;
+        if (l.brk) brk[String(l.sku).toUpperCase()] = l.brk;
+      }
+    }
+    return { ok: true, brk, incentives: prIncSets(day), breaks: { count: bk.breaks.length, file: bk.file || '', at: bk.at || '' } };
+  });
   ipcMain.handle('pricing:list', async (_e, { force } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
