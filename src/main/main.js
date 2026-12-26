@@ -6352,7 +6352,18 @@ exit 1
     }
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
     // the repricer's strategies, for Add to strategy in the pop-up (owner 2026-12-16)
-    const strategies = (wm.ok ? wm.strategies || [] : []).filter(x => x && x.name).map(x => ({ name: x.name, count: x.count || 0, enabled: x.enabled !== false }));
+    const stratList = (wm.ok ? wm.strategies || [] : []).filter(x => x && x.name);
+    // the id and the rule go along (owner 2026-12-26, "i want to be able to
+    // delete strategies": without the id nothing could be deleted). others =
+    // listings Walmart has on a strategy that no row here shows, being unlinked
+    // in Linnworks: why Walmart's count is higher than the window's
+    const inRows = new Set();
+    for (const r of list) for (const l of r.wm) inRows.add(String(l.sku).toUpperCase());
+    const onStrat = new Map(Object.entries(rep).map(([k, m]) => [k, (m && m.strategy) || '']));
+    for (const it of (wm.ok ? wm.items : [])) if (it.strategy) onStrat.set(String(it.sku).toUpperCase(), it.strategy);
+    const others = {};
+    for (const [k, name] of onStrat) if (name && !inRows.has(k)) (others[name.toLowerCase()] = others[name.toLowerCase()] || []).push(k);
+    const strategies = stratList.map(x => ({ id: x.id || '', keys: x.keys || '', name: x.name, count: x.count || 0, enabled: x.enabled !== false, type: x.type, unit: x.unit, value: x.value, losesOpts: x.losesOpts, others: (others[x.name.toLowerCase()] || []).sort() }));
     // every Walmart listing Linnworks holds, linked or not: what Commission
     // Breaks checks a file's SKUs against (prCbLinks); empty = not read
     prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies, wmCat: new Set(wmCat.map(li => String((li && li.sku) || '').trim().toUpperCase()).filter(Boolean)) };
@@ -7538,6 +7549,10 @@ exit 1
     // only be changed in place once Walmart names its id (never made again)
     const old = s.id ? list.find(x => x.id === s.id) : (s.was ? list.find(x => x.name === s.was) : null);
     if (old && !old.id) return { ok: false, error: `Walmart's repricer list didn't include ${old.name}'s id, so it can't be changed from here yet. Change it in Seller Center › Repricer for now. (Walmart sent: ${old.keys || 'no fields'})` };
+    // buildStrategy sends four Walmart options as off. One that is on (or that
+    // Walmart didn't name) would be lost without a word, so it isn't saved
+    // here until the owner decides (asked 2026-12-25)
+    if (old && (!old.losesOpts || old.losesOpts.length)) return { ok: false, error: `${old.name} wasn't changed. Saving it from here could switch off Walmart options set on it in Seller Center. Change it in Seller Center › Repricer for now.` };
     if (list.some(x => x !== old && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already a repricer named ${name}.` };
     if (old && old.name !== name && list.length) {
       // listings name their strategy: a rename would leave them pointing at
@@ -7556,16 +7571,18 @@ exit 1
     prStratLog([{ at: new Date().toISOString(), by: String(cfg.returnsReceivedBy || '').trim(), where: 'walmart', sku: name.toUpperCase(), listing: '', strategy: name, field: 'repricer', was: old ? prRuleText(old) : '', now: prRuleText(want), dry: !!cfg.dryRun }], cfg.dryRun);
     return { ok: true, strategy: saved, dryRun: !!cfg.dryRun };
   });
-  ipcMain.handle('pricing:strategyDelete', async (_e, { id } = {}) => {
+  ipcMain.handle('pricing:strategyDelete', async (_e, { id, name } = {}) => {
     const gate = profitGate();
     if (gate) return gate;
     const cfg = config.load();
     if (cfg.captureOnly) return { ok: false, error: 'Capture-only mode.' };
     const list = (prLast && prLast.strategies) || [];
-    const old = list.find(x => x.id === id);
+    // by its id, else its name; one without an id is never guessed at
+    const old = id ? list.find(x => x.id === id) : list.find(x => x.name === name);
     if (!old) return { ok: false, error: 'That repricer is gone. Refresh.' };
+    if (!old.id) return { ok: false, error: `Walmart's repricer list didn't include ${old.name}'s id, so it can't be deleted from here. Delete it in Seller Center › Repricer. (Walmart sent: ${old.keys || 'no fields'})` };
     if (!cfg.dryRun) {
-      try { await wmClient().deleteStrategy(id); } catch (e) { return { ok: false, error: e.message }; }
+      try { await wmClient().deleteStrategy(old.id); } catch (e) { return { ok: false, error: e.message }; }
       prLast.strategies = list.filter(x => x !== old);
       for (const r of prLast.rows.values()) for (const l of r.wm) if (l.strategy === old.name) Object.assign(l, { strategy: '', min: null, max: null });
     }

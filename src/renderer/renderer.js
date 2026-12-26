@@ -20121,9 +20121,10 @@ const SN_ICON = {
 const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
 /* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
-const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, fold: new Set(), jobs: [], active: 0, ready: true, busy: false, poll: 0, html: '', drafts: {}, price: {}, ans: {}, old: new Set(), full: new Set(),
+const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0, html: '', drafts: {}, price: {}, ans: {}, old: new Set(), full: new Set(),
   // cards folded or opened by hand, kept on this computer
-  open: (() => { try { return JSON.parse(localStorage.getItem('lsOpen')) || {}; } catch { return {}; } })() };
+  open: (() => { try { return JSON.parse(localStorage.getItem('lsOpen')) || {}; } catch { return {}; } })(),
+  nlOpen: (() => { try { return JSON.parse(localStorage.getItem('lsNlOpen')) || {}; } catch { return {}; } })() };
 const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
 function lsActive() { return ls.active; }
 function lsKindMk(kind) { return kind === 'wm' ? 'walmart' : kind; }
@@ -20146,6 +20147,8 @@ function lsGroups() {
   return prNlGroups(prNlRows(ls.kind)).map((g) => ({ ...g, rows: g.rows.filter((r) => skuFind(r.sku, q)) })).filter((g) => g.rows.length);
 }
 const lsKey = (r) => String(r.sku).toUpperCase();
+// Others holds unrelated SKUs, so its totals say little: open to start
+const lsNlIsOpen = (g) => !!(ls.nlOpen[g.name] ?? (g.solo ? 1 : 0));
 // the ticked items still unlisted there, whatever the search shows
 const lsPicked = () => (pr.data ? prNlRows(ls.kind).filter((r) => ls.pick[ls.kind].has(lsKey(r))) : []);
 // SKUs Grok Bot already has for this marketplace: tagged, and left out when a whole group is ticked
@@ -20207,14 +20210,27 @@ function lsNoneRender() {
   const focus = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {};
   // the pop-ups' own Suggested price for an item not listed there (owner 2026-12-24:
   // "include the suggested selling price column"); Walmart has none, so no column
-  const sug = (r) => { const p = ls.kind === 'wm' ? 0 : prSugFor(r, ls.kind, true); return p > 0 ? prMoney(p) : '<span class="pr-faint">—</span>'; };
+  const price = (r) => (ls.kind === 'wm' ? 0 : prSugFor(r, ls.kind, true));
+  const none = '<span class="pr-faint">—</span>';
+  const sug = (r) => { const p = price(r); return p > 0 ? prMoney(p) : none; };
+  const span = (list) => { const l = list.map(Number).filter((n) => n > 0), a = Math.min(...l), z = Math.max(...l); return !l.length ? none : a === z ? prMoney(a) : `${prMoney(a)} to ${prMoney(z)}`; };
   $('lsRows').closest('table').classList.toggle('is-wm', ls.kind === 'wm');
   const line = (r) => {
     const k = lsKey(r), on = pick.has(k);
     return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td><td class="num ls-sug">${sug(r)}</td></tr>`;
   };
-  const shut = (g) => !q && ls.fold.has(g.name);
-  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="${ls.kind === 'wm' ? 3 : 4}"><button type="button" class="ls-grpb" data-lsfold="${esc(g.name)}" aria-expanded="${!shut(g)}"><span class="ls-chev" aria-hidden="true"></span>${esc(g.name)}</button></td></tr>${shut(g) ? '' : g.rows.map(line).join('')}`).join('');
+  // one card per model (owner 2026-12-26, look 2 of variants/listings-notlisted-five:
+  // "this is good, but just fix the column alignment"): all in one table, so a
+  // closed card's totals sit under the same column names as the SKUs
+  const shut = (g) => !q && !lsNlIsOpen(g);
+  const head = (g, i) => {
+    const n = g.rows.filter((r) => pick.has(lsKey(r))).length, off = shut(g);
+    const sums = !off ? '<td></td><td></td><td class="ls-sug"></td>'
+      : `<td class="num">${g.rows.reduce((a, r) => a + (Number(r.wh) || 0), 0)}</td><td class="num ls-cost">${g.solo ? '' : span(g.rows.map((r) => r.cost))}</td><td class="num ls-sug">${g.solo ? '' : span(g.rows.map(price))}</td>`;
+    return `<tr class="ls-g${off ? ' is-shut' : ''}" data-lsfold="${esc(g.name)}"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td><button type="button" class="ls-grpb" aria-expanded="${!off}"><span class="ls-chev" aria-hidden="true"></span>${esc(g.name.replace(/, New$/, '').replace(/ case\b/, ', with case'))}</button><span class="ls-gn">${n ? `${n} of ${g.rows.length} picked` : `${g.rows.length} SKU${g.rows.length === 1 ? '' : 's'}`}</span></td>${sums}</tr>`;
+  };
+  const gap = `<tr class="ls-gap" aria-hidden="true"><td colspan="${ls.kind === 'wm' ? 4 : 5}"></td></tr>`;
+  $('lsRows').innerHTML = groups.map((g, i) => head(g, i) + (shut(g) ? '' : g.rows.map(line).join('')) + gap).join('');
   const mark = (box, rows) => {
     const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
     box.checked = can.length > 0 && n === can.length;
@@ -20430,13 +20446,16 @@ $('listingsPage').addEventListener('click', async (e) => {
   if (e.target.id === 'lsSend') { lsSend(); return; }
   if (e.target.id === 'lsClear') { ls.pick[ls.kind].clear(); lsNoneRender(); return; }
   if (e.target.closest('[data-lsset]')) { openSettings('grokbot'); return; }
-  const fold = e.target.closest('[data-lsfold]');
+  const fold = e.target.tagName === 'INPUT' || ls.q.trim() ? null : e.target.closest('[data-lsfold]');
   if (fold) {
     const key = fold.dataset.lsfold;
-    if (ls.fold.has(key)) ls.fold.delete(key); else ls.fold.add(key);
+    ls.nlOpen[key] = fold.classList.contains('is-shut') ? 1 : 0;
+    try { localStorage.setItem('lsNlOpen', JSON.stringify(ls.nlOpen)); } catch { /* not kept */ }
     lsNoneRender();
-    const b = $('lsRows').querySelector(`[data-lsfold="${CSS.escape(key)}"]`);
-    if (b) b.focus({ preventScroll: true });
+    const at = $('lsRows').querySelector(`[data-lsfold="${CSS.escape(key)}"]`);
+    if (!at) return;
+    at.querySelector('button').focus({ preventScroll: true });
+    if (ls.nlOpen[key]) for (let el = at.nextElementSibling; el && el.dataset.lssku; el = el.nextElementSibling) el.classList.add('is-new');
     return;
   }
   const row = e.target.closest('[data-lssku]');
@@ -21027,6 +21046,7 @@ async function prLoadOnce(force) {
     pr.loadedAt = Date.now();
     if (first) prLoadHide();
     prRender();
+    prWmLimit(res.walmart, force);
     if (first) prRowsIn();
     prIncLoad(force);
     // a commission or a break typed while this read ran
@@ -21074,7 +21094,10 @@ async function prRefresh() {
     if (page === 'pricing' && pr.tab === 'history') { await prLoadLog(); return; }
     await prLoad(true);
     if (page === 'listings' && activePage === 'listings') lsRender();
-    if (pr.loadedAt !== was) $('prBbAt').textContent = `Refreshed ${new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
+    if (pr.loadedAt !== was) {
+      const from = prWmFrom(pr.data && pr.data.walmart);
+      $('prBbAt').textContent = `Refreshed ${prClock(Date.now())}${from ? ` · ${from}` : ''}`;
+    }
   } finally {
     pr.refreshing = false;
     prRefMark();
@@ -21179,8 +21202,8 @@ async function prBbCheck(only) {
     for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x, { bbAt: at }); }
     const n = pr.data.rows.reduce((a, r) => a + prLosing(r), 0);
     const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    const cut = res.partial ? ' · Walmart stopped part-way, try again in a minute' : '';
-    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing${cut}`;
+    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing`;
+    if (res.partial || (res.stale && res.staleWhy !== 'down')) toast(res.partial ? "Walmart's request limit was reached part-way. Try again in a minute." : `Walmart's request limit was reached. Showing its numbers from ${when}.`, 7000);
     if (n && !scope) pr.chip = 'losing';
     prRender();
     if (pr.pop) prPopRender();
@@ -21217,6 +21240,25 @@ const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
 };
+// Walmart's request limit shows once per read, as the same alert at the bottom
+// as a new order (owner 2026-12-26: "I would rather have it be like an alert
+// like how when a new order drops"), not a banner over the table. The grey
+// words by the search keep the time of the old numbers.
+const prWmFrom = (w) => (w && w.ok && w.stale && w.staleWhy !== 'down' && w.at ? `Walmart numbers from ${prClock(w.at)}` : '');
+function prWmLimit(w, force) {
+  const at = $('prBbAt');
+  const from = prWmFrom(w);
+  if (!from && at.textContent.includes('Walmart numbers from')) at.textContent = '';
+  const limited = !!w && w.ok && (w.stale ? w.staleWhy !== 'down' : !!w.partial);
+  const key = limited ? [w.stale ? 'stale' : 'partial', w.at, w.filled].join('|') : '';
+  const seen = pr.limitKey === key;
+  pr.limitKey = key;
+  if (!limited || (seen && !force)) return; // the page reads again on its own; say it once
+  if (from) at.textContent = from;
+  toast(w.stale
+    ? `Walmart's request limit was reached. Showing its numbers from ${w.at ? prClock(w.at) : 'the last good read'}.`
+    : `Walmart's request limit was reached part-way. ${w.filled ? `${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} numbers from ${w.filledAt ? prClock(w.filledAt) : 'the last full read'}` : 'Some listings are missing'}. Try again in a minute.`, 7000);
+}
 function prRender() {
   if (!pr.data) return;
   const rows = pr.data.rows;
@@ -21252,8 +21294,7 @@ function prRender() {
   const wmDown = (txt) => /answered 5\d\d|fetch failed|timeout|aborted/i.test(String(txt || ''));
   if (!w.ok) notes.push(wmDown(w.error) ? `Walmart's servers aren't answering right now (${esc(w.error.replace(/^Walmart answered /, 'error '))}), so there's no Buy Box. Your Walmart listings show their Linnworks price. Try Check Buy Box in a few minutes.` : `Walmart: ${esc(w.error || 'not read')}`);
   else if (w.stale && w.staleWhy === 'down') notes.push(`Walmart's servers aren't answering right now${w.staleStatus ? ` (error ${w.staleStatus})` : ''}, so its numbers are from the last good read${w.at ? ', ' + prClock(w.at) : ''}. Try Check Buy Box in a few minutes.`);
-  else if (w.stale) notes.push('Walmart answered with its request limit, so its numbers are from the last good read.');
-  else if (w.partial) notes.push(w.filled ? `Walmart stopped part-way (its request limit). ${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} the last full read${w.filledAt ? ', ' + prClock(w.filledAt) : ''}. Check Buy Box again in a minute.` : 'Walmart stopped part-way (its request limit). Some listings are missing. Check Buy Box again in a minute.');
+  // Walmart's request limit is an alert at the bottom, not a banner (prWmLimit)
   // a small note on the filter line, not a banner (owner 2026-12-14: "It so large")
   $('prSalesNote').hidden = !pr.data.salesPending;
   $('prSalesNote').title = 'Reading 12 weeks of sales from Linnworks';
@@ -22797,7 +22838,8 @@ function prStratAssign(r, l, name) {
 }
 // a strategy is picked by its id, else its name (Walmart's list may carry no id)
 const prRepKey = (s) => (s && (s.id || `name:${s.name}`)) || '';
-const prRepStrats = () => (pr.data && pr.data.strategies) || [];
+// the busiest first, so Walmart's own empty ones sit at the bottom
+const prRepStrats = () => [...((pr.data && pr.data.strategies) || [])].sort((a, b) => (Number(b.count) || 0) - (Number(a.count) || 0));
 const prRepRule = (s) => `${s.type === 'Competitive Price' ? 'Lowest competitor' : 'Buy Box'} ${Number(s.value) > 0 ? `−${s.unit === '%' ? `${Number(s.value)}%` : prMoney(Number(s.value))}` : 'match'}`;
 const prRepCur = () => { const R = pr.rep; return R && R.sel !== 'new' ? prRepStrats().find(x => prRepKey(x) === R.sel) || null : null; };
 const prRepDraftOf = (s) => (s ? { id: s.id, name: s.name, type: s.type === 'Competitive Price' ? 'Competitive Price' : 'Buy Box Price', unit: s.unit === '%' ? '%' : '$', value: Number(s.value) || 0, enabled: s.enabled !== false }
@@ -22821,66 +22863,98 @@ const prRepLosing = (lines) => lines.filter(x => !x.add && /^(lose|floor)$/.test
 function prRepOpen() {
   if (!pr.data) { toast('The prices are still loading.'); return; }
   const ss = prRepStrats();
-  const keep = pr.rep && ss.find(x => x.id === pr.rep.sel);
+  const keep = pr.rep && ss.find(x => prRepKey(x) === pr.rep.sel);
   const s = keep || ss[0] || null;
-  pr.rep = { sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '', busy: false };
+  pr.rep = { sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '', busy: false, q: '', show: 'all' };
   prRepRender();
   $('prRepDlg').showModal();
 }
 function prRepPick(id) {
   const s = id === 'new' ? null : prRepStrats().find(x => prRepKey(x) === id);
-  pr.rep = { ...pr.rep, sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '' };
+  pr.rep = { ...pr.rep, sel: s ? prRepKey(s) : 'new', d: prRepDraftOf(s), add: null, err: '', q: '', show: 'all' };
   prRepRender();
+}
+const PR_REP_BIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.8 7v3.5M9.2 7v3.5"/></svg>';
+// the picked repricer's listings, by the search and All / Losing / Winning
+// (owner 2026-12-26: "I want to be able to search within the repricer as well")
+function prRepItems(cur) {
+  const R = pr.rep;
+  if (!cur) return { html: `<div class="pr-rempty pr-faint">${R.sel === 'new' ? 'Send it first, then add items to it.' : 'Pick a repricer.'}</div>`, note: '' };
+  const lines = prRepLines(cur.name);
+  const stOf = (x) => { const s = prWmStatus(x.r, x.l); return s === 'win' ? 'win' : s === 'lose' || s === 'floor' ? 'lose' : ''; };
+  const st = (x) => ({ win: '<span class="pr-rpill is-g">Winning</span>', lose: '<span class="pr-rpill">Losing</span>' }[stOf(x)] || '<span class="pr-faint">—</span>');
+  const inp = (attr, v, ch) => `<input class="pr-rin pr-rnum${ch ? ' is-changed' : ''}" ${attr} inputmode="decimal" value="${v != null && v !== '' ? Number(v).toFixed(2) : ''}">`;
+  const q = R.q.trim();
+  const shown = lines.filter(x => (R.show === 'all' || stOf(x) === R.show) && (skuFind(x.l.sku, q) || skuFind(x.r.sku, q)));
+  // what Walmart counts on it that Pricing has no row for
+  const nIn = lines.filter(x => !x.add).length, more = Math.max(0, (Number(cur.count) || 0) - nIn);
+  const names = cur.others || [], hit = R.show === 'all' ? names.filter(k => skuFind(k, q)) : [];
+  const rest = R.show !== 'all' || !(more || names.length) || (q && !hit.length) ? '' : `<tr class="pr-rmore"><td colspan="5">${names.length ? `Not linked in Linnworks · ${names.length}` : `${more} more on Walmart that Pricing has no row for`}</td></tr>${hit.map(k => `<tr class="is-un"><td colspan="5"><span class="pr-mono">${esc(k)}</span></td></tr>`).join('')}`;
+  const body = shown.map(x => `<tr class="${x.off ? 'is-off' : x.add ? 'is-add' : ''}">
+        <td><span class="pr-mono">${esc(x.l.sku)}</span>${x.add ? `<span class="pr-rnew">${x.l.strategy ? `from ${esc(x.l.strategy)}` : 'new'}</span>` : x.off ? `<span class="pr-rnew">${x.away ? `→ ${esc(x.away)}` : 'coming off'}</span>` : ''}</td>
+        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMin(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmin="${esc(x.lk)}"`, prWmMin(x.l), x.lk in pr.edits.wm)}</td>
+        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMax(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmax="${esc(x.lk)}"`, prWmMax(x.l), x.lk in pr.edits.wmx)}</td>
+        <td class="num">${st(x)}</td>
+        <td class="num">${x.off || x.add ? `<button type="button" class="pr-rx is-undo" data-rpundo="${esc(x.lk)}" title="Undo">↺</button>` : `<button type="button" class="pr-rx" data-rprm="${esc(x.lk)}" title="Take it off ${esc(cur.name)}. Its price stays where it is.">×</button>`}</td></tr>`).join('');
+  const nHit = shown.length + hit.length;
+  const html = body || rest ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Min</th><th class="num">Max</th><th class="num">Buy Box</th><th></th></tr></thead><tbody>${body}${rest}</tbody></table>`
+    : `<div class="pr-rempty pr-faint">${q ? `Nothing on ${esc(cur.name)} matches “${esc(q)}”.` : lines.length ? `Nothing ${R.show === 'lose' ? 'losing' : 'winning'} on it.` : 'No listings on it yet.'}</div>`;
+  const nOn = lines.filter(x => !x.add && !x.off).length;
+  const note = q || R.show !== 'all' ? `${nHit} found` : more ? `${nOn} of ${cur.count}` : String(nOn);
+  return { html, note, lose: lines.filter(x => !x.add && stOf(x) === 'lose').length, win: lines.filter(x => !x.add && stOf(x) === 'win').length, any: lines.length || names.length };
+}
+// typing in the search redraws the listings alone, so the box keeps its cursor
+function prRepItemsDraw() {
+  const D = $('prRepDlg'), it = prRepItems(prRepCur()), box = D.querySelector('[data-rpitems]'), n = D.querySelector('[data-rpnote]');
+  if (box) { box.innerHTML = it.html; box.scrollTop = 0; }
+  if (n) n.textContent = it.note;
 }
 function prRepRender() {
   const R = pr.rep;
   if (!R) return;
   const ss = prRepStrats(), cur = prRepCur(), d = R.d;
+  // a redraw (a min typed, a listing taken off) stays where the lists were
+  const D = $('prRepDlg'), at = (k) => { const el = D.querySelector(k); return el ? el.scrollTop : 0; };
+  const wasAt = R.drawn === R.sel ? at('[data-rpitems]') : 0, leftAt = at('[data-rpleft]');
   const tg = (on, attr, label) => `<button type="button" class="pr-rtg${on ? ' is-on' : ''}" ${attr} role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
   const left = ss.map(s => {
     const lines = prRepLines(s.name).filter(x => !x.add);
     const sk = prRepKey(s), lose = prRepLosing(lines), on = sk === R.sel ? d.enabled : s.enabled !== false;
     const cnt = Math.max(lines.length, Number(s.count) || 0);
-    return `<tr class="${sk === R.sel ? 'is-on' : ''}" data-rppick="${esc(sk)}"><td><span class="pr-rnm">${esc(s.name)}</span><span class="pr-rsub">${esc(prRepRule(s))}</span></td>
-      <td class="num" title="${esc(`${lines.length} in Pricing${s.count ? `, ${s.count} on Walmart` : ''}`)}">${cnt}${lose ? `<span class="pr-rpill">${lose} losing</span>` : ''}</td><td class="num">${tg(on, `data-rptog="${esc(sk)}"`, `${s.name} on`)}</td></tr>`;
-  }).join('') + (R.sel === 'new' ? `<tr class="is-on"><td><span class="pr-rnm">${esc(d.name.trim() || 'New repricer')}</span><span class="pr-rsub">${esc(prRepRule(d))}</span></td><td class="num">0</td><td class="num">${tg(d.enabled, 'data-rpset="enabled"', 'On')}</td></tr>` : '');
+    return `<tr class="${sk === R.sel ? 'is-on' : ''}" data-rppick="${esc(sk)}"><td><span class="pr-rnm">${esc(s.name)}</span><span class="pr-rsub">${esc(prRepRule(s))}${lose ? ` · <span class="pr-bad">${lose} losing</span>` : ''}</span></td>
+      <td class="num" title="${esc(`${lines.length} in Pricing${s.count ? `, ${s.count} on Walmart` : ''}`)}">${cnt}</td><td class="num">${tg(on, `data-rptog="${esc(sk)}"`, `${s.name} on`)}</td>
+      <td class="num"><button type="button" class="pr-rbin" data-rpdel="${esc(sk)}" title="Delete ${esc(s.name)}" aria-label="Delete ${esc(s.name)}"${R.busy ? ' disabled' : ''}>${PR_REP_BIN}</button></td></tr>`;
+  }).join('') + (R.sel === 'new' ? `<tr class="is-on"><td><span class="pr-rnm">${esc(d.name.trim() || 'New repricer')}</span><span class="pr-rsub">${esc(prRepRule(d))}</span></td><td class="num">0</td><td class="num">${tg(d.enabled, 'data-rpset="enabled"', 'On')}</td><td></td></tr>` : '');
   const seg = (key, opts, val) => `<span class="pr-rseg">${opts.map(([v, label]) => `<button type="button" class="${String(val) === String(v) ? 'is-on' : ''}" data-rpset="${key}" data-v="${esc(v)}">${label}</button>`).join('')}</span>`;
   const match = !(Number(d.value) > 0);
-  const lines = cur ? prRepLines(cur.name) : [];
-  const nOn = lines.filter(x => !x.add && !x.off).length;
-  const st = (x) => { const s = prWmStatus(x.r, x.l); return s === 'win' ? '<span class="pr-rpill is-g">Winning</span>' : s === 'lose' || s === 'floor' ? '<span class="pr-rpill">Losing</span>' : '<span class="pr-faint">—</span>'; };
-  const inp = (attr, v, ch) => `<input class="pr-rin pr-rnum${ch ? ' is-changed' : ''}" ${attr} inputmode="decimal" value="${v != null && v !== '' ? Number(v).toFixed(2) : ''}">`;
-  const items = !cur ? `<div class="pr-rempty pr-faint">${R.sel === 'new' ? 'Send it first, then add items to it.' : 'Pick a repricer.'}</div>`
-    : lines.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Min</th><th class="num">Max</th><th class="num">Buy Box</th><th></th></tr></thead><tbody>${lines.map(x => `<tr class="${x.off ? 'is-off' : x.add ? 'is-add' : ''}">
-        <td><span class="pr-mono">${esc(x.l.sku)}</span>${x.add ? `<span class="pr-rnew">${x.l.strategy ? `from ${esc(x.l.strategy)}` : 'new'}</span>` : x.off ? `<span class="pr-rnew">${x.away ? `→ ${esc(x.away)}` : 'coming off'}</span>` : ''}</td>
-        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMin(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmin="${esc(x.lk)}"`, prWmMin(x.l), x.lk in pr.edits.wm)}</td>
-        <td class="num">${x.off ? '' : prPromo(x.l) ? prLockVal(prWmMax(x.l), prPromoTip(prPromo(x.l))) : inp(`data-rpmax="${esc(x.lk)}"`, prWmMax(x.l), x.lk in pr.edits.wmx)}</td>
-        <td class="num">${st(x)}</td>
-        <td class="num">${x.off || x.add ? `<button type="button" class="pr-rx is-undo" data-rpundo="${esc(x.lk)}" title="Undo">↺</button>` : `<button type="button" class="pr-rx" data-rprm="${esc(x.lk)}" title="Take it off ${esc(cur.name)}. Its price stays where it is.">×</button>`}</td></tr>`).join('')}</tbody></table>`
-    : `<div class="pr-rempty pr-faint">No listings on it in Pricing yet.${cur.count ? ` Walmart says ${cur.count} (listings not linked in Linnworks don't show here).` : ''}</div>`;
+  const it = prRepItems(cur);
   const sc = prRepScope();
   const nItems = sc ? prRepScopeN(sc) : 0;
   const nRule = prRepRuleChanged() ? 1 : 0;
   const n = nItems + nRule;
   const add = R.add ? prRepAddHtml(cur) : '';
-  $('prRepDlg').innerHTML = `<div class="pr-rhd"><h3>Repricers</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-rpnew>+ New repricer</button><button type="button" class="pr-rclose" data-rpclose aria-label="Close">×</button></div>
+  D.innerHTML = `<div class="pr-rhd"><h3>Repricers</h3><span class="pr-faint">Walmart</span><span class="pr-headsp"></span><button type="button" class="btn btn-primary" data-rpnew>+ New repricer</button><button type="button" class="pr-rclose" data-rpclose aria-label="Close">×</button></div>
     <div class="pr-rbody">
       <div class="pr-rbox"><div class="pr-rbh">Strategies<span class="pr-headsp"></span>${ss.length}</div>
-        <div class="pr-rscroll">${ss.length || R.sel === 'new' ? `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">On</th></tr></thead><tbody>${left}</tbody></table>` : '<div class="pr-rempty pr-faint">No repricers on Walmart yet.</div>'}</div></div>
-      <div class="pr-rbox"><div class="pr-rbh">${esc(cur ? cur.name : 'New repricer')}</div>
-        <div class="pr-rform">
-          <label for="prRepName">Name</label><input id="prRepName" class="pr-rin" data-rpf="name" value="${esc(d.name)}" placeholder="e.g. OPEN BOX MATCH" maxlength="120">
-          <label>Price to</label><div>${seg('type', [['Buy Box Price', 'Buy Box'], ['Competitive Price', 'Lowest competitor']], d.type)}</div>
-          <label>Adjust by</label><div class="pr-radj">${seg('adj', [['below', 'Below'], ['match', 'Match']], match ? 'match' : 'below')}${match ? '' : `<input class="pr-rin pr-rnum" data-rpf="value" inputmode="decimal" value="${esc(String(d.value))}" aria-label="Below by">${seg('unit', [['$', '$'], ['%', '%']], d.unit)}`}</div>
-          <label>On</label><div class="pr-radj">${tg(d.enabled, 'data-rpset="enabled"', 'On')}<span class="pr-rhelp">${d.enabled ? "Walmart reprices these listings every few minutes, never below a listing's min or above its max." : 'Off: Walmart leaves these listings at their prices now.'}</span></div>
+        <div class="pr-rscroll" data-rpleft>${ss.length || R.sel === 'new' ? `<table class="pr-rt is-list"><thead><tr><th>Name</th><th class="num">Items</th><th class="num">On</th><th></th></tr></thead><tbody>${left}</tbody></table>` : '<div class="pr-rempty pr-faint">No repricers on Walmart yet.</div>'}</div></div>
+      <div class="pr-rbox">
+        <div class="pr-rrule">
+          <div class="pr-rf"><label for="prRepName">Name</label><input id="prRepName" class="pr-rin" data-rpf="name" value="${esc(d.name)}" placeholder="e.g. OPEN BOX MATCH" maxlength="120"></div>
+          <div class="pr-rf"><label>Price to</label>${seg('type', [['Buy Box Price', 'Buy Box'], ['Competitive Price', 'Lowest competitor']], d.type)}</div>
+          <div class="pr-rf"><label>Adjust by</label><div class="pr-radj">${seg('adj', [['below', 'Below'], ['match', 'Match']], match ? 'match' : 'below')}${match ? '' : `<input class="pr-rin pr-rnum" data-rpf="value" inputmode="decimal" value="${esc(String(d.value))}" aria-label="Below by">${seg('unit', [['$', '$'], ['%', '%']], d.unit)}`}</div></div>
+          <div class="pr-rf"><label>On</label><div class="pr-radj">${tg(d.enabled, 'data-rpset="enabled"', 'On')}<span class="pr-rhelp">${d.enabled ? "Walmart reprices these listings every few minutes, never below a listing's min or above its max." : 'Off: Walmart leaves these listings at their prices now.'}</span></div></div>
         </div>
-        <div class="pr-rbh">Items${cur ? ` · ${nOn}` : ''}<span class="pr-headsp"></span>${cur ? '<button type="button" class="pr-rlink" data-rpadd>+ Add items</button>' : ''}</div>
-        <div class="pr-rscroll">${items}</div>
+        <div class="pr-rbh pr-rtools">Items${cur ? ` <span data-rpnote>${esc(it.note)}</span>` : ''}${cur && it.any ? `<input type="search" class="pr-ivq" data-rpq value="${esc(R.q)}" placeholder="Search SKU" aria-label="Search this repricer" spellcheck="false">
+          <span class="pr-rseg">${[['all', 'All'], ['lose', `Losing ${it.lose}`], ['win', `Winning ${it.win}`]].map(([v, label]) => `<button type="button" class="${R.show === v ? 'is-on' : ''}" data-rpshow="${v}">${label}</button>`).join('')}</span>` : ''}<span class="pr-headsp"></span>${cur ? '<button type="button" class="pr-rlink" data-rpadd>+ Add items</button>' : ''}</div>
+        <div class="pr-rscroll" data-rpitems>${it.html}</div>
         ${R.err ? `<div class="pr-rerr">${esc(R.err)}</div>` : ''}
-        <div class="pr-rft">${cur ? '<button type="button" class="pr-rdel" data-rpdel>Delete repricer</button>' : ''}<span class="pr-headsp"></span>${n ? `<span class="pr-faint">${n} change${n === 1 ? '' : 's'}</span>` : ''}<button type="button" class="btn btn-ghost" data-rpclose>Close</button><button type="button" class="btn btn-primary" data-rpsend ${n && !R.busy ? '' : 'disabled'}>${R.busy ? 'Saving…' : 'Review → Send'}</button></div>
+        <div class="pr-rft"><span class="pr-headsp"></span>${n ? `<span class="pr-faint">${n} change${n === 1 ? '' : 's'}</span>` : ''}<button type="button" class="btn btn-ghost" data-rpclose>Close</button><button type="button" class="btn btn-primary" data-rpsend ${n && !R.busy ? '' : 'disabled'}>${R.busy ? 'Saving…' : 'Review → Send'}</button></div>
         ${add}
       </div>
     </div>`;
+  D.querySelector('[data-rpitems]').scrollTop = wasAt;
+  D.querySelector('[data-rpleft]').scrollTop = leftAt;
+  R.drawn = R.sel;
 }
 // ⋯ › Margins (owner 2026-12-17 picked A of project files
 // repricer/margin-bulk/, plus "allow me to add specific SKUS"): one line per
@@ -23317,15 +23391,18 @@ async function prRepSend() {
   prRepRender();
   if (sc && prRepScopeN(sc)) prReview(sc);
 }
-async function prRepDelete() {
-  const cur = prRepCur();
-  if (!cur) return;
+async function prRepDelete(key) {
+  const cur = prRepStrats().find(x => prRepKey(x) === key);
+  if (!cur || pr.rep.busy) return;
   const n = Math.max(prRepLines(cur.name).filter(x => !x.add).length, Number(cur.count) || 0);
-  const ok = await wlConfirmAsk(`Delete ${cur.name}?`, n ? `${n} listing${n === 1 ? ' is' : 's are'} on it. Walmart takes them off the repricer, and their prices stay where they are now.` : 'No listings are on it.', [], 'Delete');
-  if (!ok) return;
-  const res = await api.pricingStrategyDelete(cur.id).catch(e => ({ ok: false, error: e.message }));
+  const ask = wlConfirmAsk(`Delete ${cur.name}?`, `${n ? `${n} listing${n === 1 ? ' is' : 's are'} on it. Walmart stops repricing ${n === 1 ? 'it' : 'them'} until you put ${n === 1 ? 'it' : 'them'} on another repricer.` : 'No listings are on it.'}${/\(default\)/i.test(cur.name) ? ' This is one of Walmart\'s own, so Walmart may refuse.' : ''} This can't be undone.`, [], 'Delete');
+  $('wlCfNo').focus(); // a stray Enter deletes nothing
+  if (!(await ask)) return;
+  pr.rep.busy = true; pr.rep.err = ''; prRepRender();
+  const res = await api.pricingStrategyDelete({ id: cur.id || '', name: cur.name }).catch(e => ({ ok: false, error: e.message }));
+  pr.rep.busy = false;
   if (!res || !res.ok) { pr.rep.err = (res && res.error) || 'Walmart did not delete it.'; prRepRender(); return; }
-  if (res.dryRun) { toast('Dry run is on: nothing was deleted on Walmart.', 6000); return; }
+  if (res.dryRun) { toast('Dry run is on: nothing was deleted on Walmart.', 6000); prRepRender(); return; }
   pr.data.strategies = prRepStrats().filter(x => x !== cur);
   for (const r of pr.data.rows) for (const l of r.wm) {
     const lk = String(l.sku).toUpperCase();
@@ -23333,7 +23410,8 @@ async function prRepDelete() {
     if (l.strategy === cur.name) { Object.assign(l, { strategy: '', min: null, max: null }); delete pr.edits.wmo[lk]; delete pr.edits.wm[lk]; delete pr.edits.wmx[lk]; }
   }
   toast(`${cur.name} deleted on Walmart.`);
-  prRepPick(prRepStrats()[0] ? prRepKey(prRepStrats()[0]) : 'new');
+  // the one on screen stays, unless it was the one deleted
+  if (pr.rep.sel === key) prRepPick(prRepStrats()[0] ? prRepKey(prRepStrats()[0]) : 'new'); else prRepRender();
   prRender();
 }
 $('prRepDlg').addEventListener('click', (e) => {
@@ -23370,13 +23448,15 @@ $('prRepDlg').addEventListener('click', (e) => {
     toast(`${list.length} listing${list.length === 1 ? '' : 's'} added. Review → Send puts ${list.length === 1 ? 'it' : 'them'} on ${cur.name}.`);
     return;
   }
-  if ('rpdel' in ds) { prRepDelete(); return; }
+  if (ds.rpdel) { prRepDelete(ds.rpdel); return; }
+  if (ds.rpshow) { R.show = ds.rpshow; R.drawn = ''; prRepRender(); return; }
   if ('rpsend' in ds) prRepSend();
 });
 $('prRepDlg').addEventListener('input', (e) => {
   const t = e.target, R = pr.rep;
   if (!R) return;
   if (t.dataset.rpf === 'name') { R.d.name = t.value; const b = $('prRepDlg').querySelector('[data-rpsend]'); if (b && !R.busy) b.disabled = !prRepRuleChanged() && !(prRepScope() && prRepScopeN(prRepScope())); return; }
+  if ('rpq' in t.dataset) { R.q = t.value; prRepItemsDraw(); return; }
   if (t.dataset.rpf === 'value') { R.d.value = Math.max(0, Number(t.value) || 0); return; }
   if ('rpaddtxt' in t.dataset) { R.add.text = t.value; clearTimeout(R.addT); R.addT = setTimeout(() => { const pos = t.selectionStart; prRepRender(); const ta = $('prRepDlg').querySelector('[data-rpaddtxt]'); if (ta) { ta.focus(); ta.setSelectionRange(pos, pos); } }, 350); }
 });

@@ -5573,6 +5573,40 @@ module.exports = async function run({ app, win, db, clipboard }) {
         ebayFeed = ebayFeed.concat([{ sku: 'EB-TYPED 1', title: 'Now downloaded', qty: 1, linked: true, linkedItemId: 'sid-phone', rowId: 'row-sid-phone-1', channelRefId: '10' }]);
         const r6 = await exec(`api.mappingItems(2, 'EBAY', 'ESUB', true)`);
         check('mapping: once Linnworks has downloaded the listing its own row takes over', r6.ok && r6.ahead === 0 && r6.items.length === 2 && r6.items.every(i => !i.ahead), r6);
+
+        // Repricers: a strategy keeps its Walmart id through the Pricing read, so
+        // the right one is deleted (owner 2026-12-26: "i want to be able to
+        // delete strategies"); saving one with options on is refused, not sent
+        {
+          const kc = WP.call, km = LP.getMappingChannels, ki = LP.listInventory;
+          const calls = [];
+          const strat = (id, name, on, n) => ({ repricerStrategy: name, strategyCollectionId: id, enabled: true, assignedCount: n, enableRepricerForPromotion: on, restoreSellerPriceWithoutTarget: false, enableBuyboxMeetExternal: false, compareWith3pOfferOnly: false, strategies: [{ strategyType: 'Competitive Price', adjustmentType: 'UNIT', adjustmentValue: 0.01 }] });
+          LP.getMappingChannels = async () => [];
+          LP.listInventory = async () => [];
+          WP.call = async (m, u, b) => {
+            calls.push([m, u]);
+            if (u === '/v3/repricer/strategies') return { strategyCollections: [strat('id-1', 'RP ONE', true, 2), strat('id-2', 'RP TWO', false, 0)] };
+            if (/getPricingInsights/.test(u)) return b && b.pageNumber ? {} : { data: { pricingInsightsResponseList: [{ sku: 'RP-UNLINKED', currentPrice: 10, repricerStrategyName: 'RP ONE' }] } };
+            return {};
+          };
+          try {
+            await exec('api.setConfig({ dryRun: false })');
+            const pl = await exec('api.pricingList(true)');
+            const one = (pl.strategies || []).find(x => x.name === 'RP ONE') || {};
+            const sv = await exec(`api.pricingStrategySave({ id: 'id-1', name: 'RP ONE', type: 'Buy Box Price', unit: '$', value: 0, enabled: false })`);
+            const sv2 = await exec(`api.pricingStrategySave({ id: 'id-2', name: 'RP TWO', type: 'Buy Box Price', unit: '$', value: 0, enabled: false })`);
+            const no = await exec(`api.pricingStrategyDelete({ id: '', name: 'NOT THERE' })`);
+            const del = await exec(`api.pricingStrategyDelete({ id: 'id-2', name: 'RP TWO' })`);
+            const wrote = calls.filter(c => /\/repricer\/strategy(\/|$)/.test(c[1])).map(c => c.join(' ')).join('|');
+            check('pricing repricers: a strategy comes with its id, rule and unlinked listings; Delete reaches Walmart for that one only; one whose options would be lost is not saved',
+              one.id === 'id-1' && one.type === 'Competitive Price' && one.value === 0.01 && (one.others || []).join() === 'RP-UNLINKED'
+                && sv.ok === false && /wasn't changed/.test(sv.error) && sv2.ok === true && no.ok === false && del.ok === true
+                && wrote === 'PUT /v3/repricer/strategy/id-2|DELETE /v3/repricer/strategy/id-2', { err: pl.error, one, sv, sv2, no, del, wrote });
+          } finally {
+            WP.call = kc; LP.getMappingChannels = km; LP.listInventory = ki;
+            await exec(`api.setConfig(${JSON.stringify({ dryRun: was.dryRun })})`);
+          }
+        }
         ebayFeed = ebayFeed.slice(0, 1);
         const u2 = await exec(`api.mappingUnlink('', { sku: 'LW-PHONE', channelSku: 'EB-Typed 1', source: 'EBAY', subSource: 'ESUB' })`);
         const r7 = await exec(`api.mappingItems(2, 'EBAY', 'ESUB', true)`);
@@ -5734,11 +5768,22 @@ module.exports = async function run({ app, win, db, clipboard }) {
           await new Promise(r => setTimeout(r, 450));
           const miss = /NOPE-1/.test(D.textContent);
           D.querySelector('[data-rpaddyes]').click();
+          const q = D.querySelector('[data-rpq]'), count = () => D.querySelectorAll('[data-rpitems] tbody tr').length;
+          q.focus(); q.value = 't290 32gb black'; q.dispatchEvent(new Event('input', { bubbles: true }));
+          const found = [count(), D.querySelector('[data-rpnote]').textContent, document.activeElement === q].join();
+          q.value = 'zzz'; q.dispatchEvent(new Event('input', { bubbles: true }));
+          const none = /matches/.test(D.querySelector('[data-rpitems]').textContent);
+          q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true }));
+          D.querySelector('[data-rpdel="a2"]').click();
+          const ask = document.getElementById('wlCfTitle').textContent, safe = document.activeElement.id;
+          document.getElementById('wlCfNo').click();
+          await new Promise(r => setTimeout(r, 50));
+          const find = { found, none, ask, safe, kept: D.querySelectorAll('[data-rppick]').length };
           const sent = prSendPayload(prRepScope());
-          const rows = D.querySelectorAll('.pr-rt:not(.is-list) tbody tr').length;
+          const rows = D.querySelectorAll('.pr-rt:not(.is-list) tbody tr:not(.pr-rmore)').length;
           D.close();
           pr.data = keep.d; pr.edits = keep.e;
-          return { menu, left, miss, sent, rows };
+          return { menu, left, miss, sent, rows, find };
         } catch (e) { return { err: String(e && e.stack || e) }; }
       })()`);
       const rw = (res4 && res4.sent && res4.sent.walmart) || [];
@@ -5816,12 +5861,16 @@ module.exports = async function run({ app, win, db, clipboard }) {
             await wait(250);
             const skus = () => [...document.querySelectorAll('#lsRows [data-lssku]')].map(x => x.dataset.lssku).join();
             const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.getAttribute('aria-label').replace(',', '').replace(' not listed', '')).join(), list: skus(), off: document.getElementById('lsFoot').hidden && document.getElementById('lsSend').disabled, grp: document.querySelector('#lsRows .ls-g').textContent };
-            { const f = () => document.querySelector('[data-lsfold="NLT, New"]'); f().click(); o.shut = skus(); f().click(); }
+            { const f = () => document.querySelector('[data-lsfold="NLT, New"]'); if (f().classList.contains('is-shut')) f().click();
+              o.list = skus(); f().click(); o.shut = skus();
+              const x = (el) => Math.round(el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight) - parseFloat(getComputedStyle(el).borderRightWidth)), ends = (row) => [...row.children].slice(2).map(x).join();
+              o.closed = [...f().children].slice(1).map(t => t.textContent).join('|'); o.lined = ends(f()) === ends(document.querySelector('.ls-table thead tr')) && ends(f()) === ends(document.querySelector('#lsRows [data-lssku]'));
+              o.sugAll = f().lastElementChild.textContent; f().click(); }
             document.querySelector('#lsRows [data-lsgrp="0"]').click();
             o.picked = [...ls.pick.ebay].join(); o.send = document.getElementById('lsSend').textContent;
             document.querySelector('[data-lskind="temu"]').click(); o.temu = skus(); o.temuPick = ls.pick.temu.size;
             o.sug = [...document.querySelectorAll('[data-lssku="NLT-1TB-GRAY"] .ls-sug')].map(c => c.textContent === prMoney(prSugFor(pr.data.rows[3], 'temu', true))).join();
-            document.querySelector('[data-lskind="wm"]').click(); o.wm = skus(); o.sugWm = getComputedStyle(document.querySelector('#lsRows .ls-sug')).display;
+            document.querySelector('[data-lskind="wm"]').click(); { const w = (q) => Math.round(document.querySelector(q).getBoundingClientRect().right); o.wmFull = w('#lsRows .ls-g > td:nth-child(4)') === w('.ls-table'); } o.wm = skus(); o.sugWm = getComputedStyle(document.querySelector('#lsRows .ls-sug')).display;
             o.wmRes = await api.listingBulk('wm', [{ sku: 'NLNOWM' }]);
             o.res = await api.listingBulk('ebay', [{ sku: 'NLX', price: 1 }]);
             o.need = (await api.listingBoardSend('ebay', [{ sku: 'NLX', stock: 50, cost: 100 }]));
@@ -5830,7 +5879,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; ls.pick.ebay.clear(); ls.pick.temu.clear(); ls.pick.wm.clear(); showPage('pricing'); }
         })()`);
         check('listings: Not listed yet opens the Listings page, only what misses there, send stays off until a SKU is ticked',
-          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT, New' && nu.shut === 'NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.sug === 'true' && nu.sugWm === 'none'
+          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT2 SKUs10$100.00' + nu.sugAll && nu.closed === 'NLT2 SKUs|10|$100.00|' + nu.sugAll && nu.lined && nu.shut === 'NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.sug === 'true' && nu.sugWm === 'none' && nu.wmFull
           && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Grok Bot' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
       }
       // Pricing › Listings: send SKUs to Grok Bot and answer a job that needs a yes
@@ -6013,6 +6062,8 @@ module.exports = async function run({ app, win, db, clipboard }) {
       }
       check('pricing repricers: the window lists the strategies; × takes a listing off, a pasted SKU goes on with a min and max',
         res4 && res4.menu && res4.left === 'a1|a2' && res4.miss && res4.rows === 2 && off && off.off === true && on && on.strategy === 'IMRAN BUY BOX 2' && on.min > 0 && on.max === 129.99, res4);
+      check('pricing repricers: the search finds a SKU without its dashes and keeps the cursor; the trash asks first, with Cancel in focus',
+        res4 && res4.find && res4.find.found === '1,1 found,true' && res4.find.none && res4.find.ask === 'Delete IMRAN BUY BOX?' && res4.find.safe === 'wlCfNo' && res4.find.kept === 2, res4 && res4.find);
       // ⋯ › Incentive + CB takes only commission-break files (owner
       // 2026-12-17); a Walmart listing on a promotion has its price, min, max
       // and strategy locked until the promotion ends, its commission still typeable
@@ -6126,6 +6177,29 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       check('pricing refresh: a renamed break file shows in All at once with no price read; Refresh reads again, and a change saved during a read is read after it',
         resNow && resNow.named && resNow.readsForName === 0 && resNow.seen && resNow.shut && resNow.histBb && resNow.busy && resNow.twice === 'true|false' && resNow.done && resNow.still && resNow.all === 3, resNow);
+      // Walmart's request limit: an alert at the bottom once per read, no banner (owner 2026-12-26)
+      const resLimit = await exec(`(async () => {
+        const keep = { d: pr.data, key: pr.limitKey };
+        const o = {}, el = $('toast'), base = { ok: true, error: '', staleStatus: 0, partial: false, filled: 0, filledAt: null };
+        let wm;
+        const read = async (force) => { el.hidden = true; pr.data = { settings: {}, strategies: [], incentives: [], breaks: {}, ...(keep.d || {}), rows: [], walmart: wm }; prRender(); prWmLimit(wm, force); return el.hidden ? '' : el.textContent; };
+        try {
+          wm = { ...base, stale: true, staleWhy: 'limit', at: '2026-12-26T04:40:00Z' };
+          o.first = await read(false); o.banner = !$('prNote').hidden; o.grey = $('prBbAt').textContent;
+          o.again = await read(false); o.asked = await read(true);
+          wm = { ...base, at: '2026-12-26T05:00:00Z' };
+          o.fine = await read(false); o.greyGone = $('prBbAt').textContent;
+          wm = { ...base, partial: true, filled: 3, filledAt: '2026-12-26T04:40:00Z', at: '2026-12-26T05:10:00Z' };
+          o.part = await read(false); o.partBanner = !$('prNote').hidden;
+          wm = { ...base, stale: true, staleWhy: 'down', staleStatus: 520, at: '2026-12-26T04:40:00Z' };
+          o.down = await read(false); o.downBanner = !$('prNote').hidden;
+          return o;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { pr.data = keep.d; pr.limitKey = keep.key; $('prBbAt').textContent = ''; el.hidden = true; prRender(); }
+      })()`);
+      check("pricing: Walmart's request limit is an alert at the bottom, once per read, with no banner; Walmart being down keeps its note",
+        resLimit && /limit was reached\. Showing its numbers from 11:40 PM/.test(resLimit.first) && !resLimit.banner && resLimit.grey === 'Walmart numbers from 11:40 PM' && resLimit.again === '' && !!resLimit.asked
+          && resLimit.fine === '' && resLimit.greyGone === '' && /part-way\. 3 listings show numbers from 11:40 PM/.test(resLimit.part) && !resLimit.partBanner && resLimit.down === '' && resLimit.downBanner, resLimit);
       // CB Creation's drafts and its sheet, driven like a person would
       const cbLive = await exec(`(async () => {
         const o = {}, wait = (ms) => new Promise(r => setTimeout(r, ms));
