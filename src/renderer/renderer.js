@@ -20121,9 +20121,11 @@ const SN_ICON = {
 const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
 /* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
-const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, fold: new Set(), jobs: [], active: 0, ready: true, busy: false, poll: 0, drafts: {} };
+const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0, html: '', drafts: {}, price: {}, ans: {}, old: new Set(), full: new Set(),
+  // cards folded or opened by hand, kept on this computer
+  open: (() => { try { return JSON.parse(localStorage.getItem('lsOpen')) || {}; } catch { return {}; } })(),
+  nlOpen: (() => { try { return JSON.parse(localStorage.getItem('lsNlOpen')) || {}; } catch { return {}; } })() };
 const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
-const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], working: ['Working', 'is-work'], in_review: ['In review', 'is-rev'], done: ['Done', 'is-done'], error: ['Error', 'is-err'] };
 function lsActive() { return ls.active; }
 function lsKindMk(kind) { return kind === 'wm' ? 'walmart' : kind; }
 function lsAgo(iso) {
@@ -20135,26 +20137,24 @@ function lsAgo(iso) {
   if (s < 86400) return `${Math.max(1, Math.round(s / 3600))} hr ago`;
   return `${Math.max(1, Math.round(s / 86400))} d ago`;
 }
-function lsRows() {
-  if (!pr.data) return [];
-  return prNlRows(ls.kind).slice().sort((a, b) => (Number(b.wh) || 0) - (Number(a.wh) || 0) || String(a.sku).localeCompare(b.sku, 'en', { numeric: true }));
-}
-function lsFamBits(f) {
-  const [m, c] = String(f || '').split('|');
-  const cond = /^OPEN-BOX-/.test(m) ? 'Open box' : /^USED-/.test(m) ? 'Used' : /^SCRAP-/.test(m) ? 'Scrap' : 'New';
-  return { model: `${m.replace(/^(OPEN-BOX|USED|SCRAP)-/, '')}${c ? ' case' : ''}`, cond };
-}
-function lsShownRows() {
-  const q = ls.q.trim();
-  return lsRows().filter((r) => skuFind(r.sku, q));
-}
+// unlisted items grouped as the Not listed yet pop-up has them (owner 2026-12-24:
+// "Group them up like how it looked on the pop up"): one model and condition
+// together, most stock first, then Others. Grouped before the search, so a
+// group's name and place never change with it
 function lsGroups() {
-  return prNlGroups(lsShownRows()).map((g) => {
-    if (g.solo) return { key: 'others', name: 'Others', cond: '', rows: g.rows, solo: true };
-    const f = prNlFam(g.rows[0] && g.rows[0].sku);
-    const bits = lsFamBits(f);
-    return { key: f || g.name, name: bits.model, cond: bits.cond, rows: g.rows, solo: false };
-  });
+  if (!pr.data) return [];
+  const q = ls.q.trim();
+  return prNlGroups(prNlRows(ls.kind)).map((g) => ({ ...g, rows: g.rows.filter((r) => skuFind(r.sku, q)) })).filter((g) => g.rows.length);
+}
+const lsKey = (r) => String(r.sku).toUpperCase();
+// Others holds unrelated SKUs, so its totals say little: open to start
+const lsNlIsOpen = (g) => !!(ls.nlOpen[g.name] ?? (g.solo ? 1 : 0));
+// the ticked items still unlisted there, whatever the search shows
+const lsPicked = () => (pr.data ? prNlRows(ls.kind).filter((r) => ls.pick[ls.kind].has(lsKey(r))) : []);
+// SKUs Grok Bot already has for this marketplace: tagged, and left out when a whole group is ticked
+function lsQueued() {
+  const mk = lsKindMk(ls.kind);
+  return new Set(ls.jobs.filter((j) => j.marketplace === mk && ['working', 'needs_review', 'in_review'].includes(j.status)).flatMap((j) => (j.skus || []).map((s) => String(s.sku).toUpperCase())));
 }
 async function lsBoard() {
   const res = await api.listingBoardGet().catch(() => null);
@@ -20192,105 +20192,206 @@ function lsNeed() {
 }
 function lsRender() {
   lsNeed();
-  for (const b of document.querySelectorAll('#listingsPage [data-lstab]')) b.classList.toggle('is-on', b.dataset.lstab === ls.tab);
+  for (const b of document.querySelectorAll('#listingsPage [data-lstab]')) { const on = b.dataset.lstab === ls.tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); }
   $('lsNone').hidden = ls.tab !== 'none';
   $('lsQueue').hidden = ls.tab !== 'queue';
+  $('lsMk').hidden = ls.tab !== 'none';
+  $('listingsPage').querySelector('.ls-search').hidden = ls.tab !== 'none';
   lsQueueN();
   if (ls.tab === 'queue') lsQueueRender();
   else lsNoneRender();
 }
 function lsNoneRender() {
   const kinds = ['wm', 'ebay', 'temu'];
-  $('lsMk').innerHTML = kinds.map((k) => `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}">${LS_MK[k]} <b>${pr.data ? prNlRows(k).length : 0}</b></button>`).join('');
+  $('lsMk').innerHTML = kinds.map((k) => { const n = pr.data ? prNlRows(k).length : 0; return `<button type="button" data-lskind="${k}" class="${ls.kind === k ? 'is-on' : ''}" aria-pressed="${ls.kind === k}" aria-label="${LS_MK[k]}, ${n} not listed">${PR_MK[k]()}<b>${n}</b></button>`; }).join('');
   const q = ls.q.trim();
+  const pick = ls.pick[ls.kind], queued = lsQueued();
   const groups = lsGroups();
-  const rows = groups.flatMap((g) => g.rows);
-  const pick = ls.pick[ls.kind];
-  $('lsRows').innerHTML = groups.map((g) => {
-    const keys = g.rows.map((r) => String(r.sku).toUpperCase());
-    const onN = keys.filter((k) => pick.has(k)).length;
-    const shut = !q && ls.fold.has(g.key);
-    const head = `<tr class="ls-grp" data-lsgrp="${esc(g.key)}"><td class="ls-ck"><input type="checkbox" data-lsgrpck="${esc(g.key)}"${onN && onN === keys.length ? ' checked' : ''} aria-label="${esc(g.name)}" /></td><td colspan="3"><button type="button" class="ls-grpb" data-lsfold="${esc(g.key)}"><span class="ls-caret">${shut ? '▸' : '▾'}</span><span class="ls-gname">${esc(g.name)}</span>${g.cond ? `<span class="ls-cond">${esc(g.cond)}</span>` : ''}</button></td></tr>`;
-    if (shut) return head;
-    return head + g.rows.map((r) => {
-      const k = String(r.sku).toUpperCase();
-      const on = pick.has(k);
-      return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td><span class="ls-sku">${esc(r.sku)}</span></td><td class="num">${Number(r.wh) || 0}</td><td class="num">${prMoney(r.cost)}</td></tr>`;
-    }).join('');
-  }).join('');
-  for (const ck of $('lsRows').querySelectorAll('[data-lsgrpck]')) {
-    const g = groups.find((x) => x.key === ck.dataset.lsgrpck);
-    if (!g) continue;
-    const keys = g.rows.map((r) => String(r.sku).toUpperCase());
-    const onN = keys.filter((k) => pick.has(k)).length;
-    ck.indeterminate = onN > 0 && onN < keys.length;
-  }
+  const focus = document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : {};
+  // the pop-ups' own Suggested price for an item not listed there (owner 2026-12-24:
+  // "include the suggested selling price column"); Walmart has none, so no column
+  const price = (r) => (ls.kind === 'wm' ? 0 : prSugFor(r, ls.kind, true));
+  const none = '<span class="pr-faint">—</span>';
+  const sug = (r) => { const p = price(r); return p > 0 ? prMoney(p) : none; };
+  const span = (list) => { const l = list.map(Number).filter((n) => n > 0), a = Math.min(...l), z = Math.max(...l); return !l.length ? none : a === z ? prMoney(a) : `${prMoney(a)} to ${prMoney(z)}`; };
+  $('lsRows').closest('table').classList.toggle('is-wm', ls.kind === 'wm');
+  const line = (r) => {
+    const k = lsKey(r), on = pick.has(k);
+    return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td><td class="num ls-sug">${sug(r)}</td></tr>`;
+  };
+  // one card per model (owner 2026-12-26, look 2 of variants/listings-notlisted-five:
+  // "this is good, but just fix the column alignment"): all in one table, so a
+  // closed card's totals sit under the same column names as the SKUs
+  const shut = (g) => !q && !lsNlIsOpen(g);
+  const head = (g, i) => {
+    const n = g.rows.filter((r) => pick.has(lsKey(r))).length, off = shut(g);
+    const sums = !off ? '<td></td><td></td><td class="ls-sug"></td>'
+      : `<td class="num">${g.rows.reduce((a, r) => a + (Number(r.wh) || 0), 0)}</td><td class="num ls-cost">${g.solo ? '' : span(g.rows.map((r) => r.cost))}</td><td class="num ls-sug">${g.solo ? '' : span(g.rows.map(price))}</td>`;
+    return `<tr class="ls-g${off ? ' is-shut' : ''}" data-lsfold="${esc(g.name)}"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td><button type="button" class="ls-grpb" aria-expanded="${!off}"><span class="ls-chev" aria-hidden="true"></span>${esc(g.name.replace(/, New$/, '').replace(/ case\b/, ', with case'))}</button><span class="ls-gn">${n ? `${n} of ${g.rows.length} picked` : `${g.rows.length} SKU${g.rows.length === 1 ? '' : 's'}`}</span></td>${sums}</tr>`;
+  };
+  const gap = `<tr class="ls-gap" aria-hidden="true"><td colspan="${ls.kind === 'wm' ? 4 : 5}"></td></tr>`;
+  $('lsRows').innerHTML = groups.map((g, i) => head(g, i) + (shut(g) ? '' : g.rows.map(line).join('')) + gap).join('');
+  const mark = (box, rows) => {
+    const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
+    box.checked = can.length > 0 && n === can.length;
+    box.indeterminate = n > 0 && n < can.length;
+    box.disabled = !can.length;
+  };
+  groups.forEach((g, i) => !g.solo && mark($('lsRows').querySelector(`[data-lsgrp="${i}"]`), g.rows));
+  mark($('lsAll'), groups.flatMap((g) => g.rows));
+  // the box just ticked keeps the keyboard's place
+  const back = focus.lsck ? `[data-lsck="${CSS.escape(focus.lsck)}"]` : focus.lsgrp ? `[data-lsgrp="${focus.lsgrp}"]` : '';
+  if (back) { const el = $('lsRows').querySelector(back); if (el) el.focus({ preventScroll: true }); }
   const empty = $('lsEmpty');
-  empty.hidden = !!rows.length;
+  empty.hidden = !!groups.length;
   empty.textContent = !pr.data ? 'The prices are still loading.' : q ? 'No SKU here holds that.' : `Everything here is on ${LS_MK[ls.kind]} too.`;
-  $('lsRows').closest('table').hidden = !rows.length;
-  const n = pick.size;
-  const send = $('lsSend');
-  send.textContent = `Send to Grok Bot (${n})`;
-  send.disabled = ls.busy || !n;
-  const all = $('lsAll');
-  const shown = rows.map((r) => String(r.sku).toUpperCase());
-  const onN = shown.filter((k) => pick.has(k)).length;
-  all.checked = shown.length > 0 && onN === shown.length;
-  all.indeterminate = onN > 0 && onN < shown.length;
+  $('lsRows').closest('table').hidden = !groups.length;
+  const n = lsPicked().length;
+  $('lsFoot').hidden = !n;
+  $('lsSum').textContent = `${n} picked for ${LS_MK[ls.kind]}`;
+  $('lsSend').textContent = ls.busy ? 'Sending…' : `Send ${n} to Grok Bot`;
+  $('lsSend').disabled = ls.busy || !n;
 }
-function lsQueueRender() {
-  const box = $('lsCards');
-  for (const inp of box.querySelectorAll('[data-lsreply]')) {
-    const card = inp.closest('[data-lsjob]');
-    if (card) ls.drafts[card.dataset.lsjob] = inp.value;
+// ---- the queue: one card per job, one over the other (owner 2026-12-25: "I
+// like the way it stacks tho, i want to keep it"; S4 of variants/listings-queue-five,
+// "can you make each of them collapsaible", "a progerss bar at the top", "some
+// animations as Grok is working"). listing-board.json is read again every 20 s,
+// so nothing typed, chosen or folded may live in the page itself ----
+const lsPlain = (t) => String(t || '').replace(/[^a-z0-9$.%]+/gi, ' ').trim().toLowerCase();
+const lsTalk = (t) => esc(String(t || '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const lsLine = (m) => /^syn-status-/.test(m.id || '') || /-sent$/.test(m.id || ''); // a status line, not something said
+const lsMkKind = (j) => (j.marketplace === 'walmart' ? 'wm' : j.marketplace);
+// Grok Bot has the ball: working, or an answer it has not come back on
+function lsBusy(j) {
+  const last = (j.messages || []).filter((m) => !lsLine(m)).pop();
+  return j.status === 'working' || (j.status === 'needs_review' && !!j.waiting && !!last && last.role === 'user');
+}
+const LS_QUIET = 45 * 60000; // no word for this long: the animation would be a lie
+function lsState(j) {
+  if (j.status === 'needs_review' && !lsBusy(j)) return ['Needs your answer', 'is-ask'];
+  if (lsBusy(j)) return Date.now() - (Date.parse(j.updatedAt) || 0) > LS_QUIET ? ['No word yet', 'is-quiet'] : ['Working', 'is-work'];
+  if (j.status === 'in_review') return [`${LS_MK[lsMkKind(j)]} is reviewing`, 'is-rev'];
+  if (j.status === 'error') return ['Error', 'is-err'];
+  if (/^(live|listed|uploaded)\b/i.test(j.statusText || '')) return ['Listed', 'is-done'];
+  return [j.draftFile ? 'Ready to upload' : 'Done', 'is-done']; // done = its file is ready, not that the item is live
+}
+// what it says, and what it asks: its questions sit in the middle of long paragraphs
+function lsAsk(j, text) {
+  const out = { text: String(text || '').replace(/\\"/g, '"'), qs: [], yes: true };
+  if ((j.questions || []).length) out.qs = j.questions.map((q) => ({ text: q.text, options: q.options.length ? q.options : [] }));
+  else {
+    const say = [];
+    for (const s of out.text.split(/(?<=[.?!]["”)]?)\s+(?=["“(]?[A-Z0-9])/)) {
+      if (!/\?["”)]?$/.test(s)) { say.push(s); continue; }
+      const q = s.replace(/^open questions?:\s*/i, '');
+      // Approve answers this one
+      if (/^(ok to )?approve (these|this|the)\b|^ready (to|for)\b/i.test(q)) { say.push(q); continue; }
+      out.qs.push({ text: q, options: /\bor\b/i.test(q) ? [] : ['Yes', 'No'] });
+    }
+    if (say.length || out.qs.length) out.text = say.join(' ');
   }
-  const jobs = ls.jobs || [];
-  if (!jobs.length) { box.innerHTML = '<p class="ls-noneq">Nothing in the queue.</p>'; return; }
-  box.innerHTML = `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>`;
-  for (const inp of box.querySelectorAll('[data-lsreply]')) {
-    const card = inp.closest('[data-lsjob]');
-    if (card && ls.drafts[card.dataset.lsjob]) inp.value = ls.drafts[card.dataset.lsjob];
-  }
+  // "this one, or that one?" with no draft: Approve would not say which
+  out.yes = !!j.draftFile || (j.skus || []).some((s) => s.suggestedPrice > 0) || !out.qs.some((q) => !q.options.length || q.options.length > 1 && q.options[0] !== 'Yes');
+  return out;
 }
-function lsFileChip(j) {
-  const draft = j.draftFile || [...(j.messages || [])].reverse().find((m) => m.fileName);
-  const name = draft && (draft.name || draft.fileName);
-  if (!name) return '';
-  return `<div class="ls-file"><span class="ls-fileico" aria-hidden="true"></span><span class="ls-fname">${esc(name)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>`;
+// the message its card is about, and the ones before it
+function lsThread(j) {
+  const msgs = (j.messages || []).filter((m) => m.text || m.fileName);
+  const said = msgs.filter((m) => m.role === 'bot' && !lsLine(m));
+  const want = lsPlain(j.question);
+  const now = (j.status === 'needs_review' && !lsBusy(j) && want && said.filter((m) => lsPlain(m.text) === want).pop()) || said[said.length - 1] || null;
+  return { now, rest: msgs.filter((m) => m !== now && !/^syn-status-/.test(m.id || '')) };
 }
-function lsChat(j) {
-  const msgs = Array.isArray(j.messages) ? j.messages : [];
-  const bubbles = msgs.map((m) => {
-    const mine = m.role === 'user';
-    const who = mine ? (m.station || j.station || 'You') : 'Grok Bot';
-    const ask = !mine && j.status === 'needs_review' && (m.text === j.question || m.text === j.statusText);
-    const file = m.fileName ? `<div class="ls-file is-in"><span class="ls-fname">${esc(m.fileName)}</span><button type="button" class="btn btn-ghost ls-fopen" data-lsopen>Open file</button><button type="button" class="ls-ffold" data-lsfolder title="Show in folder" aria-label="Show in folder"></button></div>` : '';
-    return `<div class="ls-msg ${mine ? 'is-user' : 'is-bot'}"><div class="ls-msg-meta"><b>${esc(who)}</b><span>${esc(lsAgo(m.at))}</span></div><div class="ls-bubble${ask ? ' ls-q' : ''}">${esc(m.text || '')}${file}</div></div>`;
-  }).join('');
-  const wait = j.waiting ? '<div class="ls-typing">Grok Bot is checking...</div>' : '';
-  const jobFile = msgs.some((m) => m.fileName) ? '' : lsFileChip(j);
-  return `<div class="ls-chat">${bubbles}${jobFile}${wait}</div>`;
+// Profit as the item's pop-up works it, at this price; Walmart's commission is
+// per listing, so there is none to work with yet
+function lsMoney(j, s, price) {
+  const kind = lsMkKind(j), row = prRow(s.sku);
+  if (kind === 'wm' || !row || !pr.data) return null;
+  const r = prOn(row[kind] ? row : { ...row, [kind]: { ...((row.noList || {})[kind] || {}) } }, kind);
+  const cost = Number(s.cost) || r.cost, take = kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0;
+  if (!(cost > 0)) return null;
+  const mm = prMm(row, kind), k = 1 - (take + mm) / 100;
+  return { profit: prProfit({ ...r, cost }, price, take, 0), mm, floor: k > 0 ? Math.ceil((cost + (r.ship || 0)) / k * 100 - 1e-6) / 100 : null };
+}
+const lsPKey = (j, s) => `${j.jobId}|${s.sku}`;
+const lsPriceOf = (j, s) => { const v = ls.price[lsPKey(j, s)]; return v != null ? Number(v) || 0 : Number(s.suggestedPrice) || 0; };
+function lsPriceCells(j, s, ask) {
+  const p = lsPriceOf(j, s), m = p > 0 ? lsMoney(j, s, p) : null;
+  const low = m && m.profit != null && m.profit / p * 100 < m.mm - 0.005; // a loss too
+  return [m && m.profit != null ? prLbPft(m.profit, p, m.mm) : '<span class="pr-faint">—</span>',
+    ask && low && m.floor > 0 ? `<span class="ls-floor">${m.mm}% at ${prMoney(m.floor)}</span><button type="button" class="ls-use" data-lsuse="${m.floor}">Use</button>` : ''];
+}
+function lsPrices(j, ask) {
+  if (!j.skus.length || !(ask || j.skus.some((s) => s.suggestedPrice > 0))) return '';
+  return `<div class="ls-box"><table class="ls-pt"><thead><tr><th>SKU</th><th class="num">In stock</th><th class="num">Cost</th><th class="num">Price</th><th class="num">Profit</th><th></th></tr></thead><tbody>${j.skus.map((s) => {
+    const p = lsPriceOf(j, s), [pft, use] = lsPriceCells(j, s, ask), typed = ls.price[lsPKey(j, s)] != null;
+    return `<tr data-lsp="${esc(s.sku)}"><td><span class="ls-sku" title="${esc(s.sku)}">${esc(s.sku)}</span></td><td class="num ls-cost">${Number(s.stock) || 0}</td><td class="num ls-cost">${s.cost > 0 ? prMoney(s.cost) : '—'}</td><td class="num">${ask ? `<input class="input ls-pin${typed ? ' is-typed' : ''}" data-lsprice="${esc(s.sku)}" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" inputmode="decimal" autocomplete="off" aria-label="Price of ${esc(s.sku)}" />` : p > 0 ? prMoney(p) : '—'}</td><td class="num" data-lspft>${pft}</td><td class="num" data-lsuses>${use}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+const lsFile = (j) => (j.draftFile ? `<button type="button" class="btn btn-ghost" data-lsopen title="${esc(j.draftFile.name)}">Open file</button>` : '');
+const lsBot = (live) => `<span class="ls-av${live ? ' is-live' : ''}" aria-hidden="true">G</span>`;
+// folded or open by hand wins; else open while something is going on in it
+const lsIsOpen = (j) => (ls.open[j.jobId] != null ? !!ls.open[j.jobId] : ['needs_review', 'working', 'error'].includes(j.status));
+function lsBar(j) {
+  const step = j.status === 'done' ? 6 : Math.max(0, Math.min(6, Number(j.step) || 0)), live = lsState(j)[1] === 'is-work';
+  return `<span class="ls-bar${j.status === 'done' ? ' is-full' : ''}" role="img" aria-label="Step ${step} of 6" title="Step ${step} of 6">${Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : i === step && live ? 'is-live' : ''}"></i>`).join('')}</span>`;
+}
+function lsMsg(m, j) {
+  const mine = m.role === 'user';
+  return `<div class="ls-old${mine ? ' is-me' : ''}"><small>${mine ? 'You' : 'Grok Bot'}, ${esc(lsAgo(m.at).toLowerCase())}</small><p>${lsTalk(m.text)}</p></div>`;
 }
 function lsCard(j) {
-  const mk = j.marketplace === 'walmart' ? 'wm' : j.marketplace;
-  const logo = (PR_MK[mk] || PR_MK.ebay)();
-  const [label, cls] = LS_PILL[j.status] || LS_PILL.working;
-  const step = Math.max(0, Math.min(6, Number(j.step) || 0));
-  const bars = Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('');
-  const ask = j.status === 'needs_review';
-  return `<article class="ls-cardj${ask ? ' is-ask' : ''}" data-lsjob="${esc(j.jobId)}">
-    <div class="ls-top">${logo}<span class="ls-title">${esc(j.title || '')}</span><span class="ls-pill ${cls}">${label}</span></div>
-    ${j.detail ? `<p class="ls-detail">${esc(j.detail)}</p>` : ''}
-    <div class="ls-mid"><span class="ls-steps" aria-hidden="true">${bars}</span><span class="ls-stepn">${step}/6</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></div>
-    ${lsChat(j)}
-    ${ask ? `<div class="ls-act"><button type="button" class="btn btn-primary" data-lsapprove>Approve</button><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot..." autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div>` : ''}
-  </article>`;
+  const mk = lsMkKind(j), [label, cls] = lsState(j), open = lsIsOpen(j), ask = cls === 'is-ask', live = cls === 'is-work', busy = lsBusy(j);
+  const title = String(j.title || '').replace(new RegExp(`^${LS_MK[mk]}(\\s*·)?\\s+(?=\\S)`, 'i'), ''); // the logo says it
+  const head = `<div class="ls-h"><button type="button" class="ls-hb" data-lstog aria-expanded="${open}"><span class="ls-chev" aria-hidden="true"></span><span class="ls-jmk">${(PR_MK[mk] || PR_MK.ebay)()}</span><span class="ls-title" title="${esc(j.skus.map((s) => s.sku).join('\n'))}">${esc(title)}</span>${lsBar(j)}<span class="ls-tag ${cls}"><i></i>${esc(label)}</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></button>${!open && cls === 'is-done' ? lsFile(j) : ''}</div>`;
+  if (!open) return `<article class="ls-cardj" data-lsjob="${esc(j.jobId)}">${head}</article>`;
+  const { now, rest } = lsThread(j);
+  const a = ask && now ? lsAsk(j, now.text) : { text: now ? now.text.replace(/\\"/g, '"') : '', qs: [], yes: true };
+  const long = a.text.length > 330, full = ls.full.has(j.jobId);
+  const chosen = ls.ans[j.jobId] || {};
+  const qs = a.qs.map((q, i) => `<div class="ls-qn"><p>${lsTalk(q.text)}</p>${q.options.length ? `<div class="ls-an">${q.options.map((o) => `<button type="button" data-lsans="${i}" data-lsopt="${esc(o)}" aria-pressed="${chosen[q.text] === o}">${esc(o)}</button>`).join('')}</div>` : ''}</div>`).join('');
+  const old = rest.length ? `<button type="button" class="ls-lnk" data-lsold>${ls.old.has(j.jobId) ? 'Hide' : 'Show'} earlier message${rest.length > 1 ? `s (${rest.length})` : ''}</button>${ls.old.has(j.jobId) ? `<div class="ls-olds">${rest.map((m) => lsMsg(m, j)).join('')}</div>` : ''}` : '';
+  const mine = busy && rest.length && rest[rest.length - 1].role === 'user' && !ls.old.has(j.jobId) ? lsMsg(rest[rest.length - 1], j) : '';
+  const say = busy ? (j.status === 'working' ? j.statusText || 'Working on it' : 'Checking your answer') : '';
+  const talk = now && !(busy && !lsPlain(now.text)) ? `<div class="ls-who">${lsBot(false)}<div><div class="ls-by"><b>Grok Bot</b><span>${esc(lsAgo(now.at))}</span></div>${a.text ? `<p class="ls-say${long && !full ? ' is-cut' : ''}">${lsTalk(a.text)}</p>${long ? `<button type="button" class="ls-lnk" data-lsfull>${full ? 'Show less' : 'Show more'}</button>` : ''}` : ''}${lsPrices(j, ask)}${qs ? `<div class="ls-qs">${qs}</div>` : ''}</div></div>`
+    : lsPrices(j, ask) ? `<div class="ls-who"><span></span><div>${lsPrices(j, ask)}</div></div>` : '';
+  const doing = say ? `<div class="ls-who ls-doing${live ? ' is-live' : ''}" role="status">${lsBot(live)}<p>${esc(say.replace(/[.…\s]+$/, ''))}${live ? '<span class="ls-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</p></div>` : '';
+  const err = cls === 'is-err' && j.statusText && !(now && lsPlain(now.text) === lsPlain(j.statusText)) ? `<p class="ls-errt">${esc(j.statusText)}</p>` : '';
+  const foot = ask || cls === 'is-err' || cls === 'is-quiet' || j.draftFile
+    ? `<div class="ls-act"><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot" aria-label="Reply to Grok Bot" autocomplete="off" />${lsFile(j)}<button type="button" class="btn btn-ghost" data-lssend>Send</button>${ask && a.yes ? '<button type="button" class="btn btn-primary" data-lsapprove>Approve</button>' : ''}</div>` : '';
+  return `<article class="ls-cardj is-open" data-lsjob="${esc(j.jobId)}">${head}<div class="ls-body">${old}${talk}${mine}${doing}${err}</div>${foot}</article>`;
+}
+function lsQueueRender() {
+  const box = $('lsCards'), jobs = ls.jobs || [];
+  const html = jobs.length ? `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>` : '<p class="ls-empty">Nothing in the queue. Tick SKUs under Not listed and send them to Grok Bot.</p>';
+  if (html === ls.html && box.firstChild) return; // the animations run on
+  // the cursor stays where it is through the 20 s read
+  const el = document.activeElement, card = el && box.contains(el) && el.closest('[data-lsjob]');
+  const sel = card && ['lsreply', 'lsprice', 'lstog', 'lsans'].filter((k) => k in el.dataset).map((k) => `[data-lsjob="${CSS.escape(card.dataset.lsjob)}"] [data-${k}${el.dataset[k] ? `="${CSS.escape(el.dataset[k])}"` : ''}]${el.dataset.lsopt ? `[data-lsopt="${CSS.escape(el.dataset.lsopt)}"]` : ''}`)[0];
+  const at = sel && el.matches('input') ? [el.value, el.selectionStart, el.selectionEnd] : null;
+  const was = new Map([...box.querySelectorAll('[data-lsjob]')].map((c) => [c.dataset.lsjob, c.querySelectorAll('.ls-bar .is-on').length]));
+  box.innerHTML = html;
+  ls.html = html;
+  for (const c of box.querySelectorAll('[data-lsjob]')) {
+    const id = c.dataset.lsjob, inp = c.querySelector('[data-lsreply]');
+    if (inp) inp.value = ls.drafts[id] || '';
+    if (!was.size) continue;
+    if (!was.has(id)) c.classList.add('is-new');
+    else c.querySelectorAll('.ls-bar .is-on').forEach((s, i) => { if (i >= was.get(id)) s.classList.add('is-new'); });
+  }
+  const back = sel && box.querySelector(sel);
+  if (back) { back.focus({ preventScroll: true }); if (at) { back.value = at[0]; back.setSelectionRange(at[1], at[2]); } }
+}
+// what goes with an answer: the buttons pressed, the prices changed, then the words
+function lsAnswer(j, typed) {
+  const ans = Object.entries(ls.ans[j.jobId] || {}).map(([q, o]) => `${q.length > 160 ? `${q.slice(0, 157)}...` : q} ${o}.`);
+  const prices = j.skus.filter((s) => { const v = ls.price[lsPKey(j, s)]; return v != null && Number(v) > 0 && Math.abs(Number(v) - (Number(s.suggestedPrice) || 0)) > 0.004; }).map((s) => `${s.sku} $${Number(ls.price[lsPKey(j, s)]).toFixed(2)}`);
+  return [...ans, prices.length ? `Use these prices: ${prices.join(', ')}.` : '', String(typed || '').trim()].filter(Boolean).join('\n');
 }
 async function lsSend() {
   if (ls.busy) return;
   const pick = ls.pick[ls.kind];
-  const rows = lsRows().filter((r) => pick.has(String(r.sku).toUpperCase()));
+  const rows = lsPicked();
   if (!rows.length) return;
   if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
   ls.busy = true; lsNoneRender();
@@ -20310,21 +20411,30 @@ async function lsSend() {
   lsNoneRender();
   toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
 }
-async function lsReply(jobId, action, message) {
+async function lsReply(jobId, action, typed) {
   if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
   const job = ls.jobs.find((j) => j.jobId === jobId);
-  const text = String(message || '').trim() || (action === 'approve' ? 'Approved' : '');
-  if (job) {
-    job.waiting = true;
-    job.statusText = 'Grok Bot is checking...';
-    job.messages = [...(job.messages || []), { id: `local-${Date.now()}`, role: 'user', text, at: new Date().toISOString(), station: '' }];
-    ls.drafts[jobId] = '';
-  }
+  if (!job || ls.sending === jobId) return;
+  const more = lsAnswer(job, typed);
+  const text = action === 'approve' ? (more ? `Approved.\n${more}` : 'Approved') : more;
+  if (!text) { toast('Type a reply first.'); return; }
+  const bad = job.skus.find((s) => { const v = ls.price[lsPKey(job, s)]; return v != null && !(Number(v) > 0); });
+  if (action === 'approve' && bad) { toast(`Type a price for ${bad.sku}.`, 3500); return; }
+  ls.sending = jobId;
+  const was = { ...job };
+  Object.assign(job, { waiting: true, status: job.status === 'error' ? 'needs_review' : job.status, updatedAt: new Date().toISOString(), messages: [...(job.messages || []), { id: `local-${Date.now()}`, role: 'user', text, at: new Date().toISOString(), station: '' }] });
   lsQueueRender();
-  const res = await api.listingBoardReply(jobId, action, message).catch((err) => ({ ok: false, error: err.message }));
+  const res = await api.listingBoardReply(jobId, action, text).catch((err) => ({ ok: false, error: err.message }));
+  ls.sending = '';
   if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
+  else ls.jobs = ls.jobs.map((j) => (j.jobId === jobId ? was : j));
   if (res && res.needSettings) { ls.ready = false; lsNeed(); }
-  if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
+  if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000); // what was typed stays
+  else {
+    delete ls.drafts[jobId]; delete ls.ans[jobId];
+    for (const s of job.skus) delete ls.price[lsPKey(job, s)];
+  }
+  ls.html = '';
   lsQueueRender();
   snSoon();
 }
@@ -20334,11 +20444,18 @@ $('listingsPage').addEventListener('click', async (e) => {
   const mk = e.target.closest('[data-lskind]');
   if (mk) { ls.kind = mk.dataset.lskind; lsNoneRender(); return; }
   if (e.target.id === 'lsSend') { lsSend(); return; }
-  const fold = e.target.closest('[data-lsfold]');
+  if (e.target.id === 'lsClear') { ls.pick[ls.kind].clear(); lsNoneRender(); return; }
+  if (e.target.closest('[data-lsset]')) { openSettings('grokbot'); return; }
+  const fold = e.target.tagName === 'INPUT' || ls.q.trim() ? null : e.target.closest('[data-lsfold]');
   if (fold) {
     const key = fold.dataset.lsfold;
-    if (ls.fold.has(key)) ls.fold.delete(key); else ls.fold.add(key);
+    ls.nlOpen[key] = fold.classList.contains('is-shut') ? 1 : 0;
+    try { localStorage.setItem('lsNlOpen', JSON.stringify(ls.nlOpen)); } catch { /* not kept */ }
     lsNoneRender();
+    const at = $('lsRows').querySelector(`[data-lsfold="${CSS.escape(key)}"]`);
+    if (!at) return;
+    at.querySelector('button').focus({ preventScroll: true });
+    if (ls.nlOpen[key]) for (let el = at.nextElementSibling; el && el.dataset.lssku; el = el.nextElementSibling) el.classList.add('is-new');
     return;
   }
   const row = e.target.closest('[data-lssku]');
@@ -20355,42 +20472,59 @@ $('listingsPage').addEventListener('click', async (e) => {
     if (!res || !res.ok) toast((res && res.error) || 'Could not open that file.', 4500);
     return;
   }
-  if (e.target.closest('[data-lsfolder]')) {
-    const res = await api.listingBoardShowFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
-    if (!res || !res.ok) toast((res && res.error) || 'Could not show that file.', 4500);
+  const id = card.dataset.lsjob, job = ls.jobs.find((j) => j.jobId === id);
+  if (!job) return;
+  if (e.target.closest('[data-lstog]')) {
+    ls.open[id] = lsIsOpen(job) ? 0 : 1;
+    const has = new Set(ls.jobs.map((j) => j.jobId));
+    for (const k of Object.keys(ls.open)) if (!has.has(k)) delete ls.open[k];
+    try { localStorage.setItem('lsOpen', JSON.stringify(ls.open)); } catch { /* private mode */ }
+    lsQueueRender();
     return;
   }
-  if (e.target.closest('[data-lsapprove]')) { lsReply(card.dataset.lsjob, 'approve', 'Approved'); return; }
-  if (e.target.closest('[data-lssend]')) {
-    const inp = card.querySelector('[data-lsreply]');
-    lsReply(card.dataset.lsjob, 'reply', inp ? inp.value : '');
+  const flip = (set) => { if (set.has(id)) set.delete(id); else set.add(id); lsQueueRender(); };
+  if (e.target.closest('[data-lsold]')) { flip(ls.old); return; }
+  if (e.target.closest('[data-lsfull]')) { flip(ls.full); return; }
+  const an = e.target.closest('[data-lsans]');
+  if (an) {
+    const { now } = lsThread(job), q = now && lsAsk(job, now.text).qs[an.dataset.lsans];
+    if (!q) return;
+    const mine = ls.ans[id] || (ls.ans[id] = {});
+    if (mine[q.text] === an.dataset.lsopt) delete mine[q.text]; else mine[q.text] = an.dataset.lsopt;
+    lsQueueRender();
+    return;
   }
+  const use = e.target.closest('[data-lsuse]');
+  if (use) { ls.price[`${id}|${use.closest('[data-lsp]').dataset.lsp}`] = use.dataset.lsuse; lsQueueRender(); return; }
+  if (e.target.closest('[data-lsapprove]')) { lsReply(id, 'approve', ls.drafts[id]); return; }
+  if (e.target.closest('[data-lssend]')) lsReply(id, 'reply', ls.drafts[id]);
 });
 $('listingsPage').addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  const inp = e.target.closest('[data-lsreply]');
-  if (!inp) return;
-  const card = inp.closest('[data-lsjob]');
-  if (!card) return;
+  if (e.key !== 'Enter' || !e.target.matches('[data-lsreply]')) return;
   e.preventDefault();
-  lsReply(card.dataset.lsjob, 'reply', inp.value);
+  if (e.target.value.trim()) lsReply(e.target.closest('[data-lsjob]').dataset.lsjob, 'reply', e.target.value);
+});
+$('listingsPage').addEventListener('input', (e) => {
+  const card = e.target.closest('[data-lsjob]');
+  if (!card) return;
+  const id = card.dataset.lsjob, d = e.target.dataset;
+  if ('lsreply' in d) { ls.drafts[id] = e.target.value; return; }
+  if (!d.lsprice) return;
+  const job = ls.jobs.find((j) => j.jobId === id), s = job && job.skus.find((x) => x.sku === d.lsprice);
+  if (!s) return;
+  const n = prNum(e.target);
+  ls.price[lsPKey(job, s)] = n > 0 ? n : 0;
+  e.target.classList.add('is-typed');
+  const [pft, use] = lsPriceCells(job, s, true), row = e.target.closest('tr');
+  row.querySelector('[data-lspft]').innerHTML = pft;
+  row.querySelector('[data-lsuses]').innerHTML = use;
 });
 $('listingsPage').addEventListener('change', (e) => {
-  if (e.target.id === 'lsAll') {
-    const pick = ls.pick[ls.kind];
-    const shown = [...$('lsRows').querySelectorAll('[data-lsck]')].map((c) => c.dataset.lsck);
-    if (e.target.checked) shown.forEach((k) => pick.add(k)); else shown.forEach((k) => pick.delete(k));
-    lsNoneRender();
-    return;
-  }
-  const gck = e.target.closest('[data-lsgrpck]');
-  if (gck) {
-    const pick = ls.pick[ls.kind];
-    const g = lsGroups().find((x) => x.key === gck.dataset.lsgrpck);
-    if (g) for (const r of g.rows) {
-      const k = String(r.sku).toUpperCase();
-      if (gck.checked) pick.add(k); else pick.delete(k);
-    }
+  const grp = e.target.closest('[data-lsgrp]');
+  if (grp || e.target.id === 'lsAll') {
+    const pick = ls.pick[ls.kind], queued = lsQueued(), groups = lsGroups();
+    const keys = (grp ? groups[grp.dataset.lsgrp].rows : groups.flatMap((g) => g.rows)).map(lsKey).filter((k) => !queued.has(k));
+    for (const k of keys) { if (e.target.checked) pick.add(k); else pick.delete(k); }
     lsNoneRender();
     return;
   }

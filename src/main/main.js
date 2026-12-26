@@ -6952,16 +6952,15 @@ exit 1
     if (act === 'reply' && !text) return { ok: false, error: 'Type a reply first.' };
     const station = listingStation();
     const at = new Date().toISOString();
+    // sent first: an answer that never reached Grok Bot must not stand as given
+    const posted = await grokbot.post(cfg, grokbot.replyBody({ jobId: id, action: act, message: text, station }));
+    if (!posted.ok) return { ...posted, board: listingboard.read(listingBoardFolder()) };
     listingboard.addMessage(listingBoardFolder(), id, {
       id: `${id}-${at}`, role: 'user', text, at, station,
     });
-    listingboard.patch(listingBoardFolder(), id, { waiting: true, statusText: 'Grok Bot is checking...' });
-    const posted = await grokbot.post(cfg, grokbot.replyBody({ jobId: id, action: act, message: text, station }));
-    if (!posted.ok) {
-      listingboard.addMessage(listingBoardFolder(), id, { role: 'bot', text: posted.error, at: new Date().toISOString() });
-      listingboard.patch(listingBoardFolder(), id, { status: 'error', waiting: false, statusText: posted.error });
-      return { ...posted, board: listingboard.read(listingBoardFolder()) };
-    }
+    const now = listingboard.read(listingBoardFolder()).jobs.find((j) => j.jobId === id);
+    const answered = now && now.messages.some((m) => m.role === 'bot' && m.at > at); // it wrote back while the post was out
+    if (now && !answered) listingboard.patch(listingBoardFolder(), id, { waiting: true, status: now.status === 'error' ? 'needs_review' : now.status, statusText: 'Grok Bot is checking...' });
     return { ok: true, board: listingboard.read(listingBoardFolder()) };
   });
   ipcMain.handle('listingBoard:openFile', async (_e, { jobId } = {}) => {
@@ -6972,15 +6971,6 @@ exit 1
     if (!hit.ok) return hit;
     const err = await shell.openPath(hit.path);
     return err ? { ok: false, error: err } : { ok: true, path: hit.path };
-  });
-  ipcMain.handle('listingBoard:showFile', async (_e, { jobId } = {}) => {
-    const gate = profitGate(); if (gate) return gate;
-    const job = listingboard.read(listingBoardFolder()).jobs.find((j) => j.jobId === String(jobId || '').trim());
-    if (!job) return { ok: false, error: 'That listing job is gone.' };
-    const hit = await listingdrafts.resolveLocal(listingBoardFolder(), job);
-    if (!hit.ok) return hit;
-    shell.showItemInFolder(hit.path);
-    return { ok: true, path: hit.path };
   });
   ipcMain.handle('grokBot:test', async (_e, over = {}) => {
     const cfg = grokCfg(over);

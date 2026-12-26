@@ -2,6 +2,17 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.335 highlights
+
+- **Pricing › Listings › Queue is redesigned** (owner: "this is so ugly ... I like the way it stacks tho"; he picked look 4, Cleaner chat). Each job is one full-width card with Grok Bot's words short, its **prices in a table** with stock, cost and profit, and its **questions on their own lines** with Yes and No. A price can be typed over; one under the lowest margin shows the price that reaches it, with **Use**.
+- **Each card folds** by its header. Cards that need an answer or are being worked on start open; what you fold or open stays that way on that computer.
+- **A progress bar at the top of each card**, six steps, and **animations while Grok Bot is working**. With no word for 45 minutes the card says "No word yet" and stops moving.
+- **Approve sends your answers and any price you changed.** If Grok Bot can't be reached nothing changes and what you typed stays.
+- **Fixed:** Grok Bot's suggested prices were dropped, a message with a file showed twice, and an answered question could come back.
+- **Not listed is one card per model**, folded by its header like the Queue (owner 2026-12-26 picked look 2 of five, "this is good, but just fix the column alignment"). A closed card shows its total stock and its cost and price range, right under the same column names as the SKUs inside. It shows the **Suggested price**, and has no title and no Already on column.
+
+Tried: in the app's checks, with a stand-in webhook and a copy of the real queue file. Not yet tried: with the real Grok Bot.
+
 ## v1.32.334 highlights
 
 - **Pricing › Repricers is bigger and tidier.** It fills most of the window, and the busiest repricer comes first, so far more listings show at once. Taking a listing off or typing a min no longer jumps the list back to the top.

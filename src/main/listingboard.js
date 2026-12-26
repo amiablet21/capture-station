@@ -65,22 +65,31 @@ function cleanDraft(raw) {
   };
 }
 
+// the same words, whatever the quotes, stars and spaces around them
+function plain(t) {
+  return String(t || '').replace(/[^a-z0-9$.%]+/gi, ' ').trim().toLowerCase();
+}
+
+const isSyn = (m) => String(m.id).startsWith('syn-');
+
+// what an older job, or a bot that writes only `question`, has not said in messages
 function synthMessages(job) {
   const at = job.updatedAt || job.requestedAt || nowIso();
+  const has = (text) => job.messages.some((m) => plain(m.text) === plain(text));
+  const add = (id, role, text) => ({ id, role, text, at, station: role === 'user' ? job.station || '' : '', fileName: '', drivePath: '' });
   const out = [];
-  const skip = new Set(['Grok Bot is checking...', 'Sent to Grok Bot...']);
-  if (job.statusText && !skip.has(job.statusText)) out.push({ id: `syn-status-${job.jobId}`, role: 'bot', text: job.statusText, at, station: '', fileName: '', drivePath: '' });
-  if (job.question && job.question !== job.statusText) {
-    out.push({ id: `syn-q-${job.jobId}`, role: 'bot', text: job.question, at, station: '', fileName: '', drivePath: '' });
-  }
-  if (job.lastReply) {
-    out.push({ id: `syn-reply-${job.jobId}`, role: 'user', text: job.lastReply, at, station: job.station || '', fileName: '', drivePath: '' });
-  }
+  if (!job.messages.length && job.statusText && job.statusText !== job.question && !/^(Grok Bot is checking|Sent to Grok Bot)/.test(job.statusText)) out.push(add(`syn-status-${job.jobId}`, 'bot', job.statusText));
+  // only while it is asked: once answered it would come after the answer
+  if (job.question && !job.waiting && (job.status === 'needs_review' || !job.messages.length) && !has(job.question)) out.push(add(`syn-q-${job.jobId}-${plain(job.question).length}-${at}`, 'bot', job.question));
+  if (job.lastReply && !job.messages.length) out.push(add(`syn-reply-${job.jobId}`, 'user', job.lastReply));
   return out;
 }
 
+// one message in both copies of the file, or once with its file and once without
 function sameTalk(a, b) {
-  return a && b && a.role === b.role && a.text === b.text && (a.fileName || '') === (b.fileName || '');
+  if (a.role !== b.role || plain(a.text) !== plain(b.text)) return false;
+  if (a.fileName && b.fileName && a.fileName !== b.fileName) return false;
+  return isSyn(a) || isSyn(b) || Math.abs(Date.parse(a.at) - Date.parse(b.at)) < 60000;
 }
 
 function mergeMessages(a, b) {
@@ -88,15 +97,24 @@ function mergeMessages(a, b) {
   for (const m of [...(a || []), ...(b || [])]) {
     if (!m) continue;
     const byId = out.findIndex((x) => x.id && m.id && x.id === m.id);
-    if (byId >= 0) { out[byId] = m; continue; }
+    if (byId >= 0) { out[byId] = isSyn(m) ? { ...m, at: out[byId].at } : m; continue; }
     const twin = out.findIndex((x) => sameTalk(x, m));
     if (twin >= 0) {
-      if (String(out[twin].id).startsWith('syn-') && !String(m.id).startsWith('syn-')) out[twin] = m;
+      const was = out[twin], keep = isSyn(was) && !isSyn(m) ? m : was, other = keep === m ? was : m;
+      out[twin] = { ...keep, fileName: keep.fileName || other.fileName || '', drivePath: keep.drivePath || other.drivePath || '' };
       continue;
     }
     out.push(m);
   }
-  return out.sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.id).localeCompare(String(y.id)));
+  return out.sort((x, y) => String(x.at).localeCompare(String(y.at)));
+}
+
+// questions Grok Bot sends one by one, each with its answers: [{ text, options }]
+function cleanQuestions(raw) {
+  return (Array.isArray(raw) ? raw : []).map((q) => ({
+    text: String((q && q.text) || (typeof q === 'string' ? q : '')).trim().slice(0, 400),
+    options: (q && Array.isArray(q.options) ? q.options : []).map((o) => String(o || '').trim().slice(0, 60)).filter(Boolean).slice(0, 4),
+  })).filter((q) => q.text).slice(0, 8);
 }
 
 function cleanJob(raw) {
@@ -109,6 +127,7 @@ function cleanJob(raw) {
     sku: String((s && s.sku) || s || '').trim(),
     stock: Number(s && s.stock) || 0,
     cost: Number(s && s.cost) || 0,
+    ...(Number(s && s.suggestedPrice) > 0 ? { suggestedPrice: Number(s.suggestedPrice) } : {}),
   })).filter((s) => s.sku) : [];
   const step = Math.max(0, Math.min(6, Math.round(Number(raw.step) || 0)));
   const job = {
@@ -121,6 +140,7 @@ function cleanJob(raw) {
     steps: 6,
     statusText: String(raw.statusText || '').trim(),
     question: String(raw.question || '').trim(),
+    questions: cleanQuestions(raw.questions),
     lastReply: String(raw.lastReply || '').trim().slice(0, 2000),
     waiting: !!raw.waiting,
     skus,
