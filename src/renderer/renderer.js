@@ -20912,6 +20912,7 @@ async function prLoadOnce(force) {
     pr.loadedAt = Date.now();
     if (first) prLoadHide();
     prRender();
+    prWmLimit(res.walmart, force);
     if (first) prRowsIn();
     prIncLoad(force);
     // a commission or a break typed while this read ran
@@ -20959,7 +20960,10 @@ async function prRefresh() {
     if (page === 'pricing' && pr.tab === 'history') { await prLoadLog(); return; }
     await prLoad(true);
     if (page === 'listings' && activePage === 'listings') lsRender();
-    if (pr.loadedAt !== was) $('prBbAt').textContent = `Refreshed ${new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
+    if (pr.loadedAt !== was) {
+      const from = prWmFrom(pr.data && pr.data.walmart);
+      $('prBbAt').textContent = `Refreshed ${prClock(Date.now())}${from ? ` · ${from}` : ''}`;
+    }
   } finally {
     pr.refreshing = false;
     prRefMark();
@@ -21064,8 +21068,8 @@ async function prBbCheck(only) {
     for (const r of pr.data.rows) for (const l of r.wm) { const x = by.get(String(l.sku).toUpperCase()); if (x) Object.assign(l, x, { bbAt: at }); }
     const n = pr.data.rows.reduce((a, r) => a + prLosing(r), 0);
     const when = new Date(res.stale ? res.at : Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-    const cut = res.partial ? ' · Walmart stopped part-way, try again in a minute' : '';
-    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing${cut}`;
+    $('prBbAt').textContent = `${res.stale ? 'Walmart is busy, showing ' : 'Checked '}${scope ? `${scope.length} item${scope.length > 1 ? 's' : ''} ` : ''}${when} · ${n} losing`;
+    if (res.partial || (res.stale && res.staleWhy !== 'down')) toast(res.partial ? "Walmart's request limit was reached part-way. Try again in a minute." : `Walmart's request limit was reached. Showing its numbers from ${when}.`, 7000);
     if (n && !scope) pr.chip = 'losing';
     prRender();
     if (pr.pop) prPopRender();
@@ -21102,6 +21106,25 @@ const prBelowWm = (r) => {
   const lo = r.wm.length ? Math.min(...r.wm.map(l => l.price || Infinity)) : null;
   return lo && Number.isFinite(lo) && ['ebay', 'temu'].some(k => r[k] && r[k].price > 0 && r[k].price < lo);
 };
+// Walmart's request limit shows once per read, as the same alert at the bottom
+// as a new order (owner 2026-12-26: "I would rather have it be like an alert
+// like how when a new order drops"), not a banner over the table. The grey
+// words by the search keep the time of the old numbers.
+const prWmFrom = (w) => (w && w.ok && w.stale && w.staleWhy !== 'down' && w.at ? `Walmart numbers from ${prClock(w.at)}` : '');
+function prWmLimit(w, force) {
+  const at = $('prBbAt');
+  const from = prWmFrom(w);
+  if (!from && at.textContent.includes('Walmart numbers from')) at.textContent = '';
+  const limited = !!w && w.ok && (w.stale ? w.staleWhy !== 'down' : !!w.partial);
+  const key = limited ? [w.stale ? 'stale' : 'partial', w.at, w.filled].join('|') : '';
+  const seen = pr.limitKey === key;
+  pr.limitKey = key;
+  if (!limited || (seen && !force)) return; // the page reads again on its own; say it once
+  if (from) at.textContent = from;
+  toast(w.stale
+    ? `Walmart's request limit was reached. Showing its numbers from ${w.at ? prClock(w.at) : 'the last good read'}.`
+    : `Walmart's request limit was reached part-way. ${w.filled ? `${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} numbers from ${w.filledAt ? prClock(w.filledAt) : 'the last full read'}` : 'Some listings are missing'}. Try again in a minute.`, 7000);
+}
 function prRender() {
   if (!pr.data) return;
   const rows = pr.data.rows;
@@ -21137,8 +21160,7 @@ function prRender() {
   const wmDown = (txt) => /answered 5\d\d|fetch failed|timeout|aborted/i.test(String(txt || ''));
   if (!w.ok) notes.push(wmDown(w.error) ? `Walmart's servers aren't answering right now (${esc(w.error.replace(/^Walmart answered /, 'error '))}), so there's no Buy Box. Your Walmart listings show their Linnworks price. Try Check Buy Box in a few minutes.` : `Walmart: ${esc(w.error || 'not read')}`);
   else if (w.stale && w.staleWhy === 'down') notes.push(`Walmart's servers aren't answering right now${w.staleStatus ? ` (error ${w.staleStatus})` : ''}, so its numbers are from the last good read${w.at ? ', ' + prClock(w.at) : ''}. Try Check Buy Box in a few minutes.`);
-  else if (w.stale) notes.push('Walmart answered with its request limit, so its numbers are from the last good read.');
-  else if (w.partial) notes.push(w.filled ? `Walmart stopped part-way (its request limit). ${w.filled} listing${w.filled > 1 ? 's show' : ' shows'} the last full read${w.filledAt ? ', ' + prClock(w.filledAt) : ''}. Check Buy Box again in a minute.` : 'Walmart stopped part-way (its request limit). Some listings are missing. Check Buy Box again in a minute.');
+  // Walmart's request limit is an alert at the bottom, not a banner (prWmLimit)
   // a small note on the filter line, not a banner (owner 2026-12-14: "It so large")
   $('prSalesNote').hidden = !pr.data.salesPending;
   $('prSalesNote').title = 'Reading 12 weeks of sales from Linnworks';

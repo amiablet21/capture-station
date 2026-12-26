@@ -2,6 +2,12 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.333 highlights
+
+- **Walmart's request limit is an alert at the bottom** (owner 2026-12-26: "I would rather have it be like an alert like how when a new order drops"). The yellow bar over Pricing is gone for it: the same dark pop-up as a new order says it for 7 seconds, once per read, with the time of the numbers shown. The grey words beside the search keep that time. When Walmart's servers are down, the yellow bar still shows.
+
+Tried: in the app's checks, with stand-in Walmart answers. Not yet tried: a real request limit from Walmart.
+
 ## v1.32.330 highlights
 
 - **Commission Breaks shows any break that isn't linked.** Several Walmart listings can share one Linnworks SKU, so a file of 225 breaks shows fewer rows in Pricing. The window now says how many breaks are linked and to how many SKUs. A listing with no Linnworks SKU is tagged Not linked, one the app can't find is tagged No listing found, and both come first in the list, when you add a file and after.
