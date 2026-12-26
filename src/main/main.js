@@ -6961,15 +6961,6 @@ exit 1
     const err = await shell.openPath(hit.path);
     return err ? { ok: false, error: err } : { ok: true, path: hit.path };
   });
-  ipcMain.handle('listingBoard:showFile', async (_e, { jobId } = {}) => {
-    const gate = profitGate(); if (gate) return gate;
-    const job = listingboard.read(listingBoardFolder()).jobs.find((j) => j.jobId === String(jobId || '').trim());
-    if (!job) return { ok: false, error: 'That listing job is gone.' };
-    const hit = await listingdrafts.resolveLocal(listingBoardFolder(), job);
-    if (!hit.ok) return hit;
-    shell.showItemInFolder(hit.path);
-    return { ok: true, path: hit.path };
-  });
   ipcMain.handle('grokBot:test', async (_e, over = {}) => {
     const cfg = grokCfg(over);
     const why = grokbot.missing(cfg);

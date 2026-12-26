@@ -20312,8 +20312,7 @@ function lsPrices(j, ask) {
     return `<tr data-lsp="${esc(s.sku)}"><td><span class="ls-sku" title="${esc(s.sku)}">${esc(s.sku)}</span></td><td class="num ls-cost">${Number(s.stock) || 0}</td><td class="num ls-cost">${s.cost > 0 ? prMoney(s.cost) : '—'}</td><td class="num">${ask ? `<input class="input ls-pin${typed ? ' is-typed' : ''}" data-lsprice="${esc(s.sku)}" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" inputmode="decimal" autocomplete="off" aria-label="Price of ${esc(s.sku)}" />` : p > 0 ? prMoney(p) : '—'}</td><td class="num" data-lspft>${pft}</td><td class="num" data-lsuses>${use}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
-const LS_FOLDER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2h4.4l1.3 1.6h6.7v7H1.8z"/></svg>';
-const lsFile = (j) => (j.draftFile ? `<button type="button" class="btn btn-ghost" data-lsopen title="${esc(j.draftFile.name)}">Open file</button><button type="button" class="ls-dir" data-lsfolder title="Show in folder" aria-label="Show in folder">${LS_FOLDER}</button>` : '');
+const lsFile = (j) => (j.draftFile ? `<button type="button" class="btn btn-ghost" data-lsopen title="${esc(j.draftFile.name)}">Open file</button>` : '');
 const lsBot = (live) => `<span class="ls-av${live ? ' is-live' : ''}" aria-hidden="true">G</span>`;
 // folded or open by hand wins; else open while something is going on in it
 const lsIsOpen = (j) => (ls.open[j.jobId] != null ? !!ls.open[j.jobId] : ['needs_review', 'working', 'error'].includes(j.status));
@@ -20452,11 +20451,6 @@ $('listingsPage').addEventListener('click', async (e) => {
   if (e.target.closest('[data-lsopen]')) {
     const res = await api.listingBoardOpenFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
     if (!res || !res.ok) toast((res && res.error) || 'Could not open that file.', 4500);
-    return;
-  }
-  if (e.target.closest('[data-lsfolder]')) {
-    const res = await api.listingBoardShowFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
-    if (!res || !res.ok) toast((res && res.error) || 'Could not show that file.', 4500);
     return;
   }
   const id = card.dataset.lsjob, job = ls.jobs.find((j) => j.jobId === id);
