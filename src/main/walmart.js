@@ -558,7 +558,8 @@ class WalmartClient {
     const j = s.id
       ? await this.call('PUT', `/v3/repricer/strategy/${encodeURIComponent(s.id)}`, body)
       : await this.call('POST', '/v3/repricer/strategy', body);
-    return parseStrategy(j) || { ...s };
+    const saved = parseStrategy(j) || { ...s };
+    return { ...saved, losesOpts: [] }; // they went up as off
   }
 
   async deleteStrategy(id) {
@@ -885,9 +886,13 @@ function parseStrategy(s) {
     type: String(rule.strategyType || 'Buy Box Price'),
     unit: String(rule.adjustmentType || 'UNIT').toUpperCase() === 'PERCENTAGE' ? '%' : '$',
     value: Number(rule.adjustmentValue) || 0,
+    // the options buildStrategy sends as off that aren't known to be off now:
+    // saving the strategy would switch them off
+    losesOpts: STRATEGY_OPTS.filter(k => s[k] !== false),
   };
 }
 
+const STRATEGY_OPTS = ['enableRepricerForPromotion', 'restoreSellerPriceWithoutTarget', 'enableBuyboxMeetExternal', 'compareWith3pOfferOnly'];
 function buildStrategy(s) {
   return {
     repricerStrategy: clip(s.name, 120),
