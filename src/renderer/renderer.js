@@ -21179,7 +21179,9 @@ function prFxTest(k) {
     if (!v) return () => false;
     const sk = v.sk || (v.sk = new Set((v.skus || []).map(x => String(x).toUpperCase())));
     const ids = v.ids || (v.ids = new Set(v.itemIds || []));
-    return (r) => prSkusOf(r).some(x => sk.has(x)) || r.wm.some(l => l.itemId && ids.has(String(l.itemId)));
+    // Walmart listings only: a row whose Linnworks SKU or eBay listing merely
+    // shares a break's name has no break
+    return (r) => r.wm.some(l => sk.has(String(l.sku).toUpperCase()) || (l.itemId && ids.has(String(l.itemId))));
   }
   if (k.startsWith('list:')) {
     const l = pr.lists.find(x => x.id === k.slice(5));
@@ -22983,10 +22985,23 @@ function prIvRender() {
   // a break's listing: our SKU, found by its Item ID and condition where the
   // file names no SKU (Walmart's own file), the Item ID and condition under it
   const condName = (c) => ({ 1: 'New', 9: 'Open box' })[String(c || '')] || '';
+  // a break whose listing isn't in Pricing is named, first in the list, on
+  // import and after (owner 2026-12-25: "there might be some unmapped or
+  // unrecgonized, did you recognize that?")
+  const LINK = { no: ['Not linked', 'On Walmart, but not linked to a Linnworks SKU, so it is not in Pricing. Link it in Stock › Actions › Mappings, then Refresh everything.'], none: ['No listing found', 'No Walmart listing with this SKU or Item ID. Check it in the file.'] };
+  const byLink = (rows) => rows.map((x, i) => [x, i]).sort((a, b) => (LINK[b[0].link] ? 1 : 0) - (LINK[a[0].link] ? 1 : 0) || a[1] - b[1]).map(x => x[0]);
+  const linkSum = (rows) => {
+    if (!rows.some(x => x.link)) return '';
+    const n = (k) => rows.filter(x => x.link === k).length;
+    const lw = new Set(rows.filter(x => x.lw).map(x => String(x.lw).toUpperCase())).size;
+    const bad = [n('no') ? `${n('no')} not linked` : '', n('none') ? `${n('none')} not found` : ''].filter(Boolean).join(', ');
+    return `<label>Linnworks</label><div class="pr-radj" data-ivlink><span>${n('ok')} linked <span class="pr-faint">to ${lw} SKU${lw === 1 ? '' : 's'}</span></span>${bad ? `<span class="pr-rpill">${bad}</span>` : ''}</div>`;
+  };
   const lstCell = (x, skus) => {
     const sub = [x.sku ? '' : x.itemId, condName(x.cond)].filter(Boolean).join(' · ');
-    const main = skus && skus.length ? skus.map(k => `<span class="pr-mono">${esc(k)}</span>`).join('<br>') : x.sku ? `<span class="pr-mono">${esc(x.sku)}</span>` : '<span class="pr-faint">No listing found</span>';
-    return `<td>${main}${sub ? `<span class="pr-rsub pr-mono">${esc(sub)}</span>` : ''}</td>`;
+    const main = skus && skus.length ? skus.map(k => `<span class="pr-mono">${esc(k)}</span>`).join('<br>') : x.sku ? `<span class="pr-mono">${esc(x.sku)}</span>` : x.link === 'none' ? '' : '<span class="pr-faint">No listing found</span>';
+    const tag = LINK[x.link] ? `<span class="pr-rpill" title="${esc(LINK[x.link][1])}">${LINK[x.link][0]}</span>` : '';
+    return `<td>${main}${tag}${sub ? `<span class="pr-rsub pr-mono">${esc(sub)}</span>` : ''}</td>`;
   };
   const d = V.d;
   if (D && V.sel.startsWith('cb:')) {
@@ -22996,18 +23011,20 @@ function prIvRender() {
         ${nameRow(c.name, 'data-ivname')}
         <label>File</label><div class="pr-radj"><span>${esc(c.src)} <span class="pr-faint">· ${c.count} breaks, ${c.running} running</span></span><button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
         ${endRow(c.end, 'data-ivend')}
+        ${linkSum(c.rows)}
       </div>
       <div class="pr-rbh">Items · ${c.count}<span class="pr-headsp"></span><input type="search" class="pr-ivq" data-ivq placeholder="Search SKU" value="${esc(V.q || '')}" /></div>
-      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${c.rows.map(x => `<tr class="${x.on ? '' : 'is-off'}" data-ivrow="${esc([...(x.skus || []), x.sku, x.itemId].filter(Boolean).join('|'))}"${prIvHit(x, V.q) ? '' : ' hidden'}>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="pr-rscroll"><table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${byLink(c.rows).map(x => `<tr class="${x.on ? '' : 'is-off'}" data-ivrow="${esc([...(x.skus || []), x.sku, x.itemId].filter(Boolean).join('|'))}"${prIvHit(x, V.q) ? '' : ' hidden'}>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(x.end))}</td></tr>`).join('')}</tbody></table></div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><button type="button" class="pr-rdel" data-ivcbdel>Delete</button><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button></div></div>`;
   } else if (D && V.sel === 'new-cb' && d) {
     const bs = d.breaks || [];
+    const rows = bs.map((b, i) => ({ ...b, ...(d.links || [])[i], skus: (d.skus || [])[i] }));
     right = `<div class="pr-rbox"><div class="pr-rbh">New Commission Breaks</div>
       <div class="pr-rform">${d.file ? nameRow(d.name, 'data-ivnewname') : ''}<label>File</label><div class="pr-radj">${d.file ? `<span>${esc(d.file)} <span class="pr-faint">· ${bs.length} breaks</span></span><button type="button" class="pr-rlink" data-ivchoose>Change</button>` : '<span class="pr-faint">None yet</span>'}<button type="button" class="pr-rlink" data-ivtpl>Template</button></div>
-        ${d.file ? endRow(d.end, 'data-ivnewend') : ''}</div>
+        ${d.file ? endRow(d.end, 'data-ivnewend') + linkSum(rows) : ''}</div>
       <div class="pr-rbh">Items${bs.length ? ` · ${bs.length}` : ''}</div>
-      <div class="pr-rscroll">${bs.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${bs.map((x, i) => `<tr>${lstCell(x, (d.skus || [])[i])}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(d.end || x.end))}</td></tr>`).join('')}</tbody></table>` : drop('the commission-break file', 'Walmart\'s status file from your account managers, the template filled in, or your incentive price list.')}</div>
+      <div class="pr-rscroll">${bs.length ? `<table class="pr-rt"><thead><tr><th>Listing</th><th class="num">Normal</th><th class="num">CB</th><th class="num">Break price</th><th class="num">Ends</th></tr></thead><tbody>${byLink(rows).map(x => `<tr>${lstCell(x, x.skus)}<td class="num pr-faint">${x.regular != null ? `${x.regular}%` : ''}</td><td class="num"><b>${x.rate}%</b></td><td class="num">${x.cap ? prMoney(x.cap) : ''}</td><td class="num pr-faint">${esc(prDay(d.end || x.end))}</td></tr>`).join('')}</tbody></table>` : drop('the commission-break file', 'Walmart\'s status file from your account managers, the template filled in, or your incentive price list.')}</div>
       ${V.err ? `<div class="pr-rerr">${esc(V.err)}</div>` : ''}
       <div class="pr-rft"><span class="pr-headsp"></span><button type="button" class="btn btn-ghost" data-ivclose>Close</button><button type="button" class="btn btn-primary" data-ivcbsave ${bs.length && !V.busy ? '' : 'disabled'}>${V.busy ? 'Saving…' : 'Save'}</button></div></div>`;
   }
@@ -23036,7 +23053,7 @@ async function prIvFile(dropped) {
   if (!res.ok) { V.err = res.error || 'Could not read that file.'; prIvRender(); return; }
   V.err = '';
   const ends = res.breaks.map(b => b.end).filter(Boolean).sort();
-  Object.assign(V.d, { file: res.file, breaks: res.breaks, skus: res.skus || [], end: ends[ends.length - 1] || '', name: V.d.name || res.file.replace(/\.(xlsx|csv)$/i, '') });
+  Object.assign(V.d, { file: res.file, breaks: res.breaks, skus: res.skus || [], links: res.links || [], end: ends[ends.length - 1] || '', name: V.d.name || res.file.replace(/\.(xlsx|csv)$/i, '') });
   prIvRender();
 }
 async function prIvAfter(sel) {

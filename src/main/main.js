@@ -6353,7 +6353,9 @@ exit 1
     const list = [...rows.values()].sort((a, b) => ((b.sold30 && b.sold30.all) || 0) - ((a.sold30 && a.sold30.all) || 0) || String(a.sku).localeCompare(String(b.sku)));
     // the repricer's strategies, for Add to strategy in the pop-up (owner 2026-12-16)
     const strategies = (wm.ok ? wm.strategies || [] : []).filter(x => x && x.name).map(x => ({ name: x.name, count: x.count || 0, enabled: x.enabled !== false }));
-    prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies };
+    // every Walmart listing Linnworks holds, linked or not: what Commission
+    // Breaks checks a file's SKUs against (prCbLinks); empty = not read
+    prLast = { at: Date.now(), rows: new Map(list.map(r => [String(r.sku).toUpperCase(), r])), strategies, wmCat: new Set(wmCat.map(li => String((li && li.sku) || '').trim().toUpperCase()).filter(Boolean)) };
     return {
       ok: true, at: new Date().toISOString(), rows: list, strategies, settings: { ...st, storeName: prSet.storeName || WM_STORE_DEFAULT, marginRules: pricing.marginRules(prSet.marginRules) }, salesPending: !sales,
       walmart: { ok: !!wm.ok, error: wm.ok ? '' : wm.error, stale: !!wm.stale, staleWhy: wm.staleWhy || '', staleStatus: wm.staleStatus || 0, partial: !!wm.partial, filled: wm.filled || 0, filledAt: wm.filledAt || null, at: wm.at || '' },
@@ -7119,6 +7121,8 @@ exit 1
   // the listing SKUs one break reaches: its own SKU, else the listings on its
   // Item ID in its condition (pricing.breakHits)
   const prCbSkus = (b, all) => (b.sku ? [b.sku] : all.filter(l => l.itemId && pricing.breakHits(b, l)).map(l => String(l.sku).toUpperCase()));
+  // which of a file's breaks reach a Linnworks SKU (pricing.breakLinks)
+  const prCbLinks = (rows, all) => pricing.breakLinks(rows, rows.map(b => prCbSkus(b, all)), all, prLast && prLast.wmCat);
   // a break file's name: the one typed for it (owner 2026-12-18: "i want to
   // add a name for the entered file"), else the file name
   const prCbName = (src, rows) => (rows.find(b => b.nm) || {}).nm || src.replace(/\.(xlsx|csv)$/i, '');
@@ -7142,10 +7146,11 @@ exit 1
     const all = prCbListings();
     const cbs = [...prCbGroups(bk)].map(([src, rows]) => {
       const ends = rows.map(b => b.end).filter(Boolean).sort();
+      const links = prCbLinks(rows, all);
       return {
         src, name: prCbName(src, rows), count: rows.length,
         running: rows.filter(b => pricing.breakFor([b], b, day)).length, end: ends[ends.length - 1] || '',
-        rows: rows.map(b => ({ sku: b.sku, itemId: b.itemId, cond: b.cond || '', skus: prCbSkus(b, all), rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
+        rows: rows.map((b, i) => ({ sku: b.sku, itemId: b.itemId, cond: b.cond || '', skus: prCbSkus(b, all), ...links[i], rate: b.rate, regular: b.regular, cap: b.cap, start: b.start, end: b.end, on: !!pricing.breakFor([b], b, day) })),
       };
     });
     return { ok: true, day, cbs };
@@ -7159,7 +7164,7 @@ exit 1
       for (const rows of require('./shipfile.js').fileSheets(f.file)) { const r = pricing.parseBreaks(rows); if (!r.error && (!best || r.breaks.length > best.breaks.length)) best = r; }
       if (!best || !best.breaks.length) return { ok: false, error: 'No commission breaks in that file. Use Walmart\'s status file, the template or your incentive price list.' };
       const all = prCbListings();
-      return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped, skus: best.breaks.map(b => prCbSkus(b, all)) };
+      return { ok: true, file: path.basename(f.file), breaks: best.breaks, skipped: best.skipped, skus: best.breaks.map(b => prCbSkus(b, all)), links: prCbLinks(best.breaks, all) };
     } catch (e) {
       return { ok: false, error: e.message };
     }

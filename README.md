@@ -2,6 +2,10 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.330 highlights
+
+- **Commission Breaks shows any break that isn't linked.** Several Walmart listings can share one Linnworks SKU, so a file of 225 breaks shows fewer rows in Pricing. The window now says how many breaks are linked and to how many SKUs. A listing with no Linnworks SKU is tagged Not linked, one the app can't find is tagged No listing found, and both come first in the list, when you add a file and after.
+
 ## v1.32.329 highlights
 
 - **Pricing has a Refresh button** on Prices, History, CB Creation and Listings (owner 2026-12-25: "For the pricing tab as a whole, i need like a refresh button, because I make changes but then I don't seem them anywhere"). It was hidden in Prices' ⋯ menu. **Refresh everything** shows what is saved in the app at once, then reads Linnworks, eBay, Temu and Walmart again. Prices typed and not sent stay.
