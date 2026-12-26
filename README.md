@@ -4,7 +4,7 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 
 ## v1.32.332 highlights
 
-- **Pricing › Repricers is bigger and tidier.** It fills most of the window, the rule sits on one line, and the busiest repricer comes first, so far more listings show at once. Taking a listing off or typing a min no longer jumps the list back to the top.
+- **Pricing › Repricers is bigger and tidier.** It fills most of the window, and the busiest repricer comes first, so far more listings show at once. Taking a listing off or typing a min no longer jumps the list back to the top.
 - **Search inside a repricer**, by SKU with or without dashes, plus All / Losing / Winning.
 - **Delete works, with a trash button on every strategy.** The app was dropping each strategy's Walmart id when it read the prices, so Delete could never reach Walmart. The list also showed every rule as "Buy Box match"; it now shows the real one.
 - **The two counts are explained.** Walmart also counts listings that aren't linked in Linnworks. They are listed, in grey, under the rest.

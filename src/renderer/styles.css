@@ -9109,10 +9109,11 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-rtg::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--surface); transition: left .15s; }
 .pr-rtg.is-on { background: var(--accent); }
 .pr-rtg.is-on::after { left: 15px; }
-/* bigger and tidier (owner 2026-12-26: "larger and more organized"): the rule
-   is one line, so the listings get the height */
+/* bigger and tidier (owner 2026-12-26: "larger and more organized"); the rule's
+   settings one under another, his ask the same day */
 #prRepDlg.pr-rep { width: 1440px; max-width: 96vw; height: 1000px; max-height: 94vh; }
 #prRepDlg .pr-rbody { grid-template-columns: 380px minmax(0, 1fr); }
+.pr-rf .pr-rtg { flex: none; }
 #prRepDlg .pr-rt td { padding-top: 5px; padding-bottom: 5px; }
 #prRepDlg .pr-rt.is-list td { padding-top: 10px; padding-bottom: 10px; }
 #prRepDlg .pr-rt:not(.is-list) td:first-child { white-space: nowrap; }
@@ -9123,12 +9124,12 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
 .pr-rbin { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; vertical-align: middle; }
 .pr-rbin svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .pr-rbin:hover, .pr-rbin:focus-visible { background: var(--neg-bg); color: var(--neg-text); }
-.pr-rrule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.pr-rf { display: grid; grid-template-rows: auto 32px; align-items: center; gap: 6px; }
-.pr-rf > label { font-size: 12px; color: var(--muted); }
-.pr-rf .pr-radj { min-height: 32px; }
-.pr-rf.is-name { flex: 1 1 220px; }
+.pr-rrule { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.pr-rf { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; min-height: 32px; }
+.pr-rf > .pr-rseg { justify-self: start; }
+.pr-rf > label { font-size: 12.5px; color: var(--muted); }
 .pr-rtools { flex-wrap: wrap; gap: 8px 12px; }
+#prRepDlg .pr-rtools .pr-ivq { width: 240px; }
 /* half a screen, beside a browser */
 @media (max-width: 1200px) {
   #prRepDlg .pr-rbody { grid-template-columns: 300px minmax(0, 1fr); }
@@ -9136,10 +9137,8 @@ html[data-snfold="1"] .sn-upd .update-check.is-side { justify-content: center; p
   #prRepDlg .pr-rt:not(.is-list) :is(th, td):nth-child(n+2):not([colspan]) { width: 92px; padding-left: 6px; padding-right: 6px; }
   #prRepDlg .pr-rt:not(.is-list) :is(th, td):nth-child(5) { width: 32px; }
   #prRepDlg .pr-rin.pr-rnum { width: 72px; }
-  .pr-rrule { gap: 10px 18px; }
-  .pr-rtools .pr-ivq { width: 150px; }
+  #prRepDlg .pr-rtools .pr-ivq { width: 130px; }
 }
-.pr-rtools .pr-ivq { width: 240px; }
 .pr-rtools .pr-rseg { letter-spacing: 0; text-transform: none; background: var(--surface); border-radius: 7px; }
 .pr-rtools .pr-rseg button { padding: 3px 10px; font-size: 12px; }
 .pr-rt tr.pr-rmore td { padding-top: 14px; font-size: 12px; color: var(--muted); }
