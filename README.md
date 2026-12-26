@@ -2,6 +2,16 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.332 highlights
+
+- **Pricing › Repricers is bigger and tidier.** It fills most of the window, the rule sits on one line, and the busiest repricer comes first, so far more listings show at once. Taking a listing off or typing a min no longer jumps the list back to the top.
+- **Search inside a repricer**, by SKU with or without dashes, plus All / Losing / Winning.
+- **Delete works, with a trash button on every strategy.** The app was dropping each strategy's Walmart id when it read the prices, so Delete could never reach Walmart. The list also showed every rule as "Buy Box match"; it now shows the real one.
+- **The two counts are explained.** Walmart also counts listings that aren't linked in Linnworks. They are listed, in grey, under the rest.
+- A repricer already on Walmart is still not changed from here when saving it could switch off its Seller Center options; the window now says so.
+
+Tried: in the app's checks. Not yet tried: deleting on live Walmart, and whether Walmart allows it for its own three (Default) strategies.
+
 ## v1.32.330 highlights
 
 - **Commission Breaks shows any break that isn't linked.** Several Walmart listings can share one Linnworks SKU, so a file of 225 breaks shows fewer rows in Pricing. The window now says how many breaks are linked and to how many SKUs. A listing with no Linnworks SKU is tagged Not linked, one the app can't find is tagged No listing found, and both come first in the list, when you add a file and after.
