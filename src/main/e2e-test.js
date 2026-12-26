@@ -6142,6 +6142,29 @@ module.exports = async function run({ app, win, db, clipboard }) {
       })()`);
       check('pricing refresh: a renamed break file shows in All at once with no price read; Refresh reads again, and a change saved during a read is read after it',
         resNow && resNow.named && resNow.readsForName === 0 && resNow.seen && resNow.shut && resNow.histBb && resNow.busy && resNow.twice === 'true|false' && resNow.done && resNow.still && resNow.all === 3, resNow);
+      // Walmart's request limit: an alert at the bottom once per read, no banner (owner 2026-12-26)
+      const resLimit = await exec(`(async () => {
+        const keep = { d: pr.data, key: pr.limitKey };
+        const o = {}, el = $('toast'), base = { ok: true, error: '', staleStatus: 0, partial: false, filled: 0, filledAt: null };
+        let wm;
+        const read = async (force) => { el.hidden = true; pr.data = { settings: {}, strategies: [], incentives: [], breaks: {}, ...(keep.d || {}), rows: [], walmart: wm }; prRender(); prWmLimit(wm, force); return el.hidden ? '' : el.textContent; };
+        try {
+          wm = { ...base, stale: true, staleWhy: 'limit', at: '2026-12-26T04:40:00Z' };
+          o.first = await read(false); o.banner = !$('prNote').hidden; o.grey = $('prBbAt').textContent;
+          o.again = await read(false); o.asked = await read(true);
+          wm = { ...base, at: '2026-12-26T05:00:00Z' };
+          o.fine = await read(false); o.greyGone = $('prBbAt').textContent;
+          wm = { ...base, partial: true, filled: 3, filledAt: '2026-12-26T04:40:00Z', at: '2026-12-26T05:10:00Z' };
+          o.part = await read(false); o.partBanner = !$('prNote').hidden;
+          wm = { ...base, stale: true, staleWhy: 'down', staleStatus: 520, at: '2026-12-26T04:40:00Z' };
+          o.down = await read(false); o.downBanner = !$('prNote').hidden;
+          return o;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { pr.data = keep.d; pr.limitKey = keep.key; $('prBbAt').textContent = ''; el.hidden = true; prRender(); }
+      })()`);
+      check("pricing: Walmart's request limit is an alert at the bottom, once per read, with no banner; Walmart being down keeps its note",
+        resLimit && /limit was reached\. Showing its numbers from 11:40 PM/.test(resLimit.first) && !resLimit.banner && resLimit.grey === 'Walmart numbers from 11:40 PM' && resLimit.again === '' && !!resLimit.asked
+          && resLimit.fine === '' && resLimit.greyGone === '' && /part-way\. 3 listings show numbers from 11:40 PM/.test(resLimit.part) && !resLimit.partBanner && resLimit.down === '' && resLimit.downBanner, resLimit);
       // CB Creation's drafts and its sheet, driven like a person would
       const cbLive = await exec(`(async () => {
         const o = {}, wait = (ms) => new Promise(r => setTimeout(r, ms));
