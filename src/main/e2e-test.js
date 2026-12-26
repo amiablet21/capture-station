@@ -6393,6 +6393,36 @@ module.exports = async function run({ app, win, db, clipboard }) {
         resCbN && resCbN.add && resCbN.count === 2 && resCbN.list === 'E2E phones' && resCbN.nm0 === 'E2E phones'
           && resCbN.items.length === 2 && /^E2E-CBW-1777001 · New$/.test(resCbN.items[0]) && /^OPEN-BOX-E2E-CBW-1777001 · Open box$/.test(resCbN.items[1])
           && resCbN.name === 'December phones' && /December phones/.test(resCbN.title) && resCbN.del, resCbN);
+      // every break accounted for (owner 2026-12-25: "there might be some
+      // unmapped or unrecgonized"): linked, on Walmart but not linked, unknown
+      {
+        const P = require('./pricing.js');
+        const rows = [{ sku: 'L-US' }, { sku: 'L-INT' }, { sku: 'loose-us' }, { sku: 'TYPO' }, { sku: '', itemId: '9' }];
+        const sk = [['L-US'], ['L-INT'], ['loose-us'], ['TYPO'], []];
+        const ls = [{ sku: 'l-us', lwSku: 'L' }, { sku: 'L-INT', lwSku: 'L' }];
+        const got = P.breakLinks(rows, sk, ls, new Set(['L-US', 'L-INT', 'LOOSE-US'])).map(x => x.link + ':' + x.lw).join();
+        const unread = P.breakLinks(rows, sk, ls, new Set()).map(x => x.link).join('');
+        const ui = await exec(`(async () => {
+          const keep = { d: pr.data, iv: pr.iv };
+          try {
+            pr.data = { rows: [], settings: {}, incentives: [{ key: 'cb:E2E', name: 'E2E', skus: ['L-US'], itemIds: [] }] };
+            const row = (sku, link, lw) => ({ sku, itemId: '1', cond: '1', skus: [sku], link, lw, rate: 4, regular: 8, on: true });
+            const rows = [row('L-US', 'ok', 'L'), row('L-INT', 'ok', 'L'), row('LOOSE-US', 'no', ''), row('TYPO', 'none', '')];
+            const D = $('prIncDlg');
+            const read = () => ({ sum: D.querySelector('[data-ivlink]').textContent, first: [...D.querySelectorAll('.pr-rbox:last-child tbody tr td:first-child')].map(t => t.textContent.replace(/New$/, '')).join('|') });
+            pr.iv = { sel: 'cb:E2E', data: { day: '2026-12-25', cbs: [{ src: 'E2E', name: 'E2E', count: 4, running: 4, end: '', rows }] }, d: null, err: '' };
+            prIvRender(); const saved = read();
+            pr.iv.sel = 'new-cb'; pr.iv.d = { file: 'E2E', name: '', end: '', breaks: rows.map(({ link, lw, skus, ...b }) => b), skus: rows.map(x => x.skus), links: rows.map(x => ({ link: x.link, lw: x.lw })) };
+            prIvRender(); const fresh = read();
+            const t = prFxTest('inc:cb:E2E');
+            return { saved, fresh, set: [t({ sku: 'L', wm: [{ sku: 'l-us' }] }), t({ sku: 'L-US', wm: [] })].join() };
+          } catch (e) { return { err: String(e && e.stack || e) }; }
+          finally { pr.data = keep.d; pr.iv = keep.iv; }
+        })()`);
+        const sum = '2 linked to 1 SKU1 not linked, 1 not found', first = 'LOOSE-USNot linked|TYPONo listing found|L-US|L-INT';
+        check('pricing commission breaks: a listing not linked to Linnworks, or not found, is counted and listed first, on import and after',
+          got === 'ok:L,ok:L,no:,none:,none:' && unread === '' && ui && ui.saved && [ui.saved, ui.fresh].every(x => x.sum === sum && x.first === first) && ui.set === 'true,false', { got, unread, ui });
+      }
       // the Sales sets in All ▾ (owner 2026-12-18): Fast movers (5+ sold in 7
       // days), Slow movers (in stock, no sale in 7+ days), Leftovers (1-2 left,
       // no sale in 30 days); units only, exact days, an Issue that opens the

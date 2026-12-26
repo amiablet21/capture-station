@@ -168,6 +168,24 @@ function breakHits(b, listing) {
   const cond = listing.cond || (listing.lwSku || listing.sku ? wmCond(listing.lwSku, listing.sku) : '');
   return !cond || cond === bc;
 }
+// is each break's listing in Pricing (owner 2026-12-25: "as long as all of
+// them are accounted for ... there might be some unmapped or unrecgonized")?
+// skus: the listing SKUs each row reaches; listings: [{ sku, lwSku }];
+// wmCat: every Walmart listing SKU Linnworks holds, linked or not. link: 'ok'
+// linked to a Linnworks SKU (lw), 'no' a Walmart listing none is linked to,
+// 'none' no such listing known, '' can't tell (wmCat not read yet). A row's
+// own SKU decides where it names one: several listings share an Item ID.
+function breakLinks(rows, skus, listings, wmCat) {
+  if (!wmCat || !wmCat.size) return rows.map(() => ({ link: '', lw: '' }));
+  const up = (s) => String(s || '').trim().toUpperCase();
+  const lwOf = new Map(listings.filter(l => l.lwSku).map(l => [up(l.sku), l.lwSku]));
+  const known = new Set([...wmCat, ...listings.map(l => up(l.sku))]);
+  return rows.map((_b, i) => {
+    const ks = (skus[i] || []).map(up);
+    const hit = ks.find(k => lwOf.has(k));
+    return hit ? { link: 'ok', lw: lwOf.get(hit) } : { link: ks.some(k => known.has(k)) ? 'no' : 'none', lw: '' };
+  });
+}
 function breakFor(breaks, listing, day) {
   const sku = String(listing.sku || '').toUpperCase();
   let byItem = null;
@@ -299,4 +317,4 @@ function lastSold(lines) {
   return last ? { price: Math.round(Number(last.revenue) / Number(last.qty) * 100) / 100, on: last.processedOn } : null;
 }
 
-module.exports = { marginRules, CB_TEMPLATE, wmCond, breakHits, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };
+module.exports = { marginRules, CB_TEMPLATE, wmCond, breakHits, breakLinks, SHIP_LAST, wmMissing, lastSold, DEFAULTS, settings, kindOf, pct, dateOf, parseBreaks, breakFor, wmCommission, profit, floor, weekly, monthly, median, shipFor };

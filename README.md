@@ -2,7 +2,7 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
-## v1.32.330 highlights
+## v1.32.331 highlights
 
 - **Pricing › Listings › Queue is redesigned** (owner: "this is so ugly ... I like the way it stacks tho"; he picked look 4, Cleaner chat). Each job is one full-width card with Grok Bot's words short, its **prices in a table** with stock, cost and profit, and its **questions on their own lines** with Yes and No. A price can be typed over; one under the lowest margin shows the price that reaches it, with **Use**.
 - **Each card folds** by its header. Cards that need an answer or are being worked on start open; what you fold or open stays that way on that computer.
@@ -12,6 +12,10 @@ Windows Electron app for a packing station (formerly Capture Station), built for
 - **Not listed** has no title and no Already on column, is grouped like the pop-up was, and shows the **Suggested price**.
 
 Tried: in the app's checks, with a stand-in webhook and a copy of the real queue file. Not yet tried: with the real Grok Bot.
+
+## v1.32.330 highlights
+
+- **Commission Breaks shows any break that isn't linked.** Several Walmart listings can share one Linnworks SKU, so a file of 225 breaks shows fewer rows in Pricing. The window now says how many breaks are linked and to how many SKUs. A listing with no Linnworks SKU is tagged Not linked, one the app can't find is tagged No listing found, and both come first in the list, when you add a file and after.
 
 ## v1.32.329 highlights
 
