@@ -1856,6 +1856,8 @@ async function openSettings(group) {
   setSecretField('setHxSecret', (cfg.hubx || {}).hasClientSecret);
   setSecretField('setGbUrl', (cfg.grokBot || {}).hasWebhookUrl);
   setSecretField('setGbKey', (cfg.grokBot || {}).hasWebhookKey);
+  $('setGbSync').checked = !!(cfg.grokBot || {}).syncDrive;
+  setGbNote();
   $('setGbRes').textContent = ''; $('setGbRes').className = 'test-result';
   $('setHxLive').checked = !!(cfg.hubx || {}).live;
   $('setHxRes').textContent = '';
@@ -2027,7 +2029,7 @@ $('settingsSave').addEventListener('click', async () => {
     ups: readUpsSettings(),
     walmart: { clientId: $('setWmId').value.trim(), clientSecret: $('setWmSecret').value.trim() },
     hubx: { clientId: $('setHxId').value.trim(), clientSecret: $('setHxSecret').value.trim(), live: $('setHxLive').checked },
-    grokBot: { webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() },
+    grokBot: { webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim(), syncDrive: $('setGbSync').checked },
     web: { enabled: $('setWebOn').checked },
     server: { enabled: $('setSrvOn').checked },
     receiving: { webhookUrl: $('setRecvWebhook').value.trim() },
@@ -18486,12 +18488,29 @@ $('setHxTest').addEventListener('click', async () => {
   out.textContent = res.ok ? `Connected · ${res.total.toLocaleString()} items` : res.error;
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
+function setGbNote() {
+  const on = !!($('setGbSync') && $('setGbSync').checked);
+  const note = $('setGbNote');
+  const extra = $('setGbSyncNote');
+  if (note) {
+    note.textContent = on
+      ? 'Pricing › Listings sends SKUs here. The URL and key sync privately through your returns-sync Google Drive folder so other stations pick them up. They are never stored in the app\'s code.'
+      : 'Pricing › Listings sends SKUs here. The URL and key stay on this computer, and are never stored in the app\'s code.';
+  }
+  if (extra) extra.hidden = !on;
+}
+if ($('setGbSync')) $('setGbSync').addEventListener('change', setGbNote);
 $('setGbTest').addEventListener('click', async () => {
   const out = $('setGbRes');
   out.className = 'test-result';
   out.textContent = 'Connecting…';
   const res = await api.grokBotTest({ webhookUrl: $('setGbUrl').value.trim(), webhookKey: $('setGbKey').value.trim() });
-  out.textContent = res.ok ? 'Connected' : (res.error || 'Could not connect');
+  if (res.ok) {
+    const bits = ['Connected'];
+    if (res.station) bits.push(res.station);
+    if ($('setGbSync') && $('setGbSync').checked) bits.push('Synced to returns-sync');
+    out.textContent = bits.join(' · ');
+  } else out.textContent = res.error || 'Could not connect';
   out.classList.add(res.ok ? 'is-ok' : 'is-fail');
 });
 
@@ -20102,10 +20121,10 @@ const SN_ICON = {
 const snQ = (sel) => document.querySelector(sel);
 // the order of the top tabs
 /* ---------- Pricing › Listings: unlisted SKUs sent to Grok Bot ---------- */
-const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, jobs: [], active: 0, ready: true, busy: false, poll: 0 };
+const ls = { tab: 'none', kind: 'ebay', q: '', pick: { wm: new Set(), ebay: new Set(), temu: new Set() }, fold: new Set(), jobs: [], active: 0, ready: true, busy: false, poll: 0, html: '', drafts: {}, price: {}, ans: {}, old: new Set(), full: new Set(),
+  // cards folded or opened by hand, kept on this computer
+  open: (() => { try { return JSON.parse(localStorage.getItem('lsOpen')) || {}; } catch { return {}; } })() };
 const LS_MK = { wm: 'Walmart', ebay: 'eBay', temu: 'Temu' };
-// [what a line says, its colour, the group it sits in]
-const LS_PILL = { needs_review: ['Needs your yes', 'is-ask'], error: ['Error', 'is-err'], working: ['Working', 'is-work'], in_review: ['Marketplace is reviewing', 'is-rev'], done: ['Listed', 'is-done'] };
 function lsActive() { return ls.active; }
 function lsKindMk(kind) { return kind === 'wm' ? 'walmart' : kind; }
 function lsAgo(iso) {
@@ -20153,7 +20172,7 @@ function lsOpen(tab) {
   showPage('listings');
 }
 async function lsEnter() {
-  if (!pr.data) await prLoad(false);
+  if (!pr.data) await (pr.loading ? pr.loadP : prLoad(false));
   await lsBoard();
   lsRender();
   lsWatch(true);
@@ -20194,7 +20213,8 @@ function lsNoneRender() {
     const k = lsKey(r), on = pick.has(k);
     return `<tr class="${on ? 'is-pick' : ''}" data-lssku="${esc(k)}"><td class="ls-ck"><input type="checkbox" data-lsck="${esc(k)}"${on ? ' checked' : ''} aria-label="${esc(r.sku)}" /></td><td class="ls-skuc"><span class="ls-sku" title="${esc(r.sku)}">${esc(r.sku)}</span>${queued.has(k) ? '<span class="ls-inq">In queue</span>' : ''}</td><td class="num">${Number(r.wh) || 0}</td><td class="num ls-cost">${prMoney(r.cost)}</td><td class="num ls-sug">${sug(r)}</td></tr>`;
   };
-  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="${ls.kind === 'wm' ? 3 : 4}">${esc(g.name)}</td></tr>${g.rows.map(line).join('')}`).join('');
+  const shut = (g) => !q && ls.fold.has(g.name);
+  $('lsRows').innerHTML = groups.map((g, i) => `<tr class="ls-g"><td class="ls-ck">${g.solo ? '' : `<input type="checkbox" data-lsgrp="${i}" aria-label="${esc(`All ${g.name}`)}" />`}</td><td colspan="${ls.kind === 'wm' ? 3 : 4}"><button type="button" class="ls-grpb" data-lsfold="${esc(g.name)}" aria-expanded="${!shut(g)}"><span class="ls-chev" aria-hidden="true"></span>${esc(g.name)}</button></td></tr>${shut(g) ? '' : g.rows.map(line).join('')}`).join('');
   const mark = (box, rows) => {
     const can = rows.map(lsKey).filter((k) => !queued.has(k)), n = can.filter((k) => pick.has(k)).length;
     box.checked = can.length > 0 && n === can.length;
@@ -20216,41 +20236,142 @@ function lsNoneRender() {
   $('lsSend').textContent = ls.busy ? 'Sending…' : `Send ${n} to Grok Bot`;
   $('lsSend').disabled = ls.busy || !n;
 }
-function lsQueueRender() {
-  const box = $('lsCards');
-  const jobs = ls.jobs || [];
-  if (!jobs.length) { box.innerHTML = '<p class="ls-empty">Nothing in the queue. Tick SKUs under Not listed and send them to Grok Bot.</p>'; return; }
-  // the page reads the file again every 20 s: a half-typed reply and its cursor stay
-  const typed = new Map([...box.querySelectorAll('[data-lsreply]')].map((i) => [i.closest('[data-lsjob]').dataset.lsjob, i.value]));
-  const at = document.activeElement && document.activeElement.matches('#lsCards [data-lsreply]') ? { id: document.activeElement.closest('[data-lsjob]').dataset.lsjob, s: document.activeElement.selectionStart, e: document.activeElement.selectionEnd } : null;
-  box.innerHTML = Object.entries(LS_PILL).map(([st, [name, cls]]) => {
-    const l = jobs.filter((j) => (LS_PILL[j.status] ? j.status : 'working') === st);
-    return l.length ? `<section class="ls-sec ${cls}"><h3>${name}<small>${l.length}</small></h3>${l.map(lsJob).join('')}</section>` : '';
-  }).join('');
-  for (const i of box.querySelectorAll('[data-lsreply]')) {
-    const id = i.closest('[data-lsjob]').dataset.lsjob;
-    i.value = typed.get(id) || '';
-    if (at && at.id === id) { i.focus({ preventScroll: true }); i.setSelectionRange(at.s, at.e); }
-  }
+// ---- the queue: one card per job, one over the other (owner 2026-12-25: "I
+// like the way it stacks tho, i want to keep it"; S4 of variants/listings-queue-five,
+// "can you make each of them collapsaible", "a progerss bar at the top", "some
+// animations as Grok is working"). listing-board.json is read again every 20 s,
+// so nothing typed, chosen or folded may live in the page itself ----
+const lsPlain = (t) => String(t || '').replace(/[^a-z0-9$.%]+/gi, ' ').trim().toLowerCase();
+const lsTalk = (t) => esc(String(t || '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const lsLine = (m) => /^syn-status-/.test(m.id || '') || /-sent$/.test(m.id || ''); // a status line, not something said
+const lsMkKind = (j) => (j.marketplace === 'walmart' ? 'wm' : j.marketplace);
+// Grok Bot has the ball: working, or an answer it has not come back on
+function lsBusy(j) {
+  const last = (j.messages || []).filter((m) => !lsLine(m)).pop();
+  return j.status === 'working' || (j.status === 'needs_review' && !!j.waiting && !!last && last.role === 'user');
 }
-// one job, one line: logo, what it is, where it stands, when. Its answer
-// opens under it only where Grok Bot asks something
-function lsJob(j) {
-  const mk = j.marketplace === 'walmart' ? 'wm' : j.marketplace;
-  const title = String(j.title || '').replace(new RegExp(`^${LS_MK[mk]}\\s+(?=\\S)`, 'i'), ''); // the logo says it
-  const step = Math.max(0, Math.min(6, Number(j.step) || 0));
-  const sent = /^Sent to Grok Bot/.test(j.statusText || '');
-  const ask = j.status === 'needs_review';
-  const question = ask ? (j.question || (sent ? '' : j.statusText)) : '';
-  const text = ask && sent ? 'Your answer is sent. Waiting for Grok Bot.' : j.statusText && j.statusText !== question ? j.statusText : '';
-  const all = (j.skus || []).map((s) => s.sku);
-  const steps = j.status === 'working' ? `<span class="ls-steps" title="Step ${step} of 6">${Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : ''}"></i>`).join('')}</span>` : '';
-  return `<article class="ls-job" data-lsjob="${esc(j.jobId)}">
-    <span class="ls-jmk">${(PR_MK[mk] || PR_MK.ebay)()}</span>
-    <div class="ls-jt"><b title="${esc(all.join('\n'))}">${esc(title)}</b>${question ? `<p class="ls-q">${esc(question)}</p>` : ''}${text ? `<p class="ls-txt">${esc(text)}</p>` : ''}
-    ${ask ? `<div class="ls-act">${sent ? '' : '<button type="button" class="btn btn-primary" data-lsapprove>Approve</button>'}<input class="input" data-lsreply type="text" placeholder="Or tell Grok Bot what to change" aria-label="Reply to Grok Bot" autocomplete="off" /><button type="button" class="btn btn-ghost" data-lssend>Send</button></div>` : ''}</div>
-    ${steps}<span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span>
-  </article>`;
+const LS_QUIET = 45 * 60000; // no word for this long: the animation would be a lie
+function lsState(j) {
+  if (j.status === 'needs_review' && !lsBusy(j)) return ['Needs your answer', 'is-ask'];
+  if (lsBusy(j)) return Date.now() - (Date.parse(j.updatedAt) || 0) > LS_QUIET ? ['No word yet', 'is-quiet'] : ['Working', 'is-work'];
+  if (j.status === 'in_review') return [`${LS_MK[lsMkKind(j)]} is reviewing`, 'is-rev'];
+  if (j.status === 'error') return ['Error', 'is-err'];
+  if (/^(live|listed|uploaded)\b/i.test(j.statusText || '')) return ['Listed', 'is-done'];
+  return [j.draftFile ? 'Ready to upload' : 'Done', 'is-done']; // done = its file is ready, not that the item is live
+}
+// what it says, and what it asks: its questions sit in the middle of long paragraphs
+function lsAsk(j, text) {
+  const out = { text: String(text || '').replace(/\\"/g, '"'), qs: [], yes: true };
+  if ((j.questions || []).length) out.qs = j.questions.map((q) => ({ text: q.text, options: q.options.length ? q.options : [] }));
+  else {
+    const say = [];
+    for (const s of out.text.split(/(?<=[.?!]["”)]?)\s+(?=["“(]?[A-Z0-9])/)) {
+      if (!/\?["”)]?$/.test(s)) { say.push(s); continue; }
+      const q = s.replace(/^open questions?:\s*/i, '');
+      // Approve answers this one
+      if (/^(ok to )?approve (these|this|the)\b|^ready (to|for)\b/i.test(q)) { say.push(q); continue; }
+      out.qs.push({ text: q, options: /\bor\b/i.test(q) ? [] : ['Yes', 'No'] });
+    }
+    if (say.length || out.qs.length) out.text = say.join(' ');
+  }
+  // "this one, or that one?" with no draft: Approve would not say which
+  out.yes = !!j.draftFile || (j.skus || []).some((s) => s.suggestedPrice > 0) || !out.qs.some((q) => !q.options.length || q.options.length > 1 && q.options[0] !== 'Yes');
+  return out;
+}
+// the message its card is about, and the ones before it
+function lsThread(j) {
+  const msgs = (j.messages || []).filter((m) => m.text || m.fileName);
+  const said = msgs.filter((m) => m.role === 'bot' && !lsLine(m));
+  const want = lsPlain(j.question);
+  const now = (j.status === 'needs_review' && !lsBusy(j) && want && said.filter((m) => lsPlain(m.text) === want).pop()) || said[said.length - 1] || null;
+  return { now, rest: msgs.filter((m) => m !== now && !/^syn-status-/.test(m.id || '')) };
+}
+// Profit as the item's pop-up works it, at this price; Walmart's commission is
+// per listing, so there is none to work with yet
+function lsMoney(j, s, price) {
+  const kind = lsMkKind(j), row = prRow(s.sku);
+  if (kind === 'wm' || !row || !pr.data) return null;
+  const r = prOn(row[kind] ? row : { ...row, [kind]: { ...((row.noList || {})[kind] || {}) } }, kind);
+  const cost = Number(s.cost) || r.cost, take = kind === 'ebay' ? (prEbFee(r) || 0) + (prEbAd(r) || 0) : prTmFee(r) || 0;
+  if (!(cost > 0)) return null;
+  const mm = prMm(row, kind), k = 1 - (take + mm) / 100;
+  return { profit: prProfit({ ...r, cost }, price, take, 0), mm, floor: k > 0 ? Math.ceil((cost + (r.ship || 0)) / k * 100 - 1e-6) / 100 : null };
+}
+const lsPKey = (j, s) => `${j.jobId}|${s.sku}`;
+const lsPriceOf = (j, s) => { const v = ls.price[lsPKey(j, s)]; return v != null ? Number(v) || 0 : Number(s.suggestedPrice) || 0; };
+function lsPriceCells(j, s, ask) {
+  const p = lsPriceOf(j, s), m = p > 0 ? lsMoney(j, s, p) : null;
+  const low = m && m.profit != null && m.profit / p * 100 < m.mm - 0.005; // a loss too
+  return [m && m.profit != null ? prLbPft(m.profit, p, m.mm) : '<span class="pr-faint">—</span>',
+    ask && low && m.floor > 0 ? `<span class="ls-floor">${m.mm}% at ${prMoney(m.floor)}</span><button type="button" class="ls-use" data-lsuse="${m.floor}">Use</button>` : ''];
+}
+function lsPrices(j, ask) {
+  if (!j.skus.length || !(ask || j.skus.some((s) => s.suggestedPrice > 0))) return '';
+  return `<div class="ls-box"><table class="ls-pt"><thead><tr><th>SKU</th><th class="num">In stock</th><th class="num">Cost</th><th class="num">Price</th><th class="num">Profit</th><th></th></tr></thead><tbody>${j.skus.map((s) => {
+    const p = lsPriceOf(j, s), [pft, use] = lsPriceCells(j, s, ask), typed = ls.price[lsPKey(j, s)] != null;
+    return `<tr data-lsp="${esc(s.sku)}"><td><span class="ls-sku" title="${esc(s.sku)}">${esc(s.sku)}</span></td><td class="num ls-cost">${Number(s.stock) || 0}</td><td class="num ls-cost">${s.cost > 0 ? prMoney(s.cost) : '—'}</td><td class="num">${ask ? `<input class="input ls-pin${typed ? ' is-typed' : ''}" data-lsprice="${esc(s.sku)}" value="${p > 0 ? p.toFixed(2) : ''}" placeholder="—" inputmode="decimal" autocomplete="off" aria-label="Price of ${esc(s.sku)}" />` : p > 0 ? prMoney(p) : '—'}</td><td class="num" data-lspft>${pft}</td><td class="num" data-lsuses>${use}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+const LS_FOLDER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2h4.4l1.3 1.6h6.7v7H1.8z"/></svg>';
+const lsFile = (j) => (j.draftFile ? `<button type="button" class="btn btn-ghost" data-lsopen title="${esc(j.draftFile.name)}">Open file</button><button type="button" class="ls-dir" data-lsfolder title="Show in folder" aria-label="Show in folder">${LS_FOLDER}</button>` : '');
+const lsBot = (live) => `<span class="ls-av${live ? ' is-live' : ''}" aria-hidden="true">G</span>`;
+// folded or open by hand wins; else open while something is going on in it
+const lsIsOpen = (j) => (ls.open[j.jobId] != null ? !!ls.open[j.jobId] : ['needs_review', 'working', 'error'].includes(j.status));
+function lsBar(j) {
+  const step = j.status === 'done' ? 6 : Math.max(0, Math.min(6, Number(j.step) || 0)), live = lsState(j)[1] === 'is-work';
+  return `<span class="ls-bar${j.status === 'done' ? ' is-full' : ''}" role="img" aria-label="Step ${step} of 6" title="Step ${step} of 6">${Array.from({ length: 6 }, (_, i) => `<i class="${i < step ? 'is-on' : i === step && live ? 'is-live' : ''}"></i>`).join('')}</span>`;
+}
+function lsMsg(m, j) {
+  const mine = m.role === 'user';
+  return `<div class="ls-old${mine ? ' is-me' : ''}"><small>${mine ? 'You' : 'Grok Bot'}, ${esc(lsAgo(m.at).toLowerCase())}</small><p>${lsTalk(m.text)}</p></div>`;
+}
+function lsCard(j) {
+  const mk = lsMkKind(j), [label, cls] = lsState(j), open = lsIsOpen(j), ask = cls === 'is-ask', live = cls === 'is-work', busy = lsBusy(j);
+  const title = String(j.title || '').replace(new RegExp(`^${LS_MK[mk]}(\\s*·)?\\s+(?=\\S)`, 'i'), ''); // the logo says it
+  const head = `<div class="ls-h"><button type="button" class="ls-hb" data-lstog aria-expanded="${open}"><span class="ls-chev" aria-hidden="true"></span><span class="ls-jmk">${(PR_MK[mk] || PR_MK.ebay)()}</span><span class="ls-title" title="${esc(j.skus.map((s) => s.sku).join('\n'))}">${esc(title)}</span>${lsBar(j)}<span class="ls-tag ${cls}"><i></i>${esc(label)}</span><span class="ls-when">${esc(lsAgo(j.updatedAt || j.requestedAt))}</span></button>${!open && cls === 'is-done' ? lsFile(j) : ''}</div>`;
+  if (!open) return `<article class="ls-cardj" data-lsjob="${esc(j.jobId)}">${head}</article>`;
+  const { now, rest } = lsThread(j);
+  const a = ask && now ? lsAsk(j, now.text) : { text: now ? now.text.replace(/\\"/g, '"') : '', qs: [], yes: true };
+  const long = a.text.length > 330, full = ls.full.has(j.jobId);
+  const chosen = ls.ans[j.jobId] || {};
+  const qs = a.qs.map((q, i) => `<div class="ls-qn"><p>${lsTalk(q.text)}</p>${q.options.length ? `<div class="ls-an">${q.options.map((o) => `<button type="button" data-lsans="${i}" data-lsopt="${esc(o)}" aria-pressed="${chosen[q.text] === o}">${esc(o)}</button>`).join('')}</div>` : ''}</div>`).join('');
+  const old = rest.length ? `<button type="button" class="ls-lnk" data-lsold>${ls.old.has(j.jobId) ? 'Hide' : 'Show'} earlier message${rest.length > 1 ? `s (${rest.length})` : ''}</button>${ls.old.has(j.jobId) ? `<div class="ls-olds">${rest.map((m) => lsMsg(m, j)).join('')}</div>` : ''}` : '';
+  const mine = busy && rest.length && rest[rest.length - 1].role === 'user' && !ls.old.has(j.jobId) ? lsMsg(rest[rest.length - 1], j) : '';
+  const say = busy ? (j.status === 'working' ? j.statusText || 'Working on it' : 'Checking your answer') : '';
+  const talk = now && !(busy && !lsPlain(now.text)) ? `<div class="ls-who">${lsBot(false)}<div><div class="ls-by"><b>Grok Bot</b><span>${esc(lsAgo(now.at))}</span></div>${a.text ? `<p class="ls-say${long && !full ? ' is-cut' : ''}">${lsTalk(a.text)}</p>${long ? `<button type="button" class="ls-lnk" data-lsfull>${full ? 'Show less' : 'Show more'}</button>` : ''}` : ''}${lsPrices(j, ask)}${qs ? `<div class="ls-qs">${qs}</div>` : ''}</div></div>`
+    : lsPrices(j, ask) ? `<div class="ls-who"><span></span><div>${lsPrices(j, ask)}</div></div>` : '';
+  const doing = say ? `<div class="ls-who ls-doing${live ? ' is-live' : ''}" role="status">${lsBot(live)}<p>${esc(say.replace(/[.…\s]+$/, ''))}${live ? '<span class="ls-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</p></div>` : '';
+  const err = cls === 'is-err' && j.statusText && !(now && lsPlain(now.text) === lsPlain(j.statusText)) ? `<p class="ls-errt">${esc(j.statusText)}</p>` : '';
+  const foot = ask || cls === 'is-err' || cls === 'is-quiet' || j.draftFile
+    ? `<div class="ls-act"><input class="input" data-lsreply type="text" placeholder="Reply to Grok Bot" aria-label="Reply to Grok Bot" autocomplete="off" />${lsFile(j)}<button type="button" class="btn btn-ghost" data-lssend>Send</button>${ask && a.yes ? '<button type="button" class="btn btn-primary" data-lsapprove>Approve</button>' : ''}</div>` : '';
+  return `<article class="ls-cardj is-open" data-lsjob="${esc(j.jobId)}">${head}<div class="ls-body">${old}${talk}${mine}${doing}${err}</div>${foot}</article>`;
+}
+function lsQueueRender() {
+  const box = $('lsCards'), jobs = ls.jobs || [];
+  const html = jobs.length ? `<div class="ls-cards">${jobs.map(lsCard).join('')}</div>` : '<p class="ls-empty">Nothing in the queue. Tick SKUs under Not listed and send them to Grok Bot.</p>';
+  if (html === ls.html && box.firstChild) return; // the animations run on
+  // the cursor stays where it is through the 20 s read
+  const el = document.activeElement, card = el && box.contains(el) && el.closest('[data-lsjob]');
+  const sel = card && ['lsreply', 'lsprice', 'lstog', 'lsans'].filter((k) => k in el.dataset).map((k) => `[data-lsjob="${CSS.escape(card.dataset.lsjob)}"] [data-${k}${el.dataset[k] ? `="${CSS.escape(el.dataset[k])}"` : ''}]${el.dataset.lsopt ? `[data-lsopt="${CSS.escape(el.dataset.lsopt)}"]` : ''}`)[0];
+  const at = sel && el.matches('input') ? [el.value, el.selectionStart, el.selectionEnd] : null;
+  const was = new Map([...box.querySelectorAll('[data-lsjob]')].map((c) => [c.dataset.lsjob, c.querySelectorAll('.ls-bar .is-on').length]));
+  box.innerHTML = html;
+  ls.html = html;
+  for (const c of box.querySelectorAll('[data-lsjob]')) {
+    const id = c.dataset.lsjob, inp = c.querySelector('[data-lsreply]');
+    if (inp) inp.value = ls.drafts[id] || '';
+    if (!was.size) continue;
+    if (!was.has(id)) c.classList.add('is-new');
+    else c.querySelectorAll('.ls-bar .is-on').forEach((s, i) => { if (i >= was.get(id)) s.classList.add('is-new'); });
+  }
+  const back = sel && box.querySelector(sel);
+  if (back) { back.focus({ preventScroll: true }); if (at) { back.value = at[0]; back.setSelectionRange(at[1], at[2]); } }
+}
+// what goes with an answer: the buttons pressed, the prices changed, then the words
+function lsAnswer(j, typed) {
+  const ans = Object.entries(ls.ans[j.jobId] || {}).map(([q, o]) => `${q.length > 160 ? `${q.slice(0, 157)}...` : q} ${o}.`);
+  const prices = j.skus.filter((s) => { const v = ls.price[lsPKey(j, s)]; return v != null && Number(v) > 0 && Math.abs(Number(v) - (Number(s.suggestedPrice) || 0)) > 0.004; }).map((s) => `${s.sku} $${Number(ls.price[lsPKey(j, s)]).toFixed(2)}`);
+  return [...ans, prices.length ? `Use these prices: ${prices.join(', ')}.` : '', String(typed || '').trim()].filter(Boolean).join('\n');
 }
 async function lsSend() {
   if (ls.busy) return;
@@ -20275,16 +20396,30 @@ async function lsSend() {
   lsNoneRender();
   toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
 }
-async function lsReply(jobId, action, message) {
+async function lsReply(jobId, action, typed) {
   if (!ls.ready) { lsNeed(); toast('Set the Grok Bot webhook URL and key in Settings › Grok Bot.', 4500); return; }
   const job = ls.jobs.find((j) => j.jobId === jobId);
-  if (job) job.statusText = 'Sent to Grok Bot...';
+  if (!job || ls.sending === jobId) return;
+  const more = lsAnswer(job, typed);
+  const text = action === 'approve' ? (more ? `Approved.\n${more}` : 'Approved') : more;
+  if (!text) { toast('Type a reply first.'); return; }
+  const bad = job.skus.find((s) => { const v = ls.price[lsPKey(job, s)]; return v != null && !(Number(v) > 0); });
+  if (action === 'approve' && bad) { toast(`Type a price for ${bad.sku}.`, 3500); return; }
+  ls.sending = jobId;
+  const was = { ...job };
+  Object.assign(job, { waiting: true, status: job.status === 'error' ? 'needs_review' : job.status, updatedAt: new Date().toISOString(), messages: [...(job.messages || []), { id: `local-${Date.now()}`, role: 'user', text, at: new Date().toISOString(), station: '' }] });
   lsQueueRender();
-  const res = await api.listingBoardReply(jobId, action, message).catch((err) => ({ ok: false, error: err.message }));
+  const res = await api.listingBoardReply(jobId, action, text).catch((err) => ({ ok: false, error: err.message }));
+  ls.sending = '';
   if (res && res.board) { ls.jobs = res.board.jobs || []; ls.active = Number(res.board.active) || 0; }
+  else ls.jobs = ls.jobs.map((j) => (j.jobId === jobId ? was : j));
   if (res && res.needSettings) { ls.ready = false; lsNeed(); }
-  if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000);
-  else { const i = $('lsCards').querySelector(`[data-lsjob="${CSS.escape(jobId)}"] [data-lsreply]`); if (i) i.value = ''; }
+  if (!res || !res.ok) toast((res && res.error) || 'Could not send to Grok Bot.', 5000); // what was typed stays
+  else {
+    delete ls.drafts[jobId]; delete ls.ans[jobId];
+    for (const s of job.skus) delete ls.price[lsPKey(job, s)];
+  }
+  ls.html = '';
   lsQueueRender();
   snSoon();
 }
@@ -20296,6 +20431,15 @@ $('listingsPage').addEventListener('click', async (e) => {
   if (e.target.id === 'lsSend') { lsSend(); return; }
   if (e.target.id === 'lsClear') { ls.pick[ls.kind].clear(); lsNoneRender(); return; }
   if (e.target.closest('[data-lsset]')) { openSettings('grokbot'); return; }
+  const fold = e.target.closest('[data-lsfold]');
+  if (fold) {
+    const key = fold.dataset.lsfold;
+    if (ls.fold.has(key)) ls.fold.delete(key); else ls.fold.add(key);
+    lsNoneRender();
+    const b = $('lsRows').querySelector(`[data-lsfold="${CSS.escape(key)}"]`);
+    if (b) b.focus({ preventScroll: true });
+    return;
+  }
   const row = e.target.closest('[data-lssku]');
   if (row && e.target.tagName !== 'INPUT') {
     const k = row.dataset.lssku, pick = ls.pick[ls.kind];
@@ -20305,11 +20449,62 @@ $('listingsPage').addEventListener('click', async (e) => {
   }
   const card = e.target.closest('[data-lsjob]');
   if (!card) return;
-  if (e.target.closest('[data-lsapprove]')) { lsReply(card.dataset.lsjob, 'approve', 'Approved'); return; }
-  if (e.target.closest('[data-lssend]')) {
-    const inp = card.querySelector('[data-lsreply]');
-    lsReply(card.dataset.lsjob, 'reply', inp ? inp.value : '');
+  if (e.target.closest('[data-lsopen]')) {
+    const res = await api.listingBoardOpenFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) toast((res && res.error) || 'Could not open that file.', 4500);
+    return;
   }
+  if (e.target.closest('[data-lsfolder]')) {
+    const res = await api.listingBoardShowFile(card.dataset.lsjob).catch((err) => ({ ok: false, error: err.message }));
+    if (!res || !res.ok) toast((res && res.error) || 'Could not show that file.', 4500);
+    return;
+  }
+  const id = card.dataset.lsjob, job = ls.jobs.find((j) => j.jobId === id);
+  if (!job) return;
+  if (e.target.closest('[data-lstog]')) {
+    ls.open[id] = lsIsOpen(job) ? 0 : 1;
+    const has = new Set(ls.jobs.map((j) => j.jobId));
+    for (const k of Object.keys(ls.open)) if (!has.has(k)) delete ls.open[k];
+    try { localStorage.setItem('lsOpen', JSON.stringify(ls.open)); } catch { /* private mode */ }
+    lsQueueRender();
+    return;
+  }
+  const flip = (set) => { if (set.has(id)) set.delete(id); else set.add(id); lsQueueRender(); };
+  if (e.target.closest('[data-lsold]')) { flip(ls.old); return; }
+  if (e.target.closest('[data-lsfull]')) { flip(ls.full); return; }
+  const an = e.target.closest('[data-lsans]');
+  if (an) {
+    const { now } = lsThread(job), q = now && lsAsk(job, now.text).qs[an.dataset.lsans];
+    if (!q) return;
+    const mine = ls.ans[id] || (ls.ans[id] = {});
+    if (mine[q.text] === an.dataset.lsopt) delete mine[q.text]; else mine[q.text] = an.dataset.lsopt;
+    lsQueueRender();
+    return;
+  }
+  const use = e.target.closest('[data-lsuse]');
+  if (use) { ls.price[`${id}|${use.closest('[data-lsp]').dataset.lsp}`] = use.dataset.lsuse; lsQueueRender(); return; }
+  if (e.target.closest('[data-lsapprove]')) { lsReply(id, 'approve', ls.drafts[id]); return; }
+  if (e.target.closest('[data-lssend]')) lsReply(id, 'reply', ls.drafts[id]);
+});
+$('listingsPage').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.matches('[data-lsreply]')) return;
+  e.preventDefault();
+  if (e.target.value.trim()) lsReply(e.target.closest('[data-lsjob]').dataset.lsjob, 'reply', e.target.value);
+});
+$('listingsPage').addEventListener('input', (e) => {
+  const card = e.target.closest('[data-lsjob]');
+  if (!card) return;
+  const id = card.dataset.lsjob, d = e.target.dataset;
+  if ('lsreply' in d) { ls.drafts[id] = e.target.value; return; }
+  if (!d.lsprice) return;
+  const job = ls.jobs.find((j) => j.jobId === id), s = job && job.skus.find((x) => x.sku === d.lsprice);
+  if (!s) return;
+  const n = prNum(e.target);
+  ls.price[lsPKey(job, s)] = n > 0 ? n : 0;
+  e.target.classList.add('is-typed');
+  const [pft, use] = lsPriceCells(job, s, true), row = e.target.closest('tr');
+  row.querySelector('[data-lspft]').innerHTML = pft;
+  row.querySelector('[data-lsuses]').innerHTML = use;
 });
 $('listingsPage').addEventListener('change', (e) => {
   const grp = e.target.closest('[data-lsgrp]');
@@ -20325,10 +20520,6 @@ $('listingsPage').addEventListener('change', (e) => {
   const pick = ls.pick[ls.kind];
   if (ck.checked) pick.add(ck.dataset.lsck); else pick.delete(ck.dataset.lsck);
   lsNoneRender();
-});
-$('listingsPage').addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || !e.target.matches('[data-lsreply]') || !e.target.value.trim()) return;
-  lsReply(e.target.closest('[data-lsjob]').dataset.lsjob, 'reply', e.target.value);
 });
 $('lsQ').addEventListener('input', () => { ls.q = $('lsQ').value; lsNoneRender(); });
 setInterval(() => { if (state && state.pages && state.pages.pricing !== false) lsBoard(); }, 20000);
@@ -20812,14 +21003,27 @@ function prShareWatch() {
 }
 async function prEnter() {
   prTabShow(pr.tab);
+  if (pr.loading) { if (pr.data) prRender(); return; }
   if (!pr.data || Date.now() - (pr.loadedAt || 0) > 5 * 60000) { const had = !!pr.data; await prLoad(false); if (had) prRowsIn(); }
   else { prRender(); prRowsIn(); }
 }
-async function prLoad(force) {
-  if (pr.loading) return;
+// a read asked for while one is running (a change saved meanwhile) follows it:
+// dropping it left the page on what was there before the change
+function prLoad(force) {
+  if (pr.loading) { pr.again = { force: !!force || !!(pr.again && pr.again.force) }; return pr.loadP; }
+  pr.loadP = (async () => {
+    for (let f = force; ;) {
+      pr.again = null;
+      await prLoadOnce(f);
+      if (!pr.again) return;
+      f = pr.again.force;
+    }
+  })();
+  return pr.loadP;
+}
+async function prLoadOnce(force) {
   if (!pr.listsRead) { pr.listsRead = true; prSavedLoad().then(prViewLoad); prListsLoad(); prShareWatch(); }
   pr.loading = true;
-  $('prRefreshBtn').disabled = true;
   const first = !pr.data;
   if (first) prLoadShow();
   try {
@@ -20831,11 +21035,63 @@ async function prLoad(force) {
     prRender();
     if (first) prRowsIn();
     prIncLoad(force);
+    // a commission or a break typed while this read ran
+    prNow();
   } finally {
     pr.loading = false;
-    $('prRefreshBtn').disabled = false;
     if (!pr.data) prLoadHide();
   }
+}
+// what is typed or saved in the app (commissions, shipping, margins, breaks),
+// laid over the rows at once: no Linnworks or Walmart read
+async function prNow() {
+  if (!pr.data) return;
+  const data = pr.data;
+  const sig = () => JSON.stringify([data.incentives, data.rows.map(r => [(r.wm || []).map(l => [l.brk, l.typed]), r.marginBy, r.shipBy, r.ebay && [r.ebay.fee, r.ebay.ad], r.temu && r.temu.fee, r.noList])]);
+  const was = sig();
+  const res = await api.pricingBreaksNow().catch(() => null);
+  if (pr.data !== data) return; // a newer read is on the page
+  if (res && res.ok) {
+    data.incentives = res.incentives;
+    data.breaks = res.breaks;
+    for (const r of data.rows) for (const l of r.wm || []) l.brk = res.brk[String(l.sku).toUpperCase()] || null;
+  }
+  await prOvSync();
+  if (sig() === was) return; // nothing new: leave the rows as drawn
+  prRender();
+  if (pr.pop && !(document.activeElement && document.activeElement.closest('#prPopDlg input'))) prPopRender();
+}
+// The Refresh button on every Pricing screen (owner 2026-12-25: "For the
+// pricing tab as a whole, i need like a refresh button, because I make changes
+// but then I don't seem them anywhere"): first what the app holds, so a change
+// shows at once, then Linnworks and the marketplaces again. Prices typed and
+// not sent stay as they are.
+async function prRefresh() {
+  if (pr.refreshing) return;
+  pr.refreshing = true;
+  prRefMark();
+  const page = activePage;
+  const was = pr.loadedAt;
+  try {
+    await Promise.all([prListsLoad(), prSavedLoad(), prNow()]);
+    await prViewLoad();
+    if (page === 'cb') { await cbEnter(); return; }
+    if (page === 'listings') { await lsBoard(); lsRender(); }
+    if (page === 'pricing' && pr.tab === 'history') { await prLoadLog(); return; }
+    await prLoad(true);
+    if (page === 'listings' && activePage === 'listings') lsRender();
+    if (pr.loadedAt !== was) $('prBbAt').textContent = `Refreshed ${new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })}`;
+  } finally {
+    pr.refreshing = false;
+    prRefMark();
+  }
+}
+for (const b of document.querySelectorAll('[data-prrefresh]')) b.addEventListener('click', prRefresh);
+// the round buttons spin while a refresh or a Buy Box check runs
+function prRefMark() {
+  const busy = !!(pr.refreshing || pr.bbBusy);
+  for (const b of document.querySelectorAll('.pr-refresh')) { b.disabled = busy; b.classList.toggle('is-busy', busy); b.title = busy ? (pr.bbBusy && !pr.refreshing ? 'Checking the Buy Box…' : 'Refreshing…') : 'Refresh'; }
+  for (const b of document.querySelectorAll('#prRefMenu button')) b.disabled = busy;
 }
 // Walmart's own incentives per listing SKU (pricing:incentives), read after
 // the table shows; the WF / RRF tags after a Walmart listing's SKU
@@ -20916,6 +21172,7 @@ async function prBbCheck(only) {
   if (scope && !scope.length) { toast('Nothing on Walmart in this list.'); return; }
   const skus = scope ? scope.flatMap(r => r.wm.map(l => l.sku)) : null;
   pr.bbBusy = true;
+  prRefMark();
   const btn = document.querySelector('[data-prbbchk]');
   const lbl = btn.querySelector('.pr-bblbl');
   btn.disabled = true; lbl.textContent = 'Checking…';
@@ -20936,6 +21193,7 @@ async function prBbCheck(only) {
   } finally {
     pr.bbBusy = false;
     btn.disabled = false;
+    prRefMark();
     prBbLabel();
     if (pr.pop) prPopRender();
   }
@@ -21139,6 +21397,7 @@ function prMenusClose() {
   if (pr.setOpen) { pr.setOpen = false; const m = $('prSetMenu'); if (m) m.hidden = true; ch = true; }
   if (pr.chipMenu) { pr.chipMenu = null; for (const m of document.querySelectorAll('.pr-chipmenu')) m.hidden = true; ch = true; }
   const mm = $('prMoreMenu'); if (mm && !mm.hidden) { mm.hidden = true; ch = true; }
+  const rm = $('prRefMenu'); if (rm && !rm.hidden) { rm.hidden = true; ch = true; }
   const vp = $('prViewPop'); if (vp && !vp.hidden) { vp.hidden = true; ch = true; }
   return ch;
 }
@@ -21381,7 +21640,7 @@ function prBbLabel() {
   const lbl = document.querySelector('[data-prbbchk] .pr-bblbl');
   if (!lbl || pr.bbBusy) return;
   const sc = prBbScope();
-  lbl.textContent = sc ? `Check ${sc.length} shown` : 'Check Buy Box';
+  lbl.textContent = sc ? `Check Buy Box, ${sc.length} shown` : 'Check Buy Box only';
 }
 const prClock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const PR_NL = '<span class="pr-nl" title="This Walmart listing is not linked to a Linnworks SKU (Stock › Actions › Mappings), so it has no cost or stock here">Not linked</span>';
@@ -22905,7 +23164,7 @@ async function prIvAfter(sel) {
   // the table, the commission and All ▾ follow at once
   await prIvLoad();
   if (sel) prIvPick(sel);
-  prLoad(false);
+  await prNow();
 }
 $('prIncDlg').addEventListener('click', async (e) => {
   const V = pr.iv;
@@ -23690,6 +23949,8 @@ $('pricingPage').addEventListener('click', (e) => {
     if (f) { prFixApply(f); toast(`${f.btn}: added. Review → Send pushes it.`); }
     pr.ck = null; prCkRender(); prRender(); return;
   }
+  if (t.id === 'prRefBtn') { const m = $('prRefMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
+  if (t.closest('#prRefMenu')) $('prRefMenu').hidden = true;
   if (t.id === 'prMoreBtn') { const m = $('prMoreMenu'), open = m.hidden; prMenusClose(); m.hidden = !open; return; }
   if (t.dataset.przoom) { prZoomStep(+t.dataset.przoom); return; }
   if (t.id === 'prRepBtn') { prMenusClose(); prRepOpen(); return; }
@@ -23737,7 +23998,6 @@ $('pricingPage').addEventListener('click', (e) => {
   else if ('prreview' in t.dataset) prReview();
   else if ('prbbchk' in t.dataset) prBbCheck();
 });
-$('prRefreshBtn').addEventListener('click', () => prLoad(true));
 $('prSettingsBtn').addEventListener('click', prSettingsOpen);
 $('prSearch').addEventListener('input', () => { pr.q = $('prSearch').value; prRender(); });
 // the number in a pop-up box as it stands, saved or not

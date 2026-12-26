@@ -189,7 +189,9 @@ const DEFAULTS = {
   manifest: { webhookUrl: '', token: '', toEmail: '', ccEmails: '', carrier: 'UPS', businessName: '', businessAddress: '' },
   // Pricing › Listings: Grok Bot's webhook. Encrypted like the other
   // credentials (grokBotEnc). Empty until Settings › Grok Bot is filled in.
-  grokBot: { webhookUrl: '', webhookKey: '' },
+  // syncDrive copies the URL and key into the private returns-sync folder
+  // so other stations pick them up; driveAt is the Drive copy's updatedAt.
+  grokBot: { webhookUrl: '', webhookKey: '', syncDrive: false, driveAt: '' },
   // Low-stock alerting: optional webhook POSTed once per SKU when Available
   // crosses below the minimum level (re-armed when it recovers above).
   lowStock: { webhookUrl: '' },

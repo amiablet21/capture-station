@@ -492,6 +492,7 @@
           <div class="cbs-addft" id="cbAddFt" hidden><span id="cbAddN" aria-live="polite"></span><button type="button" class="btn btn-primary" id="cbAddDone">Done</button></div>
         </div>
         <span class="pr-headsp"></span>
+        <button type="button" class="pr-ico pr-refresh" data-prrefresh title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
         <button type="button" class="btn btn-ghost" id="cbImport" title="Your incentive price list or Walmart's commission-break file">Import</button>
         <button type="button" class="btn btn-primary" id="cbSave" title="The account managers' Excel file">Download</button>
       </div>
@@ -526,6 +527,7 @@
         <span class="pr-headsp"></span>
         <div class="ls-mk" id="lsMk"></div>
         <label class="pr-search ls-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lsQ" type="search" placeholder="Search SKU" spellcheck="false" autocomplete="off" aria-label="Search SKU" /></label>
+        <button type="button" class="pr-ico pr-refresh" data-prrefresh title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
       </div>
       <div id="lsNeed" class="ls-need" hidden><span>Grok Bot isn't connected on this computer yet.</span><button type="button" class="ls-link" data-lsset>Add its webhook URL and key</button></div>
       <div id="lsNone" class="ls-pane">
@@ -559,12 +561,20 @@
         <span id="prBbAt" class="pr-faint pr-bbat"></span>
         <!-- look A of variants/pricing-header-looks.html (owner 2026-12-12) -->
         <label class="pr-search" id="prSearchBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="prSearch" type="search" placeholder="Search SKU" spellcheck="false" aria-label="Search SKU" /></label>
-        <button type="button" class="btn btn-primary pr-bbbtn" data-prbbchk title="Read every Walmart listing's Buy Box again"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box</span></button>
+        <!-- owner 2026-12-25: Refresh out of the ⋯ menu, and the big blue Check
+             Buy Box ("its so large and for what") folded into it: look E of
+             project files pricing-refresh/buy-box-looks/ -->
+        <div class="pr-more pr-refwrap">
+          <button type="button" class="pr-ico pr-refresh pr-refbtn" id="prRefBtn" title="Refresh" aria-label="Refresh" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span class="pr-refcar" aria-hidden="true">▾</span></button>
+          <div class="pr-menu pr-refmenu" id="prRefMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-prrefresh><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh everything</span><small>Linnworks, eBay, Temu, Walmart</small></button>
+            <button type="button" role="menuitem" data-prbbchk title="Read the Walmart listings' Buy Box again, only those shown"><span class="pr-bbspark" aria-hidden="true"></span><span class="pr-bblbl">Check Buy Box only</span><small>Walmart</small></button>
+          </div>
+        </div>
         <button type="button" class="pr-zb" data-przoom="-1" title="Smaller (Ctrl or ⌘ + wheel)" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><button type="button" class="pr-zb" data-przoom="1" title="Bigger (Ctrl or ⌘ + wheel)" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
         <div class="pr-more">
           <button type="button" class="pr-ico" id="prMoreBtn" title="More" aria-label="More" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
           <div class="pr-menu" id="prMoreMenu" role="menu" hidden>
-            <button type="button" role="menuitem" id="prRefreshBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh</span></button>
             <button type="button" role="menuitem" data-prtab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>History</span></button>
             <button type="button" role="menuitem" id="prRepBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17 9 11.5l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></svg><span>Repricers</span></button>
             <button type="button" role="menuitem" id="prIncBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg><span>Commission Breaks</span></button>
@@ -2010,7 +2020,7 @@
       <section class="set-sec" data-p="grokbot" hidden>
         <div class="set-h">Grok Bot</div>
       <h3 class="dlg-section">Webhook</h3>
-      <p class="dlg-note">Pricing › Listings sends SKUs here. The URL and key stay on this computer.</p>
+      <p class="dlg-note" id="setGbNote">Pricing › Listings sends SKUs here. The URL and key stay on this computer, and are never stored in the app's code.</p>
       <label class="field">
         <span class="field-label">Webhook URL</span>
         <input id="setGbUrl" type="text" class="input mono" placeholder="https://" autocomplete="off" spellcheck="false" />
@@ -2019,6 +2029,11 @@
         <span class="field-label">Webhook key</span>
         <input id="setGbKey" type="password" class="input mono" autocomplete="off" />
       </label>
+      <label class="check" for="setGbSync">
+        <input id="setGbSync" type="checkbox" />
+        Sync to other stations via <span class="mono">returns-sync</span> Drive
+      </label>
+      <p class="dlg-note" id="setGbSyncNote" hidden>Saves an encrypted copy in <span class="mono">returns-sync/grok-bot-config.json</span> so other computers pick it up automatically without pasting anything. Never committed to GitHub.</p>
       <div class="settings-row"><button id="setGbTest" class="btn btn-secondary" type="button">Test connection</button><span id="setGbRes" class="test-result"></span></div>
       </section>
       <section class="set-sec" data-p="advanced" hidden>

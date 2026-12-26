@@ -5816,6 +5816,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
             await wait(250);
             const skus = () => [...document.querySelectorAll('#lsRows [data-lssku]')].map(x => x.dataset.lssku).join();
             const o = { page: activePage, tab: ls.tab, segs: [...document.querySelectorAll('#lsMk [data-lskind]')].map(b => b.getAttribute('aria-label').replace(',', '').replace(' not listed', '')).join(), list: skus(), off: document.getElementById('lsFoot').hidden && document.getElementById('lsSend').disabled, grp: document.querySelector('#lsRows .ls-g').textContent };
+            { const f = () => document.querySelector('[data-lsfold="NLT, New"]'); f().click(); o.shut = skus(); f().click(); }
             document.querySelector('#lsRows [data-lsgrp="0"]').click();
             o.picked = [...ls.pick.ebay].join(); o.send = document.getElementById('lsSend').textContent;
             document.querySelector('[data-lskind="temu"]').click(); o.temu = skus(); o.temuPick = ls.pick.temu.size;
@@ -5829,7 +5830,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
           finally { pr.data = keep.d; pr.whatIf = keep.w; ls.pick.ebay.clear(); ls.pick.temu.clear(); ls.pick.wm.clear(); showPage('pricing'); }
         })()`);
         check('listings: Not listed yet opens the Listings page, only what misses there, send stays off until a SKU is ticked',
-          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT, New' && nu.sug === 'true' && nu.sugWm === 'none'
+          nu && nu.page === 'listings' && nu.tab === 'none' && nu.segs === 'Walmart 1,eBay 5,Temu 6' && nu.list === 'NLT-512GB-WHITE,NLT-256GB-BLACK,NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.off && nu.grp === 'NLT, New' && nu.shut === 'NLX,OPEN-BOX-NLT-256GB-BLACK,NLNOWM' && nu.sug === 'true' && nu.sugWm === 'none'
           && nu.picked === 'NLT-512GB-WHITE,NLT-256GB-BLACK' && nu.send === 'Send 2 to Grok Bot' && nu.temu.includes('NLT-1TB-GRAY') && nu.temuPick === 0 && nu.wm === 'NLNOWM' && nu.wmRes.ok === false && nu.res.ok === false && nu.need && nu.need.needSettings, nu);
       }
       // Pricing › Listings: send SKUs to Grok Bot and answer a job that needs a yes
@@ -5854,7 +5855,7 @@ module.exports = async function run({ app, win, db, clipboard }) {
         const board = require('./listingboard');
         const { app } = require('electron');
         board.configure({ userData: app.getPath('userData') });
-        if (jobId) board.patch('', jobId, { status: 'needs_review', step: 2, title: 'eBay X135 128GB (New)', question: '2 SKUs. Ready to upload?', statusText: 'Ready to upload?' });
+        if (jobId) board.patch('', jobId, { status: 'needs_review', step: 2, title: 'eBay X135 128GB (New)', question: '1 SKU drafted. Open questions: Keep it at qty 0? Ready to upload?', statusText: 'Ready to upload?', skus: [{ sku: 'X135-128GB-GRAY', stock: 338, cost: 162, suggestedPrice: 220 }] });
         const ui = await exec(`(async () => {
           const wait = (ms) => new Promise(r => setTimeout(r, ms));
           showPage('listings');
@@ -5862,20 +5863,47 @@ module.exports = async function run({ app, win, db, clipboard }) {
           ls.tab = 'queue';
           await lsBoard();
           lsRender();
-          const card = document.querySelector('[data-lsjob="${jobId || ''}"]');
-          const o = { n: ls.active, ask: !!(card && card.closest('.ls-sec.is-ask')), pill: card && card.closest('.ls-sec').querySelector('h3').textContent, q: card && (card.querySelector('.ls-q') || {}).textContent };
-          if (card) { const i = card.querySelector('[data-lsreply]'); i.value = 'half typ'; i.focus(); await lsBoard(); lsQueueRender(); const j = document.querySelector('[data-lsreply]'); o.kept = j.value === 'half typ' && document.activeElement === j; }
-          if (card) document.querySelector('[data-lsjob="${jobId || ''}"] [data-lsapprove]').click();
-          await wait(600);
-          o.after = (ls.jobs.find(j => j.jobId === '${jobId || ''}') || {}).statusText;
+          const id = '${jobId || ''}', keep = pr.data;
+          const $c = (q = '') => document.querySelector('[data-lsjob="' + id + '"]' + (q ? ' ' + q : ''));
+          const txt = (q) => ($c(q) || {}).textContent;
+          const o = { n: ls.active };
+          try {
+            pr.data = { ...(keep || {}), settings: { ...((keep || {}).settings || {}), ebay: 13, ebayAd: 3, minMargin: 10 }, rows: [{ sku: 'X135-128GB-GRAY', wh: 338, cost: 162, wm: [], ebay: null, temu: null, ship: 11, noList: { ebay: {} } }] };
+            ls.html = ''; lsQueueRender();
+            o.tag = txt('.ls-tag'); o.bar = $c().querySelectorAll('.ls-bar .is-on').length; o.say = txt('.ls-say'); o.qs = [...$c().querySelectorAll('.ls-qn p')].map(x => x.textContent).join('|');
+            o.price = $c('[data-lsprice]').value; o.pft = txt('[data-lspft]'); o.floor = txt('.ls-floor');
+            $c('[data-lsuse]').click(); o.used = $c('[data-lsprice]').value + ' ' + txt('[data-lspft]') + ' ' + !$c('[data-lsuse]');
+            const inp = $c('[data-lsprice]'); inp.value = '239.99'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+            $c('[data-lsans="0"][data-lsopt="No"]').click(); o.pressed = [...$c().querySelectorAll('[aria-pressed="true"]')].map(x => x.textContent).join();
+            { const i = $c('[data-lsreply]'); i.value = 'half typ'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); await lsBoard(); ls.html = ''; lsQueueRender(); const j = $c('[data-lsreply]'); o.kept = j.value === 'half typ' && document.activeElement === j && $c('[data-lsprice]').value === '239.99'; }
+            $c('[data-lstog]').click(); o.shut = !$c('.ls-body') && $c('[data-lstog]').getAttribute('aria-expanded') === 'false' && JSON.parse(localStorage.getItem('lsOpen'))[id] === 0;
+            $c('[data-lstog]').click(); o.back = !!$c('.ls-body') && $c('[data-lsreply]').value === 'half typ';
+            $c('[data-lsapprove]').click();
+            o.live = txt('.ls-tag') + ' ' + !!$c('.ls-av.is-live') + ' ' + !!$c('.ls-dots') + ' ' + !!$c('.ls-bar .is-live');
+            await wait(600);
+            const after = ls.jobs.find(j => j.jobId === id) || {};
+            o.user = (after.messages || []).filter(m => m.role === 'user').map(m => m.text).join('|');
+            o.wait = after.waiting && txt('.ls-tag') === 'Working' && !$c('[data-lsapprove]') && /Checking your answer/.test(txt('.ls-doing'));
+            const old = (after.messages || []).map(m => m.text.slice(0, 12)).join('|'); o.once = old;
+          } finally { pr.data = keep; }
           return o;
         })()`);
         const reply = hits.find((h) => h.body && h.body.type === 'reply');
+        check('listings: a queue card shows Grok Bot\'s price with its profit, its questions apart with buttons, folds by its header, and animates once answered (owner 2026-12-25)',
+          ui && ui.tag === 'Needs your answer' && ui.bar === 2 && ui.say === '1 SKU drafted. Ready to upload?' && ui.qs === 'Keep it at qty 0?'
+          && ui.price === '220.00' && /^\$11\.80\|5\.4%$/.test(ui.pft || '') && ui.floor === '10% at $233.79' && ui.used === '233.79 $23.38|10% true' && ui.pressed === 'No' && ui.kept && ui.shut && ui.back
+          && ui.live === 'Working true true true' && ui.wait, ui);
+        {
+          // the same words with and without the file, in both copies of the board; an old question never after its answer
+          const one = { jobId: 'm', marketplace: 'ebay', status: 'needs_review', updatedAt: '2026-12-24T23:34:41.610Z', question: 'Titles leave out \\"Global\\". Approve?', messages: [{ id: 'a', role: 'bot', text: 'Titles leave out "Global". Approve?', at: '2026-12-24T23:34:41.610Z', fileName: 'x.csv' }] };
+          const two = board.mergeJobs([[board.cleanJob(one)], [board.cleanJob(board.cleanJob(one))]])[0].messages;
+          const done = board.cleanJob({ ...one, status: 'done', question: 'Old question?', messages: [{ id: 'u', role: 'user', text: 'Approved', at: '2026-12-24T23:30:00Z' }] }).messages;
+          check('listings: a message shows once, with its file, and an answered question does not come back', two.length === 1 && two[0].fileName === 'x.csv' && done.length === 1, { two, done });
+        }
         const listed = hits.find((h) => h.body && h.body.type === 'list_request');
         check('listings: Grok Bot gets the ping, the list request and Approve, with the key only in the header',
           ping && ping.ok && sent && sent.ok && listed && listed.auth === 'Bearer e2e-key' && listed.body.marketplace === 'ebay' && listed.body.skus[0].sku === 'X135-128GB-GRAY'
-          && ui && ui.n >= 1 && ui.ask && /^Needs your yes/.test(ui.pill) && ui.kept && /Ready to upload/.test(ui.q || '')
-          && reply && reply.body.action === 'approve' && reply.body.message === 'Approved' && reply.auth === 'Bearer e2e-key'
+          && ui && ui.n >= 1 && reply && reply.body.action === 'approve' && reply.body.message === 'Approved.\nKeep it at qty 0? No.\nUse these prices: X135-128GB-GRAY $239.99.\nhalf typ' && ui.user === reply.body.message && reply.auth === 'Bearer e2e-key'
           && saved && saved.grokBot && saved.grokBot.webhookKey === '' && saved.grokBot.hasWebhookKey === false, { ping, sent, listed, reply, ui, saved: saved && saved.grokBot });
         if (process.env.CAPTURE_E2E_SHOT) {
           await exec(`(async () => {
@@ -5892,26 +5920,63 @@ module.exports = async function run({ app, win, db, clipboard }) {
           })()`);
           await sleep(400);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-none.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`(async () => { ls.tab = 'queue'; await lsBoard(); ls.jobs = [
-            { jobId: 'j1', marketplace: 'ebay', title: 'eBay X135 128GB (New)', status: 'needs_review', step: 2, statusText: '2 SKUs · $236.99 & $242.99 (14.2% margin). Ready to upload?', question: '2 SKUs · $236.99 & $242.99 (14.2% margin). Ready to upload?', updatedAt: new Date().toISOString() },
-            { jobId: 'j2', marketplace: 'ebay', title: 'eBay X210-128GB-GRAY-CASE', status: 'working', step: 3, statusText: 'Checking 10% margin floor', updatedAt: new Date().toISOString() },
-            { jobId: 'j3', marketplace: 'walmart', title: 'Walmart R640-WHITE', status: 'in_review', step: 5, statusText: 'Uploaded; Walmart processing', updatedAt: new Date(Date.now() - 16 * 3600000).toISOString() },
-            { jobId: 'j4', marketplace: 'ebay', title: 'eBay Pixel 11 Pro', status: 'done', step: 6, statusText: 'Live · Item 940192269604', updatedAt: new Date(Date.now() - 17 * 60000).toISOString() },
-            { jobId: 'j5', marketplace: 'temu', title: 'Temu S26-FE-128GB-BLUE', status: 'error', step: 1, statusText: 'Grok Bot did not answer.', updatedAt: new Date(Date.now() - 40 * 60000).toISOString() },
-          ]; ls.active = 2; lsRender(); })()`);
-          await sleep(300);
+          await exec(`(async () => { ls.tab = 'queue'; await lsBoard(); const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+            pr.data = { ...pr.data, settings: { ...(pr.data.settings || {}), ebay: 13, ebayAd: 3, temu: 8, minMargin: 10 }, rows: pr.data.rows.map(r => ({ ship: 11, ...r })) };
+            const k = (sku, stock, cost, suggestedPrice) => ({ sku, stock, cost, suggestedPrice }), msg = (id, role, m, text, x = {}) => ({ id, role, text, at: ago(m), ...x });
+            ls.open = {}; ls.jobs = [
+            { jobId: 'j1', marketplace: 'ebay', title: 'eBay X230-256GB-GRAY-GLOBAL-CASE-USBC + 2', status: 'needs_review', step: 4, draftFile: { name: 'eBay-Upload-X230.csv' }, skus: [k('X230-256GB-GRAY-GLOBAL-CASE-USBC', 98, 248, 351.99), k('X230-128GB-SILVER-GLOBAL-CASE-USBC', 0, 205, 292.99), k('X230-128GB-GRAY-GLOBAL-CASE-USBC-EARPLUGS', 75, 172, 269.99)], updatedAt: ago(48),
+              messages: [msg('j1-sent', 'bot', 60, 'Sent to Grok Bot. Waiting for a draft.'), msg('b1', 'bot', 55, 'Received the request for 3 X230 bundles, checking the rules and the margin floor.'), msg('b2', 'bot', 48, '3 SKUs drafted as 2 eBay listings (draft only, nothing submitted). Listing A, one listing with both colors: X230-256GB-GRAY-GLOBAL-CASE-USBC $351.99 qty 98 (10.4% margin; the Walmart price is under 10%, so raised), X230-128GB-SILVER-GLOBAL-CASE-USBC $292.99 qty 0 (10.3%). Listing B, separate because it adds earbuds: X230-128GB-GRAY-GLOBAL-CASE-USBC-EARPLUGS $269.99 qty 75 (16.2%). Open questions: X230-128GB-SILVER-GLOBAL-CASE-USBC has stock 0, keep it at qty 0? OK to split the earbuds bundle into its own listing? Photos are missing because the Walmart gallery could not be loaded. Approve these prices?')] },
+            { jobId: 'j2', marketplace: 'ebay', title: 'eBay X135-128GB-GRAY', status: 'needs_review', step: 4, skus: [k('X135-128GB-GRAY', 338, 175, 236.99)], messages: [msg('c1', 'bot', 120, 'X135-128GB-SILVER is not on eBay either, so both colors could share one listing. Keep qty at 0 for now?')], updatedAt: ago(120) },
+            { jobId: 'j3', marketplace: 'temu', title: 'Temu S26-FE-128GB-BLUE', status: 'working', step: 2, statusText: 'Checking the 10% margin', skus: [k('S26-FE-128GB-BLUE', 22, 412)], messages: [msg('j3-sent', 'bot', 2, 'Sent to Grok Bot. Waiting for a draft.')], updatedAt: ago(1) },
+            { jobId: 'j4', marketplace: 'ebay', title: 'eBay X210-128GB-GRAY-CASE', status: 'done', step: 6, statusText: 'CSV ready to upload', draftFile: { name: 'eBay-Upload-X210.csv' }, skus: [k('X210-128GB-GRAY-CASE', 594, 180, 258.99)], messages: [msg('d1', 'bot', 70, 'The eBay file is ready at **$258.99**. Nothing is submitted.')], updatedAt: ago(70) },
+            { jobId: 'j5', marketplace: 'walmart', title: 'Walmart R640-WHITE', status: 'in_review', step: 5, statusText: 'Uploaded; Walmart processing', skus: [k('R640-WHITE', 64, 138)], messages: [], updatedAt: ago(960) },
+          ]; ls.active = 3; ls.html = ''; lsRender(); document.querySelectorAll('.toast').forEach(t => t.remove()); })()`);
+          await sleep(500);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-queue.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`document.documentElement.dataset.theme = 'dark'`); await sleep(200);
-          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-dark.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`document.documentElement.dataset.theme = 'light'`);
           await exec(`(async () => { await openSettings('grokbot'); })()`);
           await sleep(300);
           fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-settings.png'), (await win.webContents.capturePage()).toPNG());
-          await exec(`$('settingsDialog').close(); showPage('pricing');`);
+          await exec(`(async () => { $('settingsDialog').close(); document.documentElement.dataset.theme = 'dark'; ls.tab = 'none'; lsRender(); })()`);
+          await sleep(300);
+          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-none-dark.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`(async () => { ls.tab = 'queue'; lsRender(); })()`);
+          await sleep(250);
+          fs.writeFileSync(process.env.CAPTURE_E2E_SHOT.replace(/\.png$/i, '-listings-queue-dark.png'), (await win.webContents.capturePage()).toPNG());
+          await exec(`(async () => { document.documentElement.dataset.theme = 'light'; showPage('pricing'); })()`);
         } else {
           await exec(`showPage('pricing')`);
         }
         hook.close();
+      }
+      // Drive sync of the Grok Bot webhook, and opening a draft from returns-sync
+      {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dws-gbsync-'));
+        const sync = require('./grokbotsync');
+        const board = require('./listingboard');
+        const drafts = require('./listingdrafts');
+        const { app } = require('electron');
+        const sh = require('electron').shell;
+        board.configure({ userData: app.getPath('userData') });
+        drafts.configure({ userData: app.getPath('userData') });
+        await exec(`api.setConfig({ returnsSync: { folder: ${JSON.stringify(dir)}, station: 'E2E-HERE' }, grokBot: { webhookUrl: 'http://127.0.0.1:9/hook', webhookKey: 'drive-secret', syncDrive: true } })`);
+        const raw = fs.existsSync(path.join(dir, 'grok-bot-config.json')) ? fs.readFileSync(path.join(dir, 'grok-bot-config.json'), 'utf8') : '';
+        const pulled = sync.read(dir);
+        const note = await exec(`(async () => { await openSettings('grokbot'); const on = document.getElementById('setGbNote').textContent; const extra = !document.getElementById('setGbSyncNote').hidden; $('settingsDialog').close(); return { on, extra, sync: document.getElementById('setGbSync').checked }; })()`);
+        const jobId = 'draft-job-1';
+        const draftDir = path.join(dir, 'listing-drafts', jobId);
+        fs.mkdirSync(draftDir, { recursive: true });
+        fs.writeFileSync(path.join(draftDir, 'eBay-Upload.csv'), 'sku\\nX135\\n');
+        board.upsert(dir, { jobId, marketplace: 'ebay', title: 'eBay X135', status: 'needs_review', draftFile: { name: 'eBay-Upload.csv', relativePath: `listing-drafts/${jobId}/eBay-Upload.csv` }, updatedAt: new Date().toISOString() });
+        const wasOpen = sh.openPath;
+        let opened = '';
+        sh.openPath = async (p) => { opened = p; return ''; };
+        const openRes = await exec(`api.listingBoardOpenFile(${JSON.stringify(jobId)})`);
+        sh.openPath = wasOpen;
+        const cached = openRes && openRes.path && fs.existsSync(openRes.path);
+        check('listings: Drive sync writes an encrypted Grok Bot copy, other stations can read it, and Open file caches the draft',
+          raw && !raw.includes('drive-secret') && pulled && pulled.webhookKey === 'drive-secret' && note && /returns-sync/.test(note.on) && !/stay on this computer/.test(note.on) && note.extra
+          && openRes && openRes.ok && cached && opened === openRes.path, { raw: raw.slice(0, 80), pulled: pulled && { url: pulled.webhookUrl, key: pulled.webhookKey ? 'set' : '' }, note, openRes, opened, cached });
+        await exec(`api.setConfig({ returnsSync: { folder: '', station: '' }, grokBot: { syncDrive: false } })`);
       }
       // ⋯ › Export to Excel (owner 2026-12-22): one line per Walmart listing,
       // only what is on screen, "Not listed" apart from a listing with no price
@@ -6018,6 +6083,49 @@ module.exports = async function run({ app, win, db, clipboard }) {
       check('pricing commission breaks: an end date typed for the file goes on every break, with the days left; past it the breaks stop',
         resCb && resCb.add && resCb.was === '2026-12-31' && resCb.e1 === '2099-01-15|2099-01-15' && resCb.run1 === 2 && resCb.left1
           && resCb.e2 === '2026-01-01|2026-01-01' && resCb.run2 === 0 && resCb.ended && resCb.del, resCb);
+      // owner 2026-12-25: a break file just renamed kept its old name in All ▾
+      const resNow = await exec(`(async () => {
+        const keep = { d: pr.data, iv: pr.iv, once: window.prLoadOnce, at: pr.loadedAt };
+        const wait = (ms) => new Promise(r => setTimeout(r, ms));
+        try {
+          let reads = [], go = null;
+          // the page's bridge can't be stubbed, so the read itself is
+          window.prLoadOnce = async (force) => { reads.push(!!force); pr.loading = true; await new Promise((r) => { go = r; }); pr.loading = false; pr.loadedAt = Date.now() + reads.length; };
+          showPage('pricing'); await wait(50);
+          while (pr.loading) { if (go) go(); await wait(20); }
+          pr.data = { rows: [], settings: {}, strategies: [], incentives: [], walmart: { ok: true } };
+          reads = []; go = null;
+          await api.pricingBreaksAdd([{ sku: 'E2E-NOW-1', itemId: '', rate: 4, regular: 8, cap: 300, start: '', end: '2099-12-31' }], 'E2E now.xlsx');
+          await prIvOpen('cb:E2E now.xlsx');
+          const i = $('prIncDlg').querySelector('input[data-ivname]');
+          i.value = 'E2E December'; i.dispatchEvent(new Event('change', { bubbles: true }));
+          await wait(500);
+          const named = $('prChips').textContent.includes('E2E December'), readsForName = reads.length;
+          $('prIncDlg').close();
+          // look E (owner 2026-12-25): the blue Check Buy Box is gone, Refresh's menu holds both
+          const rb = $('prRefBtn'), menu = $('prRefMenu');
+          rb.click();
+          const btn = menu.querySelector('[data-prrefresh]'), bbItem = menu.querySelector('[data-prbbchk]');
+          const seen = !menu.hidden && btn.getClientRects().length > 0 && bbItem.getClientRects().length > 0 && !document.querySelector('#pricingPage .pr-bbbtn');
+          btn.click();
+          const shut = menu.hidden;
+          for (let k = 0; k < 100 && !reads.length; k++) await wait(50);
+          const busy = rb.disabled && rb.classList.contains('is-busy');
+          prLoad(false); // a change saved while it reads
+          go(); await wait(200);
+          const twice = reads.join('|');
+          go(); await wait(300);
+          prTabShow('history'); rb.click();
+          const histBb = bbItem.hidden && !menu.querySelector('[data-prrefresh]').hidden;
+          prMenusClose(); prTabShow('prices');
+          const done = !rb.disabled && !pr.loading && $('prBbAt').textContent.startsWith('Refreshed ');
+          const still = $('prChips').textContent.includes('E2E December');
+          return { named, readsForName, seen, shut, histBb, busy, twice, done, still, all: document.querySelectorAll('[data-prrefresh]').length };
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+        finally { await api.pricingCbDelete('E2E now.xlsx'); window.prLoadOnce = keep.once; pr.data = keep.d; pr.iv = keep.iv; pr.loadedAt = keep.at; $('prBbAt').textContent = ''; }
+      })()`);
+      check('pricing refresh: a renamed break file shows in All at once with no price read; Refresh reads again, and a change saved during a read is read after it',
+        resNow && resNow.named && resNow.readsForName === 0 && resNow.seen && resNow.shut && resNow.histBb && resNow.busy && resNow.twice === 'true|false' && resNow.done && resNow.still && resNow.all === 3, resNow);
       // CB Creation's drafts and its sheet, driven like a person would
       const cbLive = await exec(`(async () => {
         const o = {}, wait = (ms) => new Promise(r => setTimeout(r, ms));

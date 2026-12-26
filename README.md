@@ -2,6 +2,33 @@
 
 Windows Electron app for a packing station (formerly Capture Station), built for reselling on Walmart, eBay and Temu with labels bought on the marketplace sites. Captures order number + tracking (clipboard or USB scanner), pushes completed captures to Linnworks (set tracking, attach notes, process/despatch), and gives the warehouse a live stock view. SQLite storage, daily CSV mirrors, fully silent; all feedback is visual.
 
+## v1.32.330 highlights
+
+- **Pricing › Listings › Queue is redesigned** (owner: "this is so ugly ... I like the way it stacks tho"; he picked look 4, Cleaner chat). Each job is one full-width card with Grok Bot's words short, its **prices in a table** with stock, cost and profit, and its **questions on their own lines** with Yes and No. A price can be typed over; one under the lowest margin shows the price that reaches it, with **Use**.
+- **Each card folds** by its header. Cards that need an answer or are being worked on start open; what you fold or open stays that way on that computer.
+- **A progress bar at the top of each card**, six steps, and **animations while Grok Bot is working**. With no word for 45 minutes the card says "No word yet" and stops moving.
+- **Approve sends your answers and any price you changed.** If Grok Bot can't be reached nothing changes and what you typed stays.
+- **Fixed:** Grok Bot's suggested prices were dropped, a message with a file showed twice, and an answered question could come back.
+- **Not listed** has no title and no Already on column, is grouped like the pop-up was, and shows the **Suggested price**.
+
+Tried: in the app's checks, with a stand-in webhook and a copy of the real queue file. Not yet tried: with the real Grok Bot.
+
+## v1.32.329 highlights
+
+- **Pricing has a Refresh button** on Prices, History, CB Creation and Listings (owner 2026-12-25: "For the pricing tab as a whole, i need like a refresh button, because I make changes but then I don't seem them anywhere"). It was hidden in Prices' ⋯ menu. **Refresh everything** shows what is saved in the app at once, then reads Linnworks, eBay, Temu and Walmart again. Prices typed and not sent stay.
+- **The big blue Check Buy Box button is gone** (owner: "its so large and for what"). On Prices, Refresh opens a small menu: Refresh everything, or **Check Buy Box only** (Walmart, only the items shown). He picked look E of the mock-ups.
+- **Commission Breaks show at once.** A file added, renamed, given an end date or deleted changes All ▾ and the commissions right away. It used to wait for a full price read, and was skipped when one was already running.
+
+Tried: in the app's checks. Not yet tried: with the live marketplaces.
+
+## v1.32.327 highlights
+
+- **Pricing › Listings is compact**, matching Prices and CB Creation. **Not listed** groups SKUs by model and condition, with a tick on the group; the group header has no SKU-count pill.
+- **Queue** is a chat with Grok Bot: its messages on the left, yours on the right. Reply or Approve still asks for a yes. **Open file** copies the draft from the returns-sync folder and opens it.
+- **Settings › Grok Bot** can sync the webhook URL and key to other stations through the private returns-sync Drive folder. They stay out of the app's code.
+
+Tried: the Listings page, a stand-in webhook, and a throwaway returns-sync folder in the app's checks. Not yet tried: the real Grok Bot webhook, or a second station picking the Drive copy up.
+
 ## v1.32.326 highlights
 
 - **The Mac build defaults to an Intel runner** (`macos-15-intel`) so a stuck Apple Silicon queue does not cancel the universal DMG. The DMG still runs on Intel and Apple Silicon.
